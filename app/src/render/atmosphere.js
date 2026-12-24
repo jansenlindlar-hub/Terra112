@@ -30,6 +30,7 @@ export const atmo = {
   uCloudField: { value: new THREE.Vector4(0, 0, 0.3, 0) }, // Wolkenschatten: Versatz x/y, Bedeckung, Stärke
   uNearSh: { value: 0 },    // Nahschatten: 1 = die enge Schattenkarte um die Figur gilt (render/engine.js)
   uBounce: { value: new THREE.Color(0.2, 0.18, 0.16) },    // Rückstrahllicht des besonnten Bodens (world/environment.js)
+  uCanyon: { value: new THREE.Color(0, 0, 0) },            // Licht, das besonnte Fassaden in die Gasse werfen: wirkt, wo wenig Himmel zu sehen ist
   // Fassung 10 – gerechnete Lufthülle (render/atmos): eine Tafel für Himmel, Dunst, Wasser und Erdkugel.
   tSkyView: { value: blank(0, 0, 0, 255) },
   uSkyP: { value: new THREE.Vector4(6371.4, 0, 1, 1) },    // Radius der Kamera [km], 1 = Tafel gilt (0 = einfache Stufe), Anteil Tag/Dämmerung, Luft über der Kamera (dunkelt den Nachthimmel ab)
@@ -106,6 +107,7 @@ uniform vec4 uCloudField;
 uniform vec4 uPatch;
 uniform float uNearSh;
 uniform vec3 uBounce;
+uniform vec3 uCanyon;
 uniform float uAmbSat;
 uniform sampler2D tSkyView;
 uniform vec4 uSkyP;
@@ -292,7 +294,7 @@ export function patchMaterial(material, extra = {}) {
     if (LIGHTS_NEAR) fs = fs.replace('#include <lights_fragment_begin>', LIGHTS_NEAR);
     // Streulicht: Spiegelungen zeigen den Himmel so blau, wie er ist; das diffuse Licht im Schatten kommt in einer
     // Straße aber zum großen Teil von Wänden und Boden – entsättigt, sonst werden Schatten unnatürlich blau.
-    fs = fs.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectDiffuse )\n{ const vec3 tL = vec3(0.2126, 0.7152, 0.0722); irradiance = mix(vec3(dot(irradiance, tL)), irradiance, uAmbSat) * tSkyVis + uBounce * (1.0 - tSkyVis) * 0.55;\n' +
+    fs = fs.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectDiffuse )\n{ const vec3 tL = vec3(0.2126, 0.7152, 0.0722); irradiance = mix(vec3(dot(irradiance, tL)), irradiance, uAmbSat) * tSkyVis + (uBounce * 0.55 + uCanyon) * (1.0 - tSkyVis);\n' +
       // unter Wasser kommt das Licht von allen Seiten: Das Wasser selbst leuchtet (die Dämpfung von terraWater ist hier schon herausgerechnet)
       '  if (uDive.x > 0.5) irradiance += uDiveCol * 2.7 * exp(clamp(uDive.y - vTerraWPos.y, 0.0, 30.0) * vec3(0.125, 0.034, 0.026)); }\n#endif');
     if (extra.fragmentMap) fs = fs.replace('#include <map_fragment>', extra.fragmentMap);

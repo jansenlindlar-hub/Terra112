@@ -155,6 +155,9 @@ totalEmissiveRadiance += diffuseColor.rgb * vGlow * (0.04 + 0.62 * uNight);`,
   }
 
   /** Auffällige Arten in der Nähe, für die Namensschilder. */
+  /** Alles, was gerade an Land steht: fn(x, z, Höhe in Metern). */
+  each(fn) { for (let c = 0; c < 3; c++) for (const cell of this.cells[c].values()) { const d = cell.d; if (d) for (let i = 0; i < d.length; i += REC) if (d[i + 1] > 0) fn(d[i], d[i + 2], this.kinds[d[i + 5]]?.height || 1); } }
+
   nearby(x, z, range = 60, max = 3) {
     const best = new Map();
     for (let c = 0; c < 3; c++) for (const cell of this.cells[c].values()) { const d = cell.d; if (!d) continue; for (let i = 0; i < d.length; i += REC) { const l = Math.hypot(d[i] - x, d[i + 2] - z); if (l > range) continue; const k = this.kinds[d[i + 5]]; if (!k) continue; const b = best.get(k.id); if (!b || l < b.d) best.set(k.id, { k, d: l, x: d[i], y: d[i + 1] + k.height * d[i + 3], z: d[i + 2] }); } }

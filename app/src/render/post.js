@@ -338,6 +338,24 @@ void main() {
   gl_FragColor = vec4(mix(o, l, r), 0.0, 0.0, 1.0);
 }`;
 
+// Das Auge sieht nicht nur ein Bild, es wandert: In der schattigen Gasse öffnet es sich, am Himmel darüber schließt es sich.
+// Dafür ein grobes Bild der örtlichen Helligkeit (Logarithmus), weich und mit kurzem Gedächtnis.
+const LOC = /* glsl */ `
+varying vec2 vUv;
+uniform sampler2D tSrc, tPrev; uniform vec2 uUv, uCell; uniform float uRate, uReset;
+void main() {
+  float s = 0.0, w = 0.0;
+  for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++) {
+    vec2 o = (vec2(float(x), float(y)) - 2.0) * 0.55, p = clamp(vUv + o * uCell, 0.003, 0.997);
+    float k = exp(-dot(o, o) * 1.1);
+    s += log2(max(dot(min(texture2D(tSrc, p * uUv).rgb, vec3(6.0)), vec3(0.2126, 0.7152, 0.0722)), 1e-4)) * k; w += k;
+  }
+  float l = s / w, o = texture2D(tPrev, vUv).r;
+  if (!(l > -20.0 && l < 20.0)) l = o;
+  gl_FragColor = vec4(mix(o, l, uReset > 0.5 ? 1.0 : uRate), 0.0, 0.0, 1.0);
+}`;
+const LOC_W = 18, LOC_H = 32;
+
 /** Filmkurve, linear → linear. Ein eigener Baustein, weil GENESIS (src/evolve) ihn neu schreiben darf. */
 export const GENE_TONE_SEED = /* glsl */ `
 // @genesis:begin filmkurve
@@ -352,8 +370,8 @@ vec3 gTon(vec3 c) {
 
 const COMPOSITE = (tone = GENE_TONE_SEED) => /* glsl */ `
 varying vec2 vUv;
-uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D tAO; uniform sampler2D tRays; uniform sampler2D tEye;
-uniform float uExposure, uBloom, uRays, uAO, uSat, uContrast, uVignette, uGrain, uTime, uFringe, uFade, uSharp, uKey, uEyeK;
+uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D tAO; uniform sampler2D tRays; uniform sampler2D tEye; uniform sampler2D tLoc;
+uniform float uExposure, uBloom, uRays, uAO, uSat, uContrast, uVignette, uGrain, uTime, uFringe, uFade, uSharp, uKey, uEyeK, uEyeMax, uLocK;
 uniform vec3 uTint; uniform vec3 uShadowTint; uniform vec3 uFadeColor; uniform float uAlpha; uniform vec2 uUv, uTexel;
 ${tone}
 float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -373,8 +391,16 @@ void main() {
   }
   col *= mix(1.0, texture2D(tAO, vUv).r, uAO);
   // Das Auge gewöhnt sich – aber nur ein Stück weit: Nacht bleibt Nacht, Mittag bleibt hell
-  float eye = uEyeK > 0.0 ? clamp(pow(uKey / max(texture2D(tEye, vec2(0.5)).r, 1e-3), uEyeK), 0.62, 1.75) : 1.0;
-  col *= eye;
+  if (uEyeK > 0.0) {
+    float avg = max(texture2D(tEye, vec2(0.5)).r, 1e-3);
+    col *= clamp(pow(uKey / avg, uEyeK), 0.62, uEyeMax);
+    // Örtlich: Schatten heller, helle Flächen dunkler als der Durchschnitt. Die eigene Helligkeit des Punkts zählt mit –
+    // so bleibt an der Kante zwischen Haus und Himmel kein Schein stehen.
+    if (uLocK > 0.0) {
+      float own = log2(max(dot(texture2D(tScene, uv).rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-4));
+      col *= exp2(clamp((log2(avg) - mix(texture2D(tLoc, vUv).r, own, 0.4)) * uLocK, -1.1, 1.3));
+    }
+  }
   col += texture2D(tBloom, vUv).rgb * uBloom;
   col += texture2D(tRays, vUv).rgb * uRays;
   col *= uExposure;
@@ -433,8 +459,9 @@ export class PostFX {
         uCamPos: { value: new THREE.Vector3() }, uGroundY: { value: 0 }, uMaxN: { value: 24 }, uReset: { value: 1 }, uAO: { value: 0 }, uSSR: { value: 0 }, uMover: { value: new THREE.Vector4(0, 0, 0, 0) }, uMoverD: { value: new THREE.Vector3() },
       }),
       eye: pass(EYE, { tSrc: t(), tPrev: t(), uUv: v2(1, 1), uRate: { value: 0.05 }, uReset: { value: 1 } }),
+      loc: pass(LOC, { tSrc: t(), tPrev: t(), uUv: v2(1, 1), uCell: v2(1 / LOC_W, 1 / LOC_H), uRate: { value: 0.2 }, uReset: { value: 1 } }),
       comp: pass(COMPOSITE(), {
-        tScene: t(), tBloom: t(), tAO: t(), tRays: t(), tEye: t(),
+        tScene: t(), tBloom: t(), tAO: t(), tRays: t(), tEye: t(), tLoc: t(), uEyeMax: { value: 1.75 }, uLocK: { value: 0 },
         uExposure: { value: 1 }, uBloom: { value: 0.1 }, uRays: { value: 0 }, uAO: { value: 0.85 }, uSat: { value: 1.06 }, uContrast: { value: 1.04 },
         uVignette: { value: 0.22 }, uGrain: { value: 0.018 }, uTime: { value: 0 }, uFringe: { value: 0.012 }, uFade: { value: 0 }, uAlpha: { value: 1 }, uSharp: { value: 0 }, uKey: { value: 0.3 }, uEyeK: { value: 0 },
         uTint: { value: new THREE.Color(1, 1, 1) }, uShadowTint: { value: new THREE.Color(0, 0, 0) }, uFadeColor: { value: new THREE.Color(0, 0, 0) }, uUv: v2(1, 1), uTexel: v2(),
@@ -500,6 +527,7 @@ export class PostFX {
       if (o.ssao) { this.aoA = this._target(hw, hh); this.aoB = this._target(hw, hh); }
       if (o.ssr && tmp) this.ssrT = this._target(hw, hh);
       this.rayT = this._target(Math.floor(w / 4), Math.floor(h / 4));
+      if (!this.locA) { this.locA = this._target(LOC_W, LOC_H); this.locB = this._target(LOC_W, LOC_H); }
       if (!this.eyeA) { this.eyeA = this._target(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.eyeB = this._target(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this._eyeReset = true; }
     }
     this.iw = this.temporal ? Math.max(8, Math.round(w * this.scale)) : w; this.ih = this.temporal ? Math.max(8, Math.round(h * this.scale)) : h;
@@ -608,6 +636,12 @@ export class PostFX {
       u.tSrc.value = source; u.tPrev.value = this.eyeA.texture; u.uUv.value.set(uvx, uvy); u.uRate.value = Math.min(0.2, p.dt || 0.016) * 1.1; u.uReset.value = this._eyeReset ? 1 : 0;
       this._draw(m.eye, this.eyeB);
       [this.eyeA, this.eyeB] = [this.eyeB, this.eyeA];
+      if (look.local > 0) {
+        const l = m.loc.uniforms;
+        l.tSrc.value = source; l.tPrev.value = this.locA.texture; l.uUv.value.set(uvx, uvy); l.uRate.value = 1 - Math.exp(-Math.min(0.2, p.dt || 0.016) * 5); l.uReset.value = this._eyeReset ? 1 : 0;
+        this._draw(m.loc, this.locB);
+        [this.locA, this.locB] = [this.locB, this.locA];
+      }
       this._eyeReset = false;
     }
 
@@ -642,7 +676,7 @@ export class PostFX {
 
     const u = m.comp.uniforms;
     u.tScene.value = source; u.uUv.value.set(uvx, uvy); u.uTexel.value.set(1 / this.w, 1 / this.h);
-    u.tBloom.value = up; u.tAO.value = ao; u.uAO.value = ao === this.white ? 0 : 0.85; u.tRays.value = rays; u.tEye.value = this.eyeA.texture;
+    u.tBloom.value = up; u.tAO.value = ao; u.uAO.value = ao === this.white ? 0 : 0.85; u.tRays.value = rays; u.tEye.value = this.eyeA.texture; u.tLoc.value = this.locA.texture; u.uEyeMax.value = look.eyeMax ?? 1.75; u.uLocK.value = eyeK > 0 ? look.local || 0 : 0;
     u.uSharp.value = tmp ? 0.16 : 0; u.uKey.value = look.key ?? 0.3; u.uEyeK.value = eyeK;
     u.uExposure.value = look.exposure ?? 1; u.uBloom.value = look.bloom ?? 0.1; u.uRays.value = rayStrength;
     u.uSat.value = look.sat ?? 1.05; u.uContrast.value = look.contrast ?? 1.04;

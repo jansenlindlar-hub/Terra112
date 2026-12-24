@@ -46,6 +46,24 @@ export class OwnPlace {
   }
   get start() { return this._start; }
 
+  /**
+   * Wohin die Ankunft blickt: ins Weite statt gegen den Hang, dorthin, wo etwas wächst und Wasser glänzt, lieber mit der
+   * Sonne im Rücken. @param {number} up Augenhöhe über dem Boden [m]  @param {number} sun Richtung der Sonne [Grad]
+   */
+  viewFrom(x, z, up, sun) {
+    const h = this.h, eye = h(x, z) + up, N = 32, turn = Math.PI * 2, life = new Float32Array(N); let most = 1e-6, best = -1e9, out = 0;
+    this.flora.each((px, pz, size) => { const dx = px - x, dz = pz - z, l = Math.hypot(dx, dz); if (l > 14 && l < 190) life[((Math.round((Math.atan2(dx, -dz) / turn) * N) % N) + N) % N] += Math.min(6, size) / (l + 20); });
+    const grown = (i) => { let s = 0; for (let k = -2; k <= 2; k++) s += life[(i + k + N) % N]; return s; };
+    for (let i = 0; i < N; i++) most = Math.max(most, grown(i));
+    for (let i = 0; i < N; i++) {
+      const b = (i / N) * turn, sx = Math.sin(b), sz = -Math.cos(b); let wall = -1, line = 0, sea = 0;
+      for (const r of [25, 60, 110, 180, 300, 480, 800]) { const y = h(x + sx * r, z + sz * r), e = (Math.max(y, 0) - eye) / r; if (r < 200) wall = Math.max(wall, e); else line = Math.max(line, e); if (y < 0) sea++; }
+      const q = 1.2 * (grown(i) / most) + 0.22 * Math.min(sea, 3) + 3 * Math.min(line, 0.12) - 6 * Math.max(0, wall + 0.03) + 0.35 * Math.cos(b - ((sun + 180) * Math.PI) / 180);
+      if (q > best) { best = q; out = b; }
+    }
+    return out;
+  }
+
   _sea(x, z, max) { for (let r = 0; r < max; r += Math.max(6, r * 0.22)) for (let k = 0; k < 10; k++) if (this.h(x + Math.cos(k * 0.628) * r, z + Math.sin(k * 0.628) * r) < 0) return r; return Infinity; }
 
   enter() { this.apply(this.snap, true); requestGroundLibrary(this.engine.tierId, this.engine.anisotropy); }

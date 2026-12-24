@@ -1,5 +1,5 @@
 // Automatisch erzeugt von tools/make-shell.mjs – nicht von Hand ändern.
-self.TERRA_BUILD = '7ef899c8ff';
+self.TERRA_BUILD = 'f8eb30768e';
 self.TERRA_FILES = [
  "./",
  "assets/data/land-50m.json",

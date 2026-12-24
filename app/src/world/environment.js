@@ -340,6 +340,10 @@ export class Environment {
       b.r *= color.r; b.g *= color.g; b.b *= color.b;
       const skyLum = lum(p.horizon) * 0.5 + lum(p.zenith) * 0.5;
       b.r += 0.27 * skyLum * 0.55; b.g += 0.26 * skyLum * 0.55; b.b += 0.25 * skyLum * 0.55;
+      // In der Gasse kommt das meiste Licht nicht vom Himmel, sondern von den besonnten Wänden gegenüber: gut ein Viertel
+      // der Flächen ringsum liegt in der Sonne, Putz und Stein werfen knapp die Hälfte zurück.
+      const wall = intensity * 0.10 * smoothstep(-1, 16, st.lightDir.y * 57.3) * (1 - 0.6 * overcast);
+      atmo.uCanyon.value.setRGB(1.0 * color.r, 0.92 * color.g, 0.80 * color.b).multiplyScalar(wall);
     }
     // Himmelslicht von oben (im Shader entsättigt, siehe render/atmosphere.js), von unten das Rückstrahllicht
     this.hemiLight.color.copy(p.sky);
@@ -406,6 +410,8 @@ export class Environment {
     look.threshold = lerp(1.15, 0.55, st.night);
     look.sat = 1.07 - overcast * 0.13 + golden * 0.04;
     look.contrast = 1.05;
+    // Das Auge (render/post.js): bei Tag gleicht es kräftig aus, nachts kaum – die Nacht soll Nacht bleiben
+    look.eyeMax = lerp(2.7, 1.75, st.night); look.local = lerp(0.46, 0.12, st.night);
     look.tint.setRGB(1 + golden * 0.05 - st.night * 0.05, 1 - st.night * 0.015, 1 - golden * 0.07 + st.night * 0.07);
     look.shadowTint.setRGB(golden * 0.008, 0.003 + st.night * 0.002, 0.008 + golden * 0.006 + st.night * 0.008);
     st.rays = su.uSunVis.value * (0.1 + 0.35 * golden) * (1 - sm.fog * 0.5);

@@ -345,8 +345,8 @@ export class TerraApp {
   _arrive(o = {}) {
     const place = this._place, w = this.world;
     if (w.own) {
-      const s = w.own.start, sun = ((w.env.state.sunBearing + 180 + 35) * Math.PI) / 180;
-      this.player.spawn(s.x, s.z, w.ground(s.x, s.z) + 26, sun, 'glide');
+      const s = w.own.start, look = w.own.viewFrom ? w.own.viewFrom(s.x, s.z, 26, w.env.state.sunBearing) : ((w.env.state.sunBearing + 180 + 35) * Math.PI) / 180;
+      this.player.spawn(s.x, s.z, w.ground(s.x, s.z) + 26, look, 'glide');
       this.rig.pitch = 0.2; this.rig.zoom = 6; this.rig.snap(this.player); this.autopilot = { active: true };
     } else if (!o.seamless) {
       const ground = w.ground(0, 0);
