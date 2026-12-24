@@ -77,7 +77,7 @@ export class Umbau {
     if (m.t === 'bilanz') { S.bilanz[m.ziel] = m.b && { ...m.b, t0: this.wall() }; S.nachgemessen = this.boot.fassung; } if (m.t === 'verworfen') { this._note('verworfen', m.ziel); this.neu = true; }
     if (m.t === 'bank' && this.neu) { this.neu = false; this._plane(); }
     if (m.t === 'wagnis') { this._warteWagnis = false; S.probe = m.liste.length ? { liste: m.liste, id: null, t: this.wall() } : null; this._webe(); }
-    if (m.t === 'gewebe') this._gewebe(m).catch((e) => this._note('fehler', String(e?.message || e).slice(0, 120))); if (m.t === 'fehler') this._note('fehler', m.text); if (m.t === 'frisch') { this._stop(); this._los(); } this._sag('stand');
+    if (m.t === 'gewebe') this._gewebe(m).catch((e) => this._note('fehler', String(e?.message || e).slice(0, 120))); if (m.t === 'fehler') { this._note('fehler', m.text); if (!this.nacht) this._stop(); } if (m.t === 'frisch') { this._stop(); this._los(); } this._sag('stand');
   }
 
   // ── Welche Fassung soll als Nächstes laufen?

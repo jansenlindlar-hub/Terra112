@@ -32,10 +32,10 @@ export function links(text, path) {
  * @returns {Promise<{ stoff: Array<{u:string,t:string}>, entry: string }>} entry -1: Der Einstieg selbst bleibt die eigene Datei
  */
 export async function weave({ entry, changed, load, all = [], cache = null }) {
-  const text = new Map(), L = new Map(), need = new Set(), open = [entry], every = [...new Set([...all, entry])];
+  const text = new Map(), L = new Map(), need = new Set(), open = [entry], every = [...new Set([...all, entry])], kann = new Set();   // kann: darf fehlen – die Vorschau hat kein sw.js
   while (open.length) {
-    const u = open.pop(); if (text.has(u)) continue; const t = changed.get(u) ?? (await load(u)); text.set(u, t); const l = cache?.get(u)?.t === t ? cache.get(u).l : links(t, u); cache?.set(u, { t, l }); L.set(u, l);
-    for (const x of l.fest) if (x.to) open.push(x.to); for (const x of l.worker) open.push(x.to);
+    const u = open.pop(); if (text.has(u)) continue; let t = changed.get(u); if (t === undefined) { try { t = await load(u); } catch (e) { if (kann.has(u)) continue; throw e; } } text.set(u, t); const l = cache?.get(u)?.t === t ? cache.get(u).l : links(t, u); cache?.set(u, { t, l }); L.set(u, l);
+    for (const x of l.fest) if (x.to) open.push(x.to); for (const x of l.worker) { kann.add(x.to); open.push(x.to); }
     for (const x of l.lose) { x.list = Array.isArray(x.to) ? x.to : x.to ? every.filter((p) => x.to.test(p)) : []; open.push(...x.list); }
   }
   // Wer hängt an Geändertem? So lange weitergeben, bis sich nichts mehr tut
@@ -58,7 +58,7 @@ export async function weave({ entry, changed, load, all = [], cache = null }) {
 export async function kartei(entry, load, cache = null) {
   const da = new Set(), open = [entry]; while (open.length) {
     const u = open.pop(); if (da.has(u)) continue; let t; try { t = await load(u); } catch { continue; } if (typeof t !== 'string') continue; da.add(u); const l = links(t, u); cache?.set(u, { t, l }); for (const x of [...l.fest, ...l.worker]) if (x.to) open.push(x.to);
-    for (const x of l.lose) if (Array.isArray(x.to)) open.push(...x.to); else if (x.to) { const form = t.slice(x.x + 1, x.y - 1); for (const m of new Set([...t.matchAll(/'([\w-]+)'/g)].map((q) => q[1]))) open.push(join(u, form.replace(/\$\{[^}]*\}/g, m))); }
+    for (const x of l.lose) if (Array.isArray(x.to)) open.push(...x.to); else if (x.to) { const form = t.slice(x.x + 1, x.y - 1); if (form.startsWith('.')) for (const m of new Set([...t.matchAll(/'([\w-]+)'/g)].map((q) => q[1]))) open.push(join(u, form.replace(/\$\{[^}]*\}/g, m))); }
   }
   return [...da].sort();
 }

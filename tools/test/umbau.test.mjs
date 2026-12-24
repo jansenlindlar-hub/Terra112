@@ -76,6 +76,11 @@ function buehne() {
   /** Neuer Start der Seite: läuft, was zuletzt gewebt wurde */
   const lade = async (ruhig = true) => { boot.lauf = boot.m.id && boot.m.wahl === 'umbau' ? { art: 'umbau', id: boot.m.id, ruhig } : { art: 'original', id: null, ruhig: false }; boot.hoerer = []; return start(); }; return { boot, fach, post, lade };
 }
+test('Weber: Eine fehlende Nebendatei hält nichts auf, ein fehlender Import schon', async () => {
+  const load = async (u) => { if (u === 'src/b.js') return 'export const b = 1;'; throw new Error(`${u}: 404`); }, eins = "import { b } from './b.js'; export const w = new URL('../sw.js', import.meta.url), c = b;";
+  const g = await weave({ entry: 'src/a.js', changed: new Map([['src/a.js', eins]]), load }); assert.equal(g.stoff.length, 1); assert.equal(g.entry, 0);
+  await assert.rejects(weave({ entry: 'src/a.js', changed: new Map([['src/a.js', eins.replace('./b.js', './fehlt.js')]]), load }));
+});
 test('Stirbt die Seite zweimal beim Weben, webt dieses Gerät nur noch nachts; geladen wird nie dabei', async () => {
   const zettel = new Map(), vorher = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'); Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => zettel.get(k) ?? null, setItem: (k, v) => zettel.set(k, v), removeItem: (k) => zettel.delete(k) } });
   try {
