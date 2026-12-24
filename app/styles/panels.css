@@ -2,8 +2,8 @@
 .panel {
   position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--safe-t) + 54px);
   display: flex; flex-direction: column;
-  background: var(--glass-strong); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0;
-  -webkit-backdrop-filter: blur(22px) saturate(1.2); backdrop-filter: blur(22px) saturate(1.2);
+  /* fast deckend statt weichgezeichnet: So große Flächen über der laufenden 3D-Welt weichzuzeichnen kostet das Telefon viel */
+  background: rgba(12, 26, 43, 0.985); border-top: 1px solid var(--line); border-radius: 22px 22px 0 0;
   animation: panel-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
   -webkit-user-select: text; user-select: text;
 }

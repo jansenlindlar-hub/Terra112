@@ -12,7 +12,8 @@ app/
 ├─ styles/                 base · orbit · hud · panels
 ├─ sw.js, sw-files.js      Service Worker (Offline-Start, Installierbarkeit)
 ├─ packs/                  mitgelieferte Welt-Pakete
-├─ vendor/                 three.js, earcut
+├─ boot.js                 Startcode: Original oder Umbau, Weg zurück (docs/umbau.md)
+├─ vendor/                 three.js, earcut, acorn
 └─ src/
    ├─ main.js              Einstieg, Fehleranzeige, Service-Worker-Anmeldung
    ├─ app.js               Kompositionswurzel und Ablauf (Orbit → Abtauchen → Welt → Orbit)
@@ -127,7 +128,9 @@ wandernden Brennpunkt. Dieselbe Erde (`planet/earth.js`) dient dem Orbit-Globus 
 - `render/atmos/` – Lufthülle als Rechenmodell (`model.js`, läuft auch in Node) und Himmelstabelle (`sky-lut.js`); `render/sky.js`,
   `render/atmosphere.js` und `world/environment.js` lesen daraus.
 - `render/clouds/` – Wolken mit Volumen (Rauschen im Worker, Strahlen in einem Drittel der Bildbreite, zeitlich geglättet).
-- `render/post.js` – zeitliche Hochskalierung, Spiegelung im Bildraum, Gewöhnung des Auges; `core/quality.js` (`inner`, `ssr`, `aoSamples`).
+- `render/post.js` – zeitliche Hochskalierung, Spiegelung im Bildraum, Gewöhnung des Auges im Ganzen (`EYE`) und örtlich (`LOC`:
+  18 × 32 Felder mittlerer Helligkeit); Stärke aus `world/environment.js` (`look.eyeMax`, `look.local`). `core/quality.js` (`inner`, `ssr`, `aoSamples`).
+- `render/atmosphere.js` `uCanyon` – Licht besonnter Fassaden für Punkte, die wenig Himmel sehen (`tSkyVis` aus der Lichtkarte).
 - `data/build/lightmap.js` → `world/lamps.js`, `render/materials/ground.js`, `structures.js` – Lichtkarte je Kachel und Laternenfeld, auch auf „Sparsam“.
 - `features/journeys/` – Touren. `plan.js` Drehbücher, Ort und Licht · `pilot.js` der Flug · `sense.js` was unter der Route liegt ·
   `music.js`, `instruments.js`, `music-worker.js` die Musik · `space.js` Regie im All · `index.js` Ablauf und Bedienung (`app.guide`).
@@ -138,6 +141,8 @@ wandernden Brennpunkt. Dieselbe Erde (`planet/earth.js`) dient dem Orbit-Globus 
 - `world/dive.js` – Licht, Schwebeteilchen und Oberfläche von unten; Wasser-Shader in `render/atmosphere.js` (`terraWater`).
   `world/seabed.js` – Grund und Leben echter Gewässer. `gameplay/player.js`: `under`, `depth`, Ereignis `player:dive`.
 - `features/motion/` – Neigen und Umsehen; übersetzt in dieselben Eingaben wie der Finger (`input.tilt`, `input._look`).
+- Aktualisieren: `tools/make-shell.mjs` trägt die Kennung in `sw-files.js` und `sw.js` ein. Seitenaufrufe kommen aus der gespeicherten
+  Hülle, damit Seite und Module immer aus derselben Fassung sind; `main.js` meldet eine fertig geladene neue Fassung am Globus.
 - Neue Haken für Erweiterungen: `menu(body, { h, seg })` fügt einen Abschnitt in die Einstellungen ein, `app.ui.menu.page(id, titel, zeichnen)`
   einen eigenen Reiter.
 - `tools/make-preview.mjs` – baut die Vorschau für die Claude-App (höchstens 512 Dateien; Kacheln, Fassaden und Stadtmaterial gebündelt,

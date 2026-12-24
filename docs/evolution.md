@@ -20,6 +20,9 @@ schreibt es nicht. Kein Sprachmodell ist beteiligt, kein Netz, kein Server. Alle
 **Alle Leistungszahlen unten stammen aus Simulationen auf einem Computer. Auf einem echten Telefon ist nichts davon
 gemessen.** Woher jede Zahl kommt, steht jeweils dabei; nachrechnen lässt sich alles mit den Befehlen am Ende.
 
+Seit dem zweiten Schritt gehört auch der Quelltext der App zum Erbgut, der eigene eingeschlossen. Wie das geht, was dabei fest bleibt
+und was es bisher gebracht hat, steht in [umbau.md](umbau.md).
+
 ## Aufbau
 
 ```

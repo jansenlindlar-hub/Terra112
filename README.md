@@ -54,8 +54,10 @@ wirklich die Sonne unter) und Regen hören (TERRA sucht einen Ort, an dem es jet
 **GENESIS.** Ein Algorithmus, der Programme schreibt, misst, was sie taugen, und die guten weiterschreibt. Daraus entsteht
 seine eigene Welt mit Land, Farben, Pflanzen, Tieren und Klängen, die man vom Startbild aus betritt. Er stellt auch die
 Bildqualität auf dem Gerät ein, hat einen Rechenkern der Wolken und die Filmkurve neu geschrieben und arbeitet im Wechsel eine
-Runde an sich selbst und eine an Welt und App. Kein Sprachmodell, kein Netz, kein Konto. Was er kann und was nicht, mit
-Messwerten: `docs/evolution.md`. Seine Seite im Menü zeigt Kurve, Tagebuch und Code; dort lässt er sich abschalten und
+Runde an sich selbst und eine an Welt und App. Kein Sprachmodell, kein Netz, kein Konto. **Er schreibt auch am Quelltext der App,
+am eigenen eingeschlossen:** Ab dem zweiten Start läuft TERRA umgebaut, und ein Tipp auf „Zum Original“ führt zurück. Der erste
+gemessene Gewinn: Die Stadt baut sich 9,6 % schneller auf (Node; 4,2 % in WebKit). Was er kann und was nicht, mit
+Messwerten: `docs/evolution.md` und `docs/umbau.md`. Seine Seite im Menü zeigt Kurve, Tagebuch und Code; dort lässt er sich abschalten und
 zurücksetzen.
 
 **Tauchen.** Über tiefem Wasser die Höhenleiste nach unten ziehen. Unter der Oberfläche gelten andere Regeln: Das Rot
@@ -65,7 +67,8 @@ Lebewesen am Grund sind erfunden**, sie stammen von GENESIS.
 
 **Licht.** Himmel und Dämmerung sind jetzt gerechnet (Lufthülle nach Hillaire, mit Ozon und Mehrfachstreuung), Wolken haben
 Volumen: Man fliegt hindurch, sie werfen Schatten, und Berge ragen aus dem Nebelmeer. Nasse Straßen spiegeln, was wirklich
-dahinter steht. Nachts leuchten alle Laternen und Schaufenster einer Stadt statt einiger weniger.
+dahinter steht. Nachts leuchten alle Laternen und Schaufenster einer Stadt statt einiger weniger. In schattigen Gassen kommt
+das Licht von den besonnten Wänden gegenüber, und das Bild gewöhnt sich örtlich an Hell und Dunkel, wie ein Auge.
 
 **Mit dem Gerät steuern** (Menü, Einstellungen): „Neigen“ macht das Telefon zum Steuerknüppel, „Umsehen“ zum Fenster.
 
@@ -373,7 +376,8 @@ Danach startet TERRA im Vollbild wie eine App, auch ohne Netz. Besuchte Orte ble
 Gerät gespeichert und funktionieren offline.
 
 Nach Änderungen am Code einmal `npm run shell` ausführen. Das erneuert die Dateiliste des
-Service Workers (`app/sw-files.js`), damit installierte Apps die neue Version laden.
+Service Workers (`app/sw-files.js`) und die Kennung in `app/sw.js`, damit installierte Apps die neue Version laden. Sie laden sie
+nebenbei als Ganzes und zeigen am Globus „Eine neue Fassung ist da“; bis zum Neustart läuft die alte unverändert weiter.
 
 ### Als native App (iOS/Android) mit Capacitor
 

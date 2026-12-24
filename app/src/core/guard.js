@@ -34,7 +34,9 @@ export class CrashGuard {
     const died = !!s.alive && fresh && !planned;
     // Ein Abbruch unter Last zählt sofort, einer in ruhigem Zustand erst beim zweiten Mal in Folge
     // (manche Apps beenden eine eingebettete Seite ohne Abschied).
-    this.crashed = died && (!!s.stress || (s.strikes || 0) >= 1);
+    // Starb die Seite, während der Umbau webte (src/umbau), fehlte dafür der Speicher – das Bild kann nichts dafür.
+    let webte = false; try { webte = !!localStorage.getItem('terra.umbau.webt'); } catch { /* egal */ }
+    this.crashed = died && !webte && (!!s.stress || (s.strikes || 0) >= 1);
     const capValid = ORDER.includes(s.cap) && !!s.capAt && Date.now() - s.capAt < CAP_TTL;
     this.cap = capValid ? s.cap : null;
     this.capAt = capValid ? s.capAt : 0;
@@ -42,7 +44,7 @@ export class CrashGuard {
     // Dort weitermachen, wo es abbrach – aber nicht, wenn schon der letzte Wiedereinstieg sofort scheiterte.
     const loop = !!s.resumed && !!s.since && s.t - s.since < 90e3;
     this.resume = ((died && !loop) || planned) && s.place ? s.place : null;
-    this.state = { cap: this.cap, capAt: this.capAt, strikes: died && !this.crashed ? (s.strikes || 0) + 1 : 0, alive: false, t: Date.now(), since: Date.now(), resumed: !!this.resume };
+    this.state = { cap: this.cap, capAt: this.capAt, strikes: died && !this.crashed && !webte ? (s.strikes || 0) + 1 : 0, alive: false, t: Date.now(), since: Date.now(), resumed: !!this.resume };
     if (enabled) write(this.state);
   }
 

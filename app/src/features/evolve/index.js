@@ -21,6 +21,8 @@ const nf = (x, d = 0) => new Intl.NumberFormat(getLanguage(), { maximumFractionD
 
 export async function install(app) {
   if (!document.getElementById('evolve-css')) document.head.append(Object.assign(document.createElement('link'), { id: 'evolve-css', rel: 'stylesheet', href: new URL('./evolve.css', import.meta.url).href }));
+  // Läuft ein Umbau, liegt am linken Rand die Schaltfläche zum Original (app/boot.js): Der Text im Menü weicht ihr aus
+  document.documentElement.classList.toggle('umgebaut', globalThis.__umbau?.lauf?.art === 'umbau');
   const evo = () => app.evolution || app.evo;
   return { render: (el) => renderEvolution(el, evo()), night: () => openNight(evo()) };
 }
@@ -73,14 +75,37 @@ export function renderEvolution(container, evo) {
     const L = getLanguage() === 'en' ? 'en' : 'de', diary = w.tagebuch.slice(-5).reverse();
     if (diary.length) root.append(h('h3', { text: t('evoDiary') }), h('ul', { class: 'evo-diary' }, diary.map((d) => h('li', {}, h('small', { text: `${t('evoEpoch')} ${d.epoch}` }), d[L]))));
     root.append(h('h3', { text: t('evoCode') }), ...r.organs.filter((o) => o.name !== 'mutator').map((o) => details(o.name, open, t(`org_${o.name}`) === `org_${o.name}` ? o.name : t(`org_${o.name}`), [o.gen ? say('evoGen', { g: o.gen }) : t('evoSeed'), o.trial ? t('evoTrial') : '', o.art === 'glsl' && o.gen ? say('evoCost', { a: nf(o.cost, 1), b: nf(o.seedCost, 1) }) : ''].filter(Boolean).join(', '), h('pre', { text: o.text }))), ...Object.entries(S?.code || {}).filter((x) => x[1]).map(([k, x]) => details(k, open, t(`org_${k}`), t('evoSelfCode'), h('pre', { text: x }))));
+    if (evo.umbau) renderUmbau(root, evo.umbau, open);
     const reset = h('button', { class: 'ghost', type: 'button', text: t('evoReset') }); let sure = false;
     reset.addEventListener('click', async () => { if (!sure) { sure = true; reset.textContent = t('evoResetAsk'); reset.classList.add('is-warn'); setTimeout(() => { if (sure) { sure = false; reset.textContent = t('evoReset'); reset.classList.remove('is-warn'); } }, 5000); return; } sure = false; await evo.reset(); draw(); (await import('../../ui/feedback.js')).toast(t('evoResetDone')); });
     root.append(h('div', { class: 'row' }, r.enabled && r.writing && !r.asleep ? h('button', { class: 'cta', type: 'button', text: t('evoDream'), onclick: () => openNight(evo) }) : null, reset), h('p', { class: 'muted', style: 'margin-top:10px', text: t('evoDreamInfo') }));
   };
   draw();
+  const offU = evo.umbau?.on((was) => { if (!root.isConnected) { offU(); return; } if (was !== 'runde' && !root.contains(document.activeElement)) draw(); });
   const offR = evo.on('runde', () => { const el = root.isConnected && root.querySelector('.evo-now'); if (el) tell(el, evo.report()); });
   const off = evo.on('epoche', () => { if (!root.isConnected) { off(); offR(); return; } if (!root.contains(document.activeElement) || document.activeElement?.tagName !== 'INPUT') draw(); });
   return root;
+}
+/** Was geändert wurde und wo, auf Englisch – die Werkbank schreibt ihre Notizen deutsch */
+const EN = [[/^alle Regeln an (\d+) Stellen/, 'all rules at $1 places'], [/^Regel (\w+) an (\d+) Stellen/, 'rule “$1” at $2 places'], [/^Regel (\w+)/, 'rule “$1”'], [/^Zahl im Schattenprogramm/, 'shader number'], [/^Zahl/, 'number'], [/^Stellgröße/, 'setting'], [/^Farbe/, 'colour'], ['einen Schritt weggelassen', 'left out a step'], ['einen Schritt wiederholt', 'repeated a step'], ['zwei Schritte vertauscht', 'swapped two steps'], ['einen Ausdruck gekürzt', 'shortened an expression'], ['Bedingung immer wahr', 'condition always true'], ['Bedingung immer falsch', 'condition always false'], ['Modulebene', 'module level'], ['ohne Namen', 'unnamed'], ['Schattenprogramm', 'shader'], ['ganzes Modul', 'whole module'], [/^(\d+) Module/, '$1 modules'], ['kein Startcode', 'no start code'], ['kein dauerhafter Speicher', 'no permanent storage']];
+const note = (x) => (getLanguage() === 'en' ? EN.reduce((s, [a, b]) => s.replace(a, b), x) : x);
+/** Der Umbau: was am Quelltext geändert ist, womit es belegt ist und was der Mensch dazu sagt (src/umbau) */
+function renderUmbau(root, u, open) {
+  const r = u.report(), say_ = async (k) => (await import('../../ui/feedback.js')).toast(t(k), 3600), p1 = (x) => nf(100 * x, 1); root.append(h('h3', { text: t('umTitle') }), h('p', { class: 'muted', text: t('umIntro') })); if (!r.moeglich) { root.append(h('p', { text: say('umNo', { why: note(r.grund) }) })); return; }
+  const i = h('input', { type: 'checkbox', id: 'um-on', checked: r.an }); i.addEventListener('change', () => u.setAn(i.checked)); root.append(h('label', { class: 'switch', for: 'um-on' }, h('span', { text: t('umOn') }), i));
+  const n = r.gemessen.length + r.eigen.length + r.probe.length, F = [r.lauf === 'umbau' ? [say('umRuns', { n: r.zahl }), r.ruhig ? t('umQuiet') : ''].filter(Boolean).join(' ') : r.wahl === 'original' ? t('umChose') : t('umOrig')]; if (r.an && r.naechster && r.wahl !== 'original') F.push(say('umNext', { n: r.naechster.zahl ?? n })); else if (r.an && r.webtod >= 2) F.push(t('umDied')); else if (r.an && r.lauf !== 'umbau' && !r.naechster) F.push(t('umWait')); if (r.aus) F.push(say('umFailed', { why: r.aus.grund }));
+  const X = r.stufen, a = (X['anders oder kaputt'] || 0) + (X['läuft davon'] || 0) + (X.verboten || 0) + (X['andere Stadt'] || 0) + (X['andere Werke bei neuen Aufgaben'] || 0), c = X.gewonnen || 0; if (r.versucht) F.push(say(r.module ? 'umCount' : 'umCount0', { n: nf(r.versucht), m: nf(r.module || 0), a: nf(a), b: nf(Math.max(0, r.versucht - a - c)), c: nf(c) }));
+  for (const z of ['app', 'selbst']) { const hier = r.bilanz.geraet?.[z], b = hier || r.bilanz.labor?.[z]; if (b && !b.fehler) F.push(say((b.gewinn > 0.002 ? 'umGain' : 'umSlow') + (z === 'app' ? 'App' : 'Self'), { v: p1(b.gewinn), w: t(hier ? 'umHere' : 'umLab'), n: b.n })); } if (!r.gemessen.length && r.versucht) F.push(t('umNone')); if (r.versuch) F.push(say('umBusy', { p: r.versuch.path.replace(/^src\//, ''), w: note(r.versuch.was) }));
+  root.append(h('ul', { class: 'evo-facts' }, F.map((x) => h('li', { text: x }))));
+  const code = (k) => [h('small', { text: t('umBefore') }), h('pre', { text: k.alt }), h('small', { text: t('umAfter') }), h('pre', { text: k.neu })], name = (k) => `${k.path.replace(/^src\//, '')}, ${note(k.wo)}`;
+  // Was zusammen gefunden und gemessen wurde, steht einmal da – mit allen Stellen darunter
+  const bund = new Map(); for (const k of r.gemessen) { const g = bund.get(k.id); if (g) g.push(k); else bund.set(k.id, [k]); }
+  if (bund.size) root.append(h('h3', { text: t('umMeasured') }), ...[...bund.values()].map((G) => { const k = G[0]; return details(`um-${k.id}`, open, name(k), `${note(k.was)}. ${say(k.art === 'werke' ? 'umMore' : 'umSame', { v: p1(k.gewinn), n: k.n })}`, ...(G.length > 1 ? G.flatMap((x) => [h('small', { text: x.path.replace(/^src\//, '') }), h('pre', { text: `${x.alt}\n→\n${x.neu}` })]) : code(k))); }));
+  const frei = [...r.probe.map((k) => ({ ...k, neu_: true })), ...r.eigen.slice().reverse()]; if (frei.length) root.append(h('h3', { text: t('umFree') }), h('p', { class: 'muted', text: t('umFreeInfo') }), ...frei.map((k) => {
+    const los = (v) => () => { u.urteil(k.id, v); say_(v > 0 ? 'umKept' : 'umGone'); }; return details(`um-${k.id}`, open, name(k), `${note(k.was)}. ${t(k.lob ? 'umLiked' : k.neu_ ? 'umTrial' : 'umAlive')}`, ...code(k), h('div', { class: 'row' }, k.lob ? null : h('button', { class: 'ghost', type: 'button', text: t('umLike'), onclick: los(1) }), h('button', { class: 'ghost', type: 'button', text: t('umDislike'), onclick: los(-1) })));
+  }));
+  const S = details('um-safe', open, t('umSafe'), ''); S.addEventListener('toggle', async () => { if (!S.open || S.voll) return; S.voll = true; for (const k of (await u.boot.kopien()).slice(0, 8)) { const b = h('button', { class: 'ghost', type: 'button', text: t('umFetch') }); let sure = false; b.addEventListener('click', () => { if (sure) { u.boot.zurueckholen(k.t); return; } sure = true; b.textContent = t('umFetchAsk'); b.classList.add('is-warn'); }); S.append(h('div', { class: 'um-safe' }, h('span', { text: say('umSafeRow', { d: new Date(k.t).toLocaleString(getLanguage(), { dateStyle: 'medium', timeStyle: 'short' }), o: k.orte, l: k.lichter }) }), b)); } }); root.append(S);
+  root.append(h('div', { class: 'row' }, r.lauf === 'umbau' ? h('button', { class: 'ghost', type: 'button', text: t('umBack'), onclick: () => u.original() }) : r.an && (r.naechster || r.wahl === 'original') ? h('button', { class: 'cta', type: 'button', text: t('umGo'), onclick: () => u.starten() }) : null));
 }
 /** Was gerade geschieht: woran die laufende Runde arbeitet */
 function tell(el, r) { el.textContent = !r.enabled || !r.writing || !r.runde ? t('evoRest') : say(r.runde.art === 'selbst' ? 'evoRoundSelf' : 'evoRoundWork', { n: nf(r.runde.nr) }); }

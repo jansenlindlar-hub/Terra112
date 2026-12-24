@@ -292,7 +292,7 @@ export class Menu {
         li('Weltraumwetter: ', link('NOAA SWPC', 'https://www.swpc.noaa.gov/'), ', ', link('NASA DONKI', 'https://kauai.ccmc.gsfc.nasa.gov/DONKI/'), ' und NASA OMNIWeb (gemeinfrei). Kp-Werte: GFZ Potsdam, Matzka et al. 2021 (CC BY 4.0). Sonnensturm Mai 2024: ', link('Hayakawa et al. 2025, ApJ 979, 49', 'https://doi.org/10.3847/1538-4357/ad9335'), ' (CC BY 4.0)'),
         li('Erdbeben: ', link('USGS', 'https://earthquake.usgs.gov/'), ' (gemeinfrei). Satellitenbahnen: ', link('CelesTrak', 'https://celestrak.org/'), ', gerechnet mit satellite.js (MIT). Bahnen und Zeiten: NASA/JPL'),
         ...(this.app.features?.imagery?.attribution ? [li('Luftbild: ', this.app.features.imagery.attribution)] : []),
-        li('Technik: ', link('three.js', 'https://threejs.org/'), ' (MIT), earcut (ISC). Schriften: Marcellus, Hanken Grotesk, Caveat (SIL OFL)')),
+        li('Technik: ', link('three.js', 'https://threejs.org/'), ' (MIT), earcut (ISC), acorn (MIT). Schriften: Marcellus, Hanken Grotesk, Caveat (SIL OFL)')),
       this._libraryCredits(link),
       ...(this.app.service.packs?.length ? [h('h3', { text: t('packsHeading') }), ...this.app.service.packs.map((p) => h('p', { text: `${p.name}: ${p.note || p.attribution || ''}` }))] : []),
       h('p', { class: 'version', text: `TERRA ${CONFIG.version}${this.app.build ? ` (Stand ${this.app.build.slice(0, 6)})` : ''}, Qualität ${this.app.engine.tierId}${this.app.engine.tierId === 'medium' && this.app.engine.tier.ssao ? ' + (Telefon „Hoch“)' : ''}, Nahschatten ${this.app.engine.tier.nearShadows || 'aus'}, Pipeline ${this.app.service.mode}` }));

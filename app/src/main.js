@@ -24,14 +24,14 @@ if (!host.embedded && 'serviceWorker' in navigator && (location.protocol === 'ht
   const sw = navigator.serviceWorker, known = !!sw.controller;   // known: Diese Seite kommt schon aus einer gespeicherten Fassung
   const stand = () => caches.keys().then((keys) => { app.build = keys.find((k) => k.startsWith('terra-shell-'))?.slice(12) || ''; }).catch(() => {});
   stand();
-  addEventListener('load', () => {
-    sw.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' }).then((reg) => {
-      // Vom Home-Bildschirm bleibt die App oft tagelang offen: beim Zurückkommen nachsehen, höchstens einmal je Stunde
-      let asked = Date.now();
-      if (known) setTimeout(() => reg.update().catch(() => {}), 5000);   // sonst lässt sich mancher Browser damit eine halbe Minute Zeit
-      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > 36e5) { asked = Date.now(); reg.update().catch(() => {}); } });
-    }).catch((err) => console.info('[terra] Kein Service Worker', err?.message || err));
-  });
+  const anmelden = () => sw.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' }).then((reg) => {
+    // Vom Home-Bildschirm bleibt die App oft tagelang offen: beim Zurückkommen nachsehen, höchstens einmal je Stunde
+    let asked = Date.now();
+    if (known) setTimeout(() => reg.update().catch(() => {}), 5000);   // sonst lässt sich mancher Browser damit eine halbe Minute Zeit
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > 36e5) { asked = Date.now(); reg.update().catch(() => {}); } });
+  }).catch((err) => console.info('[terra] Kein Service Worker', err?.message || err));
+  // boot.js lädt diese Datei nach – dann kann „load“ schon vorbei sein
+  if (document.readyState === 'complete') anmelden(); else addEventListener('load', anmelden);
   // Eine neue Fassung ist vollständig geladen. Gesagt wird es nur am Globus, nie mitten in einer Tour.
   sw.addEventListener('controllerchange', () => {
     if (!known) { stand(); return; }

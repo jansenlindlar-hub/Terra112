@@ -47,6 +47,7 @@ export class Store {
   }
 
   async set(key, value) {
+    value = globalThis.__umbau?.huete(key, value) ?? value;   // läuft ein Umbau, prüft der Startcode, dass nichts Persönliches verschwindet (boot.js)
     if (!this._db) { this._mem.set(key, structuredClone(value)); return; }
     try {
       await new Promise((resolve, reject) => {

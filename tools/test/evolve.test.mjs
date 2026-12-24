@@ -219,7 +219,8 @@ test('Aus heißt aus: Der Faden ist sofort beendet, die Vorlagen von Hand gelten
 
 test('Runden: immer abwechselnd eine am Selbst, eine an den Werken; das Selbst bekommt mindestens die Hälfte', async (t) => {
   const { Engine } = await import('../../app/src/evolve/engine.js'), out = [], e = new Engine({ seed: 8, stand: { welt: ANCESTORS.welt, studio: ANCESTORS.studio, selbst: ANCESTORS.selbst }, organs: {}, out: (m) => out.push(m) }), use = { selbst: 0, werk: 0 }, g = e.run(1200); let nr = e.world.epoch * 2;
-  while (out.filter((m) => m.t === 'welt').length < 4) { const a = performance.now(); g.next(); if (e.round) use[e.round.art] += performance.now() - a; }
+  // Rechenzeit des Prozesses, nicht die Wanduhr: Läuft nebenher etwas anderes, verschiebt sich sonst der Anteil
+  const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; }; while (out.filter((m) => m.t === 'welt').length < 4) { const a = cpu(); g.next(); if (e.round) use[e.round.art] += cpu() - a; }
   for (const r of out.filter((m) => m.t === 'runde').slice(0, 8)) { nr++; assert.equal(r.nr, nr); assert.equal(r.art, nr % 2 ? 'selbst' : 'werk'); } say(t, `Rechenzeit: ${((use.selbst / (use.selbst + use.werk)) * 100).toFixed(0)} % am Selbst`); assert.ok(use.selbst / (use.selbst + use.werk) > 0.42);
 });
 

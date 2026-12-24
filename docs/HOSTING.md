@@ -19,7 +19,7 @@ Worauf der Server achten muss:
 | Punkt | Warum |
 |---|---|
 | Richtige Typen: `.js` → `text/javascript`, `.json` → `application/json`, `.webmanifest` → `application/manifest+json`, `.glb` → `model/gltf-binary`, `.woff2` → `font/woff2` | Module laden sonst nicht |
-| `sw.js` und `index.html` nicht lange zwischenspeichern (`Cache-Control: no-cache`) | sonst kommen Aktualisierungen nicht an |
+| `sw.js` nicht lange zwischenspeichern (`Cache-Control: no-cache`) | sonst kommen Aktualisierungen verspätet an. Die zehn Minuten von GitHub Pages sind kein Problem: Beim Laden einer neuen Fassung fragt die App bei jeder Datei nach |
 | Alles andere darf lange gespeichert werden | die App prüft selbst über die Build-Kennung |
 | Kompression (gzip/brotli) für `.js`, `.json`, `.css` | `three.min.js` und die Daten schrumpfen auf etwa ein Drittel |
 

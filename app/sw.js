@@ -7,7 +7,7 @@
 // Die Dateiliste steht in sw-files.js und wird mit `npm run shell` neu erzeugt.
 
 // Die Kennung dahinter trägt make-shell ein. Nur wenn sich diese Datei selbst ändert, bemerkt jeder Browser eine neue Fassung.
-importScripts('sw-files.js?f8eb30768e');
+importScripts('sw-files.js?5d1bf05c37');
 
 const SHELL = `terra-shell-${self.TERRA_BUILD}`;
 const PACKS = 'terra-packs-v1';

@@ -1,7 +1,8 @@
 # Prüfbericht Fassung 10 – Touren, GENESIS, Tauchen, Licht
 
 Stand: 24. Dezember 2026. Geprüft wurde ohne Bildschirm in Chrome mit Software-WebGL (SwiftShader), 390 Punkte breit,
-Touch-Emulation, mit dem mitgelieferten Zürich-Paket. **Ein echtes iPhone stand nicht zur Verfügung, und Ton wurde nur
+Touch-Emulation, mit dem mitgelieferten Zürich-Paket, dazu in WebKitGTK 2.52: Das ist der Motor hinter Safari, aber mit
+Software-Grafik unter Linux statt mit Apples Grafikchip. **Ein echtes iPhone stand nicht zur Verfügung, und Ton wurde nur
 gerechnet, nicht gehört.** Bildraten, Wärme und Akku auf dem Gerät sind darum offen.
 
 ## Was geprüft wurde – und wie
@@ -23,6 +24,10 @@ gerechnet, nicht gehört.** Bildraten, Wärme und Akku auf dem Gerät sind darum
 | Texturplätze je Shader | höchstens 15; ein iPhone erlaubt 16 |
 | Absturzschutz `guard.test.mjs` | 16 von 16 |
 | Offline-Start aus der gepackten Fassung (`offline-start.py`) | Welt steht ohne Netz: 9 Kacheln, 2518 Ausstattungsstücke, keine Seitenfehler; Hülle 341 Dateien |
+| WebKitGTK 2.52: Startbild, Zürich (niedrig und „Hoch“ wie auf dem Telefon), Welt von GENESIS über und unter Wasser, Tour „Über den Dächern“ mit echtem Tippen | keine Shader-, Skript- oder Seitenfehler; dieselbe Straße sieht in WebKit und Chrome gleich aus; die Tonausgabe läuft |
+| Aktualisierung der installierten App, mit denselben Zwischenspeicher-Regeln wie GitHub Pages, in Chrome und WebKit | neue Fassung kommt vollständig an, der Hinweis „Eine neue Fassung ist da“ erscheint, Neustart und Start ohne Netz arbeiten. Auch der Weg von der zuerst veröffentlichten Fassung aus |
+| Landung aus dem All (`descent-check.py`), alle neun Stationen von 250 km bis zum Anflug | vollständig. Dabei fiel ein heller Streifen am Horizont zwischen 9 und 60 km Höhe auf, der schon in Fassung 9 steckte; behoben |
+| Helligkeit schattiger Straßen, sechs Lichtlagen im Vergleich | Fassung 10 war im Schatten viermal dunkler als Fassung 9; behoben durch Rückstrahlung der Fassaden und örtliche Anpassung des Auges |
 | Vorschau für die Claude-App (`tools/make-preview.mjs`) mit nachgestellter Einbettung | Start, Landung, Touren, GENESIS und Nachtmodus arbeiten; keine einzige Anfrage an fremde Server |
 
 ## GENESIS
@@ -33,9 +38,23 @@ was die erste Fassung schaffte (95-%-Bereich 172 bis 202). Eine frühere Fassung
 fiel an echten Pflanzen durch; seitdem entscheiden echte Werke. Schwächen, alle Messwerte und was von Hand stammt:
 `docs/evolution.md`.
 
+### Der Umbau
+
+GENESIS ändert den Quelltext der App auf dem Gerät (`docs/umbau.md`). Geprüft in Chrome (`umbau-check.py`) und in WebKitGTK 2.52
+(`umbau-webkit.py`): Original starten, Fassung weben, umgebaut starten mit Workern, Reise nach Zürich, ein Tipp zurück, eine
+Fassung, die in jedem Bild scheitert; eine hängende Fassung und der Start ohne Netz nur in Chrome. Tagebuch, Lichter und
+Einstellungen überstehen es, fremde Server bleiben gesperrt. Eine Aktualisierung der App, während ein Umbau läuft, startet das
+neue Original und webt danach neu. 15 von 15 Prüfungen in `umbau.test.mjs`.
+
+Von 142 geprüften Änderungen blieb eine: 39 Abstandsrechnungen im Stadtbau, 9,6 % weniger Rechenzeit in Node (280 Vergleiche), 4,2 % in
+WebKit (120 Vergleiche), bei derselben Stadt. Am eigenen Quelltext von GENESIS hielt nichts der Nachprüfung stand. Freie
+Änderungen an Aussehen und Verhalten sind Zufall; ob sie gefallen, entscheidet nur der Mensch.
+
 ## Nicht geprüft
 
-- Echte Geräte: Bildrate, Speicher, Wärme, Akku, und ob Safari jeden Shader annimmt.
+- Echte Geräte: Bildrate, Speicher, Wärme, Akku, und ob Apples Grafiktreiber jeden Shader annimmt. WebKitGTK prüft den
+  Motor von Safari, nicht den Grafikchip.
+- Der Umbau auf einem iPhone: ob der Speicher zum Weben reicht (rund 100 MB für ein paar Sekunden) und was er dort bringt.
 - Neigen und Umsehen: Nur die Rechnung ist geprüft, nicht das Gefühl in der Hand.
 - Der Klang aus Lautsprecher oder Kopfhörer.
 - „Dem Abend nach“ und die Suche nach echtem Regen: Beides braucht Netz, das die Prüfumgebung nicht hat.

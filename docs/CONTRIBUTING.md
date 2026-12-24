@@ -26,6 +26,8 @@ Flächen, echte Daten statt Erfundenem, glaubwürdige Bewegung. Zwei Dinge sind 
   (`import * as THREE from '../../vendor/three.min.js'`). Zusätzliche Bibliotheken werden mit
   `node tools/vendor-addon.mjs <Spezifizierer> <name>` nach `app/vendor/<name>.js` gebündelt
   (three bleibt dabei extern und geteilt); Lizenztext nach `app/vendor/licenses/<name>.txt`.
+- Gestartet wird über `app/boot.js` (Original oder eine von GENESIS umgebaute Fassung, siehe `docs/umbau.md`). Nach Änderungen an
+  `app/src` einmal `node tools/make-shell.mjs` laufen lassen: Es schreibt auch die Kennung der Fassung in `index.html`.
 - **Welt** (`world/`, `data/`, `render/`): lokales Meter-System, x Ost, y oben, z Süd (`geo/frame.js`).
   Kacheln entstehen im Worker (`data/tile-builder.js` + `data/build/*`) als Typed Arrays; der
   `world/tile-manager.js` macht daraus Meshes. Bodenhöhe: `world.ground(x, z)`.

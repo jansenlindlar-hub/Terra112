@@ -98,10 +98,13 @@ export class Hud {
 
   _showHint(key) {
     const el = $('hint');
-    el.textContent = t(key);
-    el.hidden = false;
     this.app.settings.hints = { ...(this.app.settings.hints || {}), [key]: 1 };
     this.app.saveSettings();
+    this._hintUntil = performance.now() + 6500;
+    // Auf dem Telefon im Hochformat läge der Hinweis über „Landen“ und der Kamera: dort steht er oben
+    if (matchMedia('(pointer: coarse) and (orientation: portrait)').matches) { toast(t(key), 6500); return; }
+    el.textContent = t(key);
+    el.hidden = false;
     clearTimeout(this._hintTimer);
     this._hintTimer = setTimeout(() => { el.hidden = true; }, 6500);
   }
@@ -125,7 +128,7 @@ export class Hud {
     if (this._mode !== label) { this._mode = label; $('jump-label').textContent = t(label); }
     this.root.classList.toggle('is-boost', !!player.boost);
 
-    if (this._hints.length && performance.now() > this._hints[0].at && $('hint').hidden) this._showHint(this._hints.shift().key);
+    if (this._hints.length && performance.now() > this._hints[0].at && performance.now() > (this._hintUntil || 0)) this._showHint(this._hints.shift().key);
 
     // ── einige Male pro Sekunde: Texte
     if (this._slow <= 0) {

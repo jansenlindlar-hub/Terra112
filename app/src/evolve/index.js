@@ -25,6 +25,7 @@ import { ORGANS, registerOrgan } from './organs.js';
 import { selftest } from './selftest.js';
 import { Self } from './self.js';
 import { toGLSL } from './lang.js';
+import { Umbau } from '../umbau/umbau.js';
 
 const num = (x, a, b, d) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d), RISK = 'evolve.risiko';
 const LEVELS = ['low', 'medium', 'high'];
@@ -36,6 +37,7 @@ export class Evolution {
     this.immune = new Immune(null, wall()); this.adopt = new Adoption({ immune: this.immune, wall, emit: (t, d) => this._organ(t, d) }); this.adopt.load(ANCESTORS.organe);
     this.taste = new TourTaste(random); this.world = new OwnWorld(ANCESTORS.welt); this.world.onLike = (a, v) => { this.dreamer.post({ t: 'like', id: a.id, v }); this._dirty(); };
     this.small = new Slot(store, 'steuer', LIMIT_SMALL); this.big = new Slot(store, 'welt', LIMIT_WORLD); this.stand = null; this.steer = null;
+    this.umbau = new Umbau({ wall });   // schreibt am Quelltext der App (src/umbau)
     this.dreamer = new Dreamer({ now, make: () => this._makeWorker(), engine: (o) => new Engine(o), on: (m) => this._news(m) });
   }
 
@@ -69,6 +71,7 @@ export class Evolution {
       if (this.set.enabled) { const m = this.saved?.[this.level]; if (m) { this.steer.load_(m.s, (wall - num(m.t, 0, wall, 0)) / 1000); this.steer.jump(this.steer.start ?? this.steer.level); } else if (!again) this.steer.jump(this.steer.level); }
     }
     if (!again && !this.asleep) this._run();
+    if (!again) { this.umbau.hold = !this.set.enabled || !this.set.writing; if (this.umbau.boot) { this.umbau.zeig(); setTimeout(() => this.umbau.start().catch((e) => this.events.push({ t: this.wall(), text: `Umbau: ${String(e?.message || e).slice(0, 160)}` })), 15e3); } }
     return { ok: !this.asleep, why: this.why };
   }
 
@@ -82,6 +85,8 @@ export class Evolution {
 
   /** Ein Bild. Wirft nie; nach drei Fehlern schläft die Steuerung, und der alte Regler übernimmt. */
   frame(f) {
+    this.umbau.ort(f.scene, !!f.loading);
+    if (this.umbau.laeuft) this.umbau.bild(f.scene, f.visible !== false && !f.loading && !this.dreaming);
     if (!this.started || this.asleep || !this.steer) return;
     if (!this.set.enabled) return;
     try { this.steer.frame(f); } catch (err) { if (++this.faults >= 3) { this.asleep = true; this.why = String(err?.message || err).slice(0, 100); this.dreamer.pause(true); try { this.steer.toDefault(); } catch { /* dann bleibt es stehen */ } this._emit('zustand', { asleep: true, why: this.why }); } }
@@ -93,6 +98,7 @@ export class Evolution {
     const s = this.steer, u = s.stats[s.scene]; this.n = (this.n || 0) + 1;
     this.adopt.tick({ dt: 0.25, late, counts: count, quality: s.quality, cut, usual: { late: u.n > 600 ? u.late / u.n : 0.02, quality: u.n > 600 ? u.q / u.n : s.quality } });
     if (this.n % 4 === 0) this.dreamer.pause(!this.dreaming && (s.sense.fast > 0.05 || !calm && s.sense.calm < 3));
+    if (this.n % 4 === 0) { this.umbau.setTeil(this._gone || this.dreamer.warm ? 0 : this.dreaming ? 0.55 : this.dreamer.hold ? 0 : this.set.share * 0.7, this.dreaming); if (this.n % 120 === 0) this.umbau.wache(); }
     if (this.n % 480 === 0 && s.sense.calm > 60) this.good = Object.fromEntries(s.k.map((k) => [k.id, k.u]));   // zwei Minuten sauber: letzter guter Stand
     if (this.n % 40 === 0) setTimeout(() => { try { s.recheck(); if (!this.dreamer.hold) this.adopt.work(1.5, this.now); } catch { /* beim nächsten Mal */ } }, 0);
     if (this.n % 240 === 0) this._save();
@@ -124,9 +130,9 @@ export class Evolution {
   registerOrgan(o) { const r = registerOrgan(o); this.adopt.tree[o.name] ||= [{ gen: 0, hash: r.seed.hash, text: r.seedText.trim(), from: 'saat', t: 0, note: null, p: r.seed }]; return r; }
 
   // ── Schalter des Menschen
-  setEnabled(on) { on = !!on; if (on === this.set.enabled) return; this.set.enabled = on; if (!on) this.dreamer.stop(); if (this.steer) { if (on) this.steer.jump(this.steer.level); else this.steer.toDefault(); } this._shaders(!on); if (on && this.started) this._run(); this._save(true); this._emit('zustand', { enabled: on }); }
+  setEnabled(on) { on = !!on; if (on === this.set.enabled) return; this.set.enabled = on; if (!on) this.dreamer.stop(); if (this.steer) { if (on) this.steer.jump(this.steer.level); else this.steer.toDefault(); } this._shaders(!on); if (on && this.started) this._run(); this._save(true); this.umbau.halt(!on || !this.set.writing); this._emit('zustand', { enabled: on }); }
   /** Darf GENESIS weiterschreiben? Aus: Welt und Programme bleiben, wie sie sind. */
-  setWriting(on) { this.set.writing = !!on; if (!on) this.dreamer.stop(); else if (this.started) this._run(); this._save(true); this._emit('zustand', { writing: this.set.writing }); }
+  setWriting(on) { this.set.writing = !!on; if (!on) this.dreamer.stop(); else if (this.started) this._run(); this._save(true); this.umbau.halt(!on || !this.set.enabled); this._emit('zustand', { writing: this.set.writing }); }
   setShare(x) { this.set.share = num(x, 0, 0.5, 0.03); if (!this.dreaming) this.dreamer.setShare(this.set.enabled && this.set.writing ? this.set.share : 0); this._dirty(); }
 
   /** Alles vergessen: zurück zu den mitgelieferten Vorfahren. */
@@ -136,7 +142,7 @@ export class Evolution {
     if (this.steer) { this.steer.caps = new Map(); this.steer.k = []; this.steer.base = undefined; this.steer.reset(); this.steer.attach(this.knobs.list()); this.steer.setPrograms(this.adopt.current('regler'), this.adopt.current('lerner')); this.steer.toDefault(); }
     this._shaders(!this.set.enabled); for (const n of ['wolkenform', 'filmkurve']) if (this.set.enabled && !this.adopt.node(n).gen) this._emit('organ', { name: n, art: 'glsl', version: 0, hash: this.adopt.node(n).hash, canary: false, rollback: true, source: this.organSource(n) });
     this.world.emit({ kind: 'land', id: 'neu' });
-    this._run();
+    this._run(); await this.umbau.vergiss();
   }
 
   // ── Nachtmodus

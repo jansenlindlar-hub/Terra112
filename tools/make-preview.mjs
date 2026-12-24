@@ -10,6 +10,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { deflateSync, crc32 as zcrc } from 'node:zlib';
 import { join, relative, dirname, resolve } from 'node:path';
+import { fassung } from './fassung.mjs';
 
 const root = new URL('../app/', import.meta.url).pathname, out = resolve(process.argv[2] || new URL('../../TERRA-Vorschau', import.meta.url).pathname);
 const SKIP = [/^sw(-files)?\.js$/, /^manifest\.webmanifest$/, /\.map$/, /^assets\/icons\/icon(-512|-maskable-512)?\.(png|svg)$/, /^assets\/library\/ground\/.*LICENSE\.txt$/], WRAP = /\.(glb|pbf)$/;
@@ -52,7 +53,7 @@ for (const rel of files) {
   else if (/manifest\.json$/.test(rel) && data.includes('.glb"')) {
     const j = JSON.parse(data); for (const it of j.items || []) for (const f of Object.values(it.files || {})) if (WRAP.test(f.path)) { f.path += '.png'; f.wrap = 'png'; }
     put(rel, Buffer.from(JSON.stringify(j, null, 1)));
-  } else if (rel === 'index.html') put(rel, Buffer.from(String(data).replace(/<link rel="manifest"[^>]*>\n?/, '')));
+  } else if (rel === 'index.html') put(rel, Buffer.from(String(data).replace(/<link rel="manifest"[^>]*>\n?/, '').replace(/data-fassung="[^"]*"/, `data-fassung="${fassung(root)}"`)));
   else put(rel, data);
 }
 const count = (d) => readdirSync(d).reduce((n, f) => n + (statSync(join(d, f)).isDirectory() ? count(join(d, f)) : 1), 0);

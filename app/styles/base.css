@@ -122,3 +122,6 @@ input { font: inherit; color: inherit; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 /* Im Orbit liegt unten die Reise-Karte – Hinweise erscheinen dort oben */
 body[data-state='orbit'] .toast { bottom: auto; top: calc(var(--safe-t) + 96px); }
+/* In der Welt gehören die unteren Ecken den Daumen: Hinweise stehen oben, unter Ort und Uhrzeit */
+body[data-state='world'] .toast { bottom: auto; top: calc(var(--safe-t) + 118px); }
+@media (max-height: 520px) { body[data-state='world'] .toast { top: calc(var(--safe-t) + 66px); } }

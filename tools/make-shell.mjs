@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
+import { stempeln } from './fassung.mjs';
 
 const root = new URL('../app/', import.meta.url).pathname;
 const skip = [/^packs\//, /^sw(-files)?\.js$/, /\.svg$/, /\.map$/];
@@ -24,6 +25,7 @@ const walk = (dir) => {
   }
 };
 walk(root);
+console.log(`index.html: Fassung ${stempeln(root)}`);
 const hash = createHash('sha1');
 for (const f of files) hash.update(f).update(readFileSync(join(root, f)));
 const build = hash.digest('hex').slice(0, 10);

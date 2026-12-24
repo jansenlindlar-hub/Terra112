@@ -2,7 +2,8 @@
 #
 # Startet NUR von Hand: Actions → "GENESIS im Labor" → Run workflow. Der Ablauf darf nichts schreiben, nichts einchecken
 # und nichts veröffentlichen (permissions: contents: read). Wer die neuen Vorfahren übernehmen will, lädt "genesis-ergebnis"
-# herunter, sieht sich bericht.txt und die Tests an und kopiert ancestors.js selbst nach app/src/evolve/.
+# herunter, sieht sich bericht.txt und die Tests an und kopiert ancestors.js selbst nach app/src/evolve/ (nach „umbau“:
+# vorfahren.js nach app/src/umbau/, danach node tools/make-shell.mjs).
 name: GENESIS im Labor
 
 on:
@@ -15,7 +16,7 @@ on:
       teil:
         description: 'Was weiterentwickelt wird'
         type: choice
-        options: [alles, selbst, welt, organe]
+        options: [alles, selbst, welt, organe, umbau]
         default: alles
 
 permissions:
@@ -45,13 +46,19 @@ jobs:
           case "$MINUTEN" in ''|*[!0-9]*) echo "Minuten muss eine Zahl sein"; exit 1;; esac
           if [ "$MINUTEN" -gt 300 ]; then MINUTEN=300; fi
           mkdir -p ergebnis
-          node tools/evolve/lab.mjs "$TEIL" --minuten "$MINUTEN" | tee ergebnis/bericht.txt
+          if [ "$TEIL" = umbau ]; then
+            node tools/evolve/umbau.mjs --minuten "$MINUTEN" | tee ergebnis/bericht.txt
+            node tools/evolve/umbau.mjs --bilanz | tee -a ergebnis/bericht.txt
+            node tools/evolve/umbau.mjs --vorfahren | tee -a ergebnis/bericht.txt
+          else
+            node tools/evolve/lab.mjs "$TEIL" --minuten "$MINUTEN" | tee ergebnis/bericht.txt
+          fi
       - name: Prüfen
-        run: node --test tools/test/evolve.test.mjs 2>&1 | tee ergebnis/tests.txt
+        run: node --test tools/test/evolve.test.mjs tools/test/umbau.test.mjs 2>&1 | tee ergebnis/tests.txt
       - name: Ergebnis zusammenstellen
         if: always()
         run: |
-          cp app/src/evolve/ancestors.js ergebnis/ || true
+          cp app/src/evolve/ancestors.js app/src/umbau/vorfahren.js ergebnis/ || true
           cp tools/evolve/stand/*.json ergebnis/ || true
       - uses: actions/upload-artifact@v4
         if: always()
