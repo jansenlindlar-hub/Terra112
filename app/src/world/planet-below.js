@@ -21,6 +21,7 @@ export class PlanetBelow {
     g.visible = false;
     // Kulisse: gleich nach Himmel und Wolken gezeichnet, ohne Tiefe – das Land der Kacheln liegt immer davor.
     for (const mesh of [this.earth.surface, this.earth.shell]) { mesh.material.depthTest = false; mesh.material.depthWrite = false; }
+    this.earth.uniforms.uShellCut.value = 1;   // … und die Lufthülle nur dort, wo der Blick am Boden vorbeigeht
     this.earth.surface.renderOrder = -960;
     this.earth.shell.renderOrder = -959;
     scene.add(g);

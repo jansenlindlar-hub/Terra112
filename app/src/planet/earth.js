@@ -183,7 +183,7 @@ void main() {
 // Der Saum außerhalb der Erdscheibe: Blickstrahlen, die den Boden verfehlen und nur Luft streifen.
 const SHELL_FRAG = /* glsl */ `
 uniform vec3 uSun, uCam;
-uniform float uShellGain;
+uniform float uShellGain, uShellCut;
 varying vec3 vP;
 const vec3 BETA = ${BETA};
 const float SUN_E = 1.42;
@@ -204,6 +204,8 @@ void main() {
     // Wo er die Kugel nur rechnerisch schneidet (hinter der Kante des Kugelnetzes), zählt er als streifend.
     vec3 Pc = uCam + D * tc;
     float d = length(Pc), h = max(d - 1.0, 0.0);
+    // Unter der Welt wird ohne Tiefe gezeichnet: Die Rückwand der Hülle läge sonst als heller Streifen auf dem Land vor dem Horizont.
+    if (uShellCut > 0.5 && d < 1.0) discard;
     dens = exp(-h / HS); mus = dot(Pc / d, S);
     tau = BETA * max(76.0 * dens - airmass(-muUp) * ecam, 0.0);     // ganzer Streifweg, abzüglich des Stücks hinter der Kamera
   }
@@ -233,7 +235,7 @@ export class Earth {
       tLand: { value: landTexture }, tDay: { value: null }, tAux1: { value: null }, tAux2: { value: null },
       uSun: { value: new THREE.Vector3(1, 0, 0) }, uCam: { value: new THREE.Vector3(0, 0, 3) },
       uTime: { value: 0 }, uReal: { value: 0 }, uGrid: { value: 0 }, uSeason: { value: 0 }, uCloudShift: { value: 0 },
-      uRelief: { value: 1.0 }, uLights: { value: 2.8 }, uTexW: { value: 2048 }, uWorldHaze: { value: new THREE.Vector4(0, 0, 0, 0) }, uShellGain: { value: 1 },
+      uRelief: { value: 1.0 }, uLights: { value: 2.8 }, uTexW: { value: 2048 }, uWorldHaze: { value: new THREE.Vector4(0, 0, 0, 0) }, uShellGain: { value: 1 }, uShellCut: { value: 0 },
       uWorldAir: { value: 0 }, tSkyView: atmo.tSkyView, uSkyP: atmo.uSkyP, uSkyH: atmo.uSkyH, uSkyGain: atmo.uSkyGain, uNightH: atmo.uNightH, uSkyGrey: atmo.uSkyGrey,
       tCloud: atmo.tCloud, tCloudD: atmo.tCloudD, uCloudView: atmo.uCloudView,
     };
