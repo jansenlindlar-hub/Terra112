@@ -3,6 +3,8 @@
 
 import { TerraApp } from './app.js';
 import { host } from './platform/host.js';
+import { toast } from './ui/feedback.js';
+import { t } from './ui/i18n.js';
 
 const app = new TerraApp();
 globalThis.__terra = app; // für Tests und zum Erkunden in der Konsole
@@ -19,7 +21,21 @@ app.start().catch((err) => {
 });
 
 if (!host.embedded && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  const sw = navigator.serviceWorker, known = !!sw.controller;   // known: Diese Seite kommt schon aus einer gespeicherten Fassung
+  const stand = () => caches.keys().then((keys) => { app.build = keys.find((k) => k.startsWith('terra-shell-'))?.slice(12) || ''; }).catch(() => {});
+  stand();
   addEventListener('load', () => {
-    navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch((err) => console.info('[terra] Kein Service Worker', err?.message || err));
+    sw.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' }).then((reg) => {
+      // Vom Home-Bildschirm bleibt die App oft tagelang offen: beim Zurückkommen nachsehen, höchstens einmal je Stunde
+      let asked = Date.now();
+      if (known) setTimeout(() => reg.update().catch(() => {}), 5000);   // sonst lässt sich mancher Browser damit eine halbe Minute Zeit
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > 36e5) { asked = Date.now(); reg.update().catch(() => {}); } });
+    }).catch((err) => console.info('[terra] Kein Service Worker', err?.message || err));
+  });
+  // Eine neue Fassung ist vollständig geladen. Gesagt wird es nur am Globus, nie mitten in einer Tour.
+  sw.addEventListener('controllerchange', () => {
+    if (!known) { stand(); return; }
+    const tell = () => { if (app.state === 'orbit' && !document.hidden) toast(t('updateReady'), 12000, { label: t('updateNow'), run: () => location.reload() }); else setTimeout(tell, 5000); };
+    tell();
   });
 }

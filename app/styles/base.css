@@ -118,6 +118,7 @@ input { font: inherit; color: inherit; }
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   animation: toast-in 0.25s ease;
 }
+.toast-act { display: block; pointer-events: auto; margin: 9px auto 2px; padding: 8px 16px; border-radius: 999px; background: var(--ember); color: #1b1206; font-weight: 650; font-size: 14px; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 /* Im Orbit liegt unten die Reise-Karte – Hinweise erscheinen dort oben */
 body[data-state='orbit'] .toast { bottom: auto; top: calc(var(--safe-t) + 96px); }

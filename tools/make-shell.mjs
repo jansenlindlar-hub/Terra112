@@ -32,4 +32,7 @@ for (const f of library) libHash.update(f).update(String(statSync(join(root, f))
 const libBuild = libHash.digest('hex').slice(0, 10);
 const list = ['./', ...files];
 writeFileSync(join(root, 'sw-files.js'), `// Automatisch erzeugt von tools/make-shell.mjs – nicht von Hand ändern.\nself.TERRA_BUILD = '${build}';\nself.TERRA_FILES = ${JSON.stringify(list, null, 1)};\nself.TERRA_LIBRARY = '${libBuild}';\nself.TERRA_LIBRARY_FILES = ${JSON.stringify(library, null, 1)};\n`);
+const worker = join(root, 'sw.js'), code = readFileSync(worker, 'utf8'), next = code.replace(/importScripts\('sw-files\.js[^']*'\)/, `importScripts('sw-files.js?${build}')`);
+if (!next.includes(`sw-files.js?${build}`)) throw new Error('sw.js: Zeile mit importScripts nicht gefunden');
+if (next !== code) writeFileSync(worker, next);
 console.log(`sw-files.js: ${list.length} Dateien in der Hülle (Build ${build}), ${library.length} in der Bibliothek (Stand ${libBuild})`);

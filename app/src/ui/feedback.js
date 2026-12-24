@@ -4,9 +4,16 @@
 const $ = (id) => document.getElementById(id);
 let toastTimer = 0;
 
-export function toast(text, ms = 3200) {
+/** @param {{ label: string, run: () => void }} [action] ein Knopf hinter dem Hinweis */
+export function toast(text, ms = 3200, action = null) {
   const el = $('toast');
   el.textContent = text;
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'toast-act'; b.textContent = action.label;
+    b.addEventListener('click', () => { el.hidden = true; action.run(); });
+    el.append(' ', b);
+  }
   el.hidden = false;
   // Animation neu anstoßen
   el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';

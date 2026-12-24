@@ -6,7 +6,8 @@
 // - Geodaten aus dem Netz verwaltet die App selbst (Cache "terra-tiles-v1").
 // Die Dateiliste steht in sw-files.js und wird mit `npm run shell` neu erzeugt.
 
-importScripts('sw-files.js');
+// Die Kennung dahinter trägt make-shell ein. Nur wenn sich diese Datei selbst ändert, bemerkt jeder Browser eine neue Fassung.
+importScripts('sw-files.js?7ef899c8ff');
 
 const SHELL = `terra-shell-${self.TERRA_BUILD}`;
 const PACKS = 'terra-packs-v1';
@@ -14,7 +15,9 @@ const LIBRARY = `terra-library-${self.TERRA_LIBRARY || '0'}`;
 const isLibrary = (path) => path.includes('/assets/library/') || path.includes('/assets/live/');
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(self.TERRA_FILES)).then(() => self.skipWaiting()));
+  // „no-cache“ fragt bei jeder Datei nach, ob sie noch gilt. Sonst nähme der Browser, was er vor ein paar Minuten geladen hat
+  // (GitHub Pages erlaubt das zehn Minuten lang), und alte Dateien stünden dauerhaft in der neuen Fassung.
+  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(self.TERRA_FILES.map((f) => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -36,9 +39,11 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const shell = await caches.open(SHELL);
     if (req.mode === 'navigate') {
-      // Seitenaufruf: erst Netz (frische Version), sonst die gespeicherte Hülle.
-      try { const fresh = await fetch(req); if (fresh.ok) return fresh; } catch { /* offline */ }
-      return (await shell.match('index.html')) || (await shell.match('./')) || Response.error();
+      // Seitenaufruf: die gespeicherte Hülle, damit Seite und Code immer aus derselben Fassung sind. Eine neue Fassung lädt
+      // der Browser nebenbei als Ganzes; sie gilt ab dem nächsten Start (main.js sagt Bescheid).
+      const stored = (await shell.match('index.html')) || (await shell.match('./'));
+      if (stored) return stored;
+      try { return await fetch(req); } catch { return Response.error(); }
     }
     const hit = await shell.match(req, { ignoreSearch: true });
     if (hit) return hit;

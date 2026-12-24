@@ -295,6 +295,6 @@ export class Menu {
         li('Technik: ', link('three.js', 'https://threejs.org/'), ' (MIT), earcut (ISC). Schriften: Marcellus, Hanken Grotesk, Caveat (SIL OFL)')),
       this._libraryCredits(link),
       ...(this.app.service.packs?.length ? [h('h3', { text: t('packsHeading') }), ...this.app.service.packs.map((p) => h('p', { text: `${p.name}: ${p.note || p.attribution || ''}` }))] : []),
-      h('p', { class: 'version', text: `TERRA ${CONFIG.version}, Qualität ${this.app.engine.tierId}${this.app.engine.tierId === 'medium' && this.app.engine.tier.ssao ? ' + (Telefon „Hoch“)' : ''}, Nahschatten ${this.app.engine.tier.nearShadows || 'aus'}, Pipeline ${this.app.service.mode}` }));
+      h('p', { class: 'version', text: `TERRA ${CONFIG.version}${this.app.build ? ` (Stand ${this.app.build.slice(0, 6)})` : ''}, Qualität ${this.app.engine.tierId}${this.app.engine.tierId === 'medium' && this.app.engine.tier.ssao ? ' + (Telefon „Hoch“)' : ''}, Nahschatten ${this.app.engine.tier.nearShadows || 'aus'}, Pipeline ${this.app.service.mode}` }));
   }
 }
