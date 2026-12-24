@@ -1,0 +1,61 @@
+# GENESIS im Labor: rechnet die Evolution auf einem GitHub-Rechner weiter und legt das Ergebnis als Datei zum Herunterladen ab.
+#
+# Startet NUR von Hand: Actions → "GENESIS im Labor" → Run workflow. Der Ablauf darf nichts schreiben, nichts einchecken
+# und nichts veröffentlichen (permissions: contents: read). Wer die neuen Vorfahren übernehmen will, lädt "genesis-ergebnis"
+# herunter, sieht sich bericht.txt und die Tests an und kopiert ancestors.js selbst nach app/src/evolve/.
+name: GENESIS im Labor
+
+on:
+  workflow_dispatch:
+    inputs:
+      minuten:
+        description: 'Rechenzeit in Minuten (höchstens 300)'
+        default: '45'
+        required: true
+      teil:
+        description: 'Was weiterentwickelt wird'
+        type: choice
+        options: [alles, selbst, welt, organe]
+        default: alles
+
+permissions:
+  contents: read
+
+concurrency:
+  group: genesis-labor
+  cancel-in-progress: false
+
+jobs:
+  labor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - name: Projekt holen
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Weiterentwickeln
+        env:
+          MINUTEN: ${{ inputs.minuten }}
+          TEIL: ${{ inputs.teil }}
+        run: |
+          case "$MINUTEN" in ''|*[!0-9]*) echo "Minuten muss eine Zahl sein"; exit 1;; esac
+          if [ "$MINUTEN" -gt 300 ]; then MINUTEN=300; fi
+          mkdir -p ergebnis
+          node tools/evolve/lab.mjs "$TEIL" --minuten "$MINUTEN" | tee ergebnis/bericht.txt
+      - name: Prüfen
+        run: node --test tools/test/evolve.test.mjs 2>&1 | tee ergebnis/tests.txt
+      - name: Ergebnis zusammenstellen
+        if: always()
+        run: |
+          cp app/src/evolve/ancestors.js ergebnis/ || true
+          cp tools/evolve/stand/*.json ergebnis/ || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: genesis-ergebnis
+          path: ergebnis
+          retention-days: 30

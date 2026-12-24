@@ -1,0 +1,366 @@
+// Engine – alles, was mit dem Zeichnen zu tun hat und sonst niemanden etwas
+// angeht: Renderer, Kamera, Licht, Schatten, Himmel, Umgebungslicht und die
+// Nachbearbeitung (siehe post.js).
+//
+// Ein Bild entsteht in einem einzigen Durchlauf mit zwei Tiefenbereichen:
+//   Himmel → Sterne → Wolken → Fernsicht (eigene Projektion, 40 m … 400 km)
+//   → Tiefenpuffer löschen → Nahbereich (0,35 m … Horizont)
+// So liegt nahes Gelände immer über der groben Fernsicht, und beide nutzen
+// ihre Tiefengenauigkeit voll. Danach folgen Bloom, Verdeckung, Filmkurve.
+
+import * as THREE from '../../vendor/three.min.js';
+import { Sky } from './sky.js';
+import { SkyLut } from './atmos/sky-lut.js';
+import { Clouds } from './clouds/clouds.js';
+import { PostFX } from './post.js';
+import { TIERS, TOUCH_HIGH, isTouchDevice, detectTier, ResolutionGovernor } from '../core/quality.js';
+import { bus } from '../core/events.js';
+import { atmo } from './atmosphere.js';
+
+export const LAYER_NEAR = 0;
+export const LAYER_FAR = 1;
+/** Zeichenreihenfolge der Fernsicht-Objekte (alles unter ORDER_SPLIT liegt "hinten"). */
+export const ORDER_FAR = -900;
+const ORDER_SPLIT = -500;
+
+/** Projektion der Fernsicht; von allen Fernsicht-Materialien geteilt. */
+export const farView = { uFarProj: { value: new THREE.Matrix4() } };
+
+const DEFAULT_LOOK = { exposure: 1, bloom: 0.1, threshold: 1, sat: 1.05, contrast: 1.04, vignette: 0.2, grain: 0.016 };
+
+/**
+ * Schattenkarte wie in three (PCF: Tiefenbild mit Vergleich), aber mit einem Kanal Farbe statt vier. Diese Farbe liest niemand;
+ * three legt sie trotzdem an – bei 2048 Punkten 16 MB je Karte, auf einem Telefon viel Geld für nichts.
+ */
+function shadowTarget(renderer, size) {
+  const t = new THREE.WebGLRenderTarget(size, size, { format: THREE.RedFormat, type: THREE.UnsignedByteType }), d = (t.depthTexture = new THREE.DepthTexture(size, size, THREE.UnsignedIntType));
+  d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
+  const was = renderer.getRenderTarget(); renderer.setRenderTarget(t); renderer.clear(true, true, false); renderer.setRenderTarget(was); return t;      // leer heißt: nirgends Schatten, bis zum ersten Mal gezeichnet wird
+}
+
+export class Engine {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.autoClear = false;
+    // Nimmt das Gerät den Grafik-Kontext weg (Speichermangel, Wechsel der App), meldet die Engine das
+    // weiter. three.js zeichnet bis zur Rückkehr nichts; app.js entscheidet, wie es weitergeht.
+    this.contextLost = false;
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.contextLost = true; bus.emit('gfx:lost'); });
+    canvas.addEventListener('webglcontextrestored', () => { this.contextLost = false; bus.emit('gfx:restored'); });
+    this.renderer.shadowMap.autoUpdate = false;
+
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(58, 1, 0.5, 400000);
+    this.camera.layers.enable(LAYER_FAR);
+    this._farCam = new THREE.PerspectiveCamera();
+
+    this.post = new PostFX(this.renderer);
+    this.usePost = false;
+
+    this.sky = new Sky();
+    this.sky.setLayer(LAYER_FAR);
+    this.scene.add(this.sky.group);
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.envTarget = null;
+    this._envDirty = true;
+    this._envAge = 0;
+
+    // Trenner zwischen Fernsicht und Nahbereich: löscht mitten im Bild die Tiefe.
+    const split = new THREE.Mesh(
+      new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3)),
+      new THREE.MeshBasicMaterial({ colorWrite: false, depthTest: false, depthWrite: false }),
+    );
+    split.frustumCulled = false;
+    split.renderOrder = ORDER_SPLIT;
+    split.layers.set(LAYER_FAR);
+    split.onBeforeRender = (renderer) => { renderer.state.buffers.depth.setMask(true); renderer.clearDepth(); };
+    this.scene.add(split);
+
+    this.hemiLight = new THREE.HemisphereLight(0xb9d0f0, 0x615b52, 1.1);
+    this.hemiLight.layers.enableAll();
+    this.scene.add(this.hemiLight);
+
+    this.sunLight = new THREE.DirectionalLight(0xffffff, 3);
+    this.sunLight.layers.enableAll();
+    this.scene.add(this.sunLight, this.sunLight.target);
+
+    // Nahschatten (Fassung 7): eine zweite, enge Schattenkarte um die Figur. Dieses Licht leuchtet nicht
+    // (Stärke 0) – es stellt nur seine Schattenkarte, die der gemeinsame Shader-Patch (atmosphere.js) in das
+    // Sonnenlicht einrechnet. So werfen auch Stuhlbeine, Geländer und Menschen scharfe Schatten, während die
+    // weite Karte wie bisher ganze Straßenzüge abdeckt.
+    this.nearLight = new THREE.DirectionalLight(0x000000, 0);
+    this.nearLight.layers.enableAll();
+    this.nearLight.visible = false;
+    this.scene.add(this.nearLight, this.nearLight.target);
+
+    this.skyLut = null;      // gerechnete Lufthülle (ab Stufe medium), siehe render/atmos
+    this.phys = false;
+    this.clouds = null;      // Wolken mit Volumen, siehe render/clouds
+    this.cloudState = null;  // Licht und Schicht dafür – trägt world/environment.js ein
+    this.tierId = 'medium';
+    this.level = 'medium';   // Stufe wie im Menü gewählt; nur auf Telefonen bei „Hoch“ anders als tierId (siehe setQuality)
+    this.tier = TIERS.medium;
+    this.governor = new ResolutionGovernor(this.tier);
+    this.maxAnisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    this._frame = 0;
+    this._v = { right: new THREE.Vector3(), up: new THREE.Vector3(), target: new THREE.Vector3(), sun: new THREE.Vector3() };
+    this._sun = { x: 0.5, y: 0.5, strength: 0 };
+
+    this.resize = this.resize.bind(this);
+    addEventListener('resize', this.resize);
+    globalThis.visualViewport?.addEventListener('resize', this.resize);
+  }
+
+  /** Stufe 'auto' | 'low' | 'medium' | 'high'. */
+  setQuality(id) {
+    const wanted = id === 'auto' || !TIERS[id] ? detectTier(this.renderer) : id;
+    const gentle = wanted === 'high' && isTouchDevice();
+    // level: die Stufe, wie sie gemeint ist ('high' auch auf dem Telefon) – damit rechnet der Absturzschutz (core/guard.js).
+    // tierId: Kennung, nach der die Bibliotheken ihre Größen wählen; Telefon-„Hoch“ bleibt dort 'medium'.
+    this.level = wanted;
+    this.tierId = gentle ? 'medium' : wanted;
+    this.tier = gentle ? TOUCH_HIGH : TIERS[this.tierId];
+    const temporal = !!this.tier.post && this.post.supported && !!this.tier.inner;
+    this.governor.setTier(this.tier, temporal);
+    this.renderer.setPixelRatio(temporal ? this.governor.out : this.governor.ratio);
+    const size = this.tier.shadows;
+    this.renderer.shadowMap.enabled = size > 0;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    const light = this.sunLight;
+    light.castShadow = size > 0;
+    if (size > 0) {
+      light.shadow.mapSize.set(size, size);
+      light.shadow.map?.dispose();
+      light.shadow.map = shadowTarget(this.renderer, size); light.shadow.camera.updateProjectionMatrix();
+      light.shadow.bias = -0.0004;
+      light.shadow.normalBias = 0.35;
+      light.shadow.autoUpdate = false;
+    }
+    const nearSize = size > 0 ? (this.tier.nearShadows || 0) : 0;
+    const near = this.nearLight;
+    near.visible = nearSize > 0;
+    near.castShadow = nearSize > 0;
+    if (nearSize > 0) {
+      near.shadow.mapSize.set(nearSize, nearSize);
+      near.shadow.map?.dispose();
+      near.shadow.map = shadowTarget(this.renderer, nearSize); near.shadow.camera.updateProjectionMatrix();
+      near.shadow.bias = -0.00006;      // Tiefenbereich 1500 m → rund 9 cm
+      near.shadow.normalBias = 0.035;
+      near.shadow.radius = 1.6;
+      near.shadow.autoUpdate = false;
+    }
+    atmo.uNearSh.value = 0;
+    // Nachbearbeitung: braucht Gleitkomma-Bildpuffer; sonst zeichnet three.js direkt mit Filmkurve.
+    this.usePost = !!this.tier.post && this.post.supported;
+    this.renderer.toneMapping = this.usePost ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
+    this.post.configure({
+      msaa: this.tier.msaa || 0, ssao: !!this.tier.ssao, rays: this.tier.rays !== false, fringe: this.tier.id === 'high',
+      temporal: temporal ? this.governor.max / this.governor.out : 0, ssr: temporal ? this.tier.ssr || 0 : 0, aoSamples: this.tier.aoSamples || 10,
+    });
+    this.post.setScale(temporal ? this.governor.ratio / this.governor.out : 1);
+    atmo.uMirror.value = temporal && this.tier.ssr ? 1 : 0;
+    // Gerechnete Lufthülle: ab der Kino-Pipeline. Die einfache Stufe behält die Streuformel und die gemalte Dämmerung.
+    this.phys = this.usePost && !!this.tier.ibl;
+    if (this.phys && !this.skyLut) { this.skyLut = new SkyLut(this.renderer); atmo.tSkyView.value = this.skyLut.target.texture; atmo.uSkyH.value = this.skyLut.horizon; }
+    atmo.uSkyP.value.y = this.phys ? 1 : 0;
+    const vol = this.phys ? this.tier.clouds : null;
+    if (vol && !this.clouds) this.clouds = new Clouds(this.renderer);
+    this.clouds?.configure(vol);
+    if (!this.tier.ibl) { this.scene.environment = null; this.envTarget?.dispose(); this.envTarget = null; }
+    this._envDirty = true;
+    this.resize();
+    return this.tier;
+  }
+
+  get anisotropy() { return Math.min(this.tier.anisotropy, this.maxAnisotropy); }
+
+  resize() {
+    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    // Hochformat braucht mehr vertikalen Blickwinkel, sonst wirkt die Welt eng.
+    this.camera.fov = w >= h ? 58 : Math.min(82, 58 + (h / w - 1) * 22);
+    this.camera.updateProjectionMatrix();
+    this.width = w; this.height = h;
+  }
+
+  /** Tragen gerade Wolken mit Volumen den Himmel? */
+  get volumeClouds() { return !!(this.clouds?.enabled && this.clouds.ready); }
+
+  /** Der Himmel hat sich spürbar geändert → Umgebungslicht neu aufnehmen. */
+  invalidateEnvironment() { this._envDirty = true; }
+
+  /**
+   * Umgebungslicht: der Himmel wird als Rundumbild aufgenommen und vorgefiltert.
+   * Glas, Wasser, Lack und nasser Asphalt spiegeln damit den echten Himmel des Ortes.
+   */
+  _updateEnvironment(dt) {
+    if (!this.tier.ibl) return;
+    this._envAge += dt;
+    if (!this._envDirty && this._envAge < 45) return;
+    if (this._envAge < 1.5 && this.envTarget) return; // nicht öfter als nötig
+    const r = this.renderer;
+    const tm = r.toneMapping, auto = r.shadowMap.autoUpdate, needs = r.shadowMap.needsUpdate;
+    r.toneMapping = THREE.NoToneMapping;
+    r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false;
+    const next = this.pmrem.fromScene(this.sky.envScene, 0, 1, 400);
+    r.toneMapping = tm; r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = needs;
+    this.envTarget?.dispose();
+    this.envTarget = next;
+    this.scene.environment = next.texture;
+    this._envDirty = false;
+    this._envAge = 0;
+  }
+
+  /** Schattenkamera folgt dem Fokus und rastet auf Texel ein (kein Flimmern). */
+  _placeShadow(light, size, focus, lightDir, extent, reach) {
+    const v = this._v;
+    if (!size) { light.position.copy(focus).addScaledVector(lightDir, 1000); light.target.position.copy(focus); return; }
+    const cam = light.shadow.camera;
+    if (cam.right !== extent || cam.far !== reach * 2) {
+      cam.left = -extent; cam.right = extent; cam.top = extent; cam.bottom = -extent;
+      cam.near = Math.min(10, reach * 0.01); cam.far = reach * 2;
+      cam.updateProjectionMatrix();
+    }
+    const texel = (2 * extent) / size;
+    v.right.set(0, 1, 0).cross(lightDir);
+    if (v.right.lengthSq() < 1e-6) v.right.set(1, 0, 0);
+    v.right.normalize();
+    v.up.copy(lightDir).cross(v.right).normalize();
+    const a = Math.round(focus.dot(v.right) / texel) * texel;
+    const b = Math.round(focus.dot(v.up) / texel) * texel;
+    const c = focus.dot(lightDir);
+    v.target.set(0, 0, 0).addScaledVector(v.right, a).addScaledVector(v.up, b).addScaledVector(lightDir, c);
+    light.target.position.copy(v.target);
+    light.position.copy(v.target).addScaledVector(lightDir, reach);
+    light.target.updateMatrixWorld();
+  }
+
+  _updateShadow(focus, lightDir, extent) {
+    this._placeShadow(this.sunLight, this.tier.shadows, focus, lightDir, extent, 2000);
+  }
+
+  /** Wo steht die Sonne im Bild? Für die Lichtstrahlen. */
+  _sunOnScreen(dir, strength) {
+    const s = this._sun, v = this._v.sun;
+    s.strength = 0;
+    if (!dir || strength <= 0.01) return s;
+    v.copy(dir).multiplyScalar(1e5).add(this.camera.position).applyMatrix4(this.camera.matrixWorldInverse);
+    if (v.z > -1) return s; // hinter der Kamera
+    v.applyMatrix4(this.camera.projectionMatrix);
+    s.x = v.x * 0.5 + 0.5; s.y = v.y * 0.5 + 0.5;
+    const off = Math.max(Math.abs(v.x), Math.abs(v.y));
+    s.strength = strength * (1 - Math.min(1, Math.max(0, (off - 0.9) / 0.5)));
+    return s;
+  }
+
+  /**
+   * Zeichnet die Welt.
+   * @param {object} p { focus, lightDir, shadowExtent, shadowStrength, agl, look, sunDir, rays, dt, time, fade }
+   */
+  renderWorld(p) {
+    const r = this.renderer, cam = this.camera;
+    this._frame++;
+    this._updateEnvironment(p.dt || 0.016);
+    this._updateShadow(p.focus, p.lightDir, p.shadowExtent ?? 260);
+    const wantShadow = this.tier.shadows > 0 && (p.shadowStrength ?? 1) > 0.02;
+
+    cam.near = Math.max(0.35, Math.min((p.agl || 0) * 0.01, 12));
+    cam.far = p.far || 400000;   // aus großer Höhe reicht der Blick bis zum Horizont der Erdkugel
+    cam.updateProjectionMatrix();
+    const fc = this._farCam;
+    fc.fov = cam.fov; fc.aspect = cam.aspect; fc.near = 40; fc.far = cam.far;
+    fc.updateProjectionMatrix();
+    farView.uFarProj.value.copy(fc.projectionMatrix);
+
+    // Zwei Schattenkarten im Wechsel: die enge um die Figur jedes zweite Bild (bewegte Dinge sind nah),
+    // die weite jedes vierte; auf der hohen Stufe beide in jedem Bild.
+    const every = this.shadowEvery || (this.tierId === 'high' ? 1 : 2), dirty = !!this._shadowDirty;
+    const nearOn = this.nearLight.castShadow && wantShadow && (p.nearExtent || 0) > 0;
+    let farNow = false, nearNow = false;
+    if (wantShadow && !nearOn) farNow = dirty || this._frame % every === 0;
+    else if (wantShadow) { farNow = dirty || this._frame % (every * 2) === 0; nearNow = dirty || this._frame % every === (every > 1 ? 1 : 0); }
+    this.sunLight.shadow.needsUpdate = farNow;
+    if (this.nearLight.castShadow) {
+      if (nearNow) this._placeShadow(this.nearLight, this.tier.nearShadows, p.nearFocus || p.focus, p.lightDir, p.nearExtent, 750);
+      this.nearLight.shadow.needsUpdate = nearNow;
+      const target = nearOn ? 1 : 0;
+      atmo.uNearSh.value += (target - atmo.uNearSh.value) * Math.min(1, (p.dt || 0.016) * 4);
+    }
+    r.shadowMap.needsUpdate = farNow || nearNow;
+    this._shadowDirty = false;
+    this.sky.uniforms.uPx.value = r.getPixelRatio() * (this.usePost ? this.post.scale : 1);
+
+    // Sprung der Kamera (Ankunft, Schnitt): Das Gedächtnis des Bildes gilt nicht mehr
+    cam.updateMatrixWorld();
+    if (this._lastCam && this._lastCam.distanceTo(cam.position) > Math.max(25, 900 * (p.dt || 0.016))) this.cut();
+    (this._lastCam || (this._lastCam = new THREE.Vector3())).copy(cam.position);
+    if (this.usePost) this.post._resize();
+
+    // Wolken mit Volumen zuerst: Himmel und Land lesen ihr fertiges Bild
+    const cs = p.under ? null : this.cloudState;
+    // Unter Wasser gibt es keinen Himmel: Was nichts trifft, ist Wasser
+    if (this._under !== !!p.under) { this._under = !!p.under; this.sky.group.visible = !p.under; this.cut(); }
+    if (this.clouds) {
+      const buf = r.getDrawingBufferSize(this._buf || (this._buf = new THREE.Vector2()));
+      const on = !!cs && this.clouds.render({ ...cs, camera: cam, width: this.post.iw, height: this.post.ih, outW: buf.x, outH: buf.y, dt: p.dt || 0.016, time: p.time || 0 });
+      this.sky.setVolumeClouds(this.clouds.mesh, this.clouds.enabled && this.clouds.ready && (on || !!cs));
+      if (p.under) atmo.uCloudView.value.w = 0;
+    }
+
+    if (this.usePost) {
+      const target = this.post.begin(cam, farView.uFarProj.value);
+      atmo.uDither.value.set(this.post.frame % 64, this.post.temporal ? 1 : 0);
+      r.setRenderTarget(target);
+      if (p.under) r.setClearColor(p.under, 1);        // erst jetzt: three rechnet die Farbe für das gerade gesetzte Ziel um
+      r.clear(true, true, true);
+      r.render(this.scene, cam);
+      if (p.under) r.setClearColor(0x000000, 1);
+      this.post.end(cam);
+      this.post.render({ world: true, camera: cam, look: p.look || DEFAULT_LOOK, sun: this._sunOnScreen(p.sunDir, p.rays || 0), time: p.time || 0, dt: p.dt || 0.016, fade: p.fade || 0, fadeColor: p.fadeColor, mover: p.mover || null, groundY: atmo.uFogBase.value, wave: Math.min(1.6, 0.45 + 0.5 * atmo.uWind.value) });
+    } else {
+      r.setRenderTarget(null);
+      if (p.under) r.setClearColor(p.under, 1);
+      r.clear(true, true, true);
+      r.render(this.scene, cam);
+      if (p.under) r.setClearColor(0x000000, 1);
+    }
+  }
+
+  /** Zeichnet eine eigenständige Szene (Globus, Kosmos) – mit Nachbearbeitung, aber ohne Verdeckung. */
+  renderScene(scene, camera, p = {}) {
+    const r = this.renderer;
+    r.shadowMap.needsUpdate = false;
+    if (this.usePost) {
+      r.setRenderTarget(this.post.target);
+      r.clear(true, true, true);
+      r.render(scene, camera);
+      this.post.render({ camera, look: p.look || DEFAULT_LOOK, sun: null, time: p.time || 0, fade: p.fade || 0, fadeColor: p.fadeColor, alpha: p.alpha });
+    } else {
+      r.setRenderTarget(null);
+      r.clear(true, true, true);
+      r.render(scene, camera);
+    }
+  }
+
+  requestShadowUpdate() { this._shadowDirty = true; }
+
+  /** Harter Bildwechsel: Bild- und Wolkengedächtnis beginnen neu, die Belichtung springt mit. */
+  cut() { this.post.cut(); if (this.clouds) this.clouds._valid = false; }
+
+  /** Höhe des gezeichneten Bildes in Punkten (für Teilchen, die in Bildpunkten rechnen). */
+  get renderHeight() { return this.usePost && this.post.ih ? this.post.ih : this.renderer.domElement.height; }
+
+  /** Bildzeit melden; passt die Auflösung an, wenn nötig. */
+  tick(dtMs) {
+    if (this.steered) return;                 // GENESIS führt die Schrauben selbst (core/knobs.js)
+    const next = this.governor.sample(dtMs);
+    if (next === null) return;
+    if (this.governor.temporal) { this.post.setScale(next / this.governor.out); return; }   // nur der Ausschnitt ändert sich
+    this.renderer.setPixelRatio(next); this.renderer.setSize(this.width, this.height, false);
+  }
+}

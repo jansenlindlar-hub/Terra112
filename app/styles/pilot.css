@@ -1,0 +1,15 @@
+/* Avatar und Jetpack: Bedienelemente */
+
+/* Tempo unter der Höhenanzeige; mit Nachbrenner in Glutfarbe */
+.spd-read { font-size: 11.5px; font-weight: 500; color: rgba(241, 245, 243, 0.82); text-shadow: 0 1px 6px rgba(6, 14, 26, 0.9); white-space: nowrap; min-height: 1.2em; margin-top: -3px; font-variant-numeric: tabular-nums; transition: color 0.3s ease; }
+#hud.is-boost .spd-read { color: var(--ember); }
+#hud.is-boost .alt-mark { box-shadow: 0 0 14px 4px rgba(255, 176, 97, 0.95); }
+
+/* Menü "Wanderer": Figur wählen */
+.figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.figures button { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; border-radius: 14px; overflow: hidden; background: rgba(241, 245, 243, 0.06); border: 1px solid var(--line); color: inherit; font: inherit; text-align: center; transition: border-color 0.2s ease, background 0.2s ease; }
+.figures button.is-on { border-color: var(--ember); background: rgba(255, 176, 97, 0.12); }
+.figures button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.figures .portrait { aspect-ratio: 1 / 1; background-color: #223044; background-size: cover; background-position: 50% 50%; }
+.figures .who { padding: 8px 6px 9px; font-size: 13.5px; font-weight: 500; }
+.figure-note { margin-top: 10px; font-size: 12px; color: rgba(241, 245, 243, 0.6); }

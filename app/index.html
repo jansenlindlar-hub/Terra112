@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TERRA</title>
+<meta name="claude:search" content="TERRA ist ein Open-World-Erlebnis der Erde: Man dreht einen live beleuchteten Globus, taucht an einem Ort ab und erkundet ihn als Mensch mit Jetpack zu Fuß oder im Flug, steigt bis in den Orbit und fliegt im Raumanzug durch das Sonnensystem. Gebäude, Straßen und Gelände stammen aus echten Geodaten, Planeten und Monde tragen echte Aufnahmen, Sonnenstürme und Polarlichter folgen echten Messwerten. Dunkle, ruhige 3D-Welt mit Globus, Höhenleiste, Weltraumwetter und Reisetagebuch; verwandt mit Erkundungsspielen und virtuellen Globen.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="TERRA – die Erde, jetzt. Reise an jeden Ort und erkunde ihn frei, im echten Licht des Augenblicks.">
+<meta name="theme-color" content="#0c1a2b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TERRA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/orbit.css">
+<link rel="stylesheet" href="styles/hud.css">
+<link rel="stylesheet" href="styles/panels.css">
+<link rel="stylesheet" href="styles/pilot.css">
+<link rel="stylesheet" href="styles/space.css">
+<link rel="stylesheet" href="styles/live.css">
+</head>
+<body>
+
+<canvas id="view" aria-label="TERRA Welt"></canvas>
+<div id="touch"></div>
+<div id="labels" aria-hidden="true"></div>
+
+<!-- Kosmos: von der Erde bis zum Rand des Sichtbaren – als Karte (Übersicht) oder im freien Flug -->
+<section id="cosmos" class="screen" hidden>
+  <div class="place">
+    <div id="cosmos-title" class="place-name"></div>
+    <div id="cosmos-sub" class="place-sub"></div>
+    <div id="cosmos-light" class="cosmos-light"></div>
+    <div id="cosmos-date" class="cosmos-date"></div>
+    <div id="cosmos-source" class="cosmos-source" hidden></div>
+  </div>
+  <div class="top-right">
+    <button id="btn-cosmos-back" class="round" type="button" data-i18n-label="backToEarth" aria-label="Zurück zur Erde">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17M3.5 12h17"/></svg>
+    </button>
+  </div>
+  <div id="cosmos-labels"></div>
+  <nav id="ladder" data-i18n-label="scaleLadder" aria-label="Maßstab"></nav>
+
+  <!-- Flug: Tempoleiste (logarithmisch), Ziel, Landen -->
+  <div id="warp" class="warp" role="slider" aria-orientation="vertical" data-i18n-label="cruiseSpeed" aria-label="Reisetempo" hidden>
+    <span class="warp-cap" data-i18n="warpTop">Licht ×</span>
+    <div class="warp-track">
+      <i class="warp-fill" id="warp-fill"></i>
+      <i class="warp-tick is-c" id="warp-c"><b>c</b></i>
+      <span class="warp-knob" id="warp-knob"></span>
+    </div>
+    <span id="warp-read" class="warp-read"></span>
+  </div>
+  <div id="flight-card" class="flight-card" hidden>
+    <div class="flight-text">
+      <div id="flight-target" class="flight-target"></div>
+      <div id="flight-meta" class="flight-meta"></div>
+    </div>
+    <button id="btn-flyto" class="flight-go" type="button" data-i18n="flyTo">Flieg zu …</button>
+  </div>
+  <div id="flyto-list" class="flyto-list" role="menu" hidden></div>
+  <div id="cosmos-land" class="cosmos-land" hidden>
+    <div class="flight-text">
+      <div id="cosmos-land-name" class="flight-target"></div>
+      <div id="cosmos-land-meta" class="flight-meta"></div>
+    </div>
+    <button id="btn-cosmos-land" class="cta" type="button" data-i18n="land">Hier landen</button>
+  </div>
+  <div id="cosmos-banner" class="cosmos-banner" hidden></div>
+
+  <div class="cosmos-bottom">
+    <div id="cosmos-mode" class="cosmos-mode" role="group" data-i18n-label="viewMode" aria-label="Ansicht">
+      <button type="button" data-mode="map" class="is-on" data-i18n="modeMap">Karte</button>
+      <button type="button" data-mode="flight" data-i18n="modeFlight">Flug</button>
+    </div>
+    <div id="cosmos-speeds" role="group" data-i18n-label="timeLapse" aria-label="Zeitraffer"></div>
+  </div>
+</section>
+
+<!-- Orbit: Startansicht mit Globus -->
+<section id="orbit" class="screen">
+  <header class="brand">
+    <h1 class="wordmark">TERRA</h1>
+    <p class="tagline" data-i18n="tagline">Die Erde, jetzt.</p>
+  </header>
+  <div class="top-right orbit-tools">
+    <claude-share></claude-share>
+    <button id="btn-cosmos" class="round" type="button" data-i18n-label="toCosmos" aria-label="In den Kosmos">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="9.5" ry="4.2" transform="rotate(-24 12 12)"/><circle cx="19.4" cy="6.2" r="0.9"/></svg>
+    </button>
+    <button id="btn-menu-orbit" class="round" type="button" data-i18n-label="menu" aria-label="Menü">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+    </button>
+  </div>
+
+  <div id="pick" class="pick" hidden>
+    <div class="pick-text">
+      <div id="pick-name" class="pick-name"></div>
+      <div id="pick-meta" class="pick-meta"></div>
+    </div>
+    <button id="btn-land" class="cta" type="button" data-i18n="land">Hier landen</button>
+  </div>
+
+  <div id="sheet" class="sheet">
+    <form id="search" class="search" autocomplete="off">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+      <input id="q" name="q" type="search" enterkeyhint="search" data-i18n-placeholder="searchPlaceholder" placeholder="Wohin?" aria-label="Ort suchen">
+      <button type="submit" data-i18n="searchGo">Suchen</button>
+    </form>
+    <ul id="results" class="results" hidden></ul>
+
+    <h2 class="sheet-label" data-i18n="moodsLabel">Der Sonne nach</h2>
+    <div class="moods" id="moods">
+      <button type="button" data-mood="sunrise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M7.5 17a4.5 4.5 0 019 0M12 5v3M5.2 9.2l1.8 1.8M18.8 9.2L17 11"/></svg><span data-i18n="sunrise">Sonnenaufgang</span></button>
+      <button type="button" data-mood="golden"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="11" r="4"/><path d="M3 19h18M12 3v2M4.5 7l1.5 1.5M19.5 7L18 8.5"/></svg><span data-i18n="golden">Goldene Stunde</span></button>
+      <button type="button" data-mood="blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18M8 15a4 4 0 008 0M6 19h12"/></svg><span data-i18n="blue">Blaue Stunde</span></button>
+      <button type="button" data-mood="night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 019.5 5a7.5 7.5 0 109.5 9.5z"/></svg><span data-i18n="night">Nacht</span></button>
+      <button type="button" data-mood="random"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17M3.5 12h17"/></svg><span data-i18n="random">Irgendwohin</span></button>
+      <button type="button" data-mood="here" id="mood-here"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg><span data-i18n="here">Mein Standort</span></button>
+    </div>
+
+    <h2 class="sheet-label" data-i18n="recent">Deine Orte</h2>
+    <div id="recent" class="recent"><p class="empty" data-i18n="recentEmpty">Hier sammeln sich die Orte, an denen du warst.</p></div>
+    <p id="notice" class="notice" hidden></p>
+  </div>
+</section>
+
+<!-- HUD: in der Welt -->
+<section id="hud" class="screen" hidden>
+  <div class="place">
+    <div id="place-name" class="place-name"></div>
+    <div id="place-sub" class="place-sub"></div>
+    <div class="ephemeris">
+      <svg id="sun-dial" viewBox="0 0 44 26" aria-hidden="true">
+        <path class="arc" d="M4 18a18 18 0 0136 0"/>
+        <path class="horizon" d="M1 18h42"/>
+        <circle id="sun-dot" cx="22" cy="2" r="3.2"/>
+      </svg>
+      <span id="local-time" class="time"></span>
+      <span id="weather" class="weather"></span>
+    </div>
+  </div>
+
+  <div class="top-right">
+    <span id="peers" class="peers" hidden></span>
+    <button id="btn-orbit" class="round" type="button" data-i18n-label="toOrbit" aria-label="Zum Orbit">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17M3.5 12h17"/></svg>
+    </button>
+    <button id="btn-menu" class="round" type="button" data-i18n-label="menu" aria-label="Menü">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+    </button>
+  </div>
+
+  <div id="title-card" class="title-card" hidden>
+    <div id="title-name" class="title-name"></div>
+    <div id="title-meta" class="title-meta"></div>
+  </div>
+
+  <div id="rail" class="rail" role="slider" aria-orientation="vertical" aria-label="Höhe">
+    <span class="rail-label top" data-i18n="orbit">Orbit</span>
+    <div class="rail-track">
+      <i class="tick" style="bottom:66%"></i><i class="tick" style="bottom:33%"></i>
+      <span id="alt-mark" class="alt-mark"></span>
+      <span class="rail-knob" data-knob><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5-5 5 5M7 14l5 5 5-5"/></svg></span>
+    </div>
+    <span id="alt-read" class="alt-read">0 m</span>
+  </div>
+
+  <div id="stick" class="stick" hidden><i></i></div>
+
+  <div class="actions">
+    <button id="btn-lantern" class="round" type="button" data-i18n-label="lantern" aria-label="Licht setzen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l5 9-5 9-5-9z"/><path d="M12 3v-1M9.5 12h5"/></svg>
+    </button>
+    <button id="btn-photo" class="round" type="button" data-i18n-label="postcard" aria-label="Postkarte">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="1.5"/><path d="M3.5 15l4.5-4 4 3.5 3-2.5 5.5 4.5"/><circle cx="16.5" cy="9.5" r="1.2"/></svg>
+    </button>
+    <button id="btn-jump" class="jump" type="button"><span id="jump-label" data-i18n="jump">Springen</span></button>
+  </div>
+
+  <div class="bottom-center">
+    <div id="hint" class="hint" hidden></div>
+    <div id="street" class="street" hidden></div>
+  </div>
+  <button id="credit" class="credit" type="button">© OpenStreetMap</button>
+</section>
+
+<!-- Menü -->
+<div id="menu" class="panel" hidden role="dialog" aria-modal="true" aria-label="Menü">
+  <div class="panel-head">
+    <nav class="tabs" id="tabs">
+      <button type="button" data-tab="journal" class="is-on" data-i18n="tabJournal">Tagebuch</button>
+      <button type="button" data-tab="light" data-i18n="tabLight">Licht &amp; Zeit</button>
+      <button type="button" data-tab="wanderer" data-i18n="tabWanderer">Wanderer</button>
+      <button type="button" data-tab="settings" data-i18n="tabSettings">Einstellungen</button>
+      <button type="button" data-tab="about" data-i18n="tabAbout">Über TERRA</button>
+    </nav>
+    <button id="menu-close" class="round small" type="button" data-i18n-label="close" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="panel-body" id="menu-body"></div>
+</div>
+
+<!-- Licht setzen -->
+<form id="lantern-sheet" class="panel compact" hidden>
+  <h2 data-i18n="lanternTitle">Ein Licht für diesen Ort</h2>
+  <input id="lantern-note" name="note" type="text" maxlength="90" data-i18n-placeholder="lanternPlaceholder" placeholder="Ein Gedanke, ein Gruß, ein Datum …" aria-label="Notiz">
+  <div class="row end">
+    <button type="button" class="ghost" id="lantern-cancel" data-i18n="cancel">Abbrechen</button>
+    <button type="submit" class="cta" data-i18n="lanternPlace">Licht setzen</button>
+  </div>
+</form>
+
+<!-- Postkarte -->
+<div id="postcard" class="panel compact" hidden role="dialog" aria-modal="true" aria-label="Postkarte">
+  <img id="postcard-img" alt="Postkarte">
+  <p id="postcard-hint" class="muted" data-i18n="postcardHold">Bild gedrückt halten, um es zu sichern.</p>
+  <div class="row end">
+    <button type="button" class="ghost" id="postcard-close" data-i18n="close">Schließen</button>
+    <button type="button" class="ghost" id="postcard-save" data-i18n="save">Sichern</button>
+    <button type="button" class="cta" id="postcard-share" data-i18n="share">Teilen</button>
+  </div>
+</div>
+
+<div id="veil" class="veil is-on is-boot">
+  <div class="veil-text">
+    <div id="veil-kicker" class="veil-kicker"></div>
+    <div id="veil-name" class="veil-name">TERRA</div>
+    <div id="veil-meta" class="veil-meta"></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

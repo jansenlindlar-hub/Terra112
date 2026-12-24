@@ -1,0 +1,37 @@
+/* GENESIS im Menü und als Nachtanzeige. Gleiche Flächen und Farben wie der Rest; Glut nur für das, was hier gewachsen ist. */
+.evo .stats { margin-top: 14px; }
+.evo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; margin: 16px 0 4px; }
+.evo-chart { position: relative; min-width: 0; }
+.evo-chart figcaption { font-size: 12.5px; color: var(--haze); margin-bottom: 4px; min-height: 2.6em; display: flex; align-items: flex-end; }
+.evo-chart svg { display: block; width: 100%; height: 72px; overflow: visible; touch-action: pan-y; }
+.evo-chart .axis { stroke: var(--line); stroke-width: 1; }
+.evo-chart .line { fill: none; stroke: var(--ember); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.evo-chart .dot { fill: var(--ember); stroke: var(--ink-2); stroke-width: 2; }
+.evo-chart .cross { stroke: var(--haze); stroke-width: 1; opacity: 0; }
+.evo-chart.is-read .cross { opacity: 0.7; }
+.evo-chart output { display: block; font: 400 19px/1.2 var(--display); margin-top: 6px; }
+.evo figure { margin: 0; }
+.evo ul.evo-facts { display: grid; gap: 8px; }
+.evo ul.evo-facts li { color: #d5dde2; line-height: 1.5; padding-left: 14px; position: relative; }
+.evo ul.evo-facts li::before { content: ''; position: absolute; left: 0; top: 0.68em; width: 5px; height: 5px; border-radius: 50%; background: var(--ember); }
+.evo-diary li { padding: 9px 0; border-bottom: 1px solid var(--line); color: #d5dde2; line-height: 1.5; }
+.evo-diary small { display: block; color: var(--haze); font-size: 12px; }
+.evo details { border-bottom: 1px solid var(--line); }
+.evo summary { cursor: pointer; padding: 11px 0; list-style-position: inside; }
+.evo summary small { color: var(--haze); display: block; padding-left: 1.1em; }
+.evo pre { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: rgba(241, 245, 243, 0.06); font: 400 12px/1.5 ui-monospace, 'SF Mono', Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: #d5dde2; -webkit-user-select: text; user-select: text; }
+.evo table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 10px; }
+.evo th, .evo td { text-align: right; padding: 4px 0; font-weight: 400; } .evo th:first-child, .evo td:first-child { text-align: left; color: var(--haze); }
+.evo .row { margin-top: 16px; }
+.evo .is-warn { border-color: var(--ember); color: var(--ember); }
+
+/* Nachtanzeige: fast schwarz, damit das Telefon neben dem Bett liegen kann */
+.evo-night { position: fixed; inset: 0; z-index: 90; background: #04070d; color: var(--foam); display: grid; grid-template-rows: auto 1fr auto; padding: calc(var(--safe-t) + 26px) 24px calc(var(--safe-b) + 26px); cursor: pointer; animation: evo-in 1.6s ease; }
+@keyframes evo-in { from { opacity: 0; } }
+.evo-night header { text-align: center; }
+.evo-night .who { font: 400 26px/1.2 var(--display); letter-spacing: 0.06em; }
+.evo-night .what { color: var(--haze); font-size: 13.5px; margin-top: 4px; }
+.evo-night canvas { width: 100%; height: 100%; min-height: 0; display: block; }
+.evo-night footer { text-align: center; display: grid; gap: 8px; justify-items: center; }
+.evo-night .say { max-width: 34ch; line-height: 1.5; min-height: 4.5em; color: #c3ced6; }
+.evo-night .hint { font-size: 12.5px; color: #7f8e9b; }

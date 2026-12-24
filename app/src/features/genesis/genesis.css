@@ -1,0 +1,10 @@
+/* Das Tor zur Welt von GENESIS (Kachel auf dem Startbild) und was dort in der Anzeige keinen Sinn hat. Die Form der Kachel: journeys.css */
+.gate.gate-genesis { background-image: url('../../../assets/tours/tor-genesis.jpg'); }
+body[data-own] #btn-lantern, body[data-own] #credit, body[data-own] .ephemeris { display: none; }
+
+.gen-kind { display: flex; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.gen-kind canvas { flex: none; width: 72px; height: 72px; border-radius: 12px; background: rgba(241, 245, 243, 0.07); }
+.gen-kind b { display: block; font-weight: 600; } .gen-kind small { color: var(--haze); }
+.gen-kind .row { margin-top: 8px; gap: 8px; } .gen-kind .ghost { padding: 7px 12px; font-size: 13.5px; }
+.gen-kind .ghost.is-on { border-color: var(--ember); color: var(--ember); }
+.gen-go { margin: 12px 0 10px; }

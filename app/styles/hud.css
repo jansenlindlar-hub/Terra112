@@ -1,0 +1,129 @@
+/* HUD in der Welt: Ort oben links, Höhenleiste rechts, Handlungen unten rechts.
+   Unten links bleibt frei für den Daumen. */
+.place { position: absolute; left: calc(var(--safe-l) + var(--edge) + 2px); top: calc(var(--safe-t) + var(--edge) - 2px); max-width: min(62vw, 420px); text-shadow: 0 1px 14px rgba(6, 14, 26, 0.75), 0 0 2px rgba(6, 14, 26, 0.6); pointer-events: none; }
+.place-name { font: 400 clamp(24px, 6.4vw, 34px)/1.08 var(--display); letter-spacing: 0.015em; text-wrap: balance; }
+.place-sub { font-size: 14px; color: rgba(241, 245, 243, 0.9); margin-top: 3px; min-height: 1.3em; }
+.ephemeris { display: flex; align-items: center; gap: 10px; margin-top: 7px; font-size: 14px; font-weight: 500; }
+#sun-dial { width: 44px; height: 26px; flex: none; overflow: visible; }
+#sun-dial .arc { fill: none; stroke: rgba(241, 245, 243, 0.4); stroke-width: 1; stroke-dasharray: 1.5 3; }
+#sun-dial .horizon { stroke: rgba(241, 245, 243, 0.85); stroke-width: 1.2; }
+#sun-dot { fill: var(--ember); transition: fill 0.6s ease; }
+#sun-dot.is-down { fill: #8fa6c9; }
+.ephemeris .weather { color: rgba(241, 245, 243, 0.88); font-weight: 400; }
+
+#hud .top-right { display: flex; gap: 10px; align-items: center; }
+.peers { font-size: 12.5px; padding: 6px 11px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); color: var(--ember); }
+
+/* Titelkarte bei der Ankunft – wie ein Filmtitel */
+.title-card { position: absolute; left: max(8vw, 26px); right: max(8vw, 26px); top: 26%; pointer-events: none; text-shadow: 0 2px 28px rgba(6, 14, 26, 0.7); animation: title-in 1.4s ease both; }
+.title-card.is-leaving { animation: title-out 1.6s ease both; }
+.title-name { font: 400 clamp(40px, 11vw, 96px)/1 var(--display); letter-spacing: 0.02em; text-wrap: balance; }
+.title-meta { margin-top: 12px; font-size: 15px; white-space: pre-line; color: rgba(241, 245, 243, 0.92); }
+@keyframes title-in { from { opacity: 0; transform: translateY(10px); letter-spacing: 0.08em; } }
+@keyframes title-out { to { opacity: 0; transform: translateY(-8px); } }
+
+/* Höhenleiste: zeigt die Höhe und ist zugleich der Regler zum Steigen und Sinken */
+.rail {
+  position: absolute; right: calc(var(--safe-r) + 8px); top: 50%; transform: translateY(-58%);
+  width: 62px; height: min(44vh, 330px);
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  touch-action: none; cursor: ns-resize;
+}
+.rail-label { font-size: 11.5px; color: var(--haze); text-shadow: 0 1px 6px rgba(6, 14, 26, 0.9); }
+.rail-track {
+  position: relative; flex: 1; width: 30px; border-radius: 999px;
+  background: linear-gradient(to top, rgba(12, 26, 43, 0.62), color-mix(in srgb, var(--sky) 34%, rgba(12, 26, 43, 0.5)) 70%, rgba(190, 215, 240, 0.35));
+  border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.rail .tick { position: absolute; left: 7px; right: 7px; height: 1px; background: rgba(241, 245, 243, 0.3); }
+.alt-mark { position: absolute; left: 50%; bottom: 0; width: 9px; height: 9px; margin: 0 0 -4px -4.5px; border-radius: 50%; background: var(--ember); box-shadow: 0 0 10px 2px rgba(255, 176, 97, 0.7); }
+.rail-knob {
+  position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(241, 245, 243, 0.14); border: 1px solid rgba(241, 245, 243, 0.34);
+  transition: transform 0.18s ease, background 0.2s ease;
+}
+.rail-knob svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.rail.is-active .rail-knob { background: rgba(255, 176, 97, 0.4); border-color: var(--ember); transition: none; }
+.alt-read { font-size: 12.5px; font-weight: 600; text-shadow: 0 1px 6px rgba(6, 14, 26, 0.9); white-space: nowrap; }
+
+/* Bewegungs-Stick erscheint dort, wo der Daumen aufsetzt */
+.stick { position: absolute; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%; border: 1px solid rgba(241, 245, 243, 0.3); background: rgba(12, 26, 43, 0.22); pointer-events: none !important; }
+.stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(241, 245, 243, 0.3); border: 1px solid rgba(241, 245, 243, 0.55); transform: translate(var(--kx, 0), var(--ky, 0)); }
+
+.actions { position: absolute; right: calc(var(--safe-r) + var(--edge)); bottom: calc(var(--safe-b) + 22px); display: grid; grid-template-columns: auto auto; gap: 10px; align-items: end; justify-items: end; }
+.actions #btn-lantern { grid-column: 2; }
+.actions #btn-photo { grid-column: 1; grid-row: 2; align-self: center; }
+.jump {
+  grid-column: 2; grid-row: 2; width: 84px; height: 84px; border-radius: 50%;
+  background: color-mix(in srgb, var(--sky) 26%, rgba(12, 26, 43, 0.62)); border: 1px solid rgba(241, 245, 243, 0.4);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  font-size: 13.5px; font-weight: 600; line-height: 1.15; padding: 0 8px;
+  transition: transform 0.1s ease, background 0.2s ease;
+}
+.jump:active { transform: scale(0.93); background: rgba(255, 176, 97, 0.35); }
+.jump.is-landing { border-color: var(--ember); color: var(--ember); }
+
+.bottom-center { position: absolute; left: 50%; bottom: calc(var(--safe-b) + 20px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; width: min(60vw, 520px); }
+.street { font: 400 15.5px/1.2 var(--display); letter-spacing: 0.05em; padding: 6px 14px; border-radius: 6px; background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); text-align: center; animation: street-in 0.4s ease; }
+@keyframes street-in { from { opacity: 0; transform: translateY(5px); } }
+.hint { font-size: 13.5px; text-align: center; padding: 8px 14px; border-radius: 12px; background: var(--glass-strong); border: 1px solid var(--line); text-wrap: balance; animation: street-in 0.5s ease; }
+.credit { position: absolute; left: calc(var(--safe-l) + 8px); bottom: calc(var(--safe-b) + 4px); font-size: 10px; color: rgba(241, 245, 243, 0.6); text-shadow: 0 1px 3px rgba(6, 14, 26, 0.9); padding: 4px; }
+
+@media (max-height: 460px) {
+  .rail { height: 52vh; transform: translateY(-62%); }
+  .jump { width: 70px; height: 70px; }
+  .title-card { top: 18%; }
+}
+
+/* Solange die Titelkarte steht, tritt die kleine Ortsangabe zurück */
+.place { transition: opacity 0.8s ease; }
+#hud.has-title .place { opacity: 0; }
+
+/* ── Kosmos ─────────────────────────────────────────────────────────── */
+#cosmos { pointer-events: none; }
+#cosmos .top-right, #ladder, #cosmos-speeds, #cosmos-labels .is-body { pointer-events: auto; }
+#cosmos .top-right { position: absolute; right: calc(var(--safe-r) + var(--edge)); top: calc(var(--safe-t) + var(--edge)); }
+.cosmos-light { margin-top: 6px; font-size: 13px; color: var(--ember); font-weight: 500; }
+.cosmos-date { margin-top: 2px; font-size: 13px; color: rgba(241, 245, 243, 0.78); font-variant-numeric: tabular-nums; }
+#cosmos-labels { position: absolute; inset: 0; overflow: hidden; }
+.wl.cosmic { font-family: var(--display); font-size: 13.5px; letter-spacing: 0.05em; color: rgba(241, 245, 243, 0.86); padding: 4px 6px 7px; }
+.wl.cosmic::after { height: 6px; }
+.wl.cosmic.is-body { cursor: pointer; color: #fff; font-size: 15px; }
+#ladder {
+  position: absolute; right: calc(var(--safe-r) + var(--edge)); top: 50%; transform: translateY(-46%);
+  display: flex; flex-direction: column-reverse; gap: 2px; padding: 6px 4px; border-radius: 18px;
+  background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.rung {
+  appearance: none; border: 0; background: none; color: rgba(241, 245, 243, 0.72); font: 500 12.5px/1 var(--body, inherit);
+  width: 34px; height: 34px; padding: 0; border-radius: 12px; position: relative; white-space: nowrap; overflow: hidden; text-indent: 60px;
+}
+.rung::before { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: currentColor; opacity: 0.55; }
+/* schmale Leiter auf dem Telefon: nur die aktive Stufe trägt ihren Namen, links neben der Leiste */
+.rung.is-on { overflow: visible; text-indent: 0; color: var(--foam); }
+.rung.is-on span { position: absolute; right: 42px; top: 50%; transform: translateY(-50%); padding: 7px 11px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.rung:not(.is-on) span { position: absolute; left: -999px; }
+.rung.is-on::before { background: var(--ember); opacity: 1; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; }
+@media (min-width: 760px) {
+  .rung { width: auto; height: 34px; padding: 0 12px 0 26px; text-indent: 0; text-align: right; overflow: visible; }
+  .rung::before { left: 12px; }
+  .rung span, .rung.is-on span, .rung:not(.is-on) span { position: static; transform: none; padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .rung.is-on { color: var(--ink); background: var(--foam); }
+}
+.rung:focus-visible, #cosmos-speeds .chip:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+#cosmos-speeds {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + var(--edge) + 4px);
+  display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  max-width: calc(100vw - 24px);
+}
+#cosmos-speeds .chip { appearance: none; border: 0; background: none; color: rgba(241, 245, 243, 0.8); font: 500 12.5px/1 var(--body, inherit); padding: 10px 12px; border-radius: 999px; white-space: nowrap; }
+#cosmos-speeds .chip.is-on { background: var(--foam); color: var(--ink); }
+body[data-state='cosmos'] #orbit { display: none; }
+
+/* Immersion: Unterwegs tritt die Anzeige zurück (ui/immersion.js). Leiste und Sprungknopf bleiben blass. */
+#hud .top-right, #hud .actions .round, #hud .rail, #hud .jump, #hud .credit { transition: opacity 0.7s ease; }
+#hud.is-quiet .place, #hud.is-quiet .top-right, #hud.is-quiet .actions .round { opacity: 0; }
+#hud.is-quiet .rail, #hud.is-quiet .jump { opacity: 0.34; }
+#hud.is-quiet .credit { opacity: 0.5; }
+@media (prefers-reduced-motion: reduce) { #hud .top-right, #hud .actions .round, #hud .rail, #hud .jump, #hud .credit { transition: none; } }

@@ -1,0 +1,785 @@
+{
+ "area": "facade",
+ "items": [
+  {
+   "id": "win-casement",
+   "kind": "window",
+   "title": "Fenster, zwei Flügel mit Quersprosse",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood026",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Wood026. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "win-casement/color.webp",
+     "bytes": 8962,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "win-casement/nm.webp",
+     "bytes": 2972,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "win-casement/color-256.webp",
+     "bytes": 2998,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "win-casement/nm-256.webp",
+     "bytes": 1564,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 0,
+    "tint": 1
+   }
+  },
+  {
+   "id": "win-georgian",
+   "kind": "window",
+   "title": "Fenster, zwei Flügel mit Sprossenteilung",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood026",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Wood026. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "win-georgian/color.webp",
+     "bytes": 9310,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "win-georgian/nm.webp",
+     "bytes": 3618,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "win-georgian/color-256.webp",
+     "bytes": 3246,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "win-georgian/nm-256.webp",
+     "bytes": 1888,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 1,
+    "tint": 1
+   }
+  },
+  {
+   "id": "win-sash",
+   "kind": "window",
+   "title": "Schiebefenster (oben/unten)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood026",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Wood026. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "win-sash/color.webp",
+     "bytes": 8002,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "win-sash/nm.webp",
+     "bytes": 3126,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "win-sash/color-256.webp",
+     "bytes": 2718,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "win-sash/nm-256.webp",
+     "bytes": 1736,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 2,
+    "tint": 1
+   }
+  },
+  {
+   "id": "win-fixed",
+   "kind": "window",
+   "title": "Fenster, ein Flügel, schmales Profil",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood026",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Wood026. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "win-fixed/color.webp",
+     "bytes": 4052,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "win-fixed/nm.webp",
+     "bytes": 1632,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "win-fixed/color-256.webp",
+     "bytes": 1352,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "win-fixed/nm-256.webp",
+     "bytes": 786,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 3,
+    "tint": 1
+   }
+  },
+  {
+   "id": "win-slide",
+   "kind": "window",
+   "title": "Schiebefenster, zwei Flügel, schmales Profil",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood026",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Wood026. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "win-slide/color.webp",
+     "bytes": 4656,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "win-slide/nm.webp",
+     "bytes": 2546,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "win-slide/color-256.webp",
+     "bytes": 1618,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "win-slide/nm-256.webp",
+     "bytes": 1136,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 4,
+    "tint": 1
+   }
+  },
+  {
+   "id": "win-tilt",
+   "kind": "window",
+   "title": "Fenster, breiter und schmaler Flügel",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood026",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Wood026. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "win-tilt/color.webp",
+     "bytes": 8048,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "win-tilt/nm.webp",
+     "bytes": 2348,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "win-tilt/color-256.webp",
+     "bytes": 2602,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "win-tilt/nm-256.webp",
+     "bytes": 1142,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 5,
+    "tint": 1
+   }
+  },
+  {
+   "id": "win-french",
+   "kind": "window",
+   "title": "Fenstertür, zwei Flügel mit Sprossen und Brüstungsfeld",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood026",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Wood026. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "win-french/color.webp",
+     "bytes": 10978,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "win-french/nm.webp",
+     "bytes": 3448,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "win-french/color-256.webp",
+     "bytes": 3704,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "win-french/nm-256.webp",
+     "bytes": 1842,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 6,
+    "tint": 1
+   }
+  },
+  {
+   "id": "win-shop",
+   "kind": "window",
+   "title": "Schaufenster mit Metallprofilen und Steinsockel",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Metal002",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Metal002, ambientCG Marble001. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "win-shop/color.webp",
+     "bytes": 5490,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "win-shop/nm.webp",
+     "bytes": 2436,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "win-shop/color-256.webp",
+     "bytes": 2158,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "win-shop/nm-256.webp",
+     "bytes": 1158,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 7,
+    "tint": 1
+   }
+  },
+  {
+   "id": "cur-net",
+   "kind": "curtain",
+   "title": "Store (dünner Vorhang über die ganze Breite)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Fabric032",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Fabric032. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "cur-net/color.webp",
+     "bytes": 95036,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "cur-net/nm.webp",
+     "bytes": 6158,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "cur-net/color-256.webp",
+     "bytes": 17402,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "cur-net/nm-256.webp",
+     "bytes": 2110,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 8,
+    "tint": 1
+   }
+  },
+  {
+   "id": "cur-drapes",
+   "kind": "curtain",
+   "title": "Seitenschals mit Schabracke",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Fabric032",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Fabric032. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "cur-drapes/color.webp",
+     "bytes": 85372,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "cur-drapes/nm.webp",
+     "bytes": 6870,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "cur-drapes/color-256.webp",
+     "bytes": 15104,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "cur-drapes/nm-256.webp",
+     "bytes": 3030,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 9,
+    "tint": 1
+   }
+  },
+  {
+   "id": "cur-roller",
+   "kind": "curtain",
+   "title": "Rollo, halb herabgelassen",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Fabric032",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Fabric032. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "cur-roller/color.webp",
+     "bytes": 100950,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "cur-roller/nm.webp",
+     "bytes": 882,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "cur-roller/color-256.webp",
+     "bytes": 17006,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "cur-roller/nm-256.webp",
+     "bytes": 356,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 10,
+    "tint": 1
+   }
+  },
+  {
+   "id": "cur-venetian",
+   "kind": "curtain",
+   "title": "Jalousie",
+   "license": "CC0-1.0",
+   "author": "TERRA-Projekt (erzeugt)",
+   "source": "tools/assets/scripts/facade-bake.py",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Vollständig erzeugt.",
+   "files": {
+    "color": {
+     "path": "cur-venetian/color.webp",
+     "bytes": 4344,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "cur-venetian/nm.webp",
+     "bytes": 3794,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "cur-venetian/color-256.webp",
+     "bytes": 2054,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "cur-venetian/nm-256.webp",
+     "bytes": 1756,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 11,
+    "tint": 1
+   }
+  },
+  {
+   "id": "door-panel",
+   "kind": "door",
+   "title": "Haustür mit vier Füllungen",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood026",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Wood026. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "door-panel/color.webp",
+     "bytes": 13864,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "door-panel/nm.webp",
+     "bytes": 3962,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "door-panel/color-256.webp",
+     "bytes": 4920,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "door-panel/nm-256.webp",
+     "bytes": 1992,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 12,
+    "tint": 1
+   }
+  },
+  {
+   "id": "door-glazed",
+   "kind": "door",
+   "title": "Haustür mit Glasfeldern",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood026",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Wood026. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "door-glazed/color.webp",
+     "bytes": 14118,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "door-glazed/nm.webp",
+     "bytes": 4438,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "door-glazed/color-256.webp",
+     "bytes": 4466,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "door-glazed/nm-256.webp",
+     "bytes": 2374,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 13,
+    "tint": 1
+   }
+  },
+  {
+   "id": "door-modern",
+   "kind": "door",
+   "title": "Haustür, glatt mit Lichtband und Stoßgriff",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood026",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Wood026. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "door-modern/color.webp",
+     "bytes": 13314,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "door-modern/nm.webp",
+     "bytes": 3022,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "door-modern/color-256.webp",
+     "bytes": 4046,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "door-modern/nm-256.webp",
+     "bytes": 1624,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 14,
+    "tint": 1
+   }
+  },
+  {
+   "id": "door-photo",
+   "kind": "door",
+   "title": "Haustür, Eiche mit Briefklappe (Aufnahme)",
+   "license": "PD",
+   "author": "Mitwirkende der Texturbibliothek des OpenStreetMap-Wikis",
+   "source": "https://wiki.openstreetmap.org/wiki/Texture_Library",
+   "note": "Aufnahme eines ganzen Bauteils; Relief und Rauheit aus der Helligkeit GESCHÄTZT. Materialfotos: OSM-Wiki-Texturbibliothek, DE19F1FreisingDoor00005. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "door-photo/color.webp",
+     "bytes": 42578,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "door-photo/nm.webp",
+     "bytes": 54354,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "door-photo/color-256.webp",
+     "bytes": 16438,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "door-photo/nm-256.webp",
+     "bytes": 22712,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 15,
+    "tint": 0
+   }
+  },
+  {
+   "id": "door-garage",
+   "kind": "door",
+   "title": "Garagentor, Sicken (Aufnahme)",
+   "license": "PD",
+   "author": "Mitwirkende der Texturbibliothek des OpenStreetMap-Wikis",
+   "source": "https://wiki.openstreetmap.org/wiki/Texture_Library",
+   "note": "Aufnahme eines ganzen Bauteils; Relief und Rauheit aus der Helligkeit GESCHÄTZT. Materialfotos: OSM-Wiki-Texturbibliothek, DE20F1GarageDoor00001. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "door-garage/color.webp",
+     "bytes": 31472,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "door-garage/nm.webp",
+     "bytes": 27624,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "door-garage/color-256.webp",
+     "bytes": 7836,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "door-garage/nm-256.webp",
+     "bytes": 10522,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 16,
+    "tint": 0
+   }
+  },
+  {
+   "id": "door-roller",
+   "kind": "door",
+   "title": "Rolltor aus Stahllamellen",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=CorrugatedSteel005",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG CorrugatedSteel005. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "door-roller/color.webp",
+     "bytes": 40154,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "door-roller/nm.webp",
+     "bytes": 3448,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "door-roller/color-256.webp",
+     "bytes": 10378,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "door-roller/nm-256.webp",
+     "bytes": 1704,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 17,
+    "tint": 1
+   }
+  },
+  {
+   "id": "door-shop",
+   "kind": "door",
+   "title": "Ladentür, Glas im Metallrahmen",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Metal002",
+   "note": "Aus Materialfotos zusammengesetzt und mit dem Relief der Bauform gebacken (tools/assets/scripts/facade-bake.py) – kein Foto eines bestimmten Bauteils. Materialfotos: ambientCG Metal002. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "door-shop/color.webp",
+     "bytes": 6940,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "door-shop/nm.webp",
+     "bytes": 1992,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "door-shop/color-256.webp",
+     "bytes": 2400,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "door-shop/nm-256.webp",
+     "bytes": 880,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 18,
+    "tint": 1
+   }
+  },
+  {
+   "id": "door-double",
+   "kind": "door",
+   "title": "Zweiflüglige Holztür mit Oberlicht",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood026",
+   "note": "Aufnahme eines ganzen Bauteils; Relief und Rauheit aus der Helligkeit GESCHÄTZT. Materialfotos: ambientCG Wood026. Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt).",
+   "files": {
+    "color": {
+     "path": "door-double/color.webp",
+     "bytes": 32884,
+     "width": 512,
+     "height": 512
+    },
+    "nm": {
+     "path": "door-double/nm.webp",
+     "bytes": 5396,
+     "width": 512,
+     "height": 512
+    },
+    "color256": {
+     "path": "door-double/color-256.webp",
+     "bytes": 9682,
+     "width": 256,
+     "height": 256
+    },
+    "nm256": {
+     "path": "door-double/nm-256.webp",
+     "bytes": 3194,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "meta": {
+    "layer": 19,
+    "tint": 0
+   }
+  }
+ ]
+}

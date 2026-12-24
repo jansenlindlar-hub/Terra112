@@ -1,0 +1,484 @@
+{
+ "area": "space",
+ "about": "Aufnahmen und Karten für Orbit-Globus und Kosmos. Vorher: node tools/assets/scripts/space-build.mjs (erzeugt die mit \"local\" eingebundenen Hilfsbilder). meta.origin: mosaic = echtes Mosaik aus Aufnahmen; data = aus Messdaten gerechnet; reconstruction = Karte auf Datenbasis, künstlerisch ergänzt.",
+ "items": [
+  {
+   "id": "earth",
+   "kind": "texture",
+   "title": "Erde bei Tag – Blue Marble Next Generation, Juli 2004",
+   "license": "PD-NASA",
+   "author": "NASA Earth Observatory (Reto Stöckli)",
+   "source": "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/",
+   "note": "Wolkenfreies Mosaik aus MODIS-Aufnahmen (Terra), mit Relief und Meeresboden schattiert. Bezogen als earth-bmng-july-4k.jpg aus github.com/anipatke/Astraeus (dort mit dieser Herkunft verzeichnet).",
+   "meta": {
+    "origin": "mosaic",
+    "de": "Echtes Mosaik: NASA Blue Marble, Juli 2004 (MODIS), wolkenfrei zusammengesetzt",
+    "en": "Real mosaic: NASA Blue Marble, July 2004 (MODIS), composited cloud-free"
+   },
+   "files": [
+    {
+     "slot": "day4k",
+     "as": "day-4k.jpg",
+     "url": "https://raw.githubusercontent.com/anipatke/Astraeus/ed441d288eaac95c0bb3f2e7ab6ba6bec86f78d1/packages/astraeus/src/assets/textures/earth-bmng-july-4k.jpg"
+    },
+    {
+     "slot": "day2k",
+     "as": "day-2k.jpg",
+     "url": "https://raw.githubusercontent.com/anipatke/Astraeus/ed441d288eaac95c0bb3f2e7ab6ba6bec86f78d1/packages/astraeus/src/assets/textures/earth-bmng-july-4k.jpg",
+     "resize": 2048,
+     "format": "jpg",
+     "quality": 88
+    }
+   ]
+  },
+  {
+   "id": "earth-relief",
+   "kind": "texture",
+   "title": "Erde – Relief-Normalen und Wasserflächen",
+   "license": "CC-BY-4.0",
+   "author": "NASA (Höhenmodell der Landflächen); Solar System Scope (Wasserflächen); für TERRA zusammengeführt",
+   "source": "https://www.solarsystemscope.com/textures/",
+   "note": "Rot/Grün: Flächennormale (Ost/Nord), gerechnet aus dem NASA-Höhenbild earth-topology.png (github.com/vasturiano/three-globe, MIT), 16-fach überhöht. Blau: Wasser, aus dem Rauheitskanal von earth_bump_roughness_clouds_4096.jpg (three.js-Beispiele; laut webgpu_tsl_earth.html aus den Texturen von Solar System Scope, CC BY 4.0). Erzeugt von tools/assets/scripts/space-build.mjs.",
+   "meta": {
+    "origin": "data",
+    "de": "Relief aus NASA-Höhendaten, überhöht",
+    "en": "Relief from NASA elevation data, exaggerated"
+   },
+   "files": [
+    {
+     "slot": "aux4k",
+     "as": "aux1-4k.jpg",
+     "local": "tools/assets/.cache/space/earth-aux1-4k.jpg"
+    },
+    {
+     "slot": "aux2k",
+     "as": "aux1-2k.jpg",
+     "local": "tools/assets/.cache/space/earth-aux1-2k.jpg"
+    }
+   ]
+  },
+  {
+   "id": "earth-layers",
+   "kind": "texture",
+   "title": "Erde – Stadtlichter, Wolken, Winterschnee",
+   "license": "CC-BY-4.0",
+   "author": "Solar System Scope (Nachtlichter und Wolken nach NASA Black Marble und Blue Marble); NASA Earth Observatory (Blue Marble, Januar und Juli 2004); für TERRA zusammengeführt",
+   "source": "https://www.solarsystemscope.com/textures/",
+   "note": "Rot: Stadtlichter (Wurzel der Helligkeit) aus earth_night_4096.jpg; Grün: Wolken aus earth_bump_roughness_clouds_4096.jpg (beide three.js-Beispiele, dort aus Solar System Scope, CC BY 4.0); Blau: Schneedecke des Nordwinters als Unterschied des Januar- zum Juli-Mosaik von Blue Marble (earth-blue-marble.jpg aus three-globe, earth-bmng-july-4k.jpg aus Astraeus). Erzeugt von tools/assets/scripts/space-build.mjs.",
+   "meta": {
+    "origin": "data",
+    "de": "Stadtlichter: NASA Black Marble (Suomi NPP). Wolken: eine echte Aufnahme, nicht das Wetter von heute",
+    "en": "City lights: NASA Black Marble (Suomi NPP). Clouds: a real image, not today's weather"
+   },
+   "files": [
+    {
+     "slot": "aux4k",
+     "as": "aux2-4k.jpg",
+     "local": "tools/assets/.cache/space/earth-aux2-4k.jpg"
+    },
+    {
+     "slot": "aux2k",
+     "as": "aux2-2k.jpg",
+     "local": "tools/assets/.cache/space/earth-aux2-2k.jpg"
+    }
+   ]
+  },
+  {
+   "id": "moon",
+   "kind": "texture",
+   "title": "Mond – LRO-Farbmosaik und Relief",
+   "license": "PD-NASA",
+   "author": "NASA's Scientific Visualization Studio (CGI Moon Kit, Ernie Wright); Daten: Lunar Reconnaissance Orbiter (LROC, LOLA)",
+   "source": "https://svs.gsfc.nasa.gov/4720",
+   "note": "Farbe: lroc_color_poles_8k.tif (Weitwinkelkamera LROC, 2019), verkleinert. Normalen: aus ldem_16_uint.tif (Laser-Höhenmesser LOLA, 16 Punkte je Grad), 1,5-fach überhöht, erzeugt von tools/assets/scripts/space-build.mjs. Beide Originale bezogen aus github.com/yigitserce/gcs_code (unveränderte Kopien der NASA-Dateien; Maße geprüft).",
+   "meta": {
+    "origin": "mosaic",
+    "de": "Echtes Mosaik: Lunar Reconnaissance Orbiter (NASA); Relief aus Laser-Höhenmessung",
+    "en": "Real mosaic: Lunar Reconnaissance Orbiter (NASA); relief from laser altimetry"
+   },
+   "files": [
+    {
+     "slot": "color4k",
+     "as": "color-4k.jpg",
+     "url": "https://raw.githubusercontent.com/yigitserce/gcs_code/316993f987db9cfa35723d9e1bf868ded369635e/lroc_color_poles_8k.tif",
+     "resize": 4096,
+     "format": "jpg",
+     "quality": 86
+    },
+    {
+     "slot": "color2k",
+     "as": "color-2k.jpg",
+     "url": "https://raw.githubusercontent.com/yigitserce/gcs_code/316993f987db9cfa35723d9e1bf868ded369635e/lroc_color_poles_8k.tif",
+     "resize": 2048,
+     "format": "jpg",
+     "quality": 86
+    },
+    {
+     "slot": "normal4k",
+     "as": "normal-4k.jpg",
+     "local": "tools/assets/.cache/space/moon-normal-4k.jpg"
+    },
+    {
+     "slot": "normal2k",
+     "as": "normal-2k.jpg",
+     "local": "tools/assets/.cache/space/moon-normal-2k.jpg"
+    }
+   ]
+  },
+  {
+   "id": "mercury",
+   "kind": "texture",
+   "title": "Merkur – MESSENGER-Mosaik und Relief",
+   "license": "PD-NASA",
+   "author": "NASA/Johns Hopkins APL/Carnegie Institution (MESSENGER MDIS); Höhen: USGS Astrogeology; über NASA Solar System Treks",
+   "source": "https://trek.nasa.gov/mercury/",
+   "note": "Helligkeit: MDIS-Grundkarte bei hohem Sonnenstand (Ebene Mercury_MESSENGER_MDIS_Basemap_LOI_Mosaic_Global_166m, Stufe 3 = 4096 × 2048), leicht warm getönt; Lücken an den Polen aufgefüllt. Relief: Normalen aus dem USGS-Höhenmodell (Mercury_Messenger_USGS_DEM_Global_665m_v2, 8 Bit), 5-fach überhöht. Erzeugt von tools/assets/scripts/space-trek.py.",
+   "meta": {
+    "origin": "mosaic",
+    "de": "Echtes Mosaik: Raumsonde MESSENGER (NASA); Relief aus dem USGS-Höhenmodell",
+    "en": "Real mosaic: MESSENGER spacecraft (NASA); relief from the USGS elevation model"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/space-trek/mercury-color-2k.jpg"
+    },
+    {
+     "slot": "color4k",
+     "as": "color-4k.jpg",
+     "local": "tools/assets/.cache/space-trek/mercury-color-4k.jpg"
+    },
+    {
+     "slot": "normal4k",
+     "as": "normal-4k.jpg",
+     "local": "tools/assets/.cache/space-trek/mercury-normal-4k.jpg"
+    },
+    {
+     "slot": "normal2k",
+     "as": "normal-2k.jpg",
+     "local": "tools/assets/.cache/space-trek/mercury-normal-2k.jpg"
+    }
+   ]
+  },
+  {
+   "id": "venus",
+   "kind": "texture",
+   "title": "Venus – Wolkendecke",
+   "license": "CC-BY-4.0",
+   "author": "Solar System Scope",
+   "source": "https://www.solarsystemscope.com/textures/",
+   "note": "2k_venus_atmosphere.jpg, unverändert. Die Oberfläche der Venus ist im sichtbaren Licht nie zu sehen; gezeigt wird die Wolkendecke als Rekonstruktion.",
+   "meta": {
+    "origin": "reconstruction",
+    "de": "Rekonstruktion der Wolkendecke (Solar System Scope)",
+    "en": "Reconstruction of the cloud deck (Solar System Scope)"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/IoannisKousoulakos/kopernikus-solar-system-Trajectories-Calculated-by-Inertia-Gravity-ONLY-/91b9d119646afa364996137856e778c4292ba8b2/2k_venus_atmosphere.jpg"
+    }
+   ]
+  },
+  {
+   "id": "mars",
+   "kind": "texture",
+   "title": "Mars – Viking-Mosaik und Relief",
+   "license": "CC-BY-4.0",
+   "author": "NASA/JPL/USGS (Viking MDIM 2.1; Mars Global Surveyor MOLA) über NASA Solar System Treks; Farbgebung: Solar System Scope",
+   "source": "https://trek.nasa.gov/mars/",
+   "note": "Einzelheiten: Viking-Farbmosaik MDIM 2.1 (Ebene Mars_Viking_MDIM21_ClrMosaic_global_232m, Kacheln der Stufe 3 = 4096 × 2048). Farbstimmung: die bisherige Karte 2k_mars.jpg von Solar System Scope (CC BY 4.0) – das Viking-Mosaik liefert nur das feine Hell-Dunkel. Relief: Normalen aus MOLA-Höhen (Ebene Mars_MGS_MOLA_DEM_mosaic_global_463m_8, 8 Bit), 5-fach überhöht, in ebenem Gelände geglättet. Erzeugt von tools/assets/scripts/space-trek.py. Lizenz: die Farbgebung stammt aus einer CC-BY-4.0-Karte (Solar System Scope), die Bild- und Höhendaten sind gemeinfrei (NASA/USGS).",
+   "meta": {
+    "origin": "mosaic",
+    "de": "Echtes Mosaik: Viking-Orbiter (NASA/USGS), Farben abgestimmt; Relief aus Laser-Höhenmessung (MOLA)",
+    "en": "Real mosaic: Viking orbiters (NASA/USGS), colours tuned; relief from laser altimetry (MOLA)"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/space-trek/mars-color-2k.jpg"
+    },
+    {
+     "slot": "color4k",
+     "as": "color-4k.jpg",
+     "local": "tools/assets/.cache/space-trek/mars-color-4k.jpg"
+    },
+    {
+     "slot": "normal4k",
+     "as": "normal-4k.jpg",
+     "local": "tools/assets/.cache/space-trek/mars-normal-4k.jpg"
+    },
+    {
+     "slot": "normal2k",
+     "as": "normal-2k.jpg",
+     "local": "tools/assets/.cache/space-trek/mars-normal-2k.jpg"
+    }
+   ]
+  },
+  {
+   "id": "jupiter",
+   "kind": "texture",
+   "title": "Jupiter",
+   "license": "CC-BY-4.0",
+   "author": "Solar System Scope",
+   "source": "https://www.solarsystemscope.com/textures/",
+   "note": "2k_jupiter.jpg, unverändert (bytegleich mit jupiter-2k.jpg im npm-Paket astraeus). Nach NASA-Aufnahmen; die Wolkenbänder sind die von damals, nicht von heute.",
+   "meta": {
+    "origin": "reconstruction",
+    "de": "Karte nach Raumsonden-Aufnahmen (Solar System Scope) – die Wolken von damals",
+    "en": "Map after spacecraft imagery (Solar System Scope) – the clouds of back then"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/IoannisKousoulakos/kopernikus-solar-system-Trajectories-Calculated-by-Inertia-Gravity-ONLY-/91b9d119646afa364996137856e778c4292ba8b2/2k_jupiter.jpg"
+    }
+   ]
+  },
+  {
+   "id": "saturn",
+   "kind": "texture",
+   "title": "Saturn und sein Ring",
+   "license": "CC-BY-4.0",
+   "author": "Solar System Scope",
+   "source": "https://www.solarsystemscope.com/textures/",
+   "note": "2k_saturn.jpg und 2k_saturn_ring_alpha.png (Ringprofil von innen nach außen mit Durchsicht), unverändert. Farben laut Hersteller nach Cassini.",
+   "meta": {
+    "origin": "reconstruction",
+    "de": "Karte und Ringprofil nach Cassini-Aufnahmen (Solar System Scope)",
+    "en": "Map and ring profile after Cassini imagery (Solar System Scope)"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/IoannisKousoulakos/kopernikus-solar-system-Trajectories-Calculated-by-Inertia-Gravity-ONLY-/91b9d119646afa364996137856e778c4292ba8b2/2k_saturn.jpg"
+    },
+    {
+     "slot": "ring",
+     "as": "ring.png",
+     "url": "https://raw.githubusercontent.com/IoannisKousoulakos/kopernikus-solar-system-Trajectories-Calculated-by-Inertia-Gravity-ONLY-/91b9d119646afa364996137856e778c4292ba8b2/2k_saturn_ring_alpha.png"
+    }
+   ]
+  },
+  {
+   "id": "uranus",
+   "kind": "texture",
+   "title": "Uranus",
+   "license": "CC-BY-4.0",
+   "author": "Solar System Scope",
+   "source": "https://www.solarsystemscope.com/textures/",
+   "note": "2k_uranus.jpg, unverändert (bytegleich mit uranus-2k.jpg im npm-Paket astraeus).",
+   "meta": {
+    "origin": "reconstruction",
+    "de": "Rekonstruktion nach Voyager 2 (Solar System Scope)",
+    "en": "Reconstruction after Voyager 2 (Solar System Scope)"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/IoannisKousoulakos/kopernikus-solar-system-Trajectories-Calculated-by-Inertia-Gravity-ONLY-/91b9d119646afa364996137856e778c4292ba8b2/2k_uranus.jpg"
+    }
+   ]
+  },
+  {
+   "id": "neptune",
+   "kind": "texture",
+   "title": "Neptun",
+   "license": "CC-BY-4.0",
+   "author": "Solar System Scope",
+   "source": "https://www.solarsystemscope.com/textures/",
+   "note": "2k_neptune.jpg, unverändert (bytegleich mit neptune-2k.jpg im npm-Paket astraeus).",
+   "meta": {
+    "origin": "reconstruction",
+    "de": "Rekonstruktion nach Voyager 2 (Solar System Scope)",
+    "en": "Reconstruction after Voyager 2 (Solar System Scope)"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/IoannisKousoulakos/kopernikus-solar-system-Trajectories-Calculated-by-Inertia-Gravity-ONLY-/91b9d119646afa364996137856e778c4292ba8b2/2k_neptune.jpg"
+    }
+   ]
+  },
+  {
+   "id": "io",
+   "kind": "texture",
+   "title": "Io – Farbmosaik aus Galileo- und Voyager-Aufnahmen",
+   "license": "PD-USGov",
+   "author": "USGS Astrogeology Science Center; NASA/JPL (Galileo, Voyager)",
+   "source": "https://astrogeology.usgs.gov/search/map/io_galileo_ssi_global_color_merge_mosaic_1km",
+   "note": "Io Galileo SSI Global Color Merge Mosaic 1 km, als io-2k.jpg (2048 × 1024), unverändert; 0° Länge (Jupiter zugewandt) in der Bildmitte (geprüft an Pele und Loki). Bezogen aus github.com/anipatke/Astraeus (packages/astraeus-data), dort mit dieser Herkunft verzeichnet.",
+   "meta": {
+    "origin": "mosaic",
+    "de": "Echtes Mosaik: Galileo und Voyager (USGS/NASA)",
+    "en": "Real mosaic: Galileo and Voyager (USGS/NASA)"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/anipatke/Astraeus/ed441d288eaac95c0bb3f2e7ab6ba6bec86f78d1/packages/astraeus-data/src/textures/io-2k.jpg"
+    }
+   ]
+  },
+  {
+   "id": "europa",
+   "kind": "texture",
+   "title": "Europa – Mosaik aus Voyager- und Galileo-Aufnahmen",
+   "license": "PD-USGov",
+   "author": "USGS Astrogeology Science Center; NASA/JPL (Galileo, Voyager)",
+   "source": "https://astrogeology.usgs.gov/search/map/europa_voyager_galileo_ssi_global_mosaic_500m",
+   "note": "Europa Voyager-Galileo SSI Global Mosaic 500 m, als europa-2k.jpg; für TERRA um 180° Länge versetzt (0° in die Bildmitte; geprüft am Krater Pwyll) und die Fläche ohne Daten am Südpol mit dem Ton der Umgebung gefüllt (tools/assets/scripts/space-build.mjs). Bezogen aus github.com/anipatke/Astraeus (packages/astraeus-data), dort mit dieser Herkunft verzeichnet.",
+   "meta": {
+    "origin": "mosaic",
+    "de": "Echtes Mosaik: Voyager und Galileo (USGS/NASA), Datenlücke am Südpol gefüllt",
+    "en": "Real mosaic: Voyager and Galileo (USGS/NASA), data gap at the south pole filled"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/space/europa-2k.jpg"
+    }
+   ]
+  },
+  {
+   "id": "ganymede",
+   "kind": "texture",
+   "title": "Ganymed – Mosaik aus Voyager- und Galileo-Aufnahmen",
+   "license": "PD-USGov",
+   "author": "USGS Astrogeology Science Center; NASA/JPL (Galileo, Voyager)",
+   "source": "https://astrogeology.usgs.gov/search/map/ganymede_voyager_galileossi_global_mosaic_1km",
+   "note": "Globales Voyager-Galileo-Mosaik des USGS, als ganymede-2k.jpg (2048 × 1024), unverändert; 0° Länge in der Bildmitte (geprüft am Krater Tros). Bezogen aus github.com/anipatke/Astraeus (packages/astraeus-data), dort mit dieser Herkunft verzeichnet. Der Spiegel stützt die Lizenz auf den Eintrag „USGS / NASA, Public Domain“ seiner Vorlage, ohne die USGS-Seite selbst geöffnet zu haben.",
+   "meta": {
+    "origin": "mosaic",
+    "de": "Echtes Mosaik: Voyager und Galileo (USGS/NASA)",
+    "en": "Real mosaic: Voyager and Galileo (USGS/NASA)"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/anipatke/Astraeus/ed441d288eaac95c0bb3f2e7ab6ba6bec86f78d1/packages/astraeus-data/src/textures/ganymede-2k.jpg"
+    }
+   ]
+  },
+  {
+   "id": "callisto",
+   "kind": "texture",
+   "title": "Kallisto – Mosaik aus Voyager- und Galileo-Aufnahmen",
+   "license": "PD-USGov",
+   "author": "USGS Astrogeology Science Center; NASA/JPL (Galileo, Voyager)",
+   "source": "https://astrogeology.usgs.gov/search/map/callisto_voyager_galileo_ssi_global_mosaic_1km",
+   "note": "Callisto Voyager-Galileo SSI Global Mosaic 1 km, als callisto-2k.jpg; für TERRA um 180° Länge versetzt (0° in die Bildmitte; geprüft an Valhalla) und Flächen ohne Daten mit dem Ton der Umgebung gefüllt (tools/assets/scripts/space-build.mjs). Bezogen aus github.com/anipatke/Astraeus (packages/astraeus-data), dort mit dieser Herkunft verzeichnet.",
+   "meta": {
+    "origin": "mosaic",
+    "de": "Echtes Mosaik: Voyager und Galileo (USGS/NASA), Datenlücken gefüllt",
+    "en": "Real mosaic: Voyager and Galileo (USGS/NASA), data gaps filled"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/space/callisto-2k.jpg"
+    }
+   ]
+  },
+  {
+   "id": "titan",
+   "kind": "texture",
+   "title": "Titan – Oberfläche im nahen Infrarot (Cassini), getönt",
+   "license": "PD-NASA",
+   "author": "NASA/JPL-Caltech/Space Science Institute",
+   "source": "https://science.nasa.gov/photojournal/titan-global-map-june-2015/",
+   "note": "Titan Global Map – June 2015 (PIA19658), Helligkeitskarte der Cassini-Kamera bei 938 nm, als titan-4k.jpg; für TERRA auf 2048 verkleinert, um 180° Länge versetzt, orange getönt und im Kontrast stark gedämpft (tools/assets/scripts/space-build.mjs): Im sichtbaren Licht verbirgt der Dunst die Oberfläche fast ganz. Bezogen aus github.com/anipatke/Astraeus (packages/astraeus-data), dort mit dieser Herkunft verzeichnet.",
+   "meta": {
+    "origin": "data",
+    "de": "Oberfläche im Infrarot (Cassini, NASA/JPL-Caltech/SSI), orange getönt – fürs Auge verbirgt sie der Dunst",
+    "en": "Surface in infrared (Cassini, NASA/JPL-Caltech/SSI), tinted orange – to the eye the haze hides it"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/space/titan-2k.jpg"
+    }
+   ]
+  },
+  {
+   "id": "sun",
+   "kind": "texture",
+   "title": "Sonne",
+   "license": "CC-BY-4.0",
+   "author": "Solar System Scope",
+   "source": "https://www.solarsystemscope.com/textures/",
+   "note": "2k_sun.jpg, unverändert (bytegleich mit sun-2k.jpg im npm-Paket astraeus). Kein Foto der ganzen Sonne: eine Karte nach Sonnenaufnahmen; Bewegung und Korona erzeugt TERRA.",
+   "meta": {
+    "origin": "reconstruction",
+    "de": "Rekonstruktion (Solar System Scope); Brodeln und Korona sind erzeugt",
+    "en": "Reconstruction (Solar System Scope); the seething and the corona are generated"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/IoannisKousoulakos/kopernikus-solar-system-Trajectories-Calculated-by-Inertia-Gravity-ONLY-/91b9d119646afa364996137856e778c4292ba8b2/2k_sun.jpg"
+    }
+   ]
+  },
+  {
+   "id": "milkyway",
+   "kind": "texture",
+   "title": "Die Milchstraße – Panorama des ganzen Himmels",
+   "license": "CC-BY-4.0",
+   "author": "ESO/S. Brunier",
+   "source": "https://www.eso.org/public/images/eso0932a/",
+   "note": "Foto-Mosaik des gesamten Himmels (GigaGalaxy Zoom, 2009), aufgenommen über Monate – Venus und Jupiter stehen deshalb dort, wo sie damals standen. Bezogen als eso_milkyway.jpg (4096 × 2048) aus github.com/typpo/spacekit. Lage geprüft mit tools/assets/scripts/space-skycheck.mjs: galaktische Plattkarte, Mitte Länge 0°, Länge wächst nach links – aber um 3,75° verdreht; meta.frame ist die an 80 Sternen angepasste Drehung (Restfehler im Median 0,14°).",
+   "meta": {
+    "origin": "mosaic",
+    "de": "Echtes Foto-Mosaik des ganzen Himmels: ESO/S. Brunier",
+    "en": "Real photographic all-sky mosaic: ESO/S. Brunier",
+    "projection": "equirectangular, u = 0.5 − lon/360, v = 0.5 − lat/180",
+    "frame": [
+     [
+      -0.0021104,
+      -0.8905982,
+      -0.4547861
+     ],
+     [
+      0.4793524,
+      -0.4000321,
+      0.7811502
+     ],
+     [
+      -0.87762,
+      -0.2163543,
+      0.4277546
+     ]
+    ]
+   },
+   "files": [
+    {
+     "slot": "color4k",
+     "as": "color-4k.jpg",
+     "url": "https://raw.githubusercontent.com/typpo/spacekit/573a7776433381d1302a699af97b6e4c77214109/src/assets/skybox/eso_milkyway.jpg"
+    },
+    {
+     "slot": "color2k",
+     "as": "color-2k.jpg",
+     "url": "https://raw.githubusercontent.com/typpo/spacekit/573a7776433381d1302a699af97b6e4c77214109/src/assets/skybox/eso_milkyway.jpg",
+     "resize": 2048,
+     "format": "jpg",
+     "quality": 88
+    }
+   ]
+  }
+ ]
+}

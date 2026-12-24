@@ -1,0 +1,489 @@
+{
+ "area": "sound",
+ "items": [
+  {
+   "id": "bird-thrush",
+   "kind": "shot",
+   "title": "Singdrossel („Song thrush (pevchiy drozd)“)",
+   "license": "CC0-1.0",
+   "author": "urupin",
+   "source": "https://freesound.org/people/urupin/sounds/122616/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 2-122616-A-14.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 1100 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "bird-thrush.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "birds",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "bird-garden",
+   "kind": "shot",
+   "title": "Gartenvögel („binaural-birds-06-05-2013.flac“)",
+   "license": "CC0-1.0",
+   "author": "dwareing",
+   "source": "https://freesound.org/people/dwareing/sounds/187769/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 4-187769-B-14.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 1000 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "bird-garden.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "birds",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "bird-song",
+   "kind": "shot",
+   "title": "Vogelgesang, mehrere Stimmen („general birdsong.wav“)",
+   "license": "CC0-1.0",
+   "author": "keweldog",
+   "source": "https://freesound.org/people/keweldog/sounds/223127/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 4-223127-A-14.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 1100 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "bird-song.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "birds",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "bird-chirps",
+   "kind": "shot",
+   "title": "Zwitschern („bird chirps.wav“)",
+   "license": "CC0-1.0",
+   "author": "keweldog",
+   "source": "https://freesound.org/people/keweldog/sounds/181132/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 3-181132-A-14.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 1200 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "bird-chirps.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "birds",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "crow-1",
+   "kind": "shot",
+   "title": "Krähen („Crows_01.wav“)",
+   "license": "CC0-1.0",
+   "author": "Q.K.",
+   "source": "https://freesound.org/people/Q.K./sounds/56233/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 1-56233-A-9.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 500 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "crow-1.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "crows",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "crow-2",
+   "kind": "shot",
+   "title": "Krähe („crow.wav“)",
+   "license": "CC0-1.0",
+   "author": "UncleSigmund",
+   "source": "https://freesound.org/people/UncleSigmund/sounds/138344/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 4-138344-A-9.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 500 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "crow-2.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "crows",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "cricket-evening",
+   "kind": "shot",
+   "title": "Grillen am Abend („Evening_crickets.wav“)",
+   "license": "CC0-1.0",
+   "author": "adneonlux",
+   "source": "https://freesound.org/people/adneonlux/sounds/195707/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 4-195707-A-13.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 1800 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "cricket-evening.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "crickets",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "cricket-field",
+   "kind": "shot",
+   "title": "Grillen („crickets“)",
+   "license": "CC0-1.0",
+   "author": "FreethinkerAnon",
+   "source": "https://freesound.org/people/FreethinkerAnon/sounds/129678/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 3-129678-A-13.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 1500 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "cricket-field.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "crickets",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "bell-peal",
+   "kind": "shot",
+   "title": "Kirchenglocken, Geläut („Bells of St Alkelda's Church, Giggleswick, England.flac“)",
+   "license": "CC0-1.0",
+   "author": "thaighaudio",
+   "source": "https://freesound.org/people/thaighaudio/sounds/125825/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 4-125825-B-46.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 150 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "bell-peal.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "bells",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "bell-tower",
+   "kind": "shot",
+   "title": "Kirchenglocken („Church Bells of Saint Jacob.wav“)",
+   "license": "CC0-1.0",
+   "author": "TrygveN",
+   "source": "https://freesound.org/people/TrygveN/sounds/188716/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 5-188716-A-46.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 120 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "bell-tower.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "bells",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "bell-deep",
+   "kind": "shot",
+   "title": "Kirchenglocke, tief („Church bells.wav“)",
+   "license": "CC0-1.0",
+   "author": "Ohrwurm",
+   "source": "https://freesound.org/people/Ohrwurm/sounds/87936/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 3-87936-A-46.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 90 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "bell-deep.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "bells",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "dog-night",
+   "kind": "shot",
+   "title": "Hund bellt in der Ferne (mit Widerhall) („Dog barking at night (nice reflection).wav“)",
+   "license": "CC0-1.0",
+   "author": "rickyjezz",
+   "source": "https://freesound.org/people/rickyjezz/sounds/122104/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 2-122104-B-0.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 220 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "dog-night.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "dogs",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "dog-yard",
+   "kind": "shot",
+   "title": "Hund bellt draußen („Dog barking outside“)",
+   "license": "CC0-1.0",
+   "author": "magnus589",
+   "source": "https://freesound.org/people/magnus589/sounds/184575/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 4-184575-A-0.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 220 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "dog-yard.mp3",
+     "bytes": 60544
+    }
+   },
+   "meta": {
+    "group": "dogs",
+    "seconds": 4.97
+   }
+  },
+  {
+   "id": "rooster",
+   "kind": "shot",
+   "title": "Hahn und Hühner („animals-hen-rooster-Blaafarveverket-090721.wav“)",
+   "license": "CC0-1.0",
+   "author": "ra_gun",
+   "source": "https://freesound.org/people/ra_gun/sounds/81270/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 2-81270-A-1.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 300 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "rooster.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "rooster",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "sheep",
+   "kind": "shot",
+   "title": "Schafherde („Sheep Herd“)",
+   "license": "CC0-1.0",
+   "author": "swiftoid",
+   "source": "https://freesound.org/people/swiftoid/sounds/182508/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 2-182508-B-8.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 200 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "sheep.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "pasture",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "cows",
+   "kind": "shot",
+   "title": "Kühe auf der Weide („Cows moo at 10m in an estancia of Tierra del fuego (Argentina).“)",
+   "license": "CC0-1.0",
+   "author": "felix.blume",
+   "source": "https://freesound.org/people/felix.blume/sounds/117795/",
+   "note": "Ausschnitt von 5 s aus der Sammlung github.com/karolpiczak/ESC-50 (Datei 2-117795-B-3.wav); die Ursprungsaufnahme ist dort als CC0 verzeichnet. Hochpass 120 Hz, Pegel angeglichen. Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "cows.mp3",
+     "bytes": 60858
+    }
+   },
+   "meta": {
+    "group": "pasture",
+    "seconds": 5.0
+   }
+  },
+  {
+   "id": "wind",
+   "kind": "bed",
+   "title": "Wind",
+   "license": "CC0-1.0",
+   "author": "felix.blume",
+   "source": "https://freesound.org/people/felix.blume/sounds/139337/",
+   "note": "Bezogen über github.com/Muges/ambientsounds (Datei wind.ogg; Lizenz laut dortiger readme.md, die Fassung der Lizenz steht auf der freesound-Seite); Ausschnitt 46 s, Hochpass 60 Hz, Pegel angeglichen. Die App blendet Ende und Anfang ineinander.",
+   "files": {
+    "audio": {
+     "path": "wind.mp3",
+     "bytes": 644798
+    }
+   },
+   "meta": {
+    "group": "bed",
+    "seconds": 46,
+    "loop": 1
+   }
+  },
+  {
+   "id": "rain",
+   "kind": "bed",
+   "title": "Starker Regen",
+   "license": "CC BY",
+   "author": "D W",
+   "source": "https://freesound.org/people/D%20W/sounds/136971/",
+   "note": "Bezogen über github.com/Muges/ambientsounds (Datei heavy-rain.ogg; Lizenz laut dortiger readme.md, die Fassung der Lizenz steht auf der freesound-Seite); Ausschnitt 30 s, Hochpass 120 Hz, Pegel angeglichen. Die App blendet Ende und Anfang ineinander.",
+   "files": {
+    "audio": {
+     "path": "rain.mp3",
+     "bytes": 420981
+    }
+   },
+   "meta": {
+    "group": "bed",
+    "seconds": 30,
+    "loop": 1
+   }
+  },
+  {
+   "id": "rain-forest",
+   "kind": "bed",
+   "title": "Regen im Wald",
+   "license": "CC BY",
+   "author": "Corsica_S",
+   "source": "https://freesound.org/people/Corsica_S/sounds/169031/",
+   "note": "Bezogen über github.com/Muges/ambientsounds (Datei forest-rain.ogg; Lizenz laut dortiger readme.md, die Fassung der Lizenz steht auf der freesound-Seite); Ausschnitt 38 s, Hochpass 120 Hz, Pegel angeglichen. Die App blendet Ende und Anfang ineinander.",
+   "files": {
+    "audio": {
+     "path": "rain-forest.mp3",
+     "bytes": 532890
+    }
+   },
+   "meta": {
+    "group": "bed",
+    "seconds": 38,
+    "loop": 1
+   }
+  },
+  {
+   "id": "stream",
+   "kind": "bed",
+   "title": "Fließendes Wasser",
+   "license": "CC BY",
+   "author": "mystiscool",
+   "source": "https://freesound.org/people/mystiscool/sounds/7138/",
+   "note": "Bezogen über github.com/Muges/ambientsounds (Datei stream.ogg; Lizenz laut dortiger readme.md, die Fassung der Lizenz steht auf der freesound-Seite); Ausschnitt 28 s, Hochpass 180 Hz, Pegel angeglichen. Die App blendet Ende und Anfang ineinander.",
+   "files": {
+    "audio": {
+     "path": "stream.mp3",
+     "bytes": 280600
+    }
+   },
+   "meta": {
+    "group": "bed",
+    "seconds": 28,
+    "loop": 1
+   }
+  },
+  {
+   "id": "city",
+   "kind": "bed",
+   "title": "Stadt bei Nacht, ferner Verkehr („Paris by Night“)",
+   "license": "CC0-1.0",
+   "author": "Joseph SARDIN (BigSoundBank)",
+   "source": "https://bigsoundbank.com/paris-by-night-s0680.html",
+   "note": "Ausschnitt 34 s ab 38.5 s (der gleichmäßigste der Aufnahme, Pegelschwankung 2.98 dB), Hochpass 60 Hz, Pegel angeglichen. Die App blendet Ende und Anfang ineinander. Lizenz laut Seite der Aufnahme: CC0 (gemeinfrei). Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "city.mp3",
+     "bytes": 476935
+    }
+   },
+   "meta": {
+    "group": "bed",
+    "seconds": 34,
+    "loop": 1
+   }
+  },
+  {
+   "id": "square",
+   "kind": "bed",
+   "title": "Belebter Platz, Stimmen und Schritte („Pedestrian Place“)",
+   "license": "CC0-1.0",
+   "author": "Joseph SARDIN (BigSoundBank)",
+   "source": "https://bigsoundbank.com/pedestrian-place-s0526.html",
+   "note": "Ausschnitt 34 s ab 11.5 s (der gleichmäßigste der Aufnahme, Pegelschwankung 0.97 dB), Hochpass 120 Hz, Pegel angeglichen. Die App blendet Ende und Anfang ineinander. Lizenz laut Seite der Aufnahme: CC0 (gemeinfrei). Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "square.mp3",
+     "bytes": 476935
+    }
+   },
+   "meta": {
+    "group": "bed",
+    "seconds": 34,
+    "loop": 1
+   }
+  },
+  {
+   "id": "sea",
+   "kind": "bed",
+   "title": "Kleine Wellen am Strand („Small Waves Facing the Ocean“)",
+   "license": "CC0-1.0",
+   "author": "Joseph SARDIN (BigSoundBank)",
+   "source": "https://bigsoundbank.com/small-waves-facing-the-ocean-s1046.html",
+   "note": "Ausschnitt 40 s ab 55.5 s (der gleichmäßigste der Aufnahme, Pegelschwankung 2.79 dB), Hochpass 70 Hz, Pegel angeglichen. Die App blendet Ende und Anfang ineinander. Lizenz laut Seite der Aufnahme: CC0 (gemeinfrei). Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "sea.mp3",
+     "bytes": 561050
+    }
+   },
+   "meta": {
+    "group": "bed",
+    "seconds": 40,
+    "loop": 1
+   }
+  },
+  {
+   "id": "gulls",
+   "kind": "bed",
+   "title": "Möwen am Hafen („Gulls on the Harbor“)",
+   "license": "CC0-1.0",
+   "author": "Joseph SARDIN (BigSoundBank)",
+   "source": "https://bigsoundbank.com/gulls-on-the-harbor-s2573.html",
+   "note": "Ausschnitt 30 s ab 76.5 s (der gleichmäßigste der Aufnahme, Pegelschwankung 1.01 dB), Hochpass 500 Hz, Pegel angeglichen. Die App blendet Ende und Anfang ineinander. Lizenz laut Seite der Aufnahme: CC0 (gemeinfrei). Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "gulls.mp3",
+     "bytes": 420981
+    }
+   },
+   "meta": {
+    "group": "bed",
+    "seconds": 30,
+    "loop": 1
+   }
+  },
+  {
+   "id": "frogs",
+   "kind": "bed",
+   "title": "Frösche am Teich („Frogs #1“)",
+   "license": "CC0-1.0",
+   "author": "Joseph SARDIN (BigSoundBank)",
+   "source": "https://bigsoundbank.com/frogs-1-s0997.html",
+   "note": "Ausschnitt 28 s ab 55.5 s (der gleichmäßigste der Aufnahme, Pegelschwankung 2.29 dB), Hochpass 300 Hz, Pegel angeglichen. Die App blendet Ende und Anfang ineinander. Lizenz laut Seite der Aufnahme: CC0 (gemeinfrei). Nach Messwerten gewählt, nicht nach Gehör.",
+   "files": {
+    "audio": {
+     "path": "frogs.mp3",
+     "bytes": 392821
+    }
+   },
+   "meta": {
+    "group": "bed",
+    "seconds": 28,
+    "loop": 1
+   }
+  }
+ ]
+}

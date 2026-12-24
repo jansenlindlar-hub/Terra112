@@ -1,0 +1,71 @@
+# Testseite auf GitHub Pages: veröffentlicht den Ordner app/ unverändert (kein Build-Schritt).
+#
+# Der Ablauf startet bei jeder Änderung an app/, tut aber nichts, solange GitHub Pages für dieses
+# Repository nicht eingeschaltet ist (Settings → Pages → Source: "GitHub Actions"). Erst dieser
+# Schalter macht die Seite im Internet erreichbar – für jeden, der die Adresse kennt.
+# Mehr dazu: docs/HOSTING.md, Abschnitt "GitHub Pages".
+name: TERRA auf GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/pages.yml']
+  # von Hand: Actions → "TERRA auf GitHub Pages" → Run workflow
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Immer nur eine Veröffentlichung zur selben Zeit; eine laufende wird nicht abgebrochen.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Ist GitHub Pages eingeschaltet?
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" --silent 2>/dev/null; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages ist für dieses Repository nicht eingeschaltet – es wird nichts veröffentlicht."
+          fi
+
+  deploy:
+    name: Veröffentlichen
+    needs: check
+    # Ein Start von Hand veröffentlicht immer (und meldet einen Fehler, falls Pages aus ist).
+    if: github.event_name == 'workflow_dispatch' || needs.check.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Projekt holen
+        uses: actions/checkout@v4
+      # Die Testseite soll in keiner Suchmaschine auftauchen. Für den öffentlichen Start die
+      # Repository-Variable TERRA_INDEXABLE auf "yes" setzen (Settings → Variables).
+      - name: Suchmaschinen aussperren
+        if: vars.TERRA_INDEXABLE != 'yes'
+        run: |
+          sed -i 's#<meta charset="utf-8">#<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">#' app/index.html
+          grep -q '<meta name="robots" content="noindex, nofollow">' app/index.html
+      - name: Pages vorbereiten
+        uses: actions/configure-pages@v5
+      - name: Ordner app/ hochladen
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: app
+      - name: Veröffentlichen
+        id: deployment
+        uses: actions/deploy-pages@v5

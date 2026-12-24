@@ -1,0 +1,8 @@
+{
+  "appId": "earth.terra.app",
+  "appName": "TERRA",
+  "webDir": "app",
+  "backgroundColor": "#0c1a2b",
+  "server": { "androidScheme": "https" },
+  "ios": { "contentInset": "never" }
+}

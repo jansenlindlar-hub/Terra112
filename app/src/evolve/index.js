@@ -1,0 +1,188 @@
+// GENESIS – Einstieg. TERRA entwickelt sich auf dem Gerät weiter: seine eigene Welt, die Regelung seiner Bildqualität,
+// zwei Rechenkerne im Bild und die Art, wie es das alles sucht. Überblick und Messwerte: docs/evolution.md
+//
+//   const evo = new Evolution({ knobs, store });          // knobs und store dürfen fehlen
+//   evo.world.snapshot()                                  // die eigene Welt, sofort verfügbar
+//   await evo.start({ level, device, crashed });          // Gedächtnis laden, Selbsttest, Worker starten
+//   evo.frame({ ms, scene, cut, calm, loading, visible }) // jedes Bild
+//
+// Auftrag: immer fähiger werden – im Wechsel eine Runde am Selbst, eine an Welt und App (director.js, self.js). Mittel und
+// Größe sind innerhalb der App frei; fest sind die Ränder: Es rechnet nur auf diesem Gerät und in dieser Seite, ohne Netz.
+// Aus, zurücksetzen und „nicht selbst weiterschreiben“ gehören immer dem Menschen: Kein Programm in GENESIS hat einen
+// Eingang oder Ausgang, der diese Schalter erreicht, und keines wird vor dem Abschalten gefragt. Aus heißt: Alle Fäden
+// sind beendet, die Schrauben stehen auf Vorgabe, im Bild rechnen die Vorlagen von Hand.
+
+import ANCESTORS from './ancestors.js';
+import { OwnWorld } from './world.js';
+import { Steer, SCENE_NAMES } from './steer.js';
+import { Adoption } from './adopt.js';
+import { Immune } from './immune.js';
+import { TourTaste } from './taste.js';
+import { Slot, seal, unseal, LIMIT_SMALL, LIMIT_WORLD } from './memory.js';
+import { Dreamer } from './dream.js';
+import { Engine } from './engine.js';
+import { ORGANS, registerOrgan } from './organs.js';
+import { selftest } from './selftest.js';
+import { Self } from './self.js';
+import { toGLSL } from './lang.js';
+
+const num = (x, a, b, d) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d), RISK = 'evolve.risiko';
+const LEVELS = ['low', 'medium', 'high'];
+
+export class Evolution {
+  constructor({ knobs = null, store = null, now = () => performance.now(), wall = () => Date.now(), random = Math.random, worker = undefined } = {}) {
+    Object.assign(this, { knobs, store, now, wall, random }); this._handlers = new Map(); this._worker = worker;
+    this.set = { enabled: true, writing: true, share: 0.03 }; this.asleep = false; this.why = ''; this.faults = 0; this.started = false; this.gen = null; this.events = []; this.sessions = [];
+    this.immune = new Immune(null, wall()); this.adopt = new Adoption({ immune: this.immune, wall, emit: (t, d) => this._organ(t, d) }); this.adopt.load(ANCESTORS.organe);
+    this.taste = new TourTaste(random); this.world = new OwnWorld(ANCESTORS.welt); this.world.onLike = (a, v) => { this.dreamer.post({ t: 'like', id: a.id, v }); this._dirty(); };
+    this.small = new Slot(store, 'steuer', LIMIT_SMALL); this.big = new Slot(store, 'welt', LIMIT_WORLD); this.stand = null; this.steer = null;
+    this.dreamer = new Dreamer({ now, make: () => this._makeWorker(), engine: (o) => new Engine(o), on: (m) => this._news(m) });
+  }
+
+  // ── Ereignisse: 'organ' { name, art, source|program, version, canary, rollback }, 'adopted', 'epoche', 'traum', 'zustand'
+  on(type, fn) { if (!this._handlers.has(type)) this._handlers.set(type, new Set()); this._handlers.get(type).add(fn); return () => this._handlers.get(type)?.delete(fn); }
+  _emit(type, data) { for (const fn of [...(this._handlers.get(type) || [])]) { try { fn(data); } catch (err) { console.error('[genesis] Handler', type, err); } } }
+
+  /** Läuft die Bildqualität gerade unter GENESIS? Sonst soll der alte Regler (core/quality.js) übernehmen. */
+  get steers() { return this.started && this.set.enabled && !this.asleep && !!this.steer; }
+  get enabled() { return this.set.enabled; }
+  /** Nur jedes n-te Bild zeichnen (1: jedes) – so entsteht ein gleichmäßiger Takt, wenn 60 Bilder nicht zu halten sind. */
+  get every() { return this.steers ? this.steer.every : 1; }
+  /** Selbst die sparsamste Einstellung hält den Takt nicht: Die App darf eine Stufe senken. */
+  get strained() { return this.steers && !!this.steer.strained; }
+  get dreaming() { return this.dreamer.dreaming; }
+
+  /** @param {object} o { level:'high'|'medium'|'low', device, crashed } – darf nach einem Stufenwechsel erneut gerufen werden */
+  async start({ level = 'medium', device = {}, crashed = false } = {}) {
+    const wall = this.wall(), again = this.started; this.level = LEVELS.includes(level) ? level : 'medium'; this.device = device;
+    if (!again) {
+      const s = await this.small.load(), big = await this.big.load(); let risk = null; try { risk = await this.store?.get(RISK, null); } catch { /* egal */ }
+      if (s) this._restore(s, wall);
+      if (crashed) { const live = s?.live && typeof s.live === 'object' ? s.live : {}, good = s?.good && typeof s.good === 'object' ? s.good : {}; this.immune.blame({ risk: risk && typeof risk === 'object' ? risk : null, raised: Object.keys(live).slice(0, 32).map((id) => [id, num(live[id], 0, 1, 0), num(good[id], 0, 1, 0.5)]), organs: this.adopt.recent() }, wall); for (const [name] of ORGANS) { const n = this.adopt.node(name); if (n.gen && this.immune.banned(n.hash, wall)) n.out = 'nach einem Absturz'; } }
+      if (big?.welt && num(big.welt.epoch, 0, 1e7, 0) >= this.world.epoch) { this.world.load(big.welt); this.stand = big.stand; }
+      const t = selftest(this.adopt.current('regler'), this.now); this.test = t; if (!t.ok) { this.asleep = true; this.why = t.why; }
+    }
+    this.started = true;
+    if (this.knobs && !this.asleep) {
+      if (!this.steer) { this.steer = new Steer({ knobs: this.knobs, regler: this.adopt.current('regler'), lerner: this.adopt.current('lerner'), onRisk: (id, from, to) => { try { this.store?.set(RISK, { id, from, to, t: this.wall() }); } catch { /* egal */ } } }); this.steer.onTick = (a, b, c, d) => this._tick(a, b, c, d); } else this.steer.recheck();
+      this.steer.caps = this.immune.limits(wall);
+      if (this.set.enabled) { const m = this.saved?.[this.level]; if (m) { this.steer.load_(m.s, (wall - num(m.t, 0, wall, 0)) / 1000); this.steer.jump(this.steer.start ?? this.steer.level); } else if (!again) this.steer.jump(this.steer.level); }
+    }
+    if (!again && !this.asleep) this._run();
+    return { ok: !this.asleep, why: this.why };
+  }
+
+  _makeWorker() { if (this._worker === false) return null; if (this._worker) return this._worker(); return typeof Worker === 'undefined' ? null : new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: 'genesis' }); }
+  _run() {
+    if (this.dreamer.started || this.asleep || !this.set.enabled || !this.set.writing) return;
+    const st = this.stand || { studio: ANCESTORS.studio, regel: ANCESTORS.regel, selbst: ANCESTORS.selbst };
+    this.dreamer.start({ seed: (this.random() * 2 ** 31) | 0, stand: { ...st, welt: this.world.toJSON() }, organs: this._organTexts() }, this.set.share);
+  }
+  _organTexts() { return Object.fromEntries([...ORGANS.keys()].map((n) => [n, this.adopt.node(n).text])); }
+
+  /** Ein Bild. Wirft nie; nach drei Fehlern schläft die Steuerung, und der alte Regler übernimmt. */
+  frame(f) {
+    if (!this.started || this.asleep || !this.steer) return;
+    if (!this.set.enabled) return;
+    try { this.steer.frame(f); } catch (err) { if (++this.faults >= 3) { this.asleep = true; this.why = String(err?.message || err).slice(0, 100); this.dreamer.pause(true); try { this.steer.toDefault(); } catch { /* dann bleibt es stehen */ } this._emit('zustand', { asleep: true, why: this.why }); } }
+    if (f.visible === false && !this._gone) { this._gone = true; this._save(true); if (!this.dreaming) this.dreamer.pause(true); } else if (f.visible !== false && this._gone) { this._gone = false; this.dreamer.visible(); }
+  }
+
+  /** Je Viertelsekunde aus der Steuerung */
+  _tick(late, count, cut, calm) {
+    const s = this.steer, u = s.stats[s.scene]; this.n = (this.n || 0) + 1;
+    this.adopt.tick({ dt: 0.25, late, counts: count, quality: s.quality, cut, usual: { late: u.n > 600 ? u.late / u.n : 0.02, quality: u.n > 600 ? u.q / u.n : s.quality } });
+    if (this.n % 4 === 0) this.dreamer.pause(!this.dreaming && (s.sense.fast > 0.05 || !calm && s.sense.calm < 3));
+    if (this.n % 480 === 0 && s.sense.calm > 60) this.good = Object.fromEntries(s.k.map((k) => [k.id, k.u]));   // zwei Minuten sauber: letzter guter Stand
+    if (this.n % 40 === 0) setTimeout(() => { try { s.recheck(); if (!this.dreamer.hold) this.adopt.work(1.5, this.now); } catch { /* beim nächsten Mal */ } }, 0);
+    if (this.n % 240 === 0) this._save();
+  }
+
+  // ── Nachrichten der Schöpfung
+  _news(m) {
+    if (!m || typeof m !== 'object' || !this.set.enabled) return;
+    if (m.t === 'welt') { this.gen = { epoche: m.welt?.epoch, ertrag: num(m.ertrag, 0, 1e5, 0), werte: Array.isArray(m.werte) ? m.werte : [], selbst: m.selbst, runde: m.runde, schulen: m.schulen, evals: num(m.evals, 0, 1e12, 0) }; if (this.set.writing && m.welt) { this.world.load(m.welt); for (const d of Array.isArray(m.delta) ? m.delta : []) this.world.emit(d); } this._emit('epoche', this.gen); this._saveWorld(); }
+    if (m.t === 'organ' && this.set.writing) { const r = this.adopt.propose(m.name, m.text, { from: 'dieses Gerät', trusted: true }); if (r.ok) { const q = this.adopt.queue[this.adopt.queue.length - 1]; q.note = { plus: num(m.beleg?.plus ?? (m.beleg?.von - m.beleg?.auf), -1e4, 1e4, 0), t: num(m.beleg?.t, 0, 1e3, 0), n: num(m.beleg?.n, 0, 1e6, 0) }; this.adopt.work(1, this.now); } }
+    if (m.t === 'stand') { this.stand = m.stand; this._saveWorld(); }
+    if (m.t === 'runde') { this.round = { nr: num(m.nr, 0, 1e9, 0), art: m.art === 'selbst' ? 'selbst' : 'werk' }; this._emit('runde', this.round); }
+    if (m.t === 'warm') this._emit('traum', this.dreamState());
+    if (m.t === 'wach') this._emit('traum', { ...this.dreamState(), why: m.why });
+    if (m.t === 'fehler') this.events.push({ t: this.wall(), text: String(m.text).slice(0, 200) });
+    if (this.dreamer.until && this.wall() > this.dreamer.until) this.wake('zeit');
+  }
+  _organ(type, d) {
+    if (d.program && this.steer && (d.name === 'regler' || d.name === 'lerner')) { this.steer.setPrograms(d.name === 'regler' ? d.program : null, d.name === 'lerner' ? d.program : null); this.steer.reset(); }
+    if (type === 'adopted') this.dreamer.post({ t: 'organe', organs: this._organTexts() });
+    const { program, ...rest } = d; void program; this._emit(type, rest); this._dirty();
+  }
+
+  /** GLSL-Funktionstext eines Shader-Organs ('wolkenform' → gWolkeForm, 'filmkurve' → gTon) */
+  organSource(name) { const o = ORGANS.get(name); return this.set.enabled || o?.art !== 'glsl' ? this.adopt.source(name) : toGLSL(o.seed, o.fn, `${name}, Vorlage von Hand`); }
+  _shaders(back) { for (const [name, o] of ORGANS) if (o.art === 'glsl') { const n = this.adopt.node(name); if (n.gen || back) this._emit('organ', { name, art: 'glsl', version: back ? 0 : n.gen, hash: back ? o.seed.hash : n.hash, canary: false, rollback: back, source: this.organSource(name) }); } }
+  /** Die App meldet: Dieser Shader ließ sich nicht übersetzen (oder sah falsch aus). Sofort zurück zum Vorgänger. */
+  organFailed(name, why = 'Übersetzungsfehler') { return this.adopt.rollback(name, String(why).slice(0, 60)); }
+  registerOrgan(o) { const r = registerOrgan(o); this.adopt.tree[o.name] ||= [{ gen: 0, hash: r.seed.hash, text: r.seedText.trim(), from: 'saat', t: 0, note: null, p: r.seed }]; return r; }
+
+  // ── Schalter des Menschen
+  setEnabled(on) { on = !!on; if (on === this.set.enabled) return; this.set.enabled = on; if (!on) this.dreamer.stop(); if (this.steer) { if (on) this.steer.jump(this.steer.level); else this.steer.toDefault(); } this._shaders(!on); if (on && this.started) this._run(); this._save(true); this._emit('zustand', { enabled: on }); }
+  /** Darf GENESIS weiterschreiben? Aus: Welt und Programme bleiben, wie sie sind. */
+  setWriting(on) { this.set.writing = !!on; if (!on) this.dreamer.stop(); else if (this.started) this._run(); this._save(true); this._emit('zustand', { writing: this.set.writing }); }
+  setShare(x) { this.set.share = num(x, 0, 0.5, 0.03); if (!this.dreaming) this.dreamer.setShare(this.set.enabled && this.set.writing ? this.set.share : 0); this._dirty(); }
+
+  /** Alles vergessen: zurück zu den mitgelieferten Vorfahren. */
+  async reset() {
+    await this.wake(); this.dreamer.stop(); await this.small.clear(); await this.big.clear(); try { await this.store?.del(RISK); } catch { /* war nicht da */ }
+    const wall = this.wall(); this.immune = new Immune(null, wall); this.adopt = new Adoption({ immune: this.immune, wall: this.wall, emit: (t, d) => this._organ(t, d) }); this.adopt.load(ANCESTORS.organe); this.taste.load(null); this.world.load(ANCESTORS.welt); this.stand = null; this.saved = null; this.good = null; this.gen = null; this.sessions = [];
+    if (this.steer) { this.steer.caps = new Map(); this.steer.k = []; this.steer.base = undefined; this.steer.reset(); this.steer.attach(this.knobs.list()); this.steer.setPrograms(this.adopt.current('regler'), this.adopt.current('lerner')); this.steer.toDefault(); }
+    this._shaders(!this.set.enabled); for (const n of ['wolkenform', 'filmkurve']) if (this.set.enabled && !this.adopt.node(n).gen) this._emit('organ', { name: n, art: 'glsl', version: 0, hash: this.adopt.node(n).hash, canary: false, rollback: true, source: this.organSource(n) });
+    this.world.emit({ kind: 'land', id: 'neu' });
+    this._run();
+  }
+
+  // ── Nachtmodus
+  async dream(o = {}) { if (!this.started || this.asleep || !this.set.enabled || !this.set.writing) return false; if (!this.dreamer.started) this._run(); const ok = await this.dreamer.dream(o); this._emit('traum', this.dreamState()); return ok; }
+  async wake(why = 'mensch') { const was = this.dreaming; await this.dreamer.wake(why); if (was) this._save(true); }
+  dreamState() { return { on: this.dreaming, warm: this.dreamer.warm, awake: !!this.dreamer.lock, charging: this.dreamer.charging, gen: this.gen, world: { epoch: this.world.epoch, name: this.world.name } }; }
+
+  /** Der Grafikspeicher ging verloren. Lag die Seite gerade im Hintergrund, sagt das nichts über die Last. */
+  trouble(kind = 'gfx') { if (!this.steer || this.steer.hidden || this.steer.settle > 700) return; const good = this.good || {}; this.immune.blame({ raised: this.steer.k.map((k) => [k.id, k.u, good[k.id] ?? k.def]), organs: this.adopt.recent() }, this.wall()); this.events.push({ t: this.wall(), text: String(kind).slice(0, 20) }); this._save(true); }
+
+  // ── Gedächtnis
+  _state() { const s = this.steer, w = this.wall(), saved = { ...(this.saved || {}) }; if (s) saved[this.level] = { t: w, s: s.toJSON() }; return { t: w, set: this.set, saved, live: s ? Object.fromEntries(s.k.map((k) => [k.id, Number(k.u.toFixed(3))])) : null, good: this.good || null, immune: this.immune, adopt: this.adopt, taste: this.taste, sessions: this.sessions.slice(-40) }; }
+  _restore(s, wall) {
+    if (s.set && typeof s.set === 'object') { this.set.enabled = s.set.enabled !== false; this.set.writing = s.set.writing !== false; this.set.share = num(s.set.share, 0, 0.5, 0.03); }
+    this.immune = new Immune(s.immune, wall); this.adopt.immune = this.immune; if (s.adopt) this.adopt.load(s.adopt); this.taste.load(s.taste);
+    // Die mitgelieferten Vorfahren einer neueren Fassung der App bewerben sich wie jeder andere – sie überschreiben nichts
+    for (const [name, L] of Object.entries(ANCESTORS.organe?.tree || {})) { const top = L[L.length - 1]; if (top && ORGANS.has(name) && !this.adopt.tree[name].some((n) => n.text === top.text)) this.adopt.propose(name, top.text, { from: 'Vorfahr der App', trusted: true }); }
+    this.saved = {}; for (const l of LEVELS) if (s.saved && typeof s.saved === 'object' && s.saved[l]?.s) this.saved[l] = s.saved[l];
+    if (s.good && typeof s.good === 'object') this.good = Object.fromEntries(Object.entries(s.good).slice(0, 32).map(([k, v]) => [String(k).slice(0, 60), num(v, 0, 1, 0.5)]));
+    this.sessions = Array.isArray(s.sessions) ? s.sessions.slice(-40).filter((x) => Array.isArray(x)).map((x) => x.slice(0, 4).map((y) => num(y, 0, 1e15, 0))) : [];
+  }
+  _dirty() { this._save(); }
+  _save(soon = false) { if (!this.store || !this.started || this._saving) return; this._saving = setTimeout(async () => { this._saving = null; this._note(); try { await this.small.save(this._state()); } catch { /* beim nächsten Mal */ } }, soon ? 0 : 1500); this._saving?.unref?.(); }
+  async _saveWorld(now = false) {
+    const gap = this.dreaming ? 45e3 : 150e3; if (!this.store || (!now && this._bigAt && this.now() - this._bigAt < gap)) return; this._bigAt = this.now();
+    const data = { welt: this.world.toJSON(), stand: this.stand ? structuredClone(this.stand) : null };
+    // Gewachsen über das Fach hinaus? Dann behält jede Schule die bessere Hälfte ihrer Sammlung; die Welt selbst bleibt ganz.
+    for (let i = 0; i < 5; i++) { if (await this.big.save(data)) return; if (i === 3) data.stand = null; else for (const d of Object.values(data.stand?.studio?.dom || {})) for (const q of d?.schools || []) if (Array.isArray(q.list)) q.list.length = Math.ceil(q.list.length / 2); }
+  }
+  /** Eine Zeile je Sitzung für den Verlauf: Zeitpunkt, Qualität, Anteil im Takt, Epoche */
+  _note() { const s = this.steer; if (!s) return; let n = 0, l = 0, q = 0; for (const x of s.stats) { n += x.n; l += x.late; q += x.q; } if (n < 1200) return; const row = [this._t0 ||= this.wall(), q / n, 1 - l / n, this.world.epoch]; if (this.sessions.length && this.sessions[this.sessions.length - 1][0] === row[0]) this.sessions[this.sessions.length - 1] = row; else this.sessions.push(row); }
+
+  /** Kleine, geprüfte Datei mit allem Gelernten */
+  export() { return seal({ ...this._state(), welt: this.world.toJSON(), stand: this.stand }, 1); }
+  /** @returns {{ok:boolean, why?:string}} */
+  import(json) { const o = unseal(typeof json === 'string' ? json : JSON.stringify(json)); if (!o) return { ok: false, why: 'Datei beschädigt oder fremd' }; const on = { ...this.set }; this._restore(o.data, this.wall()); this.set = on; if (o.data.welt) { this.world.load(o.data.welt); this.stand = o.data.stand; this.world.emit({ kind: 'land', id: 'import' }); } if (this.dreamer.started) { this.dreamer.stop(); this._run(); } this._save(true); return { ok: true }; }
+
+  /** Alles, was die Oberfläche zeigt – nur Daten */
+  report() {
+    const s = this.steer, w = this.world, st = s ? s.stats.map((x, i) => ({ scene: SCENE_NAMES[i], frames: x.n, inTime: x.n ? 1 - x.late / x.n : 1, quality: x.n ? x.q / x.n : 0 })).filter((x) => x.frames > 600) : [];
+    return {
+      enabled: this.set.enabled, writing: this.set.writing, share: this.set.share, asleep: this.asleep, why: this.why, test: this.test || null,
+      steer: s ? { hz: Math.round(1000 / s.T), fps: Math.round(1000 / s.period), level: s.level, quality: s.quality, warm: s.sense.work, changes: s.changes, scenes: st } : null,
+      sessions: this.sessions.slice(), organs: this.adopt.summary(), log: this.adopt.log.slice(-12),
+      world: { name: w.name, epoch: w.epoch, arten: w.arten.length, klaenge: w.klang.patches.length, bausteine: w.lib.size, stufe: w.lib.maxDepth, wachstum: w.wachstum.slice(-120), tagebuch: w.tagebuch.slice(-30) },
+      genesis: this.gen, runde: this.round || null, selbst: this.gen?.selbst || (this._view ||= Self.view((this.stand || ANCESTORS).selbst)), dream: this.dreamState(), quarantine: { caps: this.immune.caps.slice(), programs: this.immune.progs.size, crashes: this.immune.crashes }, taste: this.taste.summary(), memory: { small: this.small.bytes, world: this.big.bytes, damaged: this.small.damaged + this.big.damaged },
+    };
+  }
+}

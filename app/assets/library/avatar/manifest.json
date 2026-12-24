@@ -1,0 +1,664 @@
+{
+ "area": "avatar",
+ "items": [
+  {
+   "id": "human-f1",
+   "kind": "model",
+   "title": "Frau, Lederjacke und Cargohose",
+   "license": "MIT",
+   "author": "Microsoft (Rocketbox Avatar Library; Rocketbox Studios)",
+   "source": "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_04",
+   "files": {
+    "model": {
+     "path": "human-f1/model.glb",
+     "bytes": 281308
+    },
+    "body-color": {
+     "path": "human-f1/body-color.jpg",
+     "bytes": 119581,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-normal": {
+     "path": "human-f1/body-normal.jpg",
+     "bytes": 147566,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-rough": {
+     "path": "human-f1/body-rough.jpg",
+     "bytes": 22622,
+     "width": 512,
+     "height": 512
+    },
+    "head-color": {
+     "path": "human-f1/head-color.jpg",
+     "bytes": 153666,
+     "width": 1024,
+     "height": 1024
+    },
+    "head-normal": {
+     "path": "human-f1/head-normal.jpg",
+     "bytes": 25192,
+     "width": 512,
+     "height": 512
+    },
+    "head-rough": {
+     "path": "human-f1/head-rough.jpg",
+     "bytes": 19437,
+     "width": 512,
+     "height": 512
+    },
+    "hair-color": {
+     "path": "human-f1/hair-color.jpg",
+     "bytes": 120331,
+     "width": 1024,
+     "height": 1024
+    },
+    "hair-alpha": {
+     "path": "human-f1/hair-alpha.jpg",
+     "bytes": 107819,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-color-s": {
+     "path": "human-f1/body-color-s.jpg",
+     "bytes": 35472,
+     "width": 512,
+     "height": 512
+    },
+    "head-color-s": {
+     "path": "human-f1/head-color-s.jpg",
+     "bytes": 37242,
+     "width": 512,
+     "height": 512
+    },
+    "hair-color-s": {
+     "path": "human-f1/hair-color-s.jpg",
+     "bytes": 37072,
+     "width": 512,
+     "height": 512
+    },
+    "hair-alpha-s": {
+     "path": "human-f1/hair-alpha-s.jpg",
+     "bytes": 36359,
+     "width": 512,
+     "height": 512
+    },
+    "thumb": {
+     "path": "human-f1/thumb.jpg",
+     "bytes": 6572,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "note": "Geriggte Figur (Biped-Skelett, 81 Knochen). Aus FBX/TGA gewandelt mit tools/assets/scripts/avatar-build.mjs: Meter, +Y oben, +Z vorn; Glanzbild zu Rauheit umgerechnet; Haar in Farbe und Deckkraft getrennt. Vorschaubild: tools/assets/scripts/avatar-thumbs.py.",
+   "meta": {
+    "sex": "f",
+    "motion": "motion-f",
+    "rocketbox": "Female_Adult_04"
+   }
+  },
+  {
+   "id": "human-f2",
+   "kind": "model",
+   "title": "Frau, Jacke mit Gürtel und Jeans",
+   "license": "MIT",
+   "author": "Microsoft (Rocketbox Avatar Library; Rocketbox Studios)",
+   "source": "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Female_Adult_07",
+   "files": {
+    "model": {
+     "path": "human-f2/model.glb",
+     "bytes": 278436
+    },
+    "body-color": {
+     "path": "human-f2/body-color.jpg",
+     "bytes": 116331,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-normal": {
+     "path": "human-f2/body-normal.jpg",
+     "bytes": 169257,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-rough": {
+     "path": "human-f2/body-rough.jpg",
+     "bytes": 17855,
+     "width": 512,
+     "height": 512
+    },
+    "head-color": {
+     "path": "human-f2/head-color.jpg",
+     "bytes": 121712,
+     "width": 1024,
+     "height": 1024
+    },
+    "head-normal": {
+     "path": "human-f2/head-normal.jpg",
+     "bytes": 28880,
+     "width": 512,
+     "height": 512
+    },
+    "head-rough": {
+     "path": "human-f2/head-rough.jpg",
+     "bytes": 20194,
+     "width": 512,
+     "height": 512
+    },
+    "hair-color": {
+     "path": "human-f2/hair-color.jpg",
+     "bytes": 75429,
+     "width": 1024,
+     "height": 1024
+    },
+    "hair-alpha": {
+     "path": "human-f2/hair-alpha.jpg",
+     "bytes": 119478,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-color-s": {
+     "path": "human-f2/body-color-s.jpg",
+     "bytes": 31654,
+     "width": 512,
+     "height": 512
+    },
+    "head-color-s": {
+     "path": "human-f2/head-color-s.jpg",
+     "bytes": 28322,
+     "width": 512,
+     "height": 512
+    },
+    "hair-color-s": {
+     "path": "human-f2/hair-color-s.jpg",
+     "bytes": 22445,
+     "width": 512,
+     "height": 512
+    },
+    "hair-alpha-s": {
+     "path": "human-f2/hair-alpha-s.jpg",
+     "bytes": 33330,
+     "width": 512,
+     "height": 512
+    },
+    "thumb": {
+     "path": "human-f2/thumb.jpg",
+     "bytes": 5884,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "note": "Geriggte Figur (Biped-Skelett, 81 Knochen). Aus FBX/TGA gewandelt mit tools/assets/scripts/avatar-build.mjs: Meter, +Y oben, +Z vorn; Glanzbild zu Rauheit umgerechnet; Haar in Farbe und Deckkraft getrennt. Vorschaubild: tools/assets/scripts/avatar-thumbs.py.",
+   "meta": {
+    "sex": "f",
+    "motion": "motion-f",
+    "rocketbox": "Female_Adult_07"
+   }
+  },
+  {
+   "id": "human-m1",
+   "kind": "model",
+   "title": "Mann, Outdoor-Weste",
+   "license": "MIT",
+   "author": "Microsoft (Rocketbox Avatar Library; Rocketbox Studios)",
+   "source": "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_05",
+   "files": {
+    "model": {
+     "path": "human-m1/model.glb",
+     "bytes": 242128
+    },
+    "body-color": {
+     "path": "human-m1/body-color.jpg",
+     "bytes": 117098,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-normal": {
+     "path": "human-m1/body-normal.jpg",
+     "bytes": 169118,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-rough": {
+     "path": "human-m1/body-rough.jpg",
+     "bytes": 13122,
+     "width": 512,
+     "height": 512
+    },
+    "head-color": {
+     "path": "human-m1/head-color.jpg",
+     "bytes": 136117,
+     "width": 1024,
+     "height": 1024
+    },
+    "head-normal": {
+     "path": "human-m1/head-normal.jpg",
+     "bytes": 21720,
+     "width": 512,
+     "height": 512
+    },
+    "head-rough": {
+     "path": "human-m1/head-rough.jpg",
+     "bytes": 32313,
+     "width": 512,
+     "height": 512
+    },
+    "hair-color": {
+     "path": "human-m1/hair-color.jpg",
+     "bytes": 126300,
+     "width": 1024,
+     "height": 1024
+    },
+    "hair-alpha": {
+     "path": "human-m1/hair-alpha.jpg",
+     "bytes": 126289,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-color-s": {
+     "path": "human-m1/body-color-s.jpg",
+     "bytes": 33642,
+     "width": 512,
+     "height": 512
+    },
+    "head-color-s": {
+     "path": "human-m1/head-color-s.jpg",
+     "bytes": 29295,
+     "width": 512,
+     "height": 512
+    },
+    "hair-color-s": {
+     "path": "human-m1/hair-color-s.jpg",
+     "bytes": 30936,
+     "width": 512,
+     "height": 512
+    },
+    "hair-alpha-s": {
+     "path": "human-m1/hair-alpha-s.jpg",
+     "bytes": 40859,
+     "width": 512,
+     "height": 512
+    },
+    "thumb": {
+     "path": "human-m1/thumb.jpg",
+     "bytes": 7827,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "note": "Geriggte Figur (Biped-Skelett, 81 Knochen). Aus FBX/TGA gewandelt mit tools/assets/scripts/avatar-build.mjs: Meter, +Y oben, +Z vorn; Glanzbild zu Rauheit umgerechnet; Haar in Farbe und Deckkraft getrennt. Vorschaubild: tools/assets/scripts/avatar-thumbs.py.",
+   "meta": {
+    "sex": "m",
+    "motion": "motion-m",
+    "rocketbox": "Male_Adult_05"
+   }
+  },
+  {
+   "id": "human-m2",
+   "kind": "model",
+   "title": "Mann, Jeansjacke",
+   "license": "MIT",
+   "author": "Microsoft (Rocketbox Avatar Library; Rocketbox Studios)",
+   "source": "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars/Adults/Male_Adult_12",
+   "files": {
+    "model": {
+     "path": "human-m2/model.glb",
+     "bytes": 203936
+    },
+    "body-color": {
+     "path": "human-m2/body-color.jpg",
+     "bytes": 186957,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-normal": {
+     "path": "human-m2/body-normal.jpg",
+     "bytes": 184158,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-rough": {
+     "path": "human-m2/body-rough.jpg",
+     "bytes": 13915,
+     "width": 512,
+     "height": 512
+    },
+    "head-color": {
+     "path": "human-m2/head-color.jpg",
+     "bytes": 103380,
+     "width": 1024,
+     "height": 1024
+    },
+    "head-normal": {
+     "path": "human-m2/head-normal.jpg",
+     "bytes": 19299,
+     "width": 512,
+     "height": 512
+    },
+    "head-rough": {
+     "path": "human-m2/head-rough.jpg",
+     "bytes": 19743,
+     "width": 512,
+     "height": 512
+    },
+    "body-color-s": {
+     "path": "human-m2/body-color-s.jpg",
+     "bytes": 47248,
+     "width": 512,
+     "height": 512
+    },
+    "head-color-s": {
+     "path": "human-m2/head-color-s.jpg",
+     "bytes": 21409,
+     "width": 512,
+     "height": 512
+    },
+    "thumb": {
+     "path": "human-m2/thumb.jpg",
+     "bytes": 7420,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "note": "Geriggte Figur (Biped-Skelett, 81 Knochen). Aus FBX/TGA gewandelt mit tools/assets/scripts/avatar-build.mjs: Meter, +Y oben, +Z vorn; Glanzbild zu Rauheit umgerechnet; Haar in Farbe und Deckkraft getrennt. Vorschaubild: tools/assets/scripts/avatar-thumbs.py.",
+   "meta": {
+    "sex": "m",
+    "motion": "motion-m",
+    "rocketbox": "Male_Adult_12"
+   }
+  },
+  {
+   "id": "human-f3",
+   "kind": "model",
+   "title": "Lia – Frau, kurzes Top, Jeans-Shorts, Turnschuhe, langes Haar",
+   "license": "CC-BY-4.0",
+   "author": "MakeHuman Community: Elvaerwyn (Haar), punkduck (Top, Shorts), culturalibre (Turnschuhe), toigo (Haut); MakeHuman-Team (Grundnetz, Augen, Brauen, Wimpern)",
+   "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+   "files": {
+    "body-color-s": {
+     "path": "human-f3/body-color-s.jpg",
+     "bytes": 92130,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-color": {
+     "path": "human-f3/body-color.jpg",
+     "bytes": 404986,
+     "width": 2048,
+     "height": 2048
+    },
+    "body-normal": {
+     "path": "human-f3/body-normal.jpg",
+     "bytes": 47761,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-rough": {
+     "path": "human-f3/body-rough.jpg",
+     "bytes": 3592,
+     "width": 512,
+     "height": 512
+    },
+    "hair-alpha-s": {
+     "path": "human-f3/hair-alpha-s.jpg",
+     "bytes": 38835,
+     "width": 1024,
+     "height": 512
+    },
+    "hair-alpha": {
+     "path": "human-f3/hair-alpha.jpg",
+     "bytes": 129149,
+     "width": 2048,
+     "height": 1024
+    },
+    "hair-color-s": {
+     "path": "human-f3/hair-color-s.jpg",
+     "bytes": 51135,
+     "width": 1024,
+     "height": 512
+    },
+    "hair-color": {
+     "path": "human-f3/hair-color.jpg",
+     "bytes": 218434,
+     "width": 2048,
+     "height": 1024
+    },
+    "head-color-s": {
+     "path": "human-f3/head-color-s.jpg",
+     "bytes": 76388,
+     "width": 1024,
+     "height": 1024
+    },
+    "head-color": {
+     "path": "human-f3/head-color.jpg",
+     "bytes": 329210,
+     "width": 2048,
+     "height": 2048
+    },
+    "model": {
+     "path": "human-f3/model.glb",
+     "bytes": 1487500
+    },
+    "thumb": {
+     "path": "human-f3/thumb.jpg",
+     "bytes": 16333,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "note": "Erfundene erwachsene Figur, kein Abbild einer echten Person. Gebaut mit MakeHuman/MPFB2 in Blender (tools/assets/scripts/avatar-mh/mh_build.py) und auf das Biped-Skelett der TERRA-Figuren umgesetzt (rerig.py): gleiche 81 Knochen, gleiche Achsen – alle Aufnahmen passen. Haut unter der Kleidung ist entfernt, die Hauttextur enthält nur sichtbare Partien. Haarfarbe umgefärbt. Lizenzen je Teil (CC0, CC BY 3.0, CC BY 4.0) stehen unter meta.parts; genannt werden müssen Elvaerwyn, punkduck und culturalibre.",
+   "meta": {
+    "sex": "f",
+    "motion": "motion-f",
+    "build": "makehuman",
+    "height": 1.7197,
+    "triangles": 38043,
+    "parts": {
+     "Grundnetz, Augen, Brauen (eyebrow010), Wimpern (eyelashes04)": "CC0 – MakeHuman-Team, Paket makehuman_system_assets",
+     "Haut toigo_light_skin_female_bronze_with_makeup": "CC0 – toigo, Paket skins01",
+     "Haar elvs_hazel_hair": "CC BY – Elvaerwyn, Paket hair02/hair03",
+     "Top punkduck_sleeveless_crop_top": "CC BY 3.0 – punkduck, Paket shirts03",
+     "Shorts punkduck_female_short_jeans": "CC BY 4.0 – punkduck, Paket pants03",
+     "Schuhe culturalibre_sneakers": "CC BY – culturalibre, Paket shoes02"
+    }
+   }
+  },
+  {
+   "id": "human-f4",
+   "kind": "model",
+   "title": "Nova – Frau nach Vorlage: Tarn-Top und -Leggings mit Goldpaspeln, Tarn-Kappe, Pilotenbrille, Handschuhe, Schnürstiefel, Pferdeschwanz",
+   "license": "CC-BY-4.0",
+   "author": "MakeHuman-Team und MakeHuman Community (Grundnetz, Haut: toigo; Stiefelform: culturalibre; Augen, Wimpern, Brauen); Kleidung, Haar, Tattoos und Texturen: erzeugt für TERRA",
+   "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+   "files": {
+    "body-color-s": {
+     "path": "human-f4/body-color-s.jpg",
+     "bytes": 228878,
+     "width": 1024,
+     "height": 1024
+    },
+    "body-color": {
+     "path": "human-f4/body-color.jpg",
+     "bytes": 645569,
+     "width": 2048,
+     "height": 2048
+    },
+    "body-normal": {
+     "path": "human-f4/body-normal.jpg",
+     "bytes": 263454,
+     "width": 2048,
+     "height": 2048
+    },
+    "body-rough": {
+     "path": "human-f4/body-rough.jpg",
+     "bytes": 93395,
+     "width": 1024,
+     "height": 1024
+    },
+    "gear-color-s": {
+     "path": "human-f4/gear-color-s.jpg",
+     "bytes": 121281,
+     "width": 1024,
+     "height": 1024
+    },
+    "gear-color": {
+     "path": "human-f4/gear-color.jpg",
+     "bytes": 383202,
+     "width": 2048,
+     "height": 2048
+    },
+    "gear-normal": {
+     "path": "human-f4/gear-normal.jpg",
+     "bytes": 56101,
+     "width": 1024,
+     "height": 1024
+    },
+    "gear-rough": {
+     "path": "human-f4/gear-rough.jpg",
+     "bytes": 97984,
+     "width": 1024,
+     "height": 1024
+    },
+    "glass-alpha": {
+     "path": "human-f4/glass-alpha.jpg",
+     "bytes": 3562,
+     "width": 256,
+     "height": 256
+    },
+    "glass-color": {
+     "path": "human-f4/glass-color.jpg",
+     "bytes": 1785,
+     "width": 256,
+     "height": 256
+    },
+    "glass-rough": {
+     "path": "human-f4/glass-rough.jpg",
+     "bytes": 1840,
+     "width": 256,
+     "height": 256
+    },
+    "hair-alpha-s": {
+     "path": "human-f4/hair-alpha-s.jpg",
+     "bytes": 142220,
+     "width": 1024,
+     "height": 1024
+    },
+    "hair-alpha": {
+     "path": "human-f4/hair-alpha.jpg",
+     "bytes": 470559,
+     "width": 2048,
+     "height": 2048
+    },
+    "hair-color-s": {
+     "path": "human-f4/hair-color-s.jpg",
+     "bytes": 89861,
+     "width": 1024,
+     "height": 1024
+    },
+    "hair-color": {
+     "path": "human-f4/hair-color.jpg",
+     "bytes": 279078,
+     "width": 2048,
+     "height": 2048
+    },
+    "hair-normal": {
+     "path": "human-f4/hair-normal.jpg",
+     "bytes": 108412,
+     "width": 1024,
+     "height": 1024
+    },
+    "head-color-s": {
+     "path": "human-f4/head-color-s.jpg",
+     "bytes": 88395,
+     "width": 1024,
+     "height": 1024
+    },
+    "head-color": {
+     "path": "human-f4/head-color.jpg",
+     "bytes": 291034,
+     "width": 2048,
+     "height": 2048
+    },
+    "model-lite": {
+     "path": "human-f4/model-lite.glb",
+     "bytes": 1865000
+    },
+    "model": {
+     "path": "human-f4/model.glb",
+     "bytes": 5081220
+    },
+    "thumb": {
+     "path": "human-f4/thumb.jpg",
+     "bytes": 11441,
+     "width": 256,
+     "height": 256
+    }
+   },
+   "note": "Erfundene erwachsene Figur nach einer Entwurfsvorlage, kein Abbild einer echten Person. Körper mit MakeHuman/MPFB2 gebaut und einmal verfeinert; Kleidung als Schalen aus dem Körpernetz geschnitten (Säume, Stoffdicke), Haut darunter entfernt; Tarnmuster, Paspeln, Tattoos, Make-up, Gebrauchsspuren, Kappe, Haar, Brille und Zubehör rechnerisch erzeugt (tools/assets/scripts/avatar-mh/fig). Skelett: Biped der TERRA-Figuren.",
+   "meta": {
+    "sex": "f",
+    "motion": "motion-f",
+    "build": "makehuman",
+    "height": 1.725,
+    "triangles": 127895,
+    "parts": {
+     "Grundnetz, Augen, Brauen, Wimpern": "CC0 – MakeHuman-Team, Paket makehuman_system_assets",
+     "Haut toigo_light_skin_female_bronze": "CC0 – toigo, Paket skins01",
+     "Stiefelform culturalibre_hero_boots_2": "CC0 – culturalibre",
+     "Kleidung, Muster, Tattoos, Haar, Schmuck": "für TERRA erzeugt (wie der übrige Code)"
+    }
+   }
+  },
+  {
+   "id": "motion-f",
+   "kind": "data",
+   "title": "Bewegungen (Frau): Stehen, Gehen, Laufen",
+   "license": "MIT",
+   "author": "Microsoft (Rocketbox Avatar Library; Rocketbox Studios)",
+   "source": "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Animations",
+   "files": {
+    "motion": {
+     "path": "motion-f/motion.glb",
+     "bytes": 163448
+    }
+   },
+   "note": "Neun Rocketbox-Clips (idle_neutral_01, idle_breathe_01, idle_look_around_01, walk_stroll_01, walk_neutral_02, walk_fast_01, run_slow_01, run_neutral_01, run_fast_01), auf 15/30 Bilder pro Sekunde abgetastet, Vorwärtsweg herausgerechnet, Zyklen phasengleich; gewandelt mit tools/assets/scripts/avatar-build.mjs."
+  },
+  {
+   "id": "motion-m",
+   "kind": "data",
+   "title": "Bewegungen (Mann): Stehen, Gehen, Laufen",
+   "license": "MIT",
+   "author": "Microsoft (Rocketbox Avatar Library; Rocketbox Studios)",
+   "source": "https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Animations",
+   "files": {
+    "motion": {
+     "path": "motion-m/motion.glb",
+     "bytes": 151436
+    }
+   },
+   "note": "Neun Rocketbox-Clips (idle_neutral_01, idle_breathe_01, idle_look_around_01, walk_stroll_01, walk_neutral_02, walk_fast_01, run_slow_01, run_neutral_01, run_fast_01), auf 15/30 Bilder pro Sekunde abgetastet, Vorwärtsweg herausgerechnet, Zyklen phasengleich; gewandelt mit tools/assets/scripts/avatar-build.mjs."
+  },
+  {
+   "id": "space-suit",
+   "kind": "model",
+   "title": "Raumanzug (EMU) mit Manövriereinheit",
+   "license": "PD-NASA",
+   "author": "NASA (3D Resources)",
+   "source": "https://github.com/nasa/NASA-3D-Resources/tree/master/3D%20Models/Extravehicular%20Mobility%20Unit",
+   "files": {
+    "model": {
+     "path": "space-suit/model.glb",
+     "bytes": 563044
+    },
+    "model-low": {
+     "path": "space-suit/model-low.glb",
+     "bytes": 288552
+    }
+   },
+   "note": "Starres Modell des Shuttle-Außenbordanzugs. Bearbeitet mit tools/assets/scripts/avatar-suit.mjs: Draco entpackt, doppelte und unsichtbare Teile entfernt, alle Texturen (Flagge, Missionsabzeichen, Beschriftung) entfernt, zu Material-Rollen zusammengefasst, von 343 000 auf rund 22 500 (model) bzw. 9 000 (model-low) Dreiecke vereinfacht; Meter, +Y oben, +Z vorn, Ursprung in der Mitte. NASA-Material ist gemeinfrei; NASA unterstützt oder empfiehlt TERRA nicht."
+  }
+ ]
+}

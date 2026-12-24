@@ -1,0 +1,925 @@
+{
+ "area": "city",
+ "items": [
+  {
+   "id": "plaster-smooth",
+   "kind": "material",
+   "title": "Glatter Putz (ambientCG Plaster002)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Plaster002",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "wall",
+    "size": [
+     2.5,
+     2.5
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Plaster002/Plaster002_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Plaster002/Plaster002_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Plaster002/Plaster002_ORM.jpg",
+    "desat": 0.5
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/plaster-smooth/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/plaster-smooth/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/plaster-smooth/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/plaster-smooth/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "plaster-rough",
+   "kind": "material",
+   "title": "Rauputz (OSM-Wiki-Texturbibliothek, Fabi2-putz1)",
+   "license": "PD",
+   "author": "Mitwirkende der Texturbibliothek des OpenStreetMap-Wikis",
+   "source": "https://wiki.openstreetmap.org/wiki/Texture_Library",
+   "note": "Gemeinfrei gestellt (README des Spiegels: \"contributed by members of the OpenStreetMap community … and released into the Public Domain\"). Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f, Datei textures/Fabi2-putz1.png. Nur ein Farbfoto: Normale und Rauheit sind aus der Helligkeit GESCHÄTZT (city-pack.mjs).",
+   "meta": {
+    "role": "wall",
+    "size": [
+     1.25,
+     1.25
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/Fabi2-putz1.png",
+    "bump": 2.2,
+    "rough": [
+     0.9,
+     0.2
+    ],
+    "desat": 0.5
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/plaster-rough/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/plaster-rough/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/plaster-rough/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/plaster-rough/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "brick-red",
+   "kind": "material",
+   "title": "Ziegelmauerwerk, orange-rot (ambientCG Bricks029)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Bricks029",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "wall",
+    "size": [
+     1.2,
+     1.2
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 3.125
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Bricks029/Bricks029_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Bricks029/Bricks029_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Bricks029/Bricks029_ORM.jpg",
+    "target": 0.32
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/brick-red/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/brick-red/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/brick-red/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/brick-red/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "brick-dark",
+   "kind": "material",
+   "title": "Ziegelmauerwerk, dunkelrot (OSM-Wiki-Texturbibliothek, MarekSeamlessBrick003)",
+   "license": "PD",
+   "author": "Mitwirkende der Texturbibliothek des OpenStreetMap-Wikis",
+   "source": "https://wiki.openstreetmap.org/wiki/Texture_Library",
+   "note": "Gemeinfrei gestellt (README des Spiegels: \"contributed by members of the OpenStreetMap community … and released into the Public Domain\"). Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand a7f03da, Datei textures/MarekSeamlessBrick003.jpg. Nur ein Farbfoto: Normale und Rauheit sind aus der Helligkeit GESCHÄTZT (city-pack.mjs).",
+   "meta": {
+    "role": "wall",
+    "size": [
+     1.92,
+     1.92
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/a7f03daa3d9911e0b65efddc7f3dae1e7f0b201e/textures/MarekSeamlessBrick003.jpg",
+    "tile": [
+     4,
+     4
+    ],
+    "vary": 0.1,
+    "bump": -3,
+    "rough": [
+     0.85,
+     0.2
+    ],
+    "target": 0.2
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/brick-dark/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/brick-dark/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/brick-dark/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/brick-dark/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "concrete",
+   "kind": "material",
+   "title": "Sichtbeton (ambientCG Concrete034)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Concrete034",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "wall",
+    "size": [
+     3,
+     1.5
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Concrete034/Concrete034_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Concrete034/Concrete034_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Concrete034/Concrete034_ORM.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/concrete/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/concrete/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/concrete/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/concrete/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "concrete-board",
+   "kind": "material",
+   "title": "Beton, gebürstet (OSM-Wiki-Texturbibliothek, MarekConcrete0001)",
+   "license": "PD",
+   "author": "Mitwirkende der Texturbibliothek des OpenStreetMap-Wikis",
+   "source": "https://wiki.openstreetmap.org/wiki/Texture_Library",
+   "note": "Gemeinfrei gestellt (README des Spiegels: \"contributed by members of the OpenStreetMap community … and released into the Public Domain\"). Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand a7f03da, Datei textures/MarekConcrete0001.jpg. Nur ein Farbfoto: Normale und Rauheit sind aus der Helligkeit GESCHÄTZT (city-pack.mjs).",
+   "meta": {
+    "role": "wall",
+    "size": [
+     3.2,
+     3.2
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/a7f03daa3d9911e0b65efddc7f3dae1e7f0b201e/textures/MarekConcrete0001.jpg",
+    "tile": [
+     2,
+     4
+    ],
+    "vary": 0.07,
+    "bump": 2,
+    "rough": [
+     0.82,
+     0.3
+    ]
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/concrete-board/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/concrete-board/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/concrete-board/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/concrete-board/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "stone-ashlar",
+   "kind": "material",
+   "title": "Natursteinquader (ambientCG Bricks008)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Bricks008",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "wall",
+    "size": [
+     2,
+     2
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Bricks008/Bricks008_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Bricks008/Bricks008_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Bricks008/Bricks008_ORM.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/stone-ashlar/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/stone-ashlar/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/stone-ashlar/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/stone-ashlar/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "wood-siding",
+   "kind": "material",
+   "title": "Holzverschalung, waagrecht (ambientCG WoodSiding008)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=WoodSiding008",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "wall",
+    "size": [
+     3.2,
+     1.6
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/WoodSiding008/WoodSiding008_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/WoodSiding008/WoodSiding008_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/WoodSiding008/WoodSiding008_ORM.jpg",
+    "desat": 0.35
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/wood-siding/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/wood-siding/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/wood-siding/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/wood-siding/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "wood-boards",
+   "kind": "material",
+   "title": "Holzverschalung, senkrechte Bretter (OSM-Wiki-Texturbibliothek, DE20B5outsideWoodWall0001)",
+   "license": "PD",
+   "author": "Mitwirkende der Texturbibliothek des OpenStreetMap-Wikis",
+   "source": "https://wiki.openstreetmap.org/wiki/Texture_Library",
+   "note": "Gemeinfrei gestellt (README des Spiegels: \"contributed by members of the OpenStreetMap community … and released into the Public Domain\"). Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand a7f03da, Datei textures/DE20B5outsideWoodWall0001.jpg. Nur ein Farbfoto: Normale und Rauheit sind aus der Helligkeit GESCHÄTZT (city-pack.mjs).",
+   "meta": {
+    "role": "wall",
+    "size": [
+     2.4,
+     2.4
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/a7f03daa3d9911e0b65efddc7f3dae1e7f0b201e/textures/DE20B5outsideWoodWall0001.jpg",
+    "tile": [
+     1,
+     2
+    ],
+    "bump": 2.5,
+    "rough": [
+     0.85,
+     0.2
+    ]
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/wood-boards/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/wood-boards/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/wood-boards/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/wood-boards/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "metal-corrugated",
+   "kind": "material",
+   "title": "Wellblech (ambientCG CorrugatedSteel005)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=CorrugatedSteel005",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "wall",
+    "size": [
+     2,
+     2
+    ],
+    "metal": 1,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/CorrugatedSteel005/CorrugatedSteel005_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/CorrugatedSteel005/CorrugatedSteel005_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/CorrugatedSteel005/CorrugatedSteel005_ORM.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/metal-corrugated/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/metal-corrugated/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/metal-corrugated/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/metal-corrugated/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "tiles-white",
+   "kind": "material",
+   "title": "Fassadenfliesen (ambientCG Tiles036)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Tiles036",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "wall",
+    "size": [
+     1,
+     1
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Tiles036/Tiles036_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Tiles036/Tiles036_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Tiles036/Tiles036_ORM.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/tiles-white/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/tiles-white/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/tiles-white/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/tiles-white/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "glass-curtain",
+   "kind": "material",
+   "title": "Glasfassade (Vorhangfassade) (ambientCG Facade005)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Facade005",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "wall",
+    "size": [
+     72,
+     72
+    ],
+    "cells": [
+     32,
+     24
+    ],
+    "metal": 0.6,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Facade005/Facade005_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Facade005/Facade005_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Facade005/Facade005_ORM.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/glass-curtain/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/glass-curtain/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/glass-curtain/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/glass-curtain/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "roof-pantile",
+   "kind": "material",
+   "title": "Tonziegel (Pfannen), einfärbbar (ambientCG RoofingTiles010)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=RoofingTiles010",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "roof",
+    "size": [
+     2.4,
+     2.4
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/RoofingTiles010/RoofingTiles010_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/RoofingTiles010/RoofingTiles010_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/RoofingTiles010/RoofingTiles010_ORM.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/roof-pantile/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/roof-pantile/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/roof-pantile/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/roof-pantile/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "roof-beaver",
+   "kind": "material",
+   "title": "Biberschwanzziegel, einfärbbar (OSM-Wiki-Texturbibliothek, MarekTile0006_grey)",
+   "license": "PD",
+   "author": "Mitwirkende der Texturbibliothek des OpenStreetMap-Wikis",
+   "source": "https://wiki.openstreetmap.org/wiki/Texture_Library",
+   "note": "Gemeinfrei gestellt (README des Spiegels: \"contributed by members of the OpenStreetMap community … and released into the Public Domain\"). Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand a7f03da, Datei textures/MarekTile0006_grey.jpg. Nur ein Farbfoto: Normale und Rauheit sind aus der Helligkeit GESCHÄTZT (city-pack.mjs).",
+   "meta": {
+    "role": "roof",
+    "size": [
+     2.5,
+     1.92
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/a7f03daa3d9911e0b65efddc7f3dae1e7f0b201e/textures/MarekTile0006_grey.jpg",
+    "tile": [
+     2,
+     2
+    ],
+    "vary": 0.1,
+    "bump": 3,
+    "rough": [
+     0.8,
+     0.25
+    ]
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/roof-beaver/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/roof-beaver/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/roof-beaver/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/roof-beaver/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "roof-slate",
+   "kind": "material",
+   "title": "Schiefer (ambientCG RoofingTiles003)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=RoofingTiles003",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "roof",
+    "size": [
+     1.5,
+     1.5
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 4
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/RoofingTiles003/RoofingTiles003_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/RoofingTiles003/RoofingTiles003_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/RoofingTiles003/RoofingTiles003_ORM.jpg",
+    "target": 0.25
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/roof-slate/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/roof-slate/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/roof-slate/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/roof-slate/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "roof-gravel",
+   "kind": "material",
+   "title": "Kies (Flachdach) (ambientCG Gravel004)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Gravel004",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "roof",
+    "size": [
+     1.2,
+     1.2
+    ],
+    "metal": 0,
+    "bump": 1,
+    "gain": 4
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel004/Gravel004_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel004/Gravel004_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel004/Gravel004_ORM.jpg",
+    "target": 0.25
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/roof-gravel/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/roof-gravel/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/roof-gravel/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/roof-gravel/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "roof-bitumen",
+   "kind": "material",
+   "title": "Bitumenbahn, besplittet (ambientCG Gravel020)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Gravel020",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "roof",
+    "size": [
+     1.5,
+     1.5
+    ],
+    "metal": 0,
+    "bump": 0.6,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel020/Gravel020_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel020/Gravel020_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel020/Gravel020_ORM.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/roof-bitumen/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/roof-bitumen/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/roof-bitumen/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/roof-bitumen/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "roof-metal",
+   "kind": "material",
+   "title": "Blech (Zink/Stahl) – Stehfalze zeichnet der Shader (ambientCG Metal002)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Metal002",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "roof",
+    "size": [
+     1.5,
+     1.5
+    ],
+    "metal": 1,
+    "bump": 1,
+    "gain": 2.5
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Metal002/Metal002_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Metal002/Metal002_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Metal002/Metal002_ORM.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/roof-metal/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/roof-metal/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/roof-metal/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/roof-metal/nr-512.jpg"
+    }
+   ]
+  },
+  {
+   "id": "roof-solar",
+   "kind": "material",
+   "title": "Solarmodule (ambientCG SolarPanel001)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=SolarPanel001",
+   "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
+   "meta": {
+    "role": "roof",
+    "size": [
+     1.6,
+     1.6
+    ],
+    "metal": 0.3,
+    "bump": 1,
+    "gain": 7.692
+   },
+   "pack": {
+    "color": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/SolarPanel001/SolarPanel001_Color.jpg",
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/SolarPanel001/SolarPanel001_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/SolarPanel001/SolarPanel001_ORM.jpg",
+    "target": 0.13
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/city/roof-solar/color.jpg"
+    },
+    {
+     "slot": "nr",
+     "as": "nr.jpg",
+     "local": "tools/assets/.cache/city/roof-solar/nr.jpg"
+    },
+    {
+     "slot": "color512",
+     "as": "color-512.jpg",
+     "local": "tools/assets/.cache/city/roof-solar/color-512.jpg"
+    },
+    {
+     "slot": "nr512",
+     "as": "nr-512.jpg",
+     "local": "tools/assets/.cache/city/roof-solar/nr-512.jpg"
+    }
+   ]
+  }
+ ]
+}

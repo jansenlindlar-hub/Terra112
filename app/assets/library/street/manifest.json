@@ -1,0 +1,20 @@
+{
+ "area": "street",
+ "items": [
+  {
+   "id": "umgebung",
+   "kind": "model",
+   "title": "Ausstattung des Nahbereichs: 15 Vorlagen (Bistrotisch, Stuhl, Markise, Plakatrahmen, Bank, Festmacher, Fahrrad …)",
+   "license": "Projektmaterial",
+   "author": "TERRA-Projekt (Begleitpaket TERRA 6)",
+   "source": "Begleitpaket des Projektinhabers, Material/umgebung.glb",
+   "note": "13 516 Dreiecke, Vertexfarben, ein Material; Einheiten Meter, Y oben, Vorderseite +Z",
+   "files": {
+    "model": {
+     "path": "umgebung/model.glb",
+     "bytes": 819912
+    }
+   }
+  }
+ ]
+}

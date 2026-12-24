@@ -1,0 +1,71 @@
+{
+ "id": "human-f4",
+ "macro": {
+  "gender": 1.0,
+  "age": 0.43,
+  "muscle": 0.52,
+  "weight": 0.5,
+  "proportions": 1.0,
+  "height": 0.58,
+  "cupsize": 1.0,
+  "firmness": 1.0,
+  "race": {
+   "caucasian": 0.6,
+   "asian": 0.2,
+   "african": 0.2
+  }
+ },
+ "targets": {
+  "measure-waist-circ-decr": 1.0,
+  "stomach-tone-incr": 1.0,
+  "hip-scale-horiz-incr": 0.8,
+  "buttocks-volume-incr": 0.7,
+  "r-upperleg-scale-horiz-incr": 0.5,
+  "l-upperleg-scale-horiz-incr": 0.5,
+  "upperlegs-height-incr": 0.2,
+  "breast-trans-up": 0.3,
+  "breast-dist-decr": 0.3,
+  "head-oval": 0.6,
+  "l-cheek-bones-incr": 0.5,
+  "r-cheek-bones-incr": 0.5,
+  "chin-width-decr": 0.7,
+  "l-eye-scale-incr": 0.5,
+  "r-eye-scale-incr": 0.5,
+  "l-eye-corner2-up": 0.4,
+  "r-eye-corner2-up": 0.4,
+  "eyebrows-angle-up": 0.35,
+  "nose-scale-horiz-decr": 0.35,
+  "nose-point-up": 0.1,
+  "mouth-upperlip-volume-incr": 0.22,
+  "mouth-lowerlip-volume-incr": 0.28,
+  "mouth-scale-horiz-incr": 0.15,
+  "mouth-angles-up": 0.45,
+  "measure-hips-circ-incr": 0.6,
+  "measure-shoulder-dist-decr": 0.2,
+  "torso-vshape-decr": 0.3,
+  "measure-bust-circ-incr": 0.8,
+  "breast-volume-vert-up": 0.4,
+  "chin-bones-decr": 0.2,
+  "l-cheek-volume-decr": 0.15,
+  "r-cheek-volume-decr": 0.15,
+  "nose-volume-decr": 0.2,
+  "head-invertedtriangular": 0.3,
+  "chin-height-decr": 0.15
+ },
+ "skin": "toigo_light_skin_female_bronze",
+ "eye": "brownlight",
+ "brows": "eyebrow003",
+ "lashes": "eyelashes02",
+ "teeth": "",
+ "hair": "",
+ "clothes": [
+  "culturalibre_hero_boots_2"
+ ],
+ "subdiv": 0,
+ "subdiv_clothes": 0,
+ "pack": {
+  "top": 1.44,
+  "back": -0.25
+ },
+ "hair_cards": 70
+}

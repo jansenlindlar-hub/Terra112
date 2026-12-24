@@ -1,0 +1,85 @@
+// Tauchen: was sich ändert, sobald das Auge unter der Oberfläche ist.
+//
+// Der Wasser-Shader sitzt in render/atmosphere.js und gilt für alles, was gezeichnet wird. Hier wird entschieden, wann er
+// gilt, wie das Licht in dieser Tiefe aussieht, und was dazugehört: Schwebeteilchen, Luftblasen, der Blick von unten auf
+// die Oberfläche und der gedämpfte Ton.
+
+import * as THREE from '../../vendor/three.min.js';
+import { atmo, ATMO_GLSL } from '../render/atmosphere.js';
+import { clamp, damp, smoothstep } from '../core/math.js';
+
+const N = 420, B = 90, BOX = 26;
+const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';      // ohne Kino-Pipeline (einfache Stufe) rechnet jeder Shader selbst um
+
+export class Dive {
+  constructor({ engine, scene }) {
+    this.engine = engine; this.on = false; this.color = new THREE.Color(0.02, 0.16, 0.22); this.k = 0; this._burst = 0; this.sunDir = new THREE.Vector3(0, 1, 0);
+    const seed = new Float32Array(N * 3); for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
+    // Schwebeteilchen: wie der Regen ein Würfel, der mitwandert, während jedes Teilchen an seinem Ort bleibt
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(seed, 3));
+    this.u = { uCam: { value: new THREE.Vector3() }, uTime: atmo.uTime, uPx: { value: 600 }, uCol: atmo.uDiveCol, uLevel: { value: 0 } };
+    this.dust = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false,
+      vertexShader: `uniform vec3 uCam; uniform float uTime; uniform float uPx; uniform float uLevel; varying float vA;
+        void main() { vec3 s = position; vec3 p = s * ${BOX}.0 + vec3(sin(uTime * 0.13 + s.z * 40.0), uTime * -0.03 + sin(uTime * 0.21 + s.x * 30.0) * 0.4, cos(uTime * 0.11 + s.y * 50.0)); p = mod(p - uCam, ${BOX}.0) - ${BOX / 2}.0 + uCam;
+          vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; float sz = 0.018 * (0.5 + s.x) * uPx / -mv.z; gl_PointSize = clamp(sz, 1.0, 7.0); vA = clamp(sz, 0.0, 1.0) * smoothstep(${BOX / 2}.0, 6.0, -mv.z) * smoothstep(0.4, 1.4, -mv.z) * step(p.y, uLevel); }`,
+      fragmentShader: 'uniform vec3 uCol; varying float vA; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(uCol * 3.2 + 0.03, smoothstep(0.5, 0.1, d) * vA * 0.55);' + END }));
+    // Luftblasen: steigen von der Figur auf, werden größer und zerstreuen sich
+    this.bp = new Float32Array(B * 3); this.bs = new Float32Array(B); this.life = new Float32Array(B); this.seed = new Float32Array(B).map(() => Math.random());
+    const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(this.bp, 3)); b.setAttribute('aS', new THREE.BufferAttribute(this.bs, 1));
+    this.bubbles = new THREE.Points(b, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false,
+      vertexShader: 'attribute float aS; uniform float uPx; varying float vA; void main() { vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(aS * uPx / max(-mv.z, 0.2), 0.0, 40.0); vA = step(0.0005, aS); }',
+      fragmentShader: 'uniform vec3 uCol; varying float vA; void main() { vec2 p = gl_PointCoord - 0.5; float d = length(p) * 2.0; float rim = smoothstep(0.55, 0.95, d) * (1.0 - smoothstep(0.95, 1.0, d)), hi = smoothstep(0.22, 0.0, length(p - vec2(-0.16, -0.18))); gl_FragColor = vec4(uCol * 4.0 + 0.12 + hi, (rim * 0.75 + hi * 0.9 + 0.05 * step(d, 1.0)) * vA);' + END }));
+    for (const o of [this.dust, this.bubbles]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 7; scene.add(o); }
+    // Die Oberfläche von unten: Durch einen hellen Kreis sieht man den ganzen Himmel, außen herum spiegelt sie das Wasser
+    // … und ein Mantel darunter: So hell, wie das Wasser in jede Richtung streut, ist auch die Ferne, in der kein Grund mehr liegt
+    const disc = skirted(900, 700, 48);
+    this.roof = new THREE.Mesh(disc, new THREE.ShaderMaterial({ uniforms: atmo, side: THREE.DoubleSide,
+      vertexShader: 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `varying vec3 vP;\n${ATMO_GLSL}
+        void main() {
+          vec3 v = normalize(vP - cameraPosition); float l = length(vP - cameraPosition), f = 1.0 - smoothstep(20.0, 160.0, l) * 0.8; vec2 p = vP.xz; float e = 0.5;
+          vec2 a = p * 0.32 + uTime * vec2(0.13, 0.09), b = p * 0.95 - uTime * vec2(0.17, 0.11); float na = terraNoise(a), nb = terraNoise(b);
+          vec2 g = (vec2(terraNoise(a + vec2(e, 0.0)), terraNoise(a + vec2(0.0, e))) - na) * 0.85 + (vec2(terraNoise(b + vec2(e, 0.0)), terraNoise(b + vec2(0.0, e))) - nb) * 0.5;
+          vec3 n = normalize(vec3(g.x * f, -1.0, g.y * f)); float c = max(dot(-v, n), 0.0);
+          vec3 r = refract(v, n, 1.333); float open = dot(r, r) > 0.01 ? 1.0 : 0.0; vec3 col = uDiveCol * 0.55;
+          if (open > 0.5) { r = normalize(r); r.y = max(r.y, 0.02); vec3 sky = uSkyP.y > 0.5 ? terraSkyColor(r) : mix(uFogColor, uZenithColor, sqrt(r.y)); sky += uSunColor * (pow(max(dot(r, uSunDir), 0.0), 220.0) * 14.0 + pow(max(dot(r, uSunDir), 0.0), 12.0) * 0.5) * uSunGlint;
+            float k = 1.0 - pow(1.0 - clamp((c - 0.6612) / 0.3388, 0.0, 1.0), 6.0); col = mix(col, sky, k); }
+          gl_FragColor = vec4(terraWater(col, vP), 1.0);${END}` }));
+    this.roof.visible = false; this.roof.frustumCulled = false; this.roof.renderOrder = 3; scene.add(this.roof);
+  }
+
+  /** Farbe des Wassers hier unten: Himmelslicht, um die Tiefe vermindert. */
+  update(dt, { cam, level, player, env, px }) {
+    const under = Number.isFinite(level) && cam.position.y < level - 0.02, D = atmo.uDive.value, low = this.engine.level === 'low';
+    this.on = under; D.x = under ? 1 + Math.min(1.5, Math.max(0, level - cam.position.y - 2) * 0.062) : 0; this.roof.visible = this.dust.visible = under; this.bubbles.visible = under || this._alive > 0;
+    this.k = damp(this.k, under ? 1 : 0, 5, dt);
+    if (!Number.isFinite(level)) return;
+    D.y = level; const depth = Math.max(0, level - cam.position.y), st = env.state, sun = st.lightDir, day = st.day ?? 1, light = 0.045 + 0.95 * smoothstep(-6, 30, st.sunAlt), fresh = this.fresh ? 1 : 0;
+    // Brechung: Unter Wasser steht die Sonne steiler, als sie am Himmel steht
+    const s = Math.hypot(sun.x, sun.z) / 1.333, y = Math.sqrt(Math.max(0.05, 1 - s * s)), h = Math.hypot(sun.x, sun.z) || 1; this.sunDir.set((sun.x / h) * s, y, (sun.z / h) * s);
+    const vis = clamp(st.sunAlt / 12, 0, 1) * (atmo.uSunGlint.value ?? 1); D.z = fresh ? 0.032 : 0.008; D.w = vis; atmo.uDiveSun.value.set(this.sunDir.x, this.sunDir.y, this.sunDir.z, low ? 0 : vis * Math.exp(-depth * 0.02));
+    atmo.uDiveCol.value.setRGB(0.036 * Math.exp(-depth * 0.11), 0.27 * Math.exp(-depth * 0.034), 0.36 * Math.exp(-depth * 0.026)).multiplyScalar(light * 0.8); if (fresh) atmo.uDiveCol.value.multiply(FRESH);
+    this.color.copy(atmo.uDiveCol.value).multiplyScalar(0.665 * Math.max(1, D.x)); void day;          // so hell ist das Streulicht waagrecht (render/atmosphere.js)
+    this.u.uCam.value.copy(cam.position); this.u.uPx.value = px; this.u.uLevel.value = level; this.roof.position.set(cam.position.x, level, cam.position.z);
+    this._bubbles(dt, player, level);
+  }
+
+  _bubbles(dt, player, level) {
+    this._burst = Math.max(0, this._burst - dt * 30); this._next = (this._next || 0) - dt; const blow = player?.under ? (Math.sin((this._t = (this._t || 0) + dt) * 1.25) > 0.72 ? 26 : 1.5) : 0; let born = blow * dt + (this._burst > 0 ? dt * 60 : 0) + (this._rest || 0), n = Math.floor(born); this._rest = born - n; this._alive = 0;
+    for (let i = 0; i < B; i++) {
+      if (this.life[i] <= 0) { if (n > 0 && player) { n--; this.life[i] = 5 + 4 * Math.random(); const r = 0.12 + this._burst * 0.02; this.bp[i * 3] = player.pos.x + (Math.random() - 0.5) * r; this.bp[i * 3 + 1] = Math.min(level - 0.1, player.pos.y + 1.55 + (Math.random() - 0.5) * r); this.bp[i * 3 + 2] = player.pos.z + (Math.random() - 0.5) * r; this.bs[i] = 0.006 + 0.026 * Math.random() ** 2; } else { this.bs[i] = 0; continue; } }
+      this.life[i] -= dt; this._alive++; const s = this.bs[i], t = this.life[i] * 5 + this.seed[i] * 9; this.bp[i * 3 + 1] += dt * (0.35 + 9 * s); this.bp[i * 3] += Math.sin(t) * dt * 0.16; this.bp[i * 3 + 2] += Math.cos(t * 0.8) * dt * 0.16; this.bs[i] = s * (1 + dt * 0.1);
+      if (this.bp[i * 3 + 1] > level - 0.03) { this.life[i] = 0; this.bs[i] = 0; }
+    }
+    this.bubbles.geometry.attributes.position.needsUpdate = true; this.bubbles.geometry.attributes.aS.needsUpdate = true;
+  }
+
+  /** Eintauchen und Auftauchen: ein Schwall Blasen */
+  splash() { this._burst = 40; }
+}
+const FRESH = new THREE.Color(1.6, 0.85, 0.45);
+/** Scheibe mit herabhängendem Rand, beides nur von innen gesehen */
+function skirted(r, h, n) {
+  const p = [0, 0, 0], ix = []; for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; p.push(x, 0, z, x, -h, z); if (i) { const b = i * 2 - 1; ix.push(0, b, b + 2, b, b + 1, b + 2, b + 2, b + 1, b + 3); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g;
+}

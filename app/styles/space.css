@@ -1,0 +1,112 @@
+/* Weltraum: Karte ↔ Flug, Tempoleiste, Ziel und Landen.
+   Unten links bleibt frei für den Daumen (Stick), rechts liegt die Leiste – wie in der Welt die Höhe. */
+
+/* Die Namensschicht füllt das Bild: sie darf keine Gesten schlucken, nur die Namen selbst sind antippbar */
+#cosmos-labels { pointer-events: none; }
+#cosmos-labels .is-body { pointer-events: auto; }
+.wl.cosmic.is-target { color: var(--ember); }
+.wl.cosmic.is-target::after { background: var(--ember); opacity: 1; }
+
+.cosmos-source { margin-top: 5px; font-size: 11.5px; line-height: 1.3; color: rgba(241, 245, 243, 0.62); max-width: 46ch; }
+.cosmos-source b { font-weight: 600; color: rgba(241, 245, 243, 0.82); }
+
+/* Unterer Rand: Umschalter über dem Zeitraffer */
+.cosmos-bottom {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + var(--edge) + 4px);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: calc(100vw - 24px); pointer-events: none;
+}
+.cosmos-bottom > * { pointer-events: auto; }
+.cosmos-bottom #cosmos-speeds { position: static; transform: none; }
+.cosmos-mode { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.cosmos-mode button { padding: 8px 16px; border-radius: 999px; font: 600 13px/1 var(--body); color: rgba(241, 245, 243, 0.82); letter-spacing: 0.02em; }
+.cosmos-mode button.is-on { background: var(--ember); color: #2a1706; }
+.cosmos-mode button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+
+/* Tempoleiste: logarithmisch von 1 m/s bis weit über die Lichtgeschwindigkeit */
+.warp {
+  position: absolute; right: calc(var(--safe-r) + 8px); top: 50%; transform: translateY(-56%);
+  width: 62px; height: min(46vh, 350px); display: flex; flex-direction: column; align-items: center; gap: 7px;
+  touch-action: none; cursor: ns-resize; -webkit-user-select: none; user-select: none;
+}
+.warp-cap { font-size: 11px; color: var(--haze); text-shadow: 0 1px 6px rgba(6, 14, 26, 0.9); white-space: nowrap; }
+.warp-track {
+  position: relative; flex: 1; width: 30px; border-radius: 999px; overflow: visible;
+  background: linear-gradient(to top, rgba(12, 26, 43, 0.62) 0%, rgba(40, 70, 110, 0.5) 34%, rgba(120, 90, 190, 0.42) 36%, rgba(200, 150, 255, 0.34) 100%);
+  border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.warp-fill { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 0; border-radius: 999px; background: linear-gradient(to top, rgba(255, 176, 97, 0.25), rgba(255, 176, 97, 0.85)); pointer-events: none; }
+.warp-tick { position: absolute; left: -4px; right: -4px; height: 1px; background: rgba(241, 245, 243, 0.55); pointer-events: none; }
+.warp-tick b { position: absolute; right: calc(100% + 5px); top: -8px; font: 600 12px/16px var(--display); color: var(--foam); text-shadow: 0 1px 6px rgba(6, 14, 26, 0.9); }
+.warp-knob {
+  position: absolute; left: 50%; bottom: 0; width: 40px; height: 40px; margin: 0 0 -20px -20px; border-radius: 50%;
+  background: rgba(241, 245, 243, 0.16); border: 1px solid rgba(241, 245, 243, 0.5); pointer-events: none;
+  box-shadow: 0 0 0 0 rgba(255, 176, 97, 0); transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.warp-knob::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--ember); box-shadow: 0 0 10px 2px rgba(255, 176, 97, 0.7); }
+.warp.is-active .warp-knob { background: rgba(255, 176, 97, 0.36); border-color: var(--ember); }
+.warp.is-limited .warp-knob { border-style: dashed; }
+.warp-read { font-size: 12.5px; font-weight: 600; text-shadow: 0 1px 6px rgba(6, 14, 26, 0.9); white-space: nowrap; }
+.warp:focus-visible { outline: 2px solid var(--ember); outline-offset: 4px; border-radius: 14px; }
+
+/* Ziel und "Flieg zu …" – über dem Umschalter */
+.flight-card, .cosmos-land {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + var(--edge) + 104px);
+  display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 2 * var(--edge) - 70px);
+  padding: 8px 8px 8px 16px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.cosmos-land { bottom: calc(var(--safe-b) + var(--edge) + 162px); animation: pick-in 0.22s ease; }
+.cosmos-land .cta { flex: none; white-space: nowrap; padding: 10px 16px; }
+.flight-text { min-width: 0; }
+.flight-target { font: 400 16.5px/1.15 var(--display); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flight-meta { font-size: 11.5px; color: var(--haze); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.flight-go { flex: none; padding: 9px 14px; border-radius: 999px; background: rgba(241, 245, 243, 0.14); font: 600 13px/1 var(--body); white-space: nowrap; }
+.flight-go:active { background: rgba(241, 245, 243, 0.26); }
+.flight-go.is-on { background: var(--ember); color: #2a1706; }
+.flyto-list {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-b) + var(--edge) + 158px);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 8px; width: min(320px, calc(100vw - 2 * var(--edge) - 70px));
+  border-radius: 18px; background: var(--glass-strong); border: 1px solid var(--line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  animation: pick-in 0.18s ease;
+  max-height: calc(100% - var(--safe-b) - var(--safe-t) - 250px); overflow-y: auto; overscroll-behavior: contain;
+}
+.flyto-list button { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 9px 11px; border-radius: 12px; text-align: left; font: 400 15.5px/1.1 var(--display); letter-spacing: 0.02em; }
+.flyto-list button small { font: 400 10.5px/1 var(--body); color: var(--haze); white-space: nowrap; }
+.flyto-list button:active, .flyto-list button.is-on { background: rgba(241, 245, 243, 0.14); }
+.flyto-list button i { width: 9px; height: 9px; border-radius: 50%; flex: none; align-self: center; margin-right: 2px; }
+.flyto-list button span { flex: 1; }
+
+/* kurze Einblendungen im Flug (Anzugwechsel, Ankunft) – wie ein Zwischentitel */
+.cosmos-banner {
+  position: absolute; left: max(8vw, 26px); right: max(8vw, 26px); top: 24%; pointer-events: none; text-align: left;
+  font: 400 clamp(26px, 7vw, 54px)/1.05 var(--display); letter-spacing: 0.02em; text-wrap: balance; text-shadow: 0 2px 28px rgba(6, 14, 26, 0.8);
+  animation: title-in 0.9s ease both;
+}
+.cosmos-banner small { display: block; margin-top: 10px; font: 400 14px/1.4 var(--body); letter-spacing: 0; color: rgba(241, 245, 243, 0.9); }
+.cosmos-banner.is-leaving { animation: title-out 1.2s ease both; }
+
+/* Im Flug: Leiter weg, Tempoleiste da; der Bewegungs-Stick der Welt wird hierher geliehen */
+body[data-cosmos='flight'] #ladder { display: none; }
+body[data-cosmos='flight'] #cosmos .place { max-width: min(70vw, 440px); }
+@media (max-height: 520px) {
+  /* Telefon im Querformat: Die Bildmitte gehört dem Raumfahrer. Ziel, Landen und Liste rücken nach rechts neben
+     die Tempoleiste, der Umschalter in die Zeile des Zeitraffers. */
+  .warp { height: 54vh; transform: translateY(-60%); }
+  .flight-card, .cosmos-land, .flyto-list { left: auto; right: calc(var(--safe-r) + 86px); transform: none; max-width: min(46vw, 340px); }
+  .flight-card { bottom: calc(var(--safe-b) + var(--edge) + 56px); }
+  .cosmos-land { bottom: calc(var(--safe-b) + var(--edge) + 112px); }
+  .flyto-list { bottom: calc(var(--safe-b) + var(--edge) + 112px); max-height: calc(100% - var(--safe-b) - var(--safe-t) - 136px); }
+  .cosmos-land, .flyto-list { animation-name: pick-in-flat; }      /* ohne die Verschiebung zur Bildmitte */
+  .cosmos-bottom { flex-direction: row; gap: 10px; }
+  .cosmos-banner { top: 16%; }
+}
+@keyframes pick-in-flat { from { opacity: 0; transform: translateY(8px); } }
+@media (min-width: 760px) {
+  .flight-card, .cosmos-land, .flyto-list { max-width: 520px; }
+}
+#cosmos-light { white-space: pre-line; }
+/* Hinweise im Kosmos: auf der Karte über der Fußzeile; im Flug oben unter dem Kopf –
+   unten liegen dort Zielkarte, Liste und der Raumfahrer selbst, die ein Hinweis nicht verdecken soll. */
+body[data-state='cosmos'] .toast { bottom: calc(var(--safe-b) + 132px); }
+body[data-cosmos='flight'] .toast { bottom: auto; top: calc(var(--safe-t) + 182px); }
+@media (max-height: 520px) { body[data-cosmos='flight'] .toast { top: calc(var(--safe-t) + 124px); } }

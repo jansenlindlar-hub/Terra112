@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TERRA – Modell ansehen (Prüfwerkzeug)</title>
+<link rel="icon" href="data:,">
+<style>html, body { margin: 0; height: 100%; background: #20242a; overflow: hidden; } canvas { display: block; width: 100vw; height: 100vh; }</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<!--
+  Ein GLB allein ansehen (ohne Draco/KTX): view.html?model=/pfad/datei.glb&cam=front|back|side|34|b34|top&dist=4&up=z
+  Für Sichtprüfungen beim Bauen der Bibliothek. Skript: __view.view(cam, dist), __view.info()
+-->
+<script type="module">
+import * as THREE from '/app/vendor/three.min.js';
+import { GLTFLoader } from '/app/vendor/gltf-loader.js';
+const P = new URLSearchParams(location.search);
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(P.get('bg') ? '#' + P.get('bg') : '#59636e');
+const sun = new THREE.DirectionalLight(0xffffff, 3.2); sun.position.set(3, 5, 4); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xc8d8f0, 0x4a4640, 1.2));
+const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 1000);
+const gltf = await new GLTFLoader().loadAsync(P.get('model'));
+const model = gltf.scene;
+if (P.get('up') === 'z') model.rotation.x = -Math.PI / 2;
+scene.add(model);
+if (P.get('flat') === '1') model.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.flatShading = true; } });
+if (P.get('double') === '1') model.traverse((o) => { if (o.isMesh) o.material.side = THREE.DoubleSide; });
+model.updateMatrixWorld(true);
+const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+let tris = 0, meshes = 0; const mats = new Set();
+model.traverse((o) => { if (o.isMesh) { meshes++; mats.add(o.material.name); tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
+function view(name = '34', dist = 0) {
+  const views = { front: [0, 0, 1], back: [0, 0, -1], side: [1, 0, 0], right: [-1, 0, 0], 34: [0.62, 0.22, 0.78], b34: [0.6, 0.25, -0.76], top: [0.02, 1, 0.3], low: [0.5, -0.5, 0.7] };
+  const v = new THREE.Vector3(...(views[name] || views[34])).normalize();
+  const d = dist || Math.max(size.x, size.y, size.z) * 2.2;
+  camera.position.copy(center).addScaledVector(v, d); camera.lookAt(center);
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+}
+view(P.get('cam') || '34', +(P.get('dist') || 0));
+window.__view = { view, model, scene, THREE, renderer, camera, loaded: true, info: () => ({ tris, meshes, materials: [...mats], size: size.toArray().map((v) => +v.toFixed(3)), center: center.toArray().map((v) => +v.toFixed(3)) }) };
+</script>
+</body>
+</html>

@@ -1,0 +1,814 @@
+{
+ "area": "ground",
+ "about": "Boden, Wasser, Bäume. Vor dem Bauen einmal: node tools/assets/scripts/ground-pack.mjs (lädt die Originale, packt Normalen/Rauheit/Höhe und bereitet Rinde und Laub vor), danach: node tools/assets/fetch.mjs ground meta: layer = Lage im Texturstapel, scale = Kantenlänge einer Kachel in Metern, gain = Farbkorrektur zur Laufzeit, structured = gebautes Muster.",
+ "items": [
+  {
+   "id": "asphalt",
+   "kind": "material",
+   "title": "Asphalt, neu (Asphalt 003)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Asphalt003",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Asphalt003). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 0,
+    "scale": [
+     4.0,
+     4.0
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Asphalt003/Asphalt003_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Asphalt003/Asphalt003_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Asphalt003/Asphalt003_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Asphalt003/Asphalt003_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/asphalt/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/asphalt/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "asphalt-worn",
+   "kind": "material",
+   "title": "Asphalt, rissig und geflickt (Asphalt 010)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Asphalt010",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Asphalt010). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 1,
+    "scale": [
+     5.0,
+     5.0
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Asphalt010/Asphalt010_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Asphalt010/Asphalt010_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Asphalt010/Asphalt010_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Asphalt010/Asphalt010_Color.png",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/asphalt-worn/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/asphalt-worn/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "pavers",
+   "kind": "material",
+   "title": "Betonverbundpflaster (Paving Stones 072)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=PavingStones072",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/PavingStones072). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 2,
+    "scale": [
+     1.9,
+     1.9
+    ],
+    "structured": 1
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/PavingStones072/PavingStones072_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/PavingStones072/PavingStones072_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/PavingStones072/PavingStones072_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/PavingStones072/PavingStones072_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/pavers/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/pavers/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "cobble",
+   "kind": "material",
+   "title": "Kopfsteinpflaster (Paving Stones 033)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=PavingStones033",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/PavingStones033). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 3,
+    "scale": [
+     2.1,
+     2.1
+    ],
+    "structured": 1
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/PavingStones033/PavingStones033_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/PavingStones033/PavingStones033_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/PavingStones033/PavingStones033_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/PavingStones033/PavingStones033_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/cobble/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/cobble/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "concrete",
+   "kind": "material",
+   "title": "Beton (Concrete 034)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Concrete034",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Concrete034). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 4,
+    "scale": [
+     5.0,
+     2.5
+    ],
+    "gain": [
+     0.8,
+     0.8,
+     0.8
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Concrete034/Concrete034_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Concrete034/Concrete034_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Concrete034/Concrete034_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Concrete034/Concrete034_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/concrete/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/concrete/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "gravel",
+   "kind": "material",
+   "title": "Kies (Gravel 004)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Gravel004",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Gravel004). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 5,
+    "scale": [
+     1.7,
+     1.7
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel004/Gravel004_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel004/Gravel004_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel004/Gravel004_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel004/Gravel004_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/gravel/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/gravel/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "ballast",
+   "kind": "material",
+   "title": "Schotter (Gravel 020)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Gravel020",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Gravel020). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 6,
+    "scale": [
+     1.6,
+     1.6
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel020/Gravel020_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel020/Gravel020_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel020/Gravel020_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Gravel020/Gravel020_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/ballast/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/ballast/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "lawn",
+   "kind": "material",
+   "title": "Rasen (Grass 001)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Grass001",
+   "note": "Bezogen über github.com/pmndrs/market-assets (Commit c9cfa02, files/materials/grass). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 7,
+    "scale": [
+     2.6,
+     2.6
+    ],
+    "gain": [
+     1.5,
+     1.32,
+     1.55
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/pmndrs/market-assets/c9cfa0236a012093edd5affe200808752375bd90/files/materials/grass/Grass001_1K_Normal.jpg",
+    "ao": "https://raw.githubusercontent.com/pmndrs/market-assets/c9cfa0236a012093edd5affe200808752375bd90/files/materials/grass/Grass001_1K_AmbientOcclusion.jpg",
+    "roughness": "https://raw.githubusercontent.com/pmndrs/market-assets/c9cfa0236a012093edd5affe200808752375bd90/files/materials/grass/Grass001_1K_Roughness.jpg",
+    "height": "https://raw.githubusercontent.com/pmndrs/market-assets/c9cfa0236a012093edd5affe200808752375bd90/files/materials/grass/Grass001_1K_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/pmndrs/market-assets/c9cfa0236a012093edd5affe200808752375bd90/files/materials/grass/Grass001_1K_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 88
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/lawn/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/lawn/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "meadow",
+   "kind": "material",
+   "title": "Wiese mit offenen Stellen (Ground 003)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Ground003",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Ground003). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 8,
+    "scale": [
+     3.6,
+     3.4
+    ],
+    "gain": [
+     0.76,
+     1.0,
+     0.8
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground003/Ground003_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground003/Ground003_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground003/Ground003_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground003/Ground003_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/meadow/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/meadow/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "forest",
+   "kind": "material",
+   "title": "Waldboden mit Laub (Ground 042)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Ground042",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Ground042). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 9,
+    "scale": [
+     3.2,
+     3.2
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground042/Ground042_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground042/Ground042_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground042/Ground042_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground042/Ground042_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/forest/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/forest/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "soil",
+   "kind": "material",
+   "title": "Erde, Feldweg (Ground 026)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Ground026",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Ground026). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 10,
+    "scale": [
+     3.0,
+     3.0
+    ],
+    "gain": [
+     0.5,
+     0.52,
+     0.56
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground026/Ground026_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground026/Ground026_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground026/Ground026_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground026/Ground026_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/soil/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/soil/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "sand",
+   "kind": "material",
+   "title": "Sand (Ground 033)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Ground033",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Ground033). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 11,
+    "scale": [
+     3.0,
+     3.0
+    ],
+    "gain": [
+     0.92,
+     0.92,
+     0.92
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground033/Ground033_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground033/Ground033_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground033/Ground033_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Ground033/Ground033_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/sand/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/sand/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "rock",
+   "kind": "material",
+   "title": "Fels, bemoost (Rock 034)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Rock034",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Rock034). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 12,
+    "scale": [
+     7.0,
+     7.0
+    ],
+    "gain": [
+     1.55,
+     1.5,
+     1.45
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Rock034/Rock034_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Rock034/Rock034_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Rock034/Rock034_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Rock034/Rock034_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/rock/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/rock/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "snow",
+   "kind": "material",
+   "title": "Schnee (Snow 006)",
+   "license": "CC0-1.0",
+   "author": "ambientCG (Lennart Demes)",
+   "source": "https://ambientcg.com/view?id=Snow006",
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Snow006). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
+   "meta": {
+    "layer": 13,
+    "scale": [
+     3.0,
+     3.0
+    ],
+    "gain": [
+     1.42,
+     1.44,
+     1.47
+    ]
+   },
+   "originals": {
+    "normal": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Snow006/Snow006_Normal.jpg",
+    "orm": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Snow006/Snow006_ORM.jpg",
+    "height": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Snow006/Snow006_Displacement.jpg"
+   },
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "url": "https://raw.githubusercontent.com/tordanik/OSM2World-default-style/856826fb49466dcc35ef03706b9795695586e577/textures/cc0textures/Snow006/Snow006_Color.jpg",
+     "resize": 1024,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/snow/normal.jpg"
+    },
+    {
+     "slot": "arh",
+     "as": "arh.jpg",
+     "local": "tools/assets/.cache/ground/out/snow/arh.jpg"
+    }
+   ]
+  },
+  {
+   "id": "water-normal",
+   "kind": "texture",
+   "title": "Wasser: Wellen-Normalen (waterbump)",
+   "license": "CC-BY-4.0",
+   "author": "Babylon.js (BabylonJS/Assets)",
+   "source": "https://github.com/BabylonJS/Assets/blob/45ed004fdd76b7291b6ce89c511554ecd1ca1eb5/textures/waterbump.png",
+   "note": "Erzeugte Normalenkarte, kein Foto. Lizenz laut README des Repos: CC BY 4.0, sofern im Ordner nichts anderes steht.",
+   "files": [
+    {
+     "slot": "normal",
+     "as": "normal.png",
+     "url": "https://raw.githubusercontent.com/BabylonJS/Assets/45ed004fdd76b7291b6ce89c511554ecd1ca1eb5/textures/waterbump.png"
+    }
+   ]
+  },
+  {
+   "id": "bark-oak",
+   "kind": "material",
+   "title": "Rinde, Eiche (Bark Brown 02)",
+   "license": "CC0-1.0",
+   "author": "Poly Haven",
+   "source": "https://polyhaven.com/a/bark_brown_02",
+   "note": "Aus dem npm-Paket @dgreenheck/ez-tree 1.1.0 (src/lib/assets/bark, Herkunft laut dortiger README.md); 512 px.",
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/ground/ez-tree/package/src/lib/assets/bark/oak_color_1k.jpg",
+     "resize": 512,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/bark-oak/normal.jpg"
+    }
+   ]
+  },
+  {
+   "id": "bark-willow",
+   "kind": "material",
+   "title": "Rinde, Weide (Bark Willow 02)",
+   "license": "CC0-1.0",
+   "author": "Poly Haven",
+   "source": "https://polyhaven.com/a/bark_willow_02",
+   "note": "Aus dem npm-Paket @dgreenheck/ez-tree 1.1.0 (src/lib/assets/bark, Herkunft laut dortiger README.md); 512 px.",
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/ground/ez-tree/package/src/lib/assets/bark/willow_color_1k.jpg",
+     "resize": 512,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/bark-willow/normal.jpg"
+    }
+   ]
+  },
+  {
+   "id": "bark-birch",
+   "kind": "material",
+   "title": "Rinde, Birke",
+   "license": "CC0-1.0",
+   "author": "TextureCan",
+   "source": "https://www.texturecan.com/details/221/",
+   "note": "Aus dem npm-Paket @dgreenheck/ez-tree 1.1.0 (src/lib/assets/bark, Herkunft laut dortiger README.md); 512 px.",
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/ground/ez-tree/package/src/lib/assets/bark/birch_color_1k.jpg",
+     "resize": 512,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/bark-birch/normal.jpg"
+    }
+   ]
+  },
+  {
+   "id": "bark-pine",
+   "kind": "material",
+   "title": "Rinde, Kiefer",
+   "license": "CC0-1.0",
+   "author": "TextureCan",
+   "source": "https://www.texturecan.com/details/588/",
+   "note": "Aus dem npm-Paket @dgreenheck/ez-tree 1.1.0 (src/lib/assets/bark, Herkunft laut dortiger README.md); 512 px.",
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.jpg",
+     "local": "tools/assets/.cache/ground/ez-tree/package/src/lib/assets/bark/pine_color_1k.jpg",
+     "resize": 512,
+     "format": "jpg",
+     "quality": 84
+    },
+    {
+     "slot": "normal",
+     "as": "normal.jpg",
+     "local": "tools/assets/.cache/ground/out/bark-pine/normal.jpg"
+    }
+   ]
+  },
+  {
+   "id": "leaf-oak",
+   "kind": "texture",
+   "title": "Laub, Eiche",
+   "license": "MIT",
+   "author": "Daniel Greenheck (EZ-Tree)",
+   "source": "https://github.com/dgreenheck/ez-tree",
+   "note": "Zweigbild mit Transparenz aus dem npm-Paket @dgreenheck/ez-tree 1.1.0 (src/lib/assets/leaves). Laut textures/LICENSE.md des Projekts unter dessen eigener Lizenz (MIT). Farbe in die durchsichtigen Bereiche ausgedehnt (gegen dunkle Säume), 512 px: tools/assets/scripts/ground-pack.mjs.",
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.png",
+     "local": "tools/assets/.cache/ground/out/leaf-oak/color.png"
+    },
+    {
+     "slot": "license",
+     "as": "LICENSE.txt",
+     "local": "tools/assets/.cache/ground/ez-tree/package/LICENSE"
+    }
+   ]
+  },
+  {
+   "id": "leaf-ash",
+   "kind": "texture",
+   "title": "Laub, Esche",
+   "license": "MIT",
+   "author": "Daniel Greenheck (EZ-Tree)",
+   "source": "https://github.com/dgreenheck/ez-tree",
+   "note": "Zweigbild mit Transparenz aus dem npm-Paket @dgreenheck/ez-tree 1.1.0 (src/lib/assets/leaves). Laut textures/LICENSE.md des Projekts unter dessen eigener Lizenz (MIT). Farbe in die durchsichtigen Bereiche ausgedehnt (gegen dunkle Säume), 512 px: tools/assets/scripts/ground-pack.mjs.",
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.png",
+     "local": "tools/assets/.cache/ground/out/leaf-ash/color.png"
+    },
+    {
+     "slot": "license",
+     "as": "LICENSE.txt",
+     "local": "tools/assets/.cache/ground/ez-tree/package/LICENSE"
+    }
+   ]
+  },
+  {
+   "id": "leaf-aspen",
+   "kind": "texture",
+   "title": "Laub, Espe (Herbstlaub)",
+   "license": "MIT",
+   "author": "Daniel Greenheck (EZ-Tree)",
+   "source": "https://github.com/dgreenheck/ez-tree",
+   "note": "Zweigbild mit Transparenz aus dem npm-Paket @dgreenheck/ez-tree 1.1.0 (src/lib/assets/leaves). Laut textures/LICENSE.md des Projekts unter dessen eigener Lizenz (MIT). Farbe in die durchsichtigen Bereiche ausgedehnt (gegen dunkle Säume), 512 px: tools/assets/scripts/ground-pack.mjs.",
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.png",
+     "local": "tools/assets/.cache/ground/out/leaf-aspen/color.png"
+    },
+    {
+     "slot": "license",
+     "as": "LICENSE.txt",
+     "local": "tools/assets/.cache/ground/ez-tree/package/LICENSE"
+    }
+   ]
+  },
+  {
+   "id": "leaf-pine",
+   "kind": "texture",
+   "title": "Laub, Kiefer/Fichte",
+   "license": "MIT",
+   "author": "Daniel Greenheck (EZ-Tree)",
+   "source": "https://github.com/dgreenheck/ez-tree",
+   "note": "Zweigbild mit Transparenz aus dem npm-Paket @dgreenheck/ez-tree 1.1.0 (src/lib/assets/leaves). Laut textures/LICENSE.md des Projekts unter dessen eigener Lizenz (MIT). Farbe in die durchsichtigen Bereiche ausgedehnt (gegen dunkle Säume), 512 px: tools/assets/scripts/ground-pack.mjs.",
+   "files": [
+    {
+     "slot": "color",
+     "as": "color.png",
+     "local": "tools/assets/.cache/ground/out/leaf-pine/color.png"
+    },
+    {
+     "slot": "license",
+     "as": "LICENSE.txt",
+     "local": "tools/assets/.cache/ground/ez-tree/package/LICENSE"
+    }
+   ]
+  }
+ ]
+}

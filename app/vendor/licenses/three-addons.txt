@@ -1,0 +1,2 @@
+GLTFLoader, SkeletonUtils, BufferGeometryUtils – Zusatzmodule aus three.js r188 (examples/jsm).
+Lizenz: MIT, Copyright © 2010-2026 three.js authors. Volltext: siehe ../LICENSES.txt (three.js).

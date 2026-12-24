@@ -1,0 +1,23 @@
+{
+  "name": "terra",
+  "version": "0.10.0",
+  "private": true,
+  "type": "module",
+  "description": "TERRA – die Erde, jetzt. Open-World-Erlebnis der Erde als installierbare Web-App.",
+  "scripts": {
+    "dev": "node tools/serve.mjs 8080",
+    "shell": "node tools/make-shell.mjs",
+    "vendor": "node tools/vendor.mjs",
+    "assets": "for a in ground city avatar space; do node tools/assets/fetch.mjs $a; done",
+    "test:server": "python3 tools/test/server.py 8765",
+    "assets:facade": "python3 tools/assets/scripts/facade-bake.py ${OSM2WORLD_STYLE:?Ordner des Spiegels tordanik/OSM2World-default-style} && node tools/assets/index.mjs",
+    "assets:sound": "python3 tools/assets/scripts/sound-pack.py ${ESC50:?Ordner von karolpiczak/ESC-50} ${AMBIENTSOUNDS:?Ordner von Muges/ambientsounds} && python3 tools/assets/scripts/sound-pack-8.py ${BIGSOUNDBANK:?Ordner mit den mp3 von bigsoundbank.com} && node tools/assets/index.mjs",
+    "assets:space-trek": "python3 tools/assets/scripts/space-trek.py ${TREK_TILES:?Ordner mit den Trek-Kacheln} tools/assets/.cache/space-trek"
+  },
+  "devDependencies": {
+    "three": "0.188.0",
+    "earcut": "^3.0.0",
+    "esbuild": "^0.28.0",
+    "sharp": "^0.35.0"
+  }
+}

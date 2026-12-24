@@ -1,0 +1,13 @@
+{
+ "title": "Nova – Frau nach Vorlage: Tarn-Top und -Leggings mit Goldpaspeln, Tarn-Kappe, Pilotenbrille, Handschuhe, Schnürstiefel, Pferdeschwanz",
+ "license": "CC-BY-4.0",
+ "author": "MakeHuman-Team und MakeHuman Community (Grundnetz, Haut: toigo; Stiefelform: culturalibre; Augen, Wimpern, Brauen); Kleidung, Haar, Tattoos und Texturen: erzeugt für TERRA",
+ "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+ "note": "Erfundene erwachsene Figur nach einer Entwurfsvorlage, kein Abbild einer echten Person. Körper mit MakeHuman/MPFB2 gebaut und einmal verfeinert; Kleidung als Schalen aus dem Körpernetz geschnitten (Säume, Stoffdicke), Haut darunter entfernt; Tarnmuster, Paspeln, Tattoos, Make-up, Gebrauchsspuren, Kappe, Haar, Brille und Zubehör rechnerisch erzeugt (tools/assets/scripts/avatar-mh/fig). Skelett: Biped der TERRA-Figuren.",
+ "parts": {
+  "Grundnetz, Augen, Brauen, Wimpern": "CC0 – MakeHuman-Team, Paket makehuman_system_assets",
+  "Haut toigo_light_skin_female_bronze": "CC0 – toigo, Paket skins01",
+  "Stiefelform culturalibre_hero_boots_2": "CC0 – culturalibre",
+  "Kleidung, Muster, Tattoos, Haar, Schmuck": "für TERRA erzeugt (wie der übrige Code)"
+ }
+}

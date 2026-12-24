@@ -1,0 +1,45 @@
+{
+ "id": "zurich",
+ "name": "Zürich",
+ "center": [
+  47.3703,
+  8.5446
+ ],
+ "attribution": "© OpenStreetMap contributors, © OpenMapTiles",
+ "vector": {
+  "path": "v/{z}/{x}/{y}.pbf",
+  "ranges": {
+   "14": [
+    8577,
+    5734,
+    8583,
+    5740
+   ],
+   "10": [
+    535,
+    357,
+    537,
+    359
+   ]
+  }
+ },
+ "terrain": {
+  "path": "t/{z}/{x}/{y}.png",
+  "ranges": {
+   "12": [
+    2144,
+    1433,
+    2145,
+    1435
+   ],
+   "10": [
+    535,
+    357,
+    537,
+    359
+   ]
+  }
+ },
+ "dem": "schematisch",
+ "note": "Vektordaten: OpenStreetMap im OpenMapTiles-Schema (Beispieldatensatz Zürich). Relief: schematisch aus den Gipfelhöhen in OpenStreetMap interpoliert, kein vermessenes Höhenmodell."
+}

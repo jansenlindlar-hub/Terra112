@@ -1,0 +1,15 @@
+{
+ "title": "Lia – Frau, kurzes Top, Jeans-Shorts, Turnschuhe, langes Haar",
+ "license": "CC-BY-4.0",
+ "author": "MakeHuman Community: Elvaerwyn (Haar), punkduck (Top, Shorts), culturalibre (Turnschuhe), toigo (Haut); MakeHuman-Team (Grundnetz, Augen, Brauen, Wimpern)",
+ "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
+ "note": "Erfundene erwachsene Figur, kein Abbild einer echten Person. Gebaut mit MakeHuman/MPFB2 in Blender (tools/assets/scripts/avatar-mh/mh_build.py) und auf das Biped-Skelett der TERRA-Figuren umgesetzt (rerig.py): gleiche 81 Knochen, gleiche Achsen – alle Aufnahmen passen. Haut unter der Kleidung ist entfernt, die Hauttextur enthält nur sichtbare Partien. Haarfarbe umgefärbt. Lizenzen je Teil (CC0, CC BY 3.0, CC BY 4.0) stehen unter meta.parts; genannt werden müssen Elvaerwyn, punkduck und culturalibre.",
+ "parts": {
+  "Grundnetz, Augen, Brauen (eyebrow010), Wimpern (eyelashes04)": "CC0 – MakeHuman-Team, Paket makehuman_system_assets",
+  "Haut toigo_light_skin_female_bronze_with_makeup": "CC0 – toigo, Paket skins01",
+  "Haar elvs_hazel_hair": "CC BY – Elvaerwyn, Paket hair02/hair03",
+  "Top punkduck_sleeveless_crop_top": "CC BY 3.0 – punkduck, Paket shirts03",
+  "Shorts punkduck_female_short_jeans": "CC BY 4.0 – punkduck, Paket pants03",
+  "Schuhe culturalibre_sneakers": "CC BY – culturalibre, Paket shoes02"
+ }
+}
