@@ -3,11 +3,12 @@
 // aber nur so weit, dass die Figur auch in großer Höhe eine Figur bleibt und kein Punkt wird.
 // Im Flug kommt Bewegung ins Bild: Die Kamera legt sich leicht mit in die Kurve, die Figur
 // zieht beim Beschleunigen ein Stück voraus, und mit dem Tempo weitet sich der Blickwinkel.
+// In engen Räumen darf sie näher heran als sonst (mindest); kommt sie der Figur zu nahe, löst sich diese weich auf.
 // Ich-Perspektive: Wer ganz herangezoomt weiter hineinzieht, sieht mit den Augen der Figur
 // (sie selbst wird dann nicht gezeichnet); herauszoomen führt zurück.
 
 import * as THREE from '../../vendor/three.min.js';
-import { clamp, damp, dampAngle, angleDelta } from '../core/math.js';
+import { clamp, damp, dampAngle, angleDelta, smoothstep } from '../core/math.js';
 
 // Kleinster Abstand zur Figur: nah genug für ein Porträt. Weiter hinein geht es in ihre Augen.
 const MIN_ZOOM = 1.2;
@@ -37,8 +38,10 @@ export class CameraRig {
     this._fovBase = 0;
     this._fovSet = 0;
     this.close = 0;       // 0 = normaler Abstand … 1 = Porträt
+    this.hoehe = 1.75;    // Höhe der Figur: Blickhöhe, Augenhöhe und Abstand wachsen mit ihr (1,75 m: alles wie beim Menschen)
     this._dip = 0; this._dipV = 0; this._mode = 'walk'; this._vy = 0;
     this._stride = 0; this._bob = 0;
+    this.mindest = undefined;   // gesetzt (Meter): So nah darf sie der Figur kommen, wenn sonst eine Wand im Weg wäre. undefined: gut drei Meter wie immer
   }
 
   /** Blick drehen (Pixel-Deltas vom Finger oder der Maus). */
@@ -96,14 +99,15 @@ export class CameraRig {
       this.bearing = dampAngle(this.bearing, player.heading, 1.1 * strength, dt);
     }
 
-    const flying = player.mode === 'glide';
+    const gr = this.hoehe / 1.75, weit = gr === 1 ? 1 : gr ** 0.92;       // eine große Gestalt braucht mehr Abstand, aber nicht ganz im selben Maß
+    const flying = player.mode === 'glide' || player.mode === 'swim';
     const lift = flying ? Math.min(player.agl, 3400) : Math.min(player.agl, 30);
-    const target = this.zoom * (1 + lift / 42);
+    const target = this.zoom * weit * (1 + lift / 42);
     this.distance = this._first ? target : damp(this.distance, target, 2.6, dt);
     // Die Kamera selbst geht weniger weit zurück: Das Land sieht aus 800 m Höhe von 55 m hinter der Figur
     // genauso aus wie von 150 m – nur ist die Figur dann noch zu sehen (ganz herangezoomt: 19 m).
     // Bis zu den Dächern gilt praktisch der alte Abstand.
-    const reach = this.zoom * (1 + (lift / 42) / (1 + lift / 400));
+    const reach = this.zoom * weit * (1 + (lift / 42) / (1 + lift / 400));
     this.range = this._first ? reach : damp(this.range, reach, 2.6, dt);
     const dist = this.range;
 
@@ -122,9 +126,9 @@ export class CameraRig {
 
     // Nähe: 0 ab gut drei Metern, 1 ganz herangezoomt. Aus der Nähe wandert der Blick zum Gesicht,
     // und der Blickwinkel wird enger (Porträtbrennweite) – die Figur füllt das Bild, ohne zu verzerren.
-    const close = clamp((3.2 - dist) / (3.2 - MIN_ZOOM), 0, 1);
+    const close = clamp((3.2 * weit - dist) / ((3.2 - MIN_ZOOM) * weit), 0, 1);
     this.close = this._first ? close : damp(this.close || 0, close, 5, dt);
-    const fy = player.pos.y + 1.45 + Math.min(4, dist * 0.03) + this.close * 0.13;
+    const fy = player.pos.y + 1.45 * gr + Math.min(4, dist * 0.03) + this.close * (gr === 1 ? 0.13 : -0.36 * gr);       // Wesen haben das Gesicht tiefer als Menschen
     if (this._first) this.focus.set(player.pos.x, fy, player.pos.z);
     else {
       // Je schneller, desto straffer folgt der Blick – sonst hinge er bei 100 m/s sechs Meter zurück,
@@ -141,14 +145,17 @@ export class CameraRig {
     // Sichtlinie prüfen: Steht ein Gebäude zwischen Kamera und Figur, rückt die Kamera
     // heran – aber nie näher als gut drei Meter. Wände sind von innen durchsichtig
     // (nur Vorderseiten werden gezeichnet), deshalb bleibt der Blick auch in engen Gassen frei.
+    // Unter der Erde stimmt das nicht: Dort gilt mindest, und die Linie wird doppelt so fein geprüft.
     const floor = (x, z) => { const b = player.under ? w.bed(x, z) : NaN; return Number.isNaN(b) ? w.ground(x, z) : b; };
+    const nah = Number.isFinite(this.mindest) ? Math.max(0.15, this.mindest) : 0, zu = (t) => { const x = this.focus.x - look.x * t, y = this.focus.y - look.y * t, z = this.focus.z - look.z * t; return w.collision.insideBuilding(x, z, y) || y < floor(x, z) + (nah ? 0.25 : 0.4); };
     let want = dist;
     if (want < 140) {
-      const steps = 8;
+      const steps = nah ? 16 : 8;
       for (let i = 1; i <= steps; i++) {
-        const t = (i / steps) * dist;
-        const x = this.focus.x - look.x * t, y = this.focus.y - look.y * t, z = this.focus.z - look.z * t;
-        if (w.collision.insideBuilding(x, z, y) || y < floor(x, z) + 0.4) { want = Math.max(Math.min(3.4, dist), ((i - 1) / steps) * dist); break; }
+        if (!zu((i / steps) * dist)) continue;
+        if (!nah) { want = Math.max(Math.min(3.4 * weit, dist), ((i - 1) / steps) * dist); break; }
+        let a = ((i - 1) / steps) * dist, b = (i / steps) * dist; for (let k = 0; k < 3; k++) { const m = (a + b) / 2; if (zu(m)) b = m; else a = m; }      // die Wand genauer treffen, sonst springt das Bild in Stufen
+        want = Math.max(Math.min(nah, dist), a - 0.12); break;
       }
     }
     // Heran schnell, zurück gemächlich – sonst pumpt das Bild beim Gehen an Fassaden entlang.
@@ -156,7 +163,7 @@ export class CameraRig {
     const d = Math.min(this._clear, dist);
     const pos = this._pos.copy(this.focus).addScaledVector(look, -d);
     const g = floor(pos.x, pos.z);
-    if (pos.y < g + 0.9) pos.y = g + 0.9;
+    const luft = nah ? Math.min(0.9, 0.35 + d * 0.2) : 0.9; if (pos.y < g + luft) pos.y = g + luft;
 
     // Aufsetzen: Die Kamera federt kurz nach, je härter die Landung, desto tiefer.
     if (!this._first && this._mode !== 'walk' && player.mode === 'walk') this._dipV -= Math.min(2.6, Math.abs(this._vy || 0) * 0.22);
@@ -172,8 +179,9 @@ export class CameraRig {
     // Ich-Perspektive: Augenhöhe der Figur, ein Stück vor dem Gesicht; im Flug neigt sich der Blick mit
     this.eye = this._first ? (this.firstPerson ? 1 : 0) : damp(this.eye, this.firstPerson ? 1 : 0, 7, dt);
     player.firstPerson = this.eye > 0.55;                  // das AvatarSystem blendet die eigene Figur dann aus
+    player.nah = nah ? smoothstep(0.42, 0.92, Math.hypot(pos.x - player.pos.x, pos.y - fy, pos.z - player.pos.z)) : 1;      // unter 0,9 m löst sie sich auf
     if (this.eye > 0.001) {
-      const e = this.eye, eyeY = player.pos.y + 1.63;
+      const e = this.eye, eyeY = player.pos.y + 1.63 * gr;
       const ex = player.pos.x + look.x * 0.16, ez = player.pos.z + look.z * 0.16;
       pos.set(pos.x + (ex - pos.x) * e, pos.y + (eyeY - pos.y) * e, pos.z + (ez - pos.z) * e);
       this.camera.position.copy(pos);

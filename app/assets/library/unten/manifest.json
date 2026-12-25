@@ -1,0 +1,959 @@
+{
+ "area": "unten",
+ "items": [
+  {
+   "id": "fels",
+   "kind": "material",
+   "title": "Fels, dunkel und zerklüftet (Rock 034)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Rock034",
+   "files": {
+    "c": {
+     "path": "fels-c.webp",
+     "bytes": 402824,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "fels-f.webp",
+     "bytes": 676606,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "fels-h.webp",
+     "bytes": 53476,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures).",
+   "meta": {
+    "lage": 0,
+    "weite": 2.6
+   }
+  },
+  {
+   "id": "fels2",
+   "kind": "material",
+   "title": "Fels, brüchig (Rocks 008)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Rocks008",
+   "files": {
+    "c": {
+     "path": "fels2-c.webp",
+     "bytes": 200468,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "fels2-f.webp",
+     "bytes": 551592,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "fels2-h.webp",
+     "bytes": 103180,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures).",
+   "meta": {
+    "lage": 1,
+    "weite": 2.2
+   }
+  },
+  {
+   "id": "wurzel",
+   "kind": "material",
+   "title": "Rinde, verwachsen (bark_brown_02)",
+   "license": "CC0-1.0",
+   "author": "Rob Tuytel (Poly Haven)",
+   "source": "https://polyhaven.com/a/bark_brown_02",
+   "files": {
+    "c": {
+     "path": "wurzel-c.webp",
+     "bytes": 345352,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "wurzel-f.webp",
+     "bytes": 454504,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "wurzel-h.webp",
+     "bytes": 108730,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über das npm-Paket aframe-enviropacks 0.10.0.",
+   "meta": {
+    "lage": 2,
+    "weite": 2.0
+   }
+  },
+  {
+   "id": "erde",
+   "kind": "material",
+   "title": "Erde mit Steinchen (forrest_ground_03)",
+   "license": "CC0-1.0",
+   "author": "Rob Tuytel (Poly Haven)",
+   "source": "https://polyhaven.com/a/forrest_ground_03",
+   "files": {
+    "c": {
+     "path": "erde-c.webp",
+     "bytes": 384044,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "erde-f.webp",
+     "bytes": 645958,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "erde-h.webp",
+     "bytes": 145626,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über das npm-Paket aframe-enviropacks 0.10.0.",
+   "meta": {
+    "lage": 3,
+    "weite": 2.2
+   }
+  },
+  {
+   "id": "quader",
+   "kind": "material",
+   "title": "Mauer aus großen Quadern (Bricks 008)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Bricks008",
+   "files": {
+    "c": {
+     "path": "quader-c.webp",
+     "bytes": 111382,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "quader-f.webp",
+     "bytes": 387760,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "quader-h.webp",
+     "bytes": 34562,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures).",
+   "meta": {
+    "lage": 4,
+    "weite": 2.6
+   }
+  },
+  {
+   "id": "ziegel",
+   "kind": "material",
+   "title": "Ziegelmauer (Bricks 029)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Bricks029",
+   "files": {
+    "c": {
+     "path": "ziegel-c.webp",
+     "bytes": 142248,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "ziegel-f.webp",
+     "bytes": 345762,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "ziegel-h.webp",
+     "bytes": 44300,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures).",
+   "meta": {
+    "lage": 5,
+    "weite": 1.7
+   }
+  },
+  {
+   "id": "putz",
+   "kind": "material",
+   "title": "Putz, alt (Plaster 002)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Plaster002",
+   "files": {
+    "c": {
+     "path": "putz-c.webp",
+     "bytes": 179914,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "putz-f.webp",
+     "bytes": 483182,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "putz-h.webp",
+     "bytes": 88158,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures).",
+   "meta": {
+    "lage": 6,
+    "weite": 2.4
+   }
+  },
+  {
+   "id": "dielen",
+   "kind": "material",
+   "title": "Alte Dielen (Wood Floor 041)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=WoodFloor041",
+   "files": {
+    "c": {
+     "path": "dielen-c.webp",
+     "bytes": 157672,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "dielen-f.webp",
+     "bytes": 77266,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "dielen-h.webp",
+     "bytes": 77262,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über das npm-Paket aframe-enviropacks 0.10.0.",
+   "meta": {
+    "lage": 7,
+    "weite": 2.5
+   }
+  },
+  {
+   "id": "bretter",
+   "kind": "material",
+   "title": "Verwitterte Bretter (brown_planks_04)",
+   "license": "CC0-1.0",
+   "author": "Rob Tuytel (Poly Haven)",
+   "source": "https://polyhaven.com/a/brown_planks_04",
+   "files": {
+    "c": {
+     "path": "bretter-c.webp",
+     "bytes": 85326,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "bretter-f.webp",
+     "bytes": 307758,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "bretter-h.webp",
+     "bytes": 42248,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über das npm-Paket aframe-enviropacks 0.10.0.",
+   "meta": {
+    "lage": 8,
+    "weite": 1.8
+   }
+  },
+  {
+   "id": "holz",
+   "kind": "material",
+   "title": "Dunkles Holz, poliert (Wood 027)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Wood027",
+   "files": {
+    "c": {
+     "path": "holz-c.webp",
+     "bytes": 99170,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "holz-f.webp",
+     "bytes": 172182,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "holz-h.webp",
+     "bytes": 126816,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über das npm-Paket aframe-enviropacks 0.10.0.",
+   "meta": {
+    "lage": 9,
+    "weite": 1.4
+   }
+  },
+  {
+   "id": "fliesen",
+   "kind": "material",
+   "title": "Fliesen (Tiles 036)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Tiles036",
+   "files": {
+    "c": {
+     "path": "fliesen-c.webp",
+     "bytes": 19132,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "fliesen-f.webp",
+     "bytes": 45366,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "fliesen-h.webp",
+     "bytes": 21444,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures).",
+   "meta": {
+    "lage": 10,
+    "weite": 1.5
+   }
+  },
+  {
+   "id": "marmor",
+   "kind": "material",
+   "title": "Marmor (Marble 001)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Marble001",
+   "files": {
+    "c": {
+     "path": "marmor-c.webp",
+     "bytes": 43012,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "marmor-f.webp",
+     "bytes": 163384,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "marmor-h.webp",
+     "bytes": 106502,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures).",
+   "meta": {
+    "lage": 11,
+    "weite": 1.8
+   }
+  },
+  {
+   "id": "stoff",
+   "kind": "material",
+   "title": "Schwerer Stoff (Fabric 026)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Fabric026",
+   "files": {
+    "c": {
+     "path": "stoff-c.webp",
+     "bytes": 350950,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "stoff-f.webp",
+     "bytes": 280052,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "stoff-h.webp",
+     "bytes": 105284,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über das npm-Paket aframe-enviropacks 0.10.0.",
+   "meta": {
+    "lage": 12,
+    "weite": 0.5
+   }
+  },
+  {
+   "id": "eisen",
+   "kind": "material",
+   "title": "Eisen, narbig (Metal 002)",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG)",
+   "source": "https://ambientcg.com/view?id=Metal002",
+   "files": {
+    "c": {
+     "path": "eisen-c.webp",
+     "bytes": 100316,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "eisen-f.webp",
+     "bytes": 96792,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "eisen-h.webp",
+     "bytes": 72720,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures).",
+   "meta": {
+    "lage": 13,
+    "weite": 1.6
+   }
+  },
+  {
+   "id": "rost",
+   "kind": "material",
+   "title": "Rost auf Eisen",
+   "license": "CC0-1.0",
+   "author": "Lennart Demes (ambientCG) · Rost gerechnet",
+   "source": "https://ambientcg.com/view?id=Metal002",
+   "files": {
+    "c": {
+     "path": "rost-c.webp",
+     "bytes": 59300,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "rost-f.webp",
+     "bytes": 172310,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "rost-h.webp",
+     "bytes": 60710,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Grundbild von ambientCG, Rostschicht von tools/unten/packen.py gerechnet.",
+   "meta": {
+    "lage": 14,
+    "weite": 1.5
+   }
+  },
+  {
+   "id": "tapete",
+   "kind": "material",
+   "title": "Tapete, geprägt",
+   "license": "Eigen",
+   "author": "TERRA",
+   "source": "tools/unten/packen.py",
+   "files": {
+    "c": {
+     "path": "tapete-c.webp",
+     "bytes": 57642,
+     "width": 1024,
+     "height": 1024
+    },
+    "f": {
+     "path": "tapete-f.webp",
+     "bytes": 196496,
+     "width": 1024,
+     "height": 1024
+    },
+    "h": {
+     "path": "tapete-h.webp",
+     "bytes": 114964,
+     "width": 512,
+     "height": 512
+    }
+   },
+   "note": "Eigenes Muster, vollständig gerechnet.",
+   "meta": {
+    "lage": 15,
+    "weite": 0.78
+   }
+  },
+  {
+   "id": "moebel",
+   "kind": "pack",
+   "title": "Möbel und Statuen der Unterwelt (Paket)",
+   "license": "CC0-1.0",
+   "author": "siehe die einzelnen Einträge",
+   "source": "tools/unten/packen.py",
+   "files": {
+    "netz": {
+     "path": "moebel.bin",
+     "bytes": 3147914
+    },
+    "liste": {
+     "path": "moebel.json",
+     "bytes": 6270
+    },
+    "c": {
+     "path": "moebel-c.webp",
+     "bytes": 633028,
+     "width": 3072,
+     "height": 3072
+    },
+    "f": {
+     "path": "moebel-f.webp",
+     "bytes": 750092,
+     "width": 3072,
+     "height": 3072
+    },
+    "h": {
+     "path": "moebel-h.webp",
+     "bytes": 290200,
+     "width": 1536,
+     "height": 1536
+    }
+   },
+   "note": "",
+   "meta": {
+    "lagen": 32,
+    "spalten": 6
+   }
+  },
+  {
+   "id": "sessel",
+   "kind": "model",
+   "title": "Sessel, geschnitzt",
+   "license": "CC0-1.0",
+   "author": "Kirill Sannikov (Poly Haven)",
+   "source": "https://polyhaven.com/a/ArmChair_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "stuhl",
+   "kind": "model",
+   "title": "Stuhl, dunkel",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/dining_chair_02",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "schulstuhl",
+   "kind": "model",
+   "title": "Schulstuhl",
+   "license": "CC0-1.0",
+   "author": "Ethan Place (Poly Haven)",
+   "source": "https://polyhaven.com/a/SchoolChair_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "ohrensessel",
+   "kind": "model",
+   "title": "Lesesessel",
+   "license": "CC0-1.0",
+   "author": "Kuutti Siitonen (Poly Haven)",
+   "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "sofa",
+   "kind": "model",
+   "title": "Sofa, Leder und Schnitzwerk",
+   "license": "CC0-1.0",
+   "author": "Kirill Sannikov (Poly Haven)",
+   "source": "https://polyhaven.com/a/sofa_02",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "sofa2",
+   "kind": "model",
+   "title": "Sofa mit Fransen",
+   "license": "CC0-1.0",
+   "author": "Fran Calvente (Poly Haven)",
+   "source": "https://polyhaven.com/a/sofa_03",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "truhenbank",
+   "kind": "model",
+   "title": "Bemalte Bank",
+   "license": "CC0-1.0",
+   "author": "Kirill Sannikov (Poly Haven)",
+   "source": "https://polyhaven.com/a/painted_wooden_bench",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "hocker",
+   "kind": "model",
+   "title": "Hocker, rostig",
+   "license": "CC0-1.0",
+   "author": "Flo Tasser (Poly Haven)",
+   "source": "https://polyhaven.com/a/metal_stool_03",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "polster",
+   "kind": "model",
+   "title": "Polsterhocker",
+   "license": "CC0-1.0",
+   "author": "Caspian Fortune (Poly Haven)",
+   "source": "https://polyhaven.com/a/Ottoman_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "tisch",
+   "kind": "model",
+   "title": "Runder Tisch",
+   "license": "CC0-1.0",
+   "author": "Ulan Cabanilla (Poly Haven)",
+   "source": "https://polyhaven.com/a/round_wooden_table_02",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "werktisch",
+   "kind": "model",
+   "title": "Werktisch, Stahl und Holz",
+   "license": "CC0-1.0",
+   "author": "Ulan Cabanilla (Poly Haven)",
+   "source": "https://polyhaven.com/a/industrial_coffee_table",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "marmortisch",
+   "kind": "model",
+   "title": "Tisch mit Marmorplatte",
+   "license": "CC0-1.0",
+   "author": "Ulan Cabanilla (Poly Haven)",
+   "source": "https://polyhaven.com/a/coffee_table_round_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "stehtisch",
+   "kind": "model",
+   "title": "Beistelltisch, hoch",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/side_table_tall_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "nachttisch",
+   "kind": "model",
+   "title": "Nachttisch",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/side_table_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "anrichte",
+   "kind": "model",
+   "title": "Anrichte",
+   "license": "CC0-1.0",
+   "author": "Patrik Pangerl (Poly Haven)",
+   "source": "https://polyhaven.com/a/modern_wooden_cabinet",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "regal",
+   "kind": "model",
+   "title": "Regal, Stahl und Holz",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/steel_frame_shelves_02",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "schubregal",
+   "kind": "model",
+   "title": "Regal mit Schubladen",
+   "license": "CC0-1.0",
+   "author": "Ulan Cabanilla (Poly Haven)",
+   "source": "https://polyhaven.com/a/steel_frame_shelves_03",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "vitrine",
+   "kind": "model",
+   "title": "Offenes Regal",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/wooden_display_shelves_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "vase",
+   "kind": "model",
+   "title": "Messingvase",
+   "license": "CC0-1.0",
+   "author": "Rico Cilliers (Poly Haven)",
+   "source": "https://polyhaven.com/a/brass_vase_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "krug",
+   "kind": "model",
+   "title": "Vase, Keramik",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/ceramic_vase_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "flasche",
+   "kind": "model",
+   "title": "Vase, schlank",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/ceramic_vase_03",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "kuebel",
+   "kind": "model",
+   "title": "Pflanzkasten, leer",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/planter_box_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "haengelampe",
+   "kind": "model",
+   "title": "Fabriklampe",
+   "license": "CC0-1.0",
+   "author": "Kuutti Siitonen (Poly Haven)",
+   "source": "https://polyhaven.com/a/hanging_industrial_lamp",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "kugellampe",
+   "kind": "model",
+   "title": "Kugellampe",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "bild_quer",
+   "kind": "model",
+   "title": "Bilderrahmen, quer",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/hanging_picture_frame_02",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "bild_hoch",
+   "kind": "model",
+   "title": "Bilderrahmen, hoch",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/hanging_picture_frame_01",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "bild_oval",
+   "kind": "model",
+   "title": "Bilderrahmen, oval",
+   "license": "CC0-1.0",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/hanging_picture_frame_03",
+   "files": {},
+   "note": "Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "laterne",
+   "kind": "model",
+   "title": "Laterne am Mast",
+   "license": "CC0-1.0",
+   "author": "Microsoft; Frank Galligan",
+   "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Lantern",
+   "files": {},
+   "note": "Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "kamera",
+   "kind": "model",
+   "title": "Alte Plattenkamera auf Stativ",
+   "license": "CC0-1.0",
+   "author": "UX3D, Maximilian Kamps",
+   "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/AntiqueCamera",
+   "files": {},
+   "note": "Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "korsett",
+   "kind": "model",
+   "title": "Schneiderbüste",
+   "license": "CC0-1.0",
+   "author": "UX3D",
+   "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Corset",
+   "files": {},
+   "note": "Netz und Bilder verkleinert (tools/unten/packen.py).",
+   "meta": {}
+  },
+  {
+   "id": "totentanz",
+   "kind": "model",
+   "title": "Ligier Richier: Le Transi de René de Chalon (um 1550), Abguss",
+   "license": "frei",
+   "author": "Oliver Laric (Three D Scans)",
+   "source": "https://threedscans.com/",
+   "files": {},
+   "note": "All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c.",
+   "meta": {}
+  },
+  {
+   "id": "verhuellte",
+   "kind": "model",
+   "title": "Statue aus der Sammlung „Hosmer“",
+   "license": "frei",
+   "author": "Oliver Laric (Three D Scans)",
+   "source": "https://threedscans.com/",
+   "files": {},
+   "note": "All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c.",
+   "meta": {}
+  },
+  {
+   "id": "drache",
+   "kind": "model",
+   "title": "Drachenfigur",
+   "license": "frei",
+   "author": "Oliver Laric (Three D Scans)",
+   "source": "https://threedscans.com/",
+   "files": {},
+   "note": "All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c.",
+   "meta": {}
+  },
+  {
+   "id": "krabbe",
+   "kind": "model",
+   "title": "Taschenkrebs",
+   "license": "frei",
+   "author": "Oliver Laric (Three D Scans)",
+   "source": "https://threedscans.com/",
+   "files": {},
+   "note": "All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c.",
+   "meta": {}
+  },
+  {
+   "id": "spinnenkrabbe",
+   "kind": "model",
+   "title": "Spinnenkrabbe",
+   "license": "frei",
+   "author": "Oliver Laric (Three D Scans)",
+   "source": "https://threedscans.com/",
+   "files": {},
+   "note": "All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c.",
+   "meta": {}
+  }
+ ]
+}

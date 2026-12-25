@@ -5,21 +5,27 @@
 // machen, ohne dass irgendwo sonst etwas umgebaut werden musste.
 
 import { Terrain } from './terrain.js';
+import { STUFE } from './siedlung.js';
 import { Flora } from './flora.js';
+import { Orte } from './orte.js';
+import { Luft, Teilchen } from './luft.js';
+import { blickwahl, findeStart } from './ankunft.js';
 import { requestGroundLibrary, updateGroundLibrary } from '../../render/materials/ground-library.js';
+import { t, getLanguage } from '../../ui/i18n.js';
 
 const NONE = -Infinity;
 
 export class OwnPlace {
   /** @param {object} o { engine, snap } snap: Schnappschuss aus evolve/world.js */
   constructor({ engine, snap }) {
-    this.engine = engine; this.snap = snap; const h = (x, z) => this.snap.land.js(x, z); this.h = h;
-    this.terrain = new Terrain({ scene: engine.scene, far: engine.level === 'low' ? 5200 : 9000 });
-    this.flora = new Flora({ scene: engine.scene, engine, h });
-    const sea = () => this.snap.land.sea || 0, flora = this.flora;
+    this.engine = engine; this.snap = snap; this.uhr = 10.5; const O = this.orte = new Orte({ engine, land: (x, z) => this.snap.land.js(x, z) }); O.setze(snap.orte || []); this.baugrund = null; const h = (x, z) => { const y = O.hoehe(x, z); return this.baugrund ? this.baugrund.hoehe(x, z, y) : y; }; this.h = h;
+    this.terrain = new Terrain({ scene: engine.scene, far: engine.level === 'low' ? 5200 : 9000, orte: O }); this.luft = new Luft(); this.teilchen = new Teilchen(engine);
+    this.flora = new Flora({ scene: engine.scene, engine, h, seed: snap.seed, laune: (x, z) => this.snap.stimmung?.[this.zone(x, z)] || 0, frei: (x, z, r, rand) => O.frei(x, z, r, rand) && (!this.baugrund || this.baugrund.frei(x, z, rand ? 26 : 0)) });
+    const sea = () => this.snap.land.sea || 0, flora = this.flora, D = flora.dorf;
     this.collision = {
-      ground: (x, z) => Math.max(h(x, z), sea()), hasDetail: () => true, isWater: (x, z) => h(x, z) < sea(), deckAt: () => NONE, roofAt: () => NONE, insideBuilding: () => false,
-      pushOut: (p, r, feet) => flora.pushOut(p, r, feet), resolve: (p, r, feet) => flora.pushOut(p, r, feet), addTile() {}, removeTile() {}, clear() {}, setSolids() {},
+      ground: (x, z) => Math.max(h(x, z), sea()), hasDetail: () => true, isWater: (x, z) => h(x, z) < sea(), deckAt: (x, z, max) => D.dach(x, z, max), roofAt: (x, z, max) => D.dach(x, z, max + STUFE - 0.55), insideBuilding: (x, z, y) => D.massiv(x, z, y),
+      // Häuser halten Klotz für Klotz auf (siedlung.js), Stämme und Steine als Kreis
+      pushOut: (p, r, feet = -1e9, head = feet + 1.7) => { const a = flora.pushOut(p, r, feet), c = O.schiebe(p, r, feet), b = D.schieb(p, r, feet, head); return a || b || c; }, resolve: (p, r, feet, head) => { flora.pushOut(p, r, feet); O.schiebe(p, r, feet); return D.schieb(p, r, feet, head ?? feet + 1.7); }, addTile() {}, removeTile() {}, clear() {}, setSolids() {},
     };
     this.tiles = {
       near: new Map(), far: new Map(), lamps: { count: 0 }, roadsVersion: -7, failed: 0, own: true, props: { update() {}, spotsNear: () => [], posters: [] },
@@ -28,58 +34,59 @@ export class OwnPlace {
       surfaceAt: (x, z) => { const y = h(x, z), s = Math.hypot(h(x + 1.5, z) - y, h(x, z + 1.5) - y) / 1.5, w = 0.78 - y / 620 - s * 0.35; return y < 3 ? 'sand' : s > 0.75 ? 'rock' : w > 0.52 ? 'grass' : 'earth'; }, _grassAt: () => 0,
     };
     this.labels = {
-      placeAt: () => ({ town: this.snap.name, local: null }), streetAt: () => null, addNear() {}, removeNear() {}, addFar() {}, removeFar() {}, clear() {},
-      nearby: (x, z) => flora.nearby(x, z).map((b) => ({ kind: 'poi', name: b.k.a.name, x: b.x, y: b.y + 0.35 + b.k.height * 0.05, z: b.z, d: b.d })),
+      placeAt: (x, z) => ({ town: this.snap.name, local: this.gegend(x, z) }), streetAt: () => null, addNear() {}, removeNear() {}, addFar() {}, removeFar() {}, clear() {},
+      nearby: (x, z) => flora.nearby(x, z).map((b) => ({ kind: 'poi', name: b.k.geist ? `${b.k.a.name} · ${t('genKin')}` : b.k.a.name, x: b.x, y: b.y + 0.35 + b.k.height * 0.05, z: b.z, d: b.d })),
     };
-    this._start = this._findStart();
+    this._start = flora.heim = this._findStart(); this._himmel = { ...this.sky, decke: this.sky.clouds * 0.62, nebel: 0, fahl: 0 }; this._z = -1; this._zt = 0;
   }
 
-  /** Ein guter Ankunftsort: flaches Land nahe am Wasser, mit Hügeln in Sicht. */
-  _findStart() {
-    const h = this.h; let best = { x: 0, z: 0, s: -1e9 };
-    for (let i = 0; i < 420; i++) {
-      const a = i * 2.399963, r = 40 + i * 6.5, x = Math.cos(a) * r, z = Math.sin(a) * r, y = h(x, z); if (y < 2 || y > 60) continue;
-      const s = Math.hypot(h(x + 4, z) - y, h(x, z + 4) - y) / 4; let sea = 0, hill = 0; for (let k = 0; k < 8; k++) { const b = (k * Math.PI) / 4; if (h(x + Math.cos(b) * 90, z + Math.sin(b) * 90) < 0) sea++; hill = Math.max(hill, h(x + Math.cos(b) * 600, z + Math.sin(b) * 600) - y); }
-      const q = Math.min(sea, 3) * 0.5 + Math.min(1.5, hill / 110) - s * 3 - r / 2500; if (q > best.s) best = { x, z, s: q };
-    }
-    return best;
-  }
+  /** Lebensraum einer Stelle: Nummer (evolve/world.js · ZONES) */
+  zone(x, z) { const h = this.h, y = h(x, z) - (this.snap.land.sea || 0); return this.snap.land.zone(y, Math.hypot(h(x + 6, z) - h(x, z), h(x, z + 6) - h(x, z)) / 6); }
+  /** … in Worten, mit der Stimmung, die GENESIS ihm gegeben hat */
+  gegend(x, z) { const w = this.orte.wo(x, z); if (w && w.l < 1.15) return this.name(w.o); const n = this.zone(x, z), k = this.snap.stimmung?.[n] || 0; return k ? `${t(`genZone${n}`)}, ${t(`genMood${k}`)}` : t(`genZone${n}`); }
+
+  /** Wo man ankommt: ankunft.js sucht die Stelle mit dem schönsten ersten Blick */
+  _findStart() { return findeStart(this); }
+  /** Name eines Ortes in der Sprache der App */
+  name(o) { return o.name[getLanguage() === 'de' ? 'de' : 'en'] || o.name.de; }
   get start() { return this._start; }
 
-  /**
-   * Wohin die Ankunft blickt: ins Weite statt gegen den Hang, dorthin, wo etwas wächst und Wasser glänzt, lieber mit der
-   * Sonne im Rücken. @param {number} up Augenhöhe über dem Boden [m]  @param {number} sun Richtung der Sonne [Grad]
-   */
-  viewFrom(x, z, up, sun) {
-    const h = this.h, eye = h(x, z) + up, N = 32, turn = Math.PI * 2, life = new Float32Array(N); let most = 1e-6, best = -1e9, out = 0;
-    this.flora.each((px, pz, size) => { const dx = px - x, dz = pz - z, l = Math.hypot(dx, dz); if (l > 14 && l < 190) life[((Math.round((Math.atan2(dx, -dz) / turn) * N) % N) + N) % N] += Math.min(6, size) / (l + 20); });
-    const grown = (i) => { let s = 0; for (let k = -2; k <= 2; k++) s += life[(i + k + N) % N]; return s; };
-    for (let i = 0; i < N; i++) most = Math.max(most, grown(i));
-    for (let i = 0; i < N; i++) {
-      const b = (i / N) * turn, sx = Math.sin(b), sz = -Math.cos(b); let wall = -1, line = 0, sea = 0;
-      for (const r of [25, 60, 110, 180, 300, 480, 800]) { const y = h(x + sx * r, z + sz * r), e = (Math.max(y, 0) - eye) / r; if (r < 200) wall = Math.max(wall, e); else line = Math.max(line, e); if (y < 0) sea++; }
-      const q = 1.2 * (grown(i) / most) + 0.22 * Math.min(sea, 3) + 3 * Math.min(line, 0.12) - 6 * Math.max(0, wall + 0.03) + 0.35 * Math.cos(b - ((sun + 180) * Math.PI) / 180);
-      if (q > best) { best = q; out = b; }
-    }
-    return out;
-  }
+  /** Wohin man bei der Ankunft blickt. @param {number} up Augenhöhe über dem Boden [m]  @param {number} sun Richtung der Sonne [Grad] */
+  viewFrom(x, z, up, sun) { return blickwahl(this, x, z, up, sun); }
 
   _sea(x, z, max) { for (let r = 0; r < max; r += Math.max(6, r * 0.22)) for (let k = 0; k < 10; k++) if (this.h(x + Math.cos(k * 0.628) * r, z + Math.sin(k * 0.628) * r) < 0) return r; return Infinity; }
 
   enter() { this.apply(this.snap, true); requestGroundLibrary(this.engine.tierId, this.engine.anisotropy); }
 
   /** Neuer Stand: Land, Boden und Arten übernehmen. @param {boolean} calm ohne Wachstumsschau (Ankunft) */
-  apply(snap, calm = false) { this.snap = snap; this.terrain.setWorld(snap); this.flora.setKinds(snap.arten, calm); }
+  apply(snap, calm = false) { const neu = this.snap !== snap && this.snap.land.glsl !== snap.land.glsl, alt = new Set(this.orte.alle); this.snap = snap; const mehr = this.orte.setze(snap.orte || []); this.terrain.setWorld(snap, this.h); if (mehr && !neu) for (const o of this.orte.alle) if (!alt.has(o)) { this.terrain.neuIm(o.x, o.z, o.R * 1.45); for (const c of this.flora.cells) c.clear(); this.flora.dorf.neuesLand(); } if (neu) this.flora.neuesLand(); this.flora.setKinds(snap.arten, calm); }
 
   /** Himmel dieser Welt für world/environment.js */
-  get sky() { const l = this.snap.luft; return { sunAz: l.sunAz, sunAlt: l.sunAlt, haze: l.haze, tint: l.tint, clouds: l.clouds }; }
-  get ready() { return !this.flora.todo.length && this.terrain.built > 24 && this.terrain.pending < 12 && this.flora.cells[0].size > 90; }
+  get sky() { const l = this.snap.luft, w = ((this.uhr - 12.5) / 24) * 6.283185, s = Math.asin(Math.sin(l.sunAlt * 0.0174533) * Math.cos(w)) * 57.29578; return { sunAz: l.sunAz + (w * 57.29578) * 0.9, sunAlt: s, haze: l.haze, tint: l.tint.slice(), clouds: l.clouds }; }
+  /** Uhrzeit dieser Welt (0–24), geführt vom Leben der Bewohner (spiel.js); Ankunft ist immer bei Tag. Dunkelheit: 0 Tag … 1 tiefe Nacht */
+  get dunkel() { const h = this.uhr; return h > 12 ? Math.min(1, Math.max(0, (h - 19.4) / 1.6)) : Math.min(1, Math.max(0, (5.6 - h) / 1.4)); }
+  /** … und der Himmel, wie er gerade ist: mit der Stimmung der Gegend */
+  get himmel() { return this._himmel; }
+  get ready() { return !this.flora.todo.length && this.terrain.built > 24 && this.terrain.pending < 12 && this.flora.cells[0].size > 90 && this.orte.fertig; }
+
+  /**
+   * Die Stimmung der Gegend liegt in der Luft: Im Unheimlichen zieht der Himmel zu, Nebel steht zwischen den Bäumen, die Farben
+   * werden fahl; im Sinnlichen ist es warm und weich. Alles gleitet hinüber, während man geht. Das Umgebungsmodell
+   * (world/environment.js) liest es in jedem Bild aus _himmel.
+   */
+  _laune(dt, x, z) {
+    const S = this._himmel, base = this.sky; if ((this._zt -= dt) < 0) { this._zt = 0.4; this._z = this.zone(x, z); } const k = this.snap.stimmung?.[this._z] || 0, soll = this.festlich ? { haze: 2.4 + base.haze * 0.6, tint: [1, 0.9, 0.78], decke: 0.3, nebel: 0, fahl: -0.3 } : k === 1 ? { haze: 6 + base.haze * 4, tint: [0.62, 0.78, 0.84], decke: 0.94, nebel: 0.46, fahl: 1 } : k === 2 ? { haze: 1.6 + base.haze, tint: [1, 0.84, 0.76], decke: 0.3, nebel: 0, fahl: -0.25 } : { haze: base.haze, tint: [1, 1, 1], decke: base.clouds * 0.62 * (1 - 0.72 * this.dunkel), nebel: 0, fahl: 0 }, q = 1 - Math.exp(-dt * 0.45);
+    for (const n of ['haze', 'decke', 'nebel', 'fahl']) S[n] += (soll[n] - S[n]) * q; for (let i = 0; i < 3; i++) S.tint[i] += (base.tint[i] * soll.tint[i] - S.tint[i]) * q; S.sunAz = base.sunAz; S.clouds = base.clouds; S.uhr = this.uhr; this.luft.mische(S, base, this.orte.wo(x, z), dt, this.festlich); this.nachLuft?.(S, dt);
+  }
 
   update(dt, cam, wind, hurry = false) {
+    if (this.eilig) { this._laune(0.4, cam.position.x, cam.position.z); updateGroundLibrary(dt); this.terrain.update(cam.position, 9); this.flora.update(dt, cam, null, wind, 9); this.orte.update(dt, cam, this.flora, 9); this.teilchen.update(dt, cam, this.luft, this.h); return; }      // Rückkehr aus der Tiefe: Es ist noch dunkel vor den Augen, jetzt schnell aufbauen
+    if (hurry) this._laune(5, this._start.x, this._start.z); else this._laune(dt, cam.position.x, cam.position.z);           // beim Laden schon das Wetter des Ankunftsorts
     updateGroundLibrary(dt);
     this.terrain.update(cam.position, hurry ? 14 : 2.2);
     this.flora.update(dt, cam, null, wind, hurry ? 12 : 1.8);
+    this.orte.update(dt, cam, this.flora, hurry ? 14 : 2); this.teilchen.update(dt, cam, this.luft, this.h);
   }
 
-  leave() { this.terrain.dispose(); this.flora.dispose(); }
+  leave() { this.terrain.dispose(); this.flora.dispose(); this.orte.dispose(); this.teilchen.dispose(); }
 }

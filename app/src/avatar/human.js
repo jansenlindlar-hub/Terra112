@@ -17,7 +17,7 @@ const _v = new THREE.Vector3();
 /** Welche Figuren die Bibliothek tatsächlich enthält (für das Menü). */
 export async function availableFigures() {
   await loadArea('avatar');
-  return menuOrder(FIGURES.filter((f) => getItem('avatar', f.id)));
+  return menuOrder(FIGURES.filter((f) => f.wesen || getItem('avatar', f.id)));
 }
 
 /**
@@ -66,6 +66,12 @@ async function loadTemplate(id, lite = false) {
   for (const m of Object.values(meshes)) if (m) { m.boundingSphere = sphere; m.geometry.boundingSphere = sphere; }
   return { id, def, scene, meshes, rig, motion, groundOffset, height: info.height || 1.75, info, materials: new Map() };
 }
+
+/**
+ * Grafikspeicher der Menschen freigeben (rund 86 MB je Figur), solange eine andere Gestalt unterwegs ist. Was im Arbeitsspeicher
+ * liegt, bleibt: Taucht der Mensch wieder auf, lädt three.js die Bilder von selbst neu hoch.
+ */
+export function ruheFiguren() { for (const p of templates.values()) p.then((tpl) => { if (!tpl) return; for (const set of tpl.materials.values()) for (const m of set.list) { for (const k of ['map', 'alphaMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) m[k]?.dispose(); m.dispose(); } for (const m of Object.values(tpl.meshes)) m?.geometry.dispose(); }); }
 
 // ───────────────────────────────────────────────────────── Materialien ──
 

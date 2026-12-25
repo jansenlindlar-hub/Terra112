@@ -6,7 +6,7 @@
 //
 // GENESIS fasst ausschließlich Schlüssel an, die mit „evolve.“ beginnen.
 
-export const VERSION = 1, LIMIT_SMALL = 60000, LIMIT_WORLD = 1.8e6;
+export const VERSION = 1, LIMIT_SMALL = 60000, LIMIT_WORLD = 1.8e6, LIMIT_HIRN = 9e5;
 
 /** Prüfsumme mit 53 Bit (cyrb53, gemeinfrei) */
 export function checksum(s) {
@@ -22,7 +22,7 @@ const BAD = /"(?:toString|valueOf|toJSON|constructor|__proto__)"|\\u00/;
 /** Öffnet einen Stand. @returns {{seq:number, data:object}|null} null: fehlt, beschädigt, fremd oder zu neu */
 export function unseal(s) {
   try {
-    if (typeof s !== 'string' || s.length > LIMIT_WORLD * 1.2 || !s.startsWith('TERRA-GENESIS|')) return null;
+    if (typeof s !== 'string' || s.length > LIMIT_WORLD + LIMIT_HIRN * 1.4 || !s.startsWith('TERRA-GENESIS|')) return null;
     const p = []; let at = 0; for (let i = 0; i < 4; i++) { const j = s.indexOf('|', at); if (j < 0) return null; p.push(s.slice(at, j)); at = j + 1; }
     const body = s.slice(at), seq = Number(p[2]); if (Number(p[1]) !== VERSION || !Number.isSafeInteger(seq) || seq < 0 || p[3] !== checksum(`${seq}|${body}`)) return null;
     const data = BAD.test(body) ? JSON.parse(body, (k, v) => (/^(?:toString|valueOf|toJSON|constructor|__proto__)$/.test(k) ? undefined : v)) : JSON.parse(body);

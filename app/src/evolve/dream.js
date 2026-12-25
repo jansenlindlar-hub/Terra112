@@ -14,12 +14,12 @@ export class Dreamer {
     this.init = init; this.share = share; this.started = true;
     try { this.worker = this.make?.() || null; } catch { this.worker = null; }
     if (this.worker) {
-      this.worker.onmessage = (e) => { this.last = this.now(); const d = e.data; if (d?.t === 'warm') this.warm = !!d.on; if (d?.t === 'stand' && d.stand?.selbst) { this.init.stand = { ...this.init.stand, selbst: d.stand.selbst }; for (const w of this.help) w.postMessage({ t: 'selbst', selbst: d.stand.selbst }); } this.on(d); };
+      this.worker.onmessage = (e) => { this.last = this.now(); const d = e.data; if (d?.t === 'warm') this.warm = !!d.on; if (d?.t === 'stand' && d.stand?.selbst) { this.init.stand = { ...this.init.stand, selbst: d.stand.selbst }; for (const w of this.help) w.postMessage({ t: 'selbst', selbst: d.stand.selbst }); } if (d?.t === 'hirn') this.init.stand = { ...this.init.stand, hirn: d.hirn }; this.on(d); };
       this.worker.onerror = (e) => { e.preventDefault?.(); this.worker?.terminate(); this.worker = null; this._local(); };       // kein Modul-Worker: selbst rechnen
       this.worker.postMessage({ t: 'start', ...init, share });
     } else this._local();
   }
-  _local() { if (this.local || !this.engine) return; const e = this.engine({ ...this.init, out: (m) => this.on(m) }); this.local = e.run(1200); this._slice(); }
+  _local() { if (this.local || !this.engine) return; const e = this.eng = this.engine({ ...this.init, out: (m) => this.on(m) }); this.local = e.run(1200); this._slice(); }
   _slice() {
     if (!this.local) return; clearTimeout(this.timer);
     if (this.share <= 0 || this.hold) { this.timer = setTimeout(() => this._slice(), 1000); return; }
@@ -32,13 +32,13 @@ export class Dreamer {
     while (this.worker && this.help.length < n) {
       let w = null; try { w = this.make?.(); } catch { /* mehr Fäden gibt es nicht */ } if (!w) return;
       w.onmessage = (e) => { if (e.data?.t === 'fassung') this.worker?.postMessage({ t: 'gast', fassung: e.data.fassung }); }; w.onerror = (e) => { e.preventDefault?.(); w.terminate(); this.help = this.help.filter((x) => x !== w); };
-      this.help.push(w); w.postMessage({ t: 'start', seed: this.init.seed, stand: { selbst: this.init.stand?.selbst }, helfer: this.help.length, share: this.share });
+      this.help.push(w); w.postMessage({ t: 'start', seed: this.init.seed, stand: { selbst: this.init.stand?.selbst, hirn: this.init.stand?.hirn }, helfer: this.help.length, share: this.share });
     }
   }
   setShare(s) { this.share = Math.min(0.92, Math.max(0, s)); for (const w of [this.worker, ...this.help]) w?.postMessage({ t: 'anteil', share: this.hold ? 0 : this.share }); }
   /** Pause, solange das Bild Vorrang hat (Ruckeln, heiß, Hintergrund) */
   pause(on) { if (on === this.hold) return; this.hold = on; for (const w of [this.worker, ...this.help]) w?.postMessage({ t: 'anteil', share: on ? 0 : this.share }); }
-  post(m) { this.worker?.postMessage(m); }
+  post(m) { if (this.worker) this.worker.postMessage(m); else if (m.t === 'like') this.eng?.like(m.id, m.v); else if (m.t === 'stand') this.eng?.sichern(m.id); else if (m.t === 'wunsch') this.eng?.director.wunsch(m); else if (m.t === 'werke') this.eng?.vorrat(m.L); }
 
   async dream({ share = 0.8, until = null } = {}) {
     if (!this.started) return false;
@@ -51,5 +51,5 @@ export class Dreamer {
   /** Der Wake Lock geht verloren, sobald die Seite verdeckt war – danach neu holen. */
   async visible() { if (this.dreaming && !(this.lock && !this.lock.released)) { try { this.lock = await navigator.wakeLock?.request('screen'); } catch { /* dann eben nicht */ } } }
   /** Sofort und ganz: alle Fäden beendet, nichts rechnet weiter. */
-  stop() { clearTimeout(this.timer); this._helpers(0); this.worker?.terminate(); this.worker = null; this.local = null; this.started = false; this.dreaming = false; this.before = null; try { this.lock?.release?.()?.catch?.(() => {}); } catch { /* schon frei */ } this.lock = null; }
+  stop() { clearTimeout(this.timer); this._helpers(0); this.worker?.terminate(); this.worker = null; this.local = this.eng = null; this.started = false; this.dreaming = false; this.before = null; try { this.lock?.release?.()?.catch?.(() => {}); } catch { /* schon frei */ } this.lock = null; }
 }

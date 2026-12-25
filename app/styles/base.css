@@ -113,7 +113,7 @@ input { font: inherit; color: inherit; }
 
 .toast {
   position: absolute; left: 50%; bottom: calc(var(--safe-b) + 108px); transform: translateX(-50%);
-  max-width: min(88vw, 460px); padding: 11px 16px; border-radius: 14px; text-align: center; font-size: 14px;
+  width: max-content; max-width: min(88vw, 460px); padding: 11px 16px; border-radius: 14px; text-align: center; text-wrap: balance; font-size: 14px;
   background: var(--glass-strong); border: 1px solid var(--line);
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   animation: toast-in 0.25s ease;

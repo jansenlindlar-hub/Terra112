@@ -7,7 +7,7 @@
 // Die Dateiliste steht in sw-files.js und wird mit `npm run shell` neu erzeugt.
 
 // Die Kennung dahinter trägt make-shell ein. Nur wenn sich diese Datei selbst ändert, bemerkt jeder Browser eine neue Fassung.
-importScripts('sw-files.js?79aaa7dbec');
+importScripts('sw-files.js?f692783ebb');
 
 const SHELL = `terra-shell-${self.TERRA_BUILD}`;
 const PACKS = 'terra-packs-v1';
@@ -17,7 +17,22 @@ const isLibrary = (path) => path.includes('/assets/library/') || path.includes('
 self.addEventListener('install', (event) => {
   // „no-cache“ fragt bei jeder Datei nach, ob sie noch gilt. Sonst nähme der Browser, was er vor ein paar Minuten geladen hat
   // (GitHub Pages erlaubt das zehn Minuten lang), und alte Dateien stünden dauerhaft in der neuen Fassung.
-  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(self.TERRA_FILES.map((f) => new Request(f, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
+  // Abgelegt wird jede Datei mit „no-cache“ im Kopf: Sonst hält Safari sie zehn Minuten lang für frisch, fragt nach einem Update
+  // hier gar nicht erst nach und startet mit alten und neuen Dateien durcheinander.
+  event.waitUntil((async () => {
+    const shell = await caches.open(SHELL), offen = [...self.TERRA_FILES];
+    const hole = async () => {
+      for (let f; (f = offen.pop()) !== undefined;) {
+        const res = await fetch(new Request(f, { cache: 'no-cache' }));
+        if (!res.ok) throw new Error(`${f}: ${res.status}`);
+        const kopf = new Headers(res.headers);
+        kopf.set('Cache-Control', 'no-cache'); kopf.delete('Content-Encoding'); kopf.delete('Content-Length');
+        await shell.put(f, new Response(await res.arrayBuffer(), { status: 200, headers: kopf }));
+      }
+    };
+    await Promise.all(Array.from({ length: 12 }, hole));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {

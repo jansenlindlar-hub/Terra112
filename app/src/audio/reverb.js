@@ -12,6 +12,9 @@ const ROOMS = {
   alley: { rt: 0.75, pre: 0.004, early: [[0.006, 0.85], [0.011, 0.7], [0.018, 0.62], [0.024, 0.5], [0.031, 0.42], [0.043, 0.3]], flutter: 0.0125, bright: 0.6, wet: 0.42 },
   square: { rt: 1.75, pre: 0.045, early: [[0.062, 0.5], [0.094, 0.42], [0.141, 0.3], [0.2, 0.2]], bright: 0.45, wet: 0.27 },
   forest: { rt: 0.55, pre: 0.01, early: [[0.024, 0.2], [0.041, 0.16]], bright: 0.18, wet: 0.22 },
+  // Unter der Erde (features/genesis/unten): enger Stollen, weite Höhle
+  stollen: { rt: 1.5, pre: 0.006, early: [[0.009, 0.7], [0.017, 0.6], [0.029, 0.45], [0.046, 0.35], [0.071, 0.25]], flutter: 0.019, bright: 0.42, wet: 0.5 },
+  hoehle: { rt: 4.2, pre: 0.034, early: [[0.052, 0.45], [0.088, 0.4], [0.137, 0.32], [0.21, 0.24]], echo: [0.62, 0.24], bright: 0.26, wet: 0.6 },
   valley: { rt: 2.3, pre: 0.02, early: [[0.05, 0.2]], echo: [0.74, 0.34], bright: 0.3, wet: 0.2 },
 };
 export const ROOM_KINDS = Object.keys(ROOMS);

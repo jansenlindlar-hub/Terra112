@@ -1,0 +1,95 @@
+// Der Streckenbauer: Aus einer Startzahl, dem Gelände und den Häusern eines Dorfs entwirft GENESIS Rundkurse.
+//
+// Ein Entwurf wächst wie eine Wurzel: Aus einem kleinen Ring wird eine Linie, die immer länger wird und sich in Schleifen legt.
+// Häuser, Wasser, steile Hänge und die eigene Linie stoßen sie ab, Spannung glättet sie, das Gelände gibt die Höhe vor. Was dann noch zu eng, zu steil, zu nass ist oder sich selbst berührt, fällt durch. Jeder Entwurf, der
+// übrig bleibt, wird probegefahren: ein ganzes Rennen mit sechs Fahrern verschiedener Art, nur gerechnet (fahrt.js, fahrer.js).
+// Behalten wird der Kurs, auf dem am meisten geschah: viele Überholungen an verschiedenen Stellen, wechselnde Führung, ein
+// knappes Ende, Platz für Windschatten, Kurven zum Driften, ein Sprung.
+
+import { Bahn, RAND, TAU, glatt, klemm, winkel, wuerfel } from './bahn.js';
+import { ARTNAMEN, Rennen } from './fahrt.js';
+import { Fahrer } from './fahrer.js';
+
+const DS = 1.6;
+
+/** Höhe eines Punkts, der nirgends unter dem Gelände liegt: die höchste Stelle quer über die Bahn */
+function gelaende(B, G) { const n = B.n, y = new Float32Array(n); for (let i = 0; i < n; i++) { const w = B.b[i] + RAND + 0.8; let m = -1e9; for (const q of [-w, -w / 2, 0, w / 2, w]) m = Math.max(m, G.h(B.x[i] - B.tz[i] * q, B.z[i] + B.tx[i] * q) + B.neig[i] * klemm(q, -B.b[i] - RAND, B.b[i] + RAND)); y[i] = m; } return y; }
+const weich = (F, n, mal, r = 1) => { let A = F; for (let k = 0; k < mal; k++) { const C = new Float32Array(n); for (let i = 0; i < n; i++) C[i] = (A[(i + n - r) % n] + 2 * A[i] + A[(i + r) % n]) / 4; A = C; } return A; };
+
+/**
+ * Ein Entwurf. o: { G: Raster der Höhen, haeuser: [{ x, z, r }], mitte: { x, z }, platz: freier Platz im Dorf, meer: Wasserspiegel, seed }
+ * @returns {Bahn|null} null: ging nicht auf (warum: entwirf.grund)
+ */
+export function entwirf({ G, haeuser, mitte, platz = 9, meer = 0, seed }) {
+  const r = wuerfel(seed), nein = (g) => { entwirf.grund = g; return null; }, breit = 4.7 + 1.3 * r(), frei = breit + RAND + 1.1, trenn = 2 * breit + 2 * RAND + 10.5, soll = 215 + 150 * r(), GROSS = 86, KANTE = 5.2, spline = (Q, k) => { const L = Q.length, out = []; for (let i = 0; i < k; i++) { const t = (i / k) * L, j = Math.floor(t), f = t - j, a = Q[(j + L - 1) % L], b = Q[j % L], c = Q[(j + 1) % L], d = Q[(j + 2) % L]; out.push([0, 1].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * f + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * f * f + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * f ** 3))); } return out; };
+  const verteile = (Q, k) => { const D = [0]; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; D.push(D[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); } const L = D[Q.length], out = []; let j = 0; for (let i = 0; i < k; i++) { const s = (i / k) * L; while (j < Q.length - 1 && D[j + 1] < s) j++; const f = (s - D[j]) / (D[j + 1] - D[j] || 1), a = Q[j], b = Q[(j + 1) % Q.length]; out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); } out.lang = L; return out; };
+  // Zwischen zwei Häuser, die zu eng stehen, soll sich gar nicht erst eine Schleife schieben: Dort sitzt ein Riegel
+  const hart = haeuser.map((h) => ({ x: h.x, z: h.z, r: h.r })); haeuser.forEach((A, i) => haeuser.forEach((B, j) => { if (j <= i) return; const l = Math.hypot(A.x - B.x, A.z - B.z), g = l - A.r - B.r; if (g < 2 * frei + 0.5) { const f = (A.r + g / 2) / l; hart.push({ x: A.x + (B.x - A.x) * f, z: A.z + (B.z - A.z) * f, r: Math.max(0.5, g / 2) }); } }));
+  // Keim: ein Ring um das ganze Dorf oder ein kleiner auf freiem Feld daneben. Er wächst: Irgendwo schiebt sich ein Glied dazwischen, die Linie wird zu lang für ihren Platz und legt sich in Schleifen
+  let P = []; { const w = r() * TAU, dir = r() < 0.5 ? 1 : -1; let cx = mitte.x, cz = mitte.z, R = haeuser.reduce((m, h) => Math.max(m, Math.hypot(h.x - cx, h.z - cz) + h.r), platz) + frei - 3 + 4 * r(); if (R > 62 || r() < 0.5) { let b = -1e9; const R1 = 14 + 6 * r(); for (let k = 0; k < 40; k++) { const a = r() * TAU, l = 20 + 52 * r(), x = mitte.x + Math.sin(a) * l, z = mitte.z + Math.cos(a) * l; let d = 99; for (const h of hart) d = Math.min(d, Math.hypot(h.x - x, h.z - z) - h.r); if (d < R1 + 4) continue; const y = G.h(x, z), v = -Math.abs(y - (mitte.y ?? y)) * 0.08 - d * 0.05 - (y < meer + 2 ? 9 : 0) + r(); if (v > b) { b = v; cx = x; cz = z; } } if (b > -1e8) R = R1; else if (R > 74) return nein('kein Platz'); } const k = Math.round((TAU * R) / KANTE); for (let i = 0; i < k; i++) { const a = (dir * i * TAU) / k; P.push([cx + Math.sin(a) * R * (1 + 0.06 * Math.sin(3 * a + w)), cz + Math.cos(a) * R]); } }
+  const zone = [0, 1, 2].map(() => [mitte.x + (r() - 0.5) * 130, mitte.z + (r() - 0.5) * 130]), e2 = 4.5; let ruhe = 0; for (let k = 0; k < 420; k++) {
+    const n = P.length, F = P.map(() => [0, 0]); let lang = 0; for (let i = 0; i < n; i++) {
+      const p = P[i], a = P[(i + n - 1) % n], b = P[(i + 1) % n], a2 = P[(i + n - 2) % n], b2 = P[(i + 2) % n], f = F[i]; f[0] += ((a[0] + b[0]) / 2 - p[0]) * 0.32 + ((a2[0] + b2[0]) / 2 - p[0]) * 0.1; f[1] += ((a[1] + b[1]) / 2 - p[1]) * 0.32 + ((a2[1] + b2[1]) / 2 - p[1]) * 0.1; { const dx = b[0] - p[0], dz = b[1] - p[1], l = Math.hypot(dx, dz) || 0.1, w = ((l - KANTE) / l) * 0.3; lang += l; f[0] += dx * w; f[1] += dz * w; const o = F[(i + 1) % n]; o[0] -= dx * w; o[1] -= dz * w; }
+      for (let j = i + 5; j < n; j++) { if (n - j + i < 5) continue; const dx = p[0] - P[j][0], dz = p[1] - P[j][1], l2 = dx * dx + dz * dz; if (l2 > trenn * trenn) continue; const l = Math.sqrt(l2) || 0.1, w = ((trenn - l) / l) * 0.17; f[0] += dx * w; f[1] += dz * w; F[j][0] -= dx * w; F[j][1] -= dz * w; }
+      for (const h of hart) { const dx = p[0] - h.x, dz = p[1] - h.z, l = Math.hypot(dx, dz) || 0.1, R = h.r + frei + 0.8; if (l < R) { const w = Math.min(2.6, (R - l) * 0.6) / l; f[0] += dx * w; f[1] += dz * w; } }
+      { const dx = p[0] - mitte.x, dz = p[1] - mitte.z, l = Math.hypot(dx, dz); if (l > GROSS) { const w = ((l - GROSS) / l) * 0.4; f[0] -= dx * w; f[1] -= dz * w; } } if (k % 3 === 0) { const y = G.h(p[0], p[1]), gx = (G.h(p[0] + e2, p[1]) - G.h(p[0] - e2, p[1])) / (2 * e2), gz = (G.h(p[0], p[1] + e2) - G.h(p[0], p[1] - e2)) / (2 * e2), nass = klemm((meer + 2.2 - y) * 0.9, 0, 2.5), st = Math.hypot(gx, gz) || 1e-3; f[0] += (gx / st) * nass; f[1] += (gz / st) * nass; if (st > 0.2) { const w = klemm((st - 0.2) * 5, 0, 0.8) * Math.sign(mitte.y !== undefined ? mitte.y - y : -1); f[0] += (gx / st) * w; f[1] += (gz / st) * w; } }
+    }
+    for (let i = 0; i < n; i++) { const l = Math.hypot(F[i][0], F[i][1]), m = l > 2.4 ? 2.4 / l : 1; P[i][0] += F[i][0] * m; P[i][1] += F[i][1] * m; } if (lang < soll) { for (let q = 0; q < 2; q++) { let i = Math.floor(r() * P.length), v = -1; for (let t = 0; t < 4; t++) { const j = Math.floor(r() * P.length), d = Math.min(...zone.map((z) => Math.hypot(P[j][0] - z[0], P[j][1] - z[1]))), g = Math.exp(-d / 40) + 0.3 * r(); if (g > v) { v = g; i = j; } } const a = P[i], b = P[(i + 1) % P.length]; P.splice(i + 1, 0, [(a[0] + b[0]) / 2 + (r() - 0.5) * 0.8, (a[1] + b[1]) / 2 + (r() - 0.5) * 0.8]); } } else if (++ruhe > 14) break;
+  }
+  // Ausgewachsen: gleichmäßig neu verteilen und straffen, bis keine Falte mehr übrig ist. Abstand zu Häusern und zu sich selbst bleibt
+  let n = 0; for (let k = 0; k < 110; k++) {
+    if (k % 10 === 0) { let l = 0; for (let i = 0; i < P.length; i++) { const b = P[(i + 1) % P.length]; l += Math.hypot(b[0] - P[i][0], b[1] - P[i][1]); } n = Math.max(24, Math.round(l / 4.6)); P = verteile(P, n); } const F = P.map(() => [0, 0]); for (let i = 0; i < n; i++) {
+      const p = P[i], f = F[i], a = P[(i + n - 1) % n], b = P[(i + 1) % n], a2 = P[(i + n - 2) % n], b2 = P[(i + 2) % n]; for (let e = 0; e < 2; e++) { const L1 = (a[e] + b[e]) / 2 - p[e], L2 = (a2[e] + b2[e]) / 2 - p[e]; f[e] += 0.62 * L1 - (k < 80 ? 0.13 : 0.16) * L2 + 0.05 * L2; }
+      for (let j = i + 5; j < n; j++) { if (n - j + i < 5) continue; const dx = p[0] - P[j][0], dz = p[1] - P[j][1], l2 = dx * dx + dz * dz; if (l2 > trenn * trenn) continue; const l = Math.sqrt(l2) || 0.1, w = ((trenn - l) / l) * 0.12; f[0] += dx * w; f[1] += dz * w; F[j][0] -= dx * w; F[j][1] -= dz * w; }
+      for (const h of hart) { const dx = p[0] - h.x, dz = p[1] - h.z, l = Math.hypot(dx, dz) || 0.1, R = h.r + frei; if (l < R) { const w = Math.min(2, (R - l) * 0.5) / l; f[0] += dx * w; f[1] += dz * w; } }
+      { const dx = p[0] - mitte.x, dz = p[1] - mitte.z, l = Math.hypot(dx, dz); if (l > GROSS) { const w = ((l - GROSS) / l) * 0.4; f[0] -= dx * w; f[1] -= dz * w; } }
+    } for (let i = 0; i < n; i++) { P[i][0] += F[i][0]; P[i][1] += F[i][1]; }
+  }
+  P = verteile(spline(P, n * 4), n); const N = Math.round(P.lang / DS); if (N < 165) return nein('kurz'); if (N > 460) return nein('lang'); P = verteile(spline(P, n * 8), N); const B = new Bahn(N, P.lang / N); B.seed = seed; for (let i = 0; i < N; i++) { B.x[i] = P[i][0]; B.z[i] = P[i][1]; } // Zu scharfe Kurven werden weiter geglättet, aber nur dort, wo sie sitzen
+  let engste = 0; for (let k = 0; k < 9; k++) { const X = weich(B.x, N, 12), Z = weich(B.z, N, 12); if (!k) { B.x.set(X); B.z.set(Z); } else { const F = new Float32Array(N); for (let i = 0; i < N; i++) if (Math.abs(B.kr[i]) > 1 / 11.4) for (let j = -9; j <= 9; j++) { const q = (i + j + N) % N; F[q] = Math.max(F[q], 1 - Math.abs(j) / 10); } for (let i = 0; i < N; i++) { B.x[i] += (X[i] - B.x[i]) * F[i]; B.z[i] += (Z[i] - B.z[i]) * F[i]; } } B.richte(); engste = 0; for (let i = 0; i < N; i++) engste = Math.max(engste, Math.abs(B.kr[i])); if (engste < 1 / 11.2) break; }
+  // Prüfen, was sich nicht verhandeln lässt
+  for (let i = 0; i < N; i++) if (!G.drin(B.x[i], B.z[i], 9)) return nein('rand'); if (engste > 1 / 9.6) return nein('eng'); let dreh = 0; for (let i = 0; i < N; i++) dreh += B.kr[i] * B.ds; if (Math.abs(Math.abs(dreh) - TAU) > 0.6) return nein('verschlungen');
+  for (let i = 0; i < N; i++) B.b[i] = breit; for (const h of haeuser) for (let i = 0; i < N; i++) { const l = Math.hypot(B.x[i] - h.x, B.z[i] - h.z) - h.r - RAND - 0.3; if (l < B.b[i]) { if (l < 3.5) return nein('haus'); B.b[i] = l; } } { const b = new Float32Array(N); for (let i = 0; i < N; i++) { let m2 = 99; for (let k = -5; k <= 5; k++) m2 = Math.min(m2, B.b[(i + k + N) % N]); b[i] = m2; } B.b.set(weich(b, N, 8)); }
+  for (let i = 0; i < N; i += 2) for (let j = i + 14; j < N; j += 2) { if (N - j + i < 14) continue; const d = (B.x[i] - B.x[j]) ** 2 + (B.z[i] - B.z[j]) ** 2, R = B.b[i] + B.b[j] + 2 * RAND + 1.2; if (d < R * R) return nein('beruehrt'); }
+  // Überhöhung und Höhe: nie unter dem Gelände, aber glatt
+  { const q = new Float32Array(N); for (let i = 0; i < N; i++) q[i] = klemm(B.kr[i] * 2.3, -0.15, 0.15); B.neig.set(weich(q, N, 14)); } let y = gelaende(B, G); const roh = y; for (let k = 0; k < 7; k++) { y = weich(y, N, 16); for (let i = 0; i < N; i++) y[i] = Math.max(y[i], roh[i] + 0.12); } y = weich(y, N, 5); let hebe = 0; for (let i = 0; i < N; i++) hebe = Math.max(hebe, roh[i] + 0.1 - y[i]); let steil = 0, hoch = 0, lo = 1e9, hi = -1e9; for (let i = 0; i < N; i++) { B.y[i] = y[i] + hebe; lo = Math.min(lo, B.y[i]); hi = Math.max(hi, B.y[i]); hoch = Math.max(hoch, B.y[i] - G.h(B.x[i], B.z[i])); if (roh[i] < meer + 0.7) return nein('nass'); } for (let i = 0; i < N; i++) steil = Math.max(steil, Math.abs(B.y[(i + 3) % N] - B.y[i]) / (3 * B.ds)); if (steil > 0.2) return nein('steil'); if (hoch > 6.5) return nein('damm');
+  // Der Start liegt auf der längsten geraden Strecke
+  const gerade = (i, l) => { for (let k = 0; k < l; k++) if (Math.abs(B.kr[(i + k) % N]) > 0.017) return k; return l; }; let bi = 0, bl = -1; for (let i = 0; i < N; i++) { const l = gerade(i, 90); if (l > bl) { bl = l; bi = i; } } if (bl * B.ds < 30) return nein('ohne Gerade'); const v0 = (bi + Math.floor(Math.min(bl * 0.72, bl - 8 / B.ds))) % N; for (const F of [B.x, B.z, B.y, B.b, B.neig]) { const C = F.slice(); for (let i = 0; i < N; i++) F[i] = C[(i + v0) % N]; } B.richte();
+  _linie(B); _beiwerk(B, r); _hoehenSchanzen(B); let dorf = 0; for (const h of haeuser) { let l = 1e9; for (let i = 0; i < N; i += 3) l = Math.min(l, Math.hypot(B.x[i] - h.x, B.z[i] - h.z) - h.r); if (l < 17) dorf++; }
+  B.mass = { dorf: dorf / Math.max(1, haeuser.length), lang: B.lang, steil, hub: hi - lo, damm: hoch, gerade: bl * B.ds, breit, enge: 1 / engste, dir: Math.sign(dreh) }; entwirf.grund = ''; return B;
+}
+
+/** Ideallinie: Die Bahn wird innerhalb ihrer Ränder straff gezogen. Danach folgt, wie schnell man wo höchstens durchkommt */
+function _linie(B) {
+  const { n, x, z, tx, tz, b, ideal, tempo, ds } = B, q = new Float32Array(n); for (let k = 0; k < 260; k++) { const w = k < 180 ? 5 : 2; for (let i = 0; i < n; i++) { const a = (i + n - w) % n, c = (i + w) % n, mx = (x[a] - tz[a] * q[a] + x[c] - tz[c] * q[c]) / 2, mz = (z[a] + tx[a] * q[a] + z[c] + tx[c] * q[c]) / 2, soll = -(mx - x[i]) * tz[i] + (mz - z[i]) * tx[i]; q[i] = klemm(q[i] + (soll - q[i]) * 0.55, -b[i] + 1.25, b[i] - 1.25); } }
+  ideal.set(weich(q, n, 4)); for (let i = 0; i < n; i++) { const a = (i + n - 3) % n, c = (i + 3) % n, X = (k) => x[k] - tz[k] * ideal[k], Z = (k) => z[k] + tx[k] * ideal[k], w1 = Math.atan2(X(i) - X(a), -(Z(i) - Z(a))), w2 = Math.atan2(X(c) - X(i), -(Z(c) - Z(i))), kr = Math.abs(winkel(w2 - w1)) / (3 * ds); tempo[i] = klemm(Math.sqrt(23.5 / Math.max(kr, 0.004)), 13, 40); }
+  B.kurven = []; let i = 0; while (i < n) { if (Math.abs(B.kr[i]) > 0.03) { const s0 = i, sg = Math.sign(B.kr[i]); let m = 0; while (i < n && Math.abs(B.kr[i]) > 0.018 && Math.sign(B.kr[i]) === sg) { m = Math.max(m, Math.abs(B.kr[i])); i++; } if ((i - s0) * ds > 7) B.kurven.push([s0 * ds, i * ds, sg * Number(m.toFixed(4))]); } i++; }
+}
+/** Knospen (Extras), Strömungen (Schub) und Schanzen verteilen */
+function _beiwerk(B, r) {
+  const { n, ds, lang } = B, ruhig = (s, l, k = 0.02) => { for (let i = B.i(s), j = 0; j < l / ds; j++) if (Math.abs(B.kr[(i + j) % n]) > k) return false; return true; }; B.schanzen = []; B.stroeme = []; B.knospen = [];
+  for (let k = 0; k < 60 && B.schanzen.length < 2; k++) { const s = 46 + r() * (lang - 96); if (ruhig(s - 4, 32, 0.013 + k * 0.0003) && !B.schanzen.some((q) => Math.abs(q[0] - s) < 90)) B.schanzen.push([Number(s.toFixed(1)), 9.5, Number((0.95 + 0.6 * r()).toFixed(2))]); }
+  const reihen = lang > 430 ? 4 : 3; for (let k = 0; k < reihen; k++) for (let v = 0; v < 24; v++) { const s = (lang * (k + 0.55 + 0.35 * (r() - 0.5))) / reihen + v * 2.3; if (s < 34 || s > lang - 14 || (!ruhig(s - 4, 10, 0.04) && v < 18) || B.schanzen.some((q) => s > q[0] - 10 && s < q[0] + 36)) continue; const b = B.w(B.b, s) - 1.3, m = b > 4 ? 4 : 3; for (let j = 0; j < m; j++) B.knospen.push([Number(s.toFixed(1)), Number((-b + (2 * b * (j + 0.5)) / m).toFixed(2))]); break; }
+  for (let k = 0; k < 40 && B.stroeme.length < 3; k++) { const s = 26 + r() * (lang - 50); if (!ruhig(s, 12, 0.03) || B.schanzen.some((q) => s > q[0] - 16 && s < q[0] + 30) || B.stroeme.some((q) => Math.abs(q[0] - s) < 60) || B.knospen.some((q) => Math.abs(q[0] - s) < 13)) continue; const b = B.w(B.b, s) - 1.9; B.stroeme.push([Number(s.toFixed(1)), Number(((r() < 0.5 ? -1 : 1) * b * (0.45 + 0.5 * r())).toFixed(2)), 7]); }
+}
+/** Schanzen heben die Bahn sanft an und lassen sie dann fallen */
+function _hoehenSchanzen(B) { for (const [s, l, h] of B.schanzen) for (let i = 0; i < B.n; i++) { const d = i * B.ds - s; if (d >= 0 && d < l) B.y[i] += h * glatt(0, 1, d / l) ** 1.2; else if (d >= l && d < l + 2.4) B.y[i] += h * (1 - (d - l) / 2.4); } }
+
+/** Sechs Fahrer aus allen Ecken der Wesensarten; seed macht sie wiederholbar */
+export function testfeld(seed, koennen = 0.78) { const r = wuerfel(seed * 31 + 7), Z = [[0.92, 0.5, 0.4, 0.5, 0.2], [0.15, 0.4, 0.6, 0.3, 0.3], [0.6, 0.4, 0.1, 0.92, 0.2], [0.5, 0.5, 0.95, 0.2, 0.4], [0.5, 0.92, 0.5, 0.4, 0.6], [0.7, 0.6, 0.5, 0.6, 0.9]]; return Z.map((z, i) => ({ art: ARTNAMEN[(i + Math.floor(r() * 5)) % ARTNAMEN.length], fahrer: new Fahrer({ z, koennen: klemm(koennen + 0.2 * (r() - 0.5), 0.3, 1), seed: seed * 13 + i }) })).sort(() => r() - 0.5); }
+
+/** Ein ganzes Rennen rechnen und zusammenzählen, was geschah. @returns {object} Maße und note (höher ist spannender) */
+export function probefahrt(B, seed = 1, runden = 3, dt = 1 / 30) {
+  const R = new Rennen({ bahn: B, wagen: testfeld(seed), runden, seed }); R.start(); const E = { vorbei: 0, wand: 0, stoss: 0, sprung: 0, turbo: 0, extra: 0, sog: 0 }, stellen = new Set(); let gras = 0, k = 0, vsum = 0, knapp = 0, spaet = 0; for (let t = 0; t < 200 && R.fertige.length < 6; t += dt) { R.schritt(dt); for (const e of R.ereignisse) { if (e.art === 'vorbei' && R.t > 6) { E.vorbei++; stellen.add(Math.floor(e.a.o.s / 30)); if (e.wert <= 2 && R.reihe[0].runde >= runden - 1) spaet++; } else if (e.art === 'schub' && e.wert.warum === 'turbo') E.turbo++; else if (E[e.art] !== undefined) E[e.art]++; } R.ereignisse.length = 0; k++; const g = R.W.filter((w) => Math.abs(w.o.q) > B.w(B.b, w.o.s)).length / 6; gras += g; vsum += R.W.reduce((s, w) => s + w.v, 0) / 6; if (R.reihe[0].weg - R.reihe[1].weg < 9) knapp++; }
+  const F = R.fertige, voll = F.length === 6, zeit = F[0]?.fertig || 200, abstand = F.length > 1 ? F[1].fertig - F[0].fertig : 9, feld = voll ? F[5].fertig - F[0].fertig : 60, m = { ...E, wechsel: R.wechsel, stellen: stellen.size, zeit, abstand, feld, gras: gras / k, v: vsum / k, knapp: knapp / k, spaet, voll };
+  m.note = !voll ? -5 : 1.5 * glatt(1, 9, m.wechsel) + 1.2 * glatt(6, 34, m.vorbei) + 1.1 * glatt(3, 9, m.stellen) + 1.1 * glatt(3.2, 0.3, m.abstand) + 0.7 * glatt(24, 7, m.feld) + 0.8 * m.knapp + 0.6 * glatt(0, 3, m.spaet) + 0.5 * glatt(0, 12, m.turbo) + 0.4 * glatt(0, 8, m.sprung) + 0.4 * glatt(0, 8, m.sog) - 1.4 * glatt(0.05, 0.2, m.gras) - 1.1 * glatt(4, 22, m.wand) - 1.6 * (glatt(50, 38, m.zeit) + glatt(98, 125, m.zeit)); return m;
+}
+
+/**
+ * Sucht die spannendste Strecke. Ein Generator: Jeder yield ist ein guter Moment, das Bild weiterlaufen zu lassen.
+ * o wie bei entwirf, dazu versuche (Entwürfe), gut: so viele werden probegefahren. Zuletzt kommt die Bahn (oder null) als return
+ */
+export function* suche(o) {
+  const L = []; let probiert = 0; const gruende = {}; for (let k = 0; k < (o.versuche || 90) && L.length < (o.gut || 12); k++) { const B = entwirf({ ...o, seed: (o.seed + k * 7919) >>> 0 }); probiert++; if (!B) { gruende[entwirf.grund] = (gruende[entwirf.grund] || 0) + 1; yield { probiert, gut: L.length }; continue; } let n = 0; const M = []; for (let q = 0; q < 2; q++) { const m = probefahrt(B, o.seed + q * 17 + k); M.push(m); n += m.note / 2; yield { probiert, gut: L.length }; } B.note = n + 1.9 * B.mass.dorf + 0.9 * glatt(330, 430, B.lang) - 0.8 * glatt(560, 680, B.lang) + 0.35 * Math.min(1, B.schanzen.length); B.werte = M[0]; L.push(B); }
+  L.sort((a, b) => b.note - a.note); const b = L[0] || null; if (b) b.mass = { ...b.mass, probiert, gefahren: L.length, noten: L.map((x) => Number(x.note.toFixed(2))), werte: b.werte, gruende }; else suche.gruende = gruende; return b;
+}

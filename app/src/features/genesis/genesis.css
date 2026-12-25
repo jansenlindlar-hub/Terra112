@@ -8,3 +8,5 @@ body[data-own] #btn-lantern, body[data-own] #credit, body[data-own] .ephemeris {
 .gen-kind .row { margin-top: 8px; gap: 8px; } .gen-kind .ghost { padding: 7px 12px; font-size: 13.5px; }
 .gen-kind .ghost.is-on { border-color: var(--ember); color: var(--ember); }
 .gen-go { margin: 12px 0 10px; }
+.gen-kind small + small { display: block; margin-top: 2px; }
+.gen-blank { flex: none; width: 72px; height: 72px; border-radius: 12px; background: rgba(241, 245, 243, 0.07); }

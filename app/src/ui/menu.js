@@ -1,14 +1,17 @@
 // Menü: Tagebuch, Licht & Zeit, Wanderer, Einstellungen, Über TERRA.
 // Wird bei jedem Öffnen aus dem aktuellen Zustand neu aufgebaut.
 
+import { GARDEROBE, planVon } from '../avatar/figures.js';
+import { bildAdresse } from '../avatar/wesen_bild.js';
 import { t, getLanguage, formatDistance, formatCoords, compassWord } from './i18n.js';
-import { toast } from './feedback.js';
+import { toast, toastWeg } from './feedback.js';
 import { ACCENT_COLORS, availableFigures } from '../avatar/index.js';
 import { fileUrl, credits, listAreas } from '../library/library.js';
 import { CONFIG } from '../config.js';
 import { host } from '../platform/host.js';
 
 const $ = (id) => document.getElementById(id);
+const bilder = new Map();       // Vorschaubilder der Wesen, einmal gerechnet
 // Lizenzkürzel der Bibliothek in lesbarer Form
 const licenseName = (id) => ({ PD: t('publicDomain'), 'PD-NASA': `${t('publicDomain')}, NASA`, 'PD-USGov': `${t('publicDomain')}, USGS/NASA`, 'CC0-1.0': 'CC0 1.0', 'CC-BY-4.0': 'CC BY 4.0', 'CC-BY-SA-4.0': 'CC BY-SA 4.0' })[id] || String(id);
 
@@ -40,6 +43,8 @@ export class Menu {
 
   open(tab) {
     this.root.hidden = false;
+    document.body.dataset.menue = '1';
+    toastWeg();
     this._prevMode = this.app.input.mode;
     this.app.input.setMode('none');
     this.show(tab || this.tab);
@@ -47,6 +52,7 @@ export class Menu {
 
   close() {
     this.root.hidden = true;
+    delete document.body.dataset.menue;
     clearInterval(this._tick);
     this.app.input.setMode(this.app.state === 'world' ? 'world' : 'orbit');
   }
@@ -156,16 +162,27 @@ export class Menu {
     const figures = h('div', { class: 'figures', role: 'radiogroup', 'aria-label': t('figureChoice') });
     const figureField = h('div', { class: 'field' }, h('div', { class: 'label', text: t('figureChoice') }), figures, h('p', { class: 'figure-note', text: t('figureCredit') }));
     figureField.hidden = true;
+    // Bilder der Wesen rechnet das Gerät selbst (avatar/wesen_bild.js), eins nach dem anderen, damit das Menü flüssig bleibt
+    const malen = (ziel, plan, kleider, key) => { const da = bilder.get(key); if (da) { ziel.style.backgroundImage = `url("${da}")`; return; } reihe.push(() => { const u = bildAdresse(plan, kleider, { breite: 208, hoehe: 208, nah: 0.5 }); if (bilder.size > 240) bilder.delete(bilder.keys().next().value); bilder.set(key, u); ziel.style.backgroundImage = `url("${u}")`; }); if (reihe.length === 1) setTimeout(naechstes, 30); };
+    const reihe = [], naechstes = () => { if (this.tab !== 'wanderer') { reihe.length = 0; return; } reihe[0]?.(); reihe.shift(); if (reihe.length) setTimeout(naechstes, 12); };
+    // Kleidung: nur für Wesen, mehrere Stücke zugleich. Jedes Bild zeigt die gewählte Figur in diesem Stück.
+    const kleider = h('div', { class: 'figures' }), kleidFeld = h('div', { class: 'field' }, h('div', { class: 'label', text: t('kleidWahl') }), kleider), grossFeld = h('div', { class: 'field' });
+    const zeigKleider = () => {
+      const plan = planVon(look.figure); kleidFeld.hidden = grossFeld.hidden = !plan; kleider.replaceChildren(); if (!plan) return;
+      for (const g of GARDEROBE) {
+        const an = () => (look.kleid || []).includes(g.id), bild = h('span', { class: 'portrait' }), b = h('button', { type: 'button', 'aria-pressed': String(an()), class: an() ? 'is-on' : '' }, bild, h('span', { class: 'who', text: g.name || t(g.label) })); malen(bild, plan, [g.kleid], `${look.figure}|${g.id}|${g.name || ''}`);
+        b.addEventListener('click', () => { const L = (look.kleid || []).filter((k) => k !== g.id); app.setLook({ kleid: an() ? L : [...L, g.id].slice(-5) }); for (const [i, o] of [...kleider.children].entries()) { const da = (look.kleid || []).includes(GARDEROBE[i].id); o.classList.toggle('is-on', da); o.setAttribute('aria-pressed', String(da)); } }); kleider.append(b);
+      }
+    };
     availableFigures().then((list) => {
       if (this.tab !== 'wanderer' || !list.length) return;
       for (const f of list) {
-        const url = fileUrl('avatar', f.id, 'thumb');
-        const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(f.id === look.figure), class: f.id === look.figure ? 'is-on' : '' },
-          h('span', { class: 'portrait', style: url ? `background-image:url("${url}")` : '' }), h('span', { class: 'who', text: t(f.label) }));
-        b.addEventListener('click', () => { app.setLook({ figure: f.id }); for (const o of figures.children) { o.classList.toggle('is-on', o === b); o.setAttribute('aria-checked', String(o === b)); } });
+        const url = f.wesen ? '' : fileUrl('avatar', f.id, 'thumb'), bild = h('span', { class: 'portrait', style: url ? `background-image:url("${url}")` : '' }); if (f.wesen) malen(bild, f.wesen, [], `${f.id}|${f.name || ''}`);
+        const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(f.id === look.figure), class: f.id === look.figure ? 'is-on' : '' }, bild, h('span', { class: 'who', text: f.name || t(f.label) }));
+        b.addEventListener('click', () => { app.setLook({ figure: f.id }); zeigKleider(); for (const o of figures.children) { o.classList.toggle('is-on', o === b); o.setAttribute('aria-checked', String(o === b)); } });
         figures.append(b);
       }
-      figureField.hidden = false;
+      figureField.hidden = false; zeigKleider();
     });
     const sw = h('div', { class: 'swatches' });
     for (const c of ACCENT_COLORS) {
@@ -173,11 +190,15 @@ export class Menu {
       b.addEventListener('click', () => { app.setLook({ cloak: c }); for (const o of sw.children) o.classList.toggle('is-on', o === b); });
       sw.append(b);
     }
+    const gross = h('input', { type: 'range', id: 'look-gross', min: '0.35', max: '2', step: '0.05', value: String(look.gross || 1), style: 'width:100%' });
+    gross.addEventListener('input', () => app.setLook({ gross: Number(gross.value) }));
+    grossFeld.append(h('label', { for: 'look-gross', text: t('figureSize') }), gross); kleidFeld.hidden = grossFeld.hidden = !planVon(look.figure);
     const shades = h('input', { type: 'checkbox', id: 'look-shades', checked: look.shades !== false });
     shades.addEventListener('change', () => { app.setLook({ shades: shades.checked }); });
     this.body.append(
       h('div', { class: 'field' }, h('label', { for: 'look-name', text: t('yourName') }), name),
       figureField,
+      kleidFeld, grossFeld,
       h('label', { class: 'switch', for: 'look-shades' }, h('span', { text: t('shades') }), shades),
       h('div', { class: 'field' }, h('div', { class: 'label', text: t('accentColor') }), sw));
   }
@@ -292,6 +313,8 @@ export class Menu {
         li('Weltraumwetter: ', link('NOAA SWPC', 'https://www.swpc.noaa.gov/'), ', ', link('NASA DONKI', 'https://kauai.ccmc.gsfc.nasa.gov/DONKI/'), ' und NASA OMNIWeb (gemeinfrei). Kp-Werte: GFZ Potsdam, Matzka et al. 2021 (CC BY 4.0). Sonnensturm Mai 2024: ', link('Hayakawa et al. 2025, ApJ 979, 49', 'https://doi.org/10.3847/1538-4357/ad9335'), ' (CC BY 4.0)'),
         li('Erdbeben: ', link('USGS', 'https://earthquake.usgs.gov/'), ' (gemeinfrei). Satellitenbahnen: ', link('CelesTrak', 'https://celestrak.org/'), ', gerechnet mit satellite.js (MIT). Bahnen und Zeiten: NASA/JPL'),
         ...(this.app.features?.imagery?.attribution ? [li('Luftbild: ', this.app.features.imagery.attribution)] : []),
+        li('Klänge in der Welt von GENESIS: Regen von D W, Waldregen von Corsica_S, Bach von mystiscool (freesound.org, CC BY), weitere Aufnahmen gemeinfrei, unter anderem von Joseph SARDIN (BigSoundBank) und felix.blume. Musik und alle übrigen Klänge: für TERRA errechnet'),
+        li('Stimmen: Englisch nach ', link('LibriTTS-R', 'https://www.openslr.org/141/'), ', Koizumi et al. 2023 (CC BY 4.0), Deutsch Thorsten-Voice und Kerstin (CC0), Modelle des Projekts Piper, bearbeitet. Spracherzeugung mit ONNX Runtime, © Microsoft (MIT)'),
         li('Technik: ', link('three.js', 'https://threejs.org/'), ' (MIT), earcut (ISC), acorn (MIT). Schriften: Marcellus, Hanken Grotesk, Caveat (SIL OFL)')),
       this._libraryCredits(link),
       ...(this.app.service.packs?.length ? [h('h3', { text: t('packsHeading') }), ...this.app.service.packs.map((p) => h('p', { text: `${p.name}: ${p.note || p.attribution || ''}` }))] : []),

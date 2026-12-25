@@ -315,16 +315,25 @@ function rebuild(p, lib, keep) {
     else if (op < LIB) to[B + i] = b.mk(op, to[q[1]], q.length > 2 ? to[q[2]] : 0, q.length > 3 ? to[q[3]] : 0);
     else if (keep) to[B + i] = b.call(op, q.slice(1).map((r) => to[r]), lib.get(op).rt);
     else to[B + i] = inline(b, lib, op, q.slice(1).map((r) => to[r]), 0);
-    if (b.nodes.length > MAX_FLAT) return null;
+    if (b.nodes.length > MAX_FLAT || b.voll) return null;
   }
   return b.finish(p.outs.map((r) => to[r]));
 }
 
-/** Setzt einen Baustein mit seinen Argumenten ein. Bausteine nennen nur ältere Bausteine, die Tiefe ist also endlich. */
+/**
+ * Setzt einen Baustein mit seinen Argumenten ein. Bausteine nennen nur ältere Bausteine, die Tiefe ist also endlich.
+ * Eine Schleife (d.w Umläufe, spielwiese.js) wird dabei ausgerollt: Der erste Parameter ist der Zustand, hinter den Parametern
+ * steht der Zähler. Wie viel eingesetzt werden darf, ist begrenzt, auch wenn sich dabei alles zu einer Zahl vereinfacht.
+ */
 function inline(b, lib, op, args, depth) {
   const d = lib?.get(op);
-  if (!d || depth > 24 || b.nodes.length > MAX_FLAT) return d?.rt === V ? b.kv(0, 0, 0) : b.k(0);
-  const to = args.slice();
+  if (d && (b.takt = (b.takt || 0) + d.nodes.length * (d.w || 1)) > 10 * MAX_FLAT) b.voll = true;
+  if (!d || depth > 24 || b.voll || b.nodes.length > MAX_FLAT) return d?.rt === V ? b.kv(0, 0, 0) : b.k(0);
+  if (!d.w) return koerper(b, lib, d, args.slice(), depth);
+  let z = args[0]; for (let i = 0; i < d.w; i++) z = koerper(b, lib, d, [z, ...args.slice(1), b.k(i)], depth);
+  return z;
+}
+function koerper(b, lib, d, to, depth) {
   for (const q of d.nodes) {
     if (q[0] === K) to.push(b.k(q[1]));
     else if (q[0] === KV) to.push(b.kv(q[1], q[2], q[3]));

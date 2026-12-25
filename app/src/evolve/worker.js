@@ -37,8 +37,13 @@ self.onmessage = ({ data: m }) => {
   if (m.t === 'start' || m.t === 'anteil') { if (m.share !== undefined) share = Math.min(0.92, Math.max(0, Number(m.share) || 0)); if (m.unit) unit = m.unit; if (!timer) loop(); }
   if (m.t === 'gast' && engine?.world) engine.self.invite(m.fassung);
   if (m.t === 'selbst' && engine && !engine.world) engine.load(m.selbst);
-  if (m.t === 'like' && engine?.world) engine.world.like(m.id, m.v);
+  if (m.t === 'like' && engine?.world) engine.like(m.id, m.v);
   if (m.t === 'zwilling' && engine) engine.twin(m.twin);
   if (m.t === 'organe' && engine) { engine.organs = m.organs; engine.breeders.clear(); }
-  if (m.t === 'stand' && engine) send({ t: 'stand', stand: engine.stand(m.keep || 12), antwort: m.id });
+  if (m.t === 'stand' && engine?.world) engine.sichern(m.id);
+  if (m.t === 'wunsch' && engine?.world) engine.director.wunsch(m);
+  if (m.t === 'werke' && engine?.world) engine.vorrat(m.L);
+  if (m.t === 'erinnerung' && engine?.world) engine.erinnere(m.E);
+  if (m.t === 'reaktion' && engine?.world) { engine.tief.reaktion(m.L); engine.atelier.reaktion(m.L); }
+  if (m.t === 'besucht' && engine?.world) { const o = engine.world.orte.find((x) => x.id === m.id); if (o) { o.besucht = true; if (m.herz) o.herz = Math.sign(m.herz); } }
 };

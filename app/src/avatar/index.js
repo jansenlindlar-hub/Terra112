@@ -30,12 +30,13 @@
 import * as THREE from '../../vendor/three.min.js';
 import { isPBR } from '../render/materials.js';
 import { clamp } from '../core/math.js';
-import { normalizeLook, DEFAULT_LOOK, FIGURES, CROWD_FIGURES, ACCENT_COLORS, figureById } from './figures.js';
+import { normalizeLook, DEFAULT_LOOK, FIGURES, CROWD_FIGURES, ACCENT_COLORS, figureById, kleiderVon, planVon } from './figures.js';
 import { loadFigure, instantiate, availableFigures } from './human.js';
 import { createMannequin } from './mannequin.js';
 import { fitPack } from './fit.js';
 import { buildPackGeometry, createJetpack, createGroundFx, strapMaterial, DEFAULT_FIT } from './jetpack.js';
 import { createSpaceSuit } from './spacesuit.js';
+import { createWesen } from './wesen.js';
 
 export { DEFAULT_LOOK, FIGURES, ACCENT_COLORS, figureById, availableFigures, normalizeLook };
 
@@ -79,7 +80,8 @@ export async function createAvatar(o = {}) {
 /** Wie createAvatar, aber sofort: .ready meldet, wann das Modell da ist. */
 export function createAvatarNow({ suit = 'earth', scene = 'world', look, quality, remote = false, jetpack = true, lazy = false, shadow = true, face = true } = {}) {
   quality = quality || (isPBR() ? 'medium' : 'low');
-  const earth = suit !== 'space';
+  const earth = suit !== 'space', plan = earth && planVon(look?.figure || look?.fig);
+  if (plan) return createWesen({ plan, kleider: kleiderVon(look), gross: look.gross, scene, quality, remote, shadow, look, akzent: true });       // Gestalt aus dem Baukasten
   if (!earth) return spaceAvatar({ scene, look, quality });
   const root = new THREE.Group();
   root.name = 'avatar';

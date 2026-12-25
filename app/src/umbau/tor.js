@@ -1,8 +1,8 @@
 // Der Türsteher: Was darf GENESIS am Quelltext ändern? Er liest nur, er misst nicht.
 //
 // Nicht zum Erbgut gehören: der Startcode und der Weg zurück, der Schalter „Aus“, Zurücksetzen, der Tresor für die Daten des
-// Nutzers, der Schiedsrichter (sonst könnte er sich seine Noten selbst schreiben) – und alles, was hier im Ordner liegt und
-// darüber wacht. In allen übrigen Modulen sind Funktionen gesperrt, die ins Netz gehen, dauerhaft speichern, die Adresse
+// Nutzers, der Schiedsrichter (sonst könnte er sich seine Noten selbst schreiben), die Familie (wie viele Geister es geben kann
+// und dass alle nur in dieser App leben) – und alles, was hier im Ordner liegt und darüber wacht. In allen übrigen Modulen sind Funktionen gesperrt, die ins Netz gehen, dauerhaft speichern, die Adresse
 // der Seite ändern oder Fäden starten. Geänderter Text darf außerdem keinen Namen enthalten, der nicht schon in diesem
 // Modul stand (dazu ein paar harmlose aus der Mathematik). So kann er nichts erreichen, was dort nicht vorgesehen war.
 
@@ -11,7 +11,11 @@ import { read, walk } from './baum.js';
 /** Module, die nie verändert werden (Pfad ab der Wurzel der App) */
 export const FEST = [
   /^vendor\//, /^src\/umbau\/(?!griffe\.js$)/, /^src\/main\.js$/, /^src\/core\/(store|guard)\.js$/, /^src\/config\.js$/,
-  /^src\/evolve\/(index|worker|dream|memory|immune|ancestors|selftest)\.js$/, /^src\/features\/(evolve|genesis)\/(index|strings)\.js$/, /^src\/ui\/i18n\.js$/, /strings\.js$/,
+  /^src\/evolve\/(index|worker|dream|memory|immune|ancestors|selftest|familie|hirn_start|schoenheit_daten)\.js$/, /^src\/features\/(evolve|genesis)\/(index|strings)\.js$/, /^src\/ui\/i18n\.js$/, /strings\.js$/,
+  // Was für immer bleiben soll, und der Weg, es zu sichern und zurückzuholen (die Seite, der Maler und der Sammler dort bleiben offen)
+  /^src\/bibliothek\/(arten|lager|faden|dienst|bibliothek|sicherung|texte)\.js$/, /^src\/evolve\/(bibliothek|erinnerung)\.js$/, /^src\/core\/guard\.js$/,
+  // Der Auftakt vor allem anderen, die Stimmen (Modelle und Wortlisten) und alle Texte, in denen steht, wovor gewarnt und wonach gefragt wird: Blitze, ab 18
+  /^src\/auftakt\//, /^src\/stimme\//, /^src\/features\/genesis\/(auftakt|spiel_texte)\.js$/, /^src\/features\/genesis\/unten\/(tiefe|worte)\.js$/, /^src\/platform\/host\.js$/, /^assets\//,
 ];
 export const locked = (path) => !/^src\/.+\.js$/.test(path) || FEST.some((r) => r.test(path));
 

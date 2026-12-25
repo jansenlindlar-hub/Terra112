@@ -203,7 +203,7 @@ export class Environment {
     const M = atmosphereModel(), T = this._ct || (this._ct = [0, 0, 0]), G3 = atmo.uSkyGain.value, sd = this._sunDir;
     if (o.useMoon) {
       const md = this._moonDir; S.lightDir.set(md[0], Math.max(md[1], 0.05), md[2]).normalize();
-      S.lightCol.set(0.50, 0.62, 0.92).multiplyScalar(0.030 * st.moonFraction * o.moonUp);
+      S.lightCol.set(0.50, 0.62, 0.92).multiplyScalar((this.own && !this.own.tief ? 0.085 : 0.030) * st.moonFraction * o.moonUp);
     } else {
       M.sunAt(RG + Math.max(0.3, (L.base + (L.top - L.base) * 0.6) / 1000), sd[1], T);
       S.lightDir.set(sd[0], sd[1], sd[2]);
@@ -230,10 +230,10 @@ export class Environment {
     if (this._clock > 0.5) {
       this._clock = 0;
       const ms = this.now();
-      const O = this.own, turn = (this.timeOffset / 3600000) * 15 * RAD;
+      const O = this.own, turn = (this.timeOffset / 3600000) * 15 * RAD, w0 = O?.uhr !== undefined ? ((O.uhr - 12.5) / 24) * Math.PI * 2 : 0;      // die Uhr der eigenen Welt: Ist es dort Nacht, steht der Mond oben
       const at = (alt, az) => ({ altitude: alt, bearing: ((az / RAD) % 360 + 360) % 360, dir: [Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt)] });
       const sun = O ? at(Math.asin(Math.sin(O.sunAlt * RAD) * Math.cos(turn)), O.sunAz * RAD + turn) : sunPosition(ms, this.lat, this.lon);
-      const moon = O ? at(Math.asin(-0.62 * Math.cos(turn)), O.sunAz * RAD + turn + 2.6) : moonPosition(ms, this.lat, this.lon);
+      const moon = O ? at(Math.asin(-0.62 * Math.cos(turn + w0)), O.sunAz * RAD + turn + 2.6) : moonPosition(ms, this.lat, this.lon);
       st.sunAlt = sun.altitude / RAD;
       st.sunBearing = sun.bearing;
       st.moonAlt = moon.altitude / RAD;
@@ -246,7 +246,8 @@ export class Environment {
     }
     if (!this._sunDir) return;
 
-    // Wetter weich einblenden
+    // Wetter weich einblenden. In der Welt von GENESIS bringt jede Gegend ihre Stimmung mit: Decke und Nebel (features/genesis/place.js)
+    if (w.own && this.own?.decke !== undefined) { w.clouds = this.own.decke; w.fog = this.own.nebel; }
     sm.clouds = damp(sm.clouds, w.kind === 'storm' ? Math.max(w.clouds, 0.97) : w.clouds, 0.6, dt);
     sm.fog = damp(sm.fog, w.fog, 0.6, dt);
     sm.rain = damp(sm.rain, w.rain, 0.6, dt);
@@ -305,6 +306,12 @@ export class Environment {
     this.sky.uniforms.uGrey.value.copy(GREY).multiplyScalar((overcastLum / 0.42) * (1 - gloom * 0.55) + flash * 0.05);
     this.sky.uniforms.uOvercast.value = overcast * 0.85;
     { const g = this.sky.uniforms.uGrey.value; atmo.uSkyGrey.value.set(g.r, g.g, g.b, overcast * 0.85); }
+    // Besondere Orte bei GENESIS haben Luft in eigener Farbe (features/genesis/luft.js): Horizont, Himmel und Dunst nehmen sie an
+    const mi = Math.min(0.96, this.own?.misch || 0);
+    if (mi > 0.002) { const D = this.own.dunst, f = 0.13 + 0.72 * day, a = overcast * 0.85, m = 1 - (1 - a) * (1 - mi * 0.86), T = this._tmp.setRGB(D[0] * f, D[1] * f, D[2] * f), g = this.sky.uniforms.uGrey.value; g.lerp(T, mi / (mi + a * 0.6 + 1e-3)); this.sky.uniforms.uOvercast.value = m; atmo.uSkyGrey.value.set(g.r, g.g, g.b, m); p.horizon.lerp(T, mi); p.glow.lerp(T, mi * 0.7); p.zenith.lerp(T, mi * 0.6); }
+    // Die Nacht bei GENESIS ist tiefblau und nie schwarz: Man soll sehen, wohin man geht, und das Leuchten der Pflanzen soll einen Hintergrund haben
+    const nacht = this.own && !this.own.tief ? 1 - smoothstep(-9, 1, st.sunAlt) : 0;
+    if (nacht > 0) { const v = nacht * (1 - 0.45 * overcast) * (1 - 0.35 * mi); p.zenith.r += 0.006 * v; p.zenith.g += 0.017 * v; p.zenith.b += 0.052 * v; p.horizon.r += 0.022 * v; p.horizon.g += 0.05 * v; p.horizon.b += 0.088 * v; p.glow.r += 0.03 * v; p.glow.g += 0.056 * v; p.glow.b += 0.085 * v; p.sky.lerp(this._tmp.setRGB(0.42, 0.6, 1), 0.7 * v); p.hemiI += 0.34 * v; for (const [c, q] of [[p.cloudLit, 1], [p.cloudShade, 0.35]]) { c.r += 0.05 * q * v; c.g += 0.075 * q * v; c.b += 0.13 * q * v; } }
     this.sky.uniforms.uDay.value = day;
     greyTo(p.zenith, overcast * 0.85);
     greyTo(p.horizon, overcast * 0.7);
@@ -321,7 +328,7 @@ export class Environment {
     st.lightDir.set(dir[0], Math.max(dir[1], 0.03), dir[2]).normalize();
     let intensity, color;
     if (useMoon) {
-      intensity = 0.5 * st.moonFraction * moonUp * (1 - overcast * 0.8) * (1 - gloom * 0.6);
+      intensity = (0.5 + 0.75 * nacht) * st.moonFraction * moonUp * (1 - overcast * 0.8) * (1 - gloom * 0.6);
       color = this._tmp.set('#9fb6e6');
     } else {
       intensity = p.sunI * sunUp * (1 - overcast * 0.78) * (1 - sm.fog * 0.6) * (1 - gloom * 0.6);
@@ -363,7 +370,7 @@ export class Environment {
     const glowDir = st.sunAlt > -12 ? this._sunDir : this._moonDir;
     atmo.uSunDir.value.set(glowDir[0], glowDir[1], glowDir[2]);
     // Mit gerechneter Lufthülle steckt der Dunst des klaren Tages schon in ihr; hier bleibt, was das Wetter dazugibt.
-    atmo.uFogDensity.value = 0.000045 * ((phys ? 0.12 : 1) + overcast * 1.2 + sm.rain * 2.2 + sm.snow * 3.5 + sm.fog * 22 + (this.own ? this.own.haze * 1.6 : 0));
+    atmo.uFogDensity.value = 0.000045 * ((phys ? 0.12 : 1) + overcast * 1.2 + sm.rain * 2.2 + sm.snow * 3.5 + sm.fog * 22 + (this.own ? this.own.haze * 1.6 : 0)) + (this.own?.dichte || 0);
     atmo.uFogFalloff.value = lerp(0.00075, 0.0022, sm.fog);
     if (focus) atmo.uFogBase.value = damp(atmo.uFogBase.value, focus.ground ?? 0, 0.5, dt);
     atmo.uNight.value = st.night;
@@ -408,17 +415,25 @@ export class Environment {
     look.exposure = lerp(1.0, 1.1, st.night) * (1 - overcast * 0.06) * (1 - gloom * 0.12) * (1 + flash * 0.07);
     look.bloom = lerp(0.045, 0.13, st.night) + golden * 0.035 + sm.fog * 0.05;
     look.threshold = lerp(1.15, 0.55, st.night);
-    look.sat = 1.07 - overcast * 0.13 + golden * 0.04;
+    look.sat = (1.07 - overcast * 0.13 + golden * 0.04) * (1 - 0.34 * (this.own?.fahl || 0));
     look.contrast = 1.05;
     // Das Auge (render/post.js): bei Tag gleicht es kräftig aus, nachts kaum – die Nacht soll Nacht bleiben
     look.eyeMax = lerp(2.7, 1.75, st.night); look.local = lerp(0.46, 0.12, st.night);
+    // Unheimliche Gegenden bei GENESIS: Es bleibt düster, das Auge gleicht es nicht aus
+    const dunkel = Math.max(0, this.own?.fahl || 0); look.vignette = 0.2 + 0.28 * dunkel; { const q = dunkel * (this.own?.tief ? 1 : 1 - 0.75 * st.night); look.exposure *= 1 - 0.42 * q; look.eyeMax *= 1 - 0.4 * q; } look.local *= 1 - 0.5 * dunkel;
+    if (this.own?.sat !== undefined) { const O = this.own; look.sat *= O.sat; look.exposure *= O.hell; look.bloom += O.bluete; look.vignette += O.rand; look.drall = O.drall; look.welle = O.welle; } else look.drall = look.welle = 0;
     look.tint.setRGB(1 + golden * 0.05 - st.night * 0.05, 1 - st.night * 0.015, 1 - golden * 0.07 + st.night * 0.07);
     look.shadowTint.setRGB(golden * 0.008, 0.003 + st.night * 0.002, 0.008 + golden * 0.006 + st.night * 0.008);
     st.rays = su.uSunVis.value * (0.1 + 0.35 * golden) * (1 - sm.fog * 0.5);
 
+    // Unter der Erde (features/genesis/unten): kein Himmel, kein Mond, kein Streulicht. Es bleibt, was man selbst mitbringt
+    if (this.own?.tief) {
+      const D = this.own.dunkel; this.sunLight.intensity = 0; st.shadowStrength = 0; this.hemiLight.intensity = 0.012; if (this.engine) this.engine.scene.environmentIntensity = 0.01; for (const u of [atmo.uFogColor, atmo.uZenithColor, atmo.uFogSunColor, atmo.uSunColor]) u.value.setRGB(D[0], D[1], D[2]); atmo.uFogDensity.value = this.own.dichte; atmo.uFogFalloff.value = 0; atmo.uNight.value = 1; atmo.uSunGlint.value = 0; atmo.uBounce.value.setRGB(0, 0, 0); atmo.uCanyon.value.setRGB(0, 0, 0); su.uStars.value = 0; su.uSunVis.value = 0; su.uMoonVis.value = 0; su.uOvercast.value = 1; su.uGrey.value.setRGB(D[0], D[1], D[2]); atmo.uSkyGrey?.value.set(D[0], D[1], D[2], 1);
+      st.rays = 0; look.exposure = 1.12 * (this.own.auge ?? 1); look.eyeMax = 1.12; look.local = 0.05; look.bloom = 0.13; look.threshold = 0.55; look.sat = 0.86; look.vignette = this.own.rand; look.contrast = 1.13; look.grain = 0.034; look.tint.setRGB(1.02, 1, 0.95); look.shadowTint.setRGB(-0.002, 0.0015, 0.003); return;
+    }
     // Umgebungslicht neu aufnehmen, wenn sich der Himmel sichtbar verändert hat
     const k = this._envKey, moonKey = st.night > 0.5 ? st.moonAlt : 0;
-    if (Math.abs(k.alt - st.sunAlt) > (st.sunAlt < 12 ? 0.35 : 1.5) || Math.abs(k.clouds - sm.clouds) > 0.05 || Math.abs(k.moon - moonKey) > 2) {
+    if (Math.abs(k.alt - st.sunAlt) > (st.sunAlt < 12 ? 0.35 : 1.5) * (this.own ? 3 : 1) || Math.abs(k.clouds - sm.clouds) > 0.05 || Math.abs(k.moon - moonKey) > 2) {
       k.alt = st.sunAlt; k.clouds = sm.clouds; k.moon = moonKey;
       this.engine?.invalidateEnvironment();
     }

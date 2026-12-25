@@ -22,7 +22,8 @@ export class Pedestrians {
     this.walkers = [];
     this.count = 0;
     this._pt = { x: 0, z: 0, ux: 0, uz: 1 };
-    bus.on('world:enter', () => this.reset());
+    // Aufgestellt (und damit geladen) werden sie erst, wenn es in eine Welt mit Straßen geht – nie in einer eigenen Welt
+    bus.on('world:enter', (e) => { this.reset(); if (!e?.own) this._stelleAuf(); });
     bus.on('world:reanchor', () => this.reset());
     this.setCount(engine.tier.people || 0);
   }
@@ -30,7 +31,11 @@ export class Pedestrians {
   setCount(n) {
     this.count = n;
     while (this.walkers.length > n) { const w = this.walkers.pop(); this.scene.remove(w.figure.root); w.figure.dispose?.(); }
-    while (this.walkers.length < n) {
+    if (this.world.active && !this.world.own) this._stelleAuf();
+  }
+
+  _stelleAuf() {
+    while (this.walkers.length < this.count) {
       const figure = createPedestrian({ quality: this.engine.tierId, seed: this.walkers.length * 3 + 1 });
       figure.root.visible = false;
       this.scene.add(figure.root);

@@ -3,7 +3,7 @@
 **Die Erde, jetzt.** Ein Open-World-Erlebnis der Erde für Smartphone und Tablet.
 
 Du drehst einen Globus, der so beleuchtet ist wie die Erde in diesem Moment, tippst auf einen
-Ort und tauchst ab. Unten fliegst du als Mensch mit Jetpack über echte Dächer, landest in echten
+Ort und tauchst ab. Unten fliegst du als große Krake von einem anderen Stern über echte Dächer, landest in echten
 Straßen und gehst los. Die Sonne steht dort, wo sie an diesem Ort gerade wirklich steht. Es ist
 dort so spät, wie es dort gerade ist. Wenn es in Lissabon regnet, regnet es auch in TERRA.
 
@@ -21,7 +21,8 @@ dort so spät, wie es dort gerade ist. Wenn es in Lissabon regnet, regnet es auc
   Alles Persönliche bleibt auf dem Gerät.
 - **Touren.** Neun ruhige Reisen über Land, durch die Luft, unter Wasser und ins All. TERRA fliegt von selbst, und die
   Landschaft macht die Musik.
-- **GENESIS.** Eine Welt, die sich ein Algorithmus selbst ausdenkt und die weiterwächst.
+- **GENESIS.** Eine Welt, die sich ein Algorithmus selbst ausdenkt und die weiterwächst, mit besonderen Orten, Bewohnern, die
+  sprechen, Spielen, einer Unterwelt und einer Familie von Geistern, die baut, was man sich wünscht.
 - **Postkarten.** Ein Tipp macht aus dem Blick eine Ansichtskarte mit Ort, Koordinaten und Ortszeit.
 - **Jeder Ort hat seinen Klang.** Die leise Klanglandschaft wird erzeugt; ihre Tonart ergibt sich
   aus den Koordinaten.
@@ -37,6 +38,75 @@ ist der einzige Kartenausschnitt, den die Prüfumgebung ohne Netz laden kann. Es
 Damit die Regeln trotzdem nicht nur an einem Stil gesehen werden, zeigt `?style=na` (oder `ea`, `med`, `mena`, `sa`,
 `latam` … alle 14 stehen in `app/src/data/build/styles.js`) denselben Kartenausschnitt im Baustil einer anderen
 Weltregion. Das ersetzt keine echten Kacheln aus Tokio oder Lagos, aber es prüft jede Regel in jedem Stil.
+
+## Neu in Fassung 12: eine Welt über der Erde und eine darunter
+
+**Der Auftakt.** Wer TERRA öffnet, sieht zuerst einen Funken. Aus ihm wächst eine Welt, die Musik setzt ein, und man fliegt über
+das Meer auf ein Tor zu, das sich im Takt aus Steinen zusammensetzt. Beim ersten Mal dauert das rund 50 Sekunden, danach nur noch
+kurz. Antippen überspringt es; im Menü lässt es sich abschalten.
+
+**Die Krake.** Die Figur ist jetzt eine große außerirdische Krake. Sie geht, schwimmt und fliegt, ihre Größe ist einstellbar, und
+wenn sie stillsteht, nimmt sie die Farben ihrer Umgebung an. GENESIS erfindet in seiner Werkstatt laufend neue Wesen und Kleider,
+die man im Menü wählen kann.
+
+**Besondere Orte.** Über die Welt verteilt liegen kleine Welten in allen Stimmungen: Fantasie, Zukunft, Fiebertraum, Eis, Samt,
+Horror und Mischungen daraus. Jeder Ort hat eigenes Licht, eigene Luft, eigene Musik, Rätsel und Ereignisse. Wer sie löst, weckt
+den Ort und schaltet Fähigkeiten frei. Nichts davon muss man tun: Einfach nur gehen geht immer noch.
+
+**Bewohner.** Sie führen ein eigenes Leben, das niemand vorgibt, und daraus entstehen Geschichten und Bitten. Sie sprechen Deutsch
+und Englisch, mit Stimmen, die auf dem Gerät gerechnet werden, und man kann mit ihnen reden, tippend oder sprechend: über die Welt,
+über andere, über sich. Sie merken sich, was man erzählt. Verstehen und Antworten laufen ohne Netz und ohne Sprachmodell.
+
+**„Bau mir eine Burg.“** Man sagt oder schreibt, was man haben möchte, und die Familie baut es Stein für Stein, oben wie unten. Jeder
+bringt einen Entwurf, sie stimmen ab. Man kann mittendrin sagen „höher“ oder „aus Eis“. Gebaut wird auch weiter, wenn man weggeht
+oder die App schließt, und Bewohner lernen dabei mitzuhelfen.
+
+**Die Unterwelt (ab 18).** Unter der ganzen Welt liegen endlose Stollen, Höhlen und versunkene Häuser. Dort lebt eine zweite
+Familie mit denselben Fähigkeiten wie die oben, nur aus der anderen Richtung: Sie baut Häuser, erfindet Schrecken und merkt sich, was
+wirkt. Schrecken entsteht aus Licht, Klang und dem, was man nicht sieht, ohne Blut. Es gibt verschlossene Zimmer, Tresore,
+Aufzeichnungen und drei Enden. Hinunter geht es im alten Förderkorb. Nachts kommen sie herauf. Vor dem ersten Abstieg steht eine Warnung, auch vor Lichtblitzen;
+Blitze und Schreckmomente lassen sich abschalten. Mehr als drei Blitze in einer Sekunde gibt es nie.
+
+**Spiele.** Kartrennen durch die Dörfer, Ringflug, Tauchen nach versunkenen Dingen und Spiele, die sich GENESIS selbst ausdenkt,
+durchspielt und nach jedem zweiten Sieg verändert. Dazu eine Lorenfahrt durch die Stollen und
+das Brettspiel „Zwölf Lichter“: oben gegen einen Geist der Familie, unten gegen den Ersten.
+
+**Abenteuer.** Über manchen Bewohnern kreisen zwei kleine Lichter. Wer zuhört, erlebt eine Geschichte in mehreren Schritten, die
+GENESIS aus Anlässen, echten Bewohnern und Dingen des Orts zusammensetzt und vorher selbst durchspielt. Am Ende entscheidet man,
+und der Ort bleibt verändert.
+
+**Musik.** 98 mitgelieferte Stücke in 20 Klangsprachen, und der Komponist schreibt auf dem Gerät weitere.
+
+**Der Algorithmus.** Die Familie rechnet auf mehreren Kernen, stimmt über jede Veränderung ab, erfindet eigene Gattungen und
+schreibt sich eigene Funktionen mit Schleifen. Das Gehirn kann wachsen, wenn ihm sein Platz nicht mehr reicht. Man kann es
+besuchen: Hinter dem Tor nach innen steht man mitten darin. Bei gleicher Rechenzeit findet es jetzt rund 9 % mehr Gutes.
+
+**Die Bibliothek.** Alles, was je entstand, bleibt: Werke, Orte, Wesen, Kleider, Musik, Bauten, Spiele. Man kann blättern, anhören und
+markieren, und manches kehrt eines Tages als Vorlage zurück. „Meine Welt“ sichert alles in eine Datei und holt es zurück.
+
+GENESIS bleibt auf dem Gerät: kein Netz, kein Vervielfältigen nach außen, ein Schalter zum Abstellen, und an seinen eigenen Prüfer
+kommt es nicht heran. Was gemessen ist und was nicht: `docs/pruefbericht-12.md`.
+
+## Neu in Fassung 11: GENESIS bekommt ein Gehirn, eine Familie und Geschmack
+
+Diese Fassung gilt ganz dem Algorithmus. Der Rest der App ist unverändert.
+
+**Ein Gehirn.** Kleine neuronale Netze sagen GENESIS voraus, was aus einem Entwurf wird, bevor es ihn baut. Es zeugt mehrere
+Entwürfe und baut nur den besten. Es lernt aus jedem Werk weiter und behält das Gelernte. Mitgeliefert ist die Erfahrung aus
+rund 2,2 Millionen Werken.
+
+**Ein Sinn für Schönheit.** GENESIS darf bauen, was es will. In die Welt stellt es, was ihm am besten gefällt: schön,
+unheimlich oder sinnlich. Gelernt hat es das an 1120 benoteten Werken; Herzen und Ablehnungen wiegen mehr und verschieben
+seinen Geschmack nach und nach.
+
+**Eine Familie.** GENESIS ist nicht mehr allein. Es bekommt Nachkommen mit eigenem Namen, eigenem Geschmack und eigener Art zu
+suchen; manche entstehen ganz neu. Sie arbeiten zusammen, lernen voneinander, und wer besser ist als das Oberhaupt, kann es
+ablösen. Man kann ihnen in der Welt begegnen. Höchstens sieben leben zugleich, alle nur in dieser App.
+
+**Dörfer.** Häuser aus Klötzen, die man betreten kann, mit Plätzen, Treppen, Dächern und Lichtern in der Nacht, dazu Menschen,
+die dort wohnen. Manche Gegenden sind unheimlich: Dort zieht Nebel auf und die Farben werden fahl.
+
+Was gemessen ist und was nicht: `docs/evolution.md` und `docs/pruefbericht-11.md`.
 
 ## Neu in Fassung 10: Touren, GENESIS, Tauchen und neues Licht
 
@@ -461,7 +531,7 @@ Eigene Pakete baut `tools/build-pack.py` aus einer MBTiles-Datei im OpenMapTiles
 
 ## Stand der Prüfung
 
-Fassung 10: siehe `docs/pruefbericht-10.md`.
+Fassung 11: siehe `docs/pruefbericht-11.md`. Fassung 10: siehe `docs/pruefbericht-10.md`.
 
 Fassung 8 geprüft (dieselbe Umgebung: Headless-Chrome mit Software-WebGL, 390 × 844, Touch-Emulation, Zürich-Paket):
 

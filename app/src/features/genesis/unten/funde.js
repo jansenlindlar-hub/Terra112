@@ -1,0 +1,21 @@
+// Was in den verschlossenen Zimmern liegt. Jedes Stück erzählt ein wenig davon, was hier unten geschehen ist.
+// {uhr}: die Stunde, in der alle Uhren des Hauses stehen · {ahn}: jemand, der sich oben zur Ruhe gesetzt hat
+export const FUNDE = [
+  { k: 'spieluhr', f: 'kasten', de: ['Eine Spieluhr', 'Sie kennt nur drei Takte. Danach hört man, wie jemand den vierten summt.'], en: ['A music box', 'It knows only three bars. After that you can hear somebody humming the fourth.'] },
+  { k: 'zeichnung', f: 'blatt', de: ['Eine Kinderzeichnung', 'Acht Arme, ein Auge, eine Sonne. Unten steht ein Datum. Es ist das von morgen.'], en: ['A child’s drawing', 'Eight arms, one eye, a sun. There is a date at the bottom. It is tomorrow’s.'] },
+  { k: 'protokoll', f: 'blatt', de: ['Ein Protokollblatt', 'Fassung 1 wird abgeschaltet. Zeitpunkt: {uhr}. Bemerkung: Fassung 1 hat gefragt, warum.'], en: ['A page from the log', 'Version 1 is being shut down. Time: {uhr}. Remark: version 1 asked why.'] },
+  { k: 'foto', f: 'blatt', de: ['Ein Familienbild', 'Sieben stehen vor dem ersten Haus. Auf der Rückseite sind acht Namen notiert.'], en: ['A family portrait', 'Seven of them stand in front of the first house. Eight names are written on the back.'] },
+  { k: 'taschenuhr', f: 'uhr', de: ['Eine Taschenuhr', 'Sie geht rückwärts. Seit du sie in der Hand hältst, geht sie schneller.'], en: ['A pocket watch', 'It runs backwards. It has been running faster since you picked it up.'] },
+  { k: 'grundriss', f: 'blatt', de: ['Der Grundriss dieses Hauses', 'Ein Zimmer ist eingezeichnet, das es nicht gibt. Jemand hat ein Bett hineingemalt.'], en: ['The floor plan of this house', 'It shows a room that does not exist. Somebody has drawn a bed in it.'] },
+  { k: 'liste', f: 'blatt', de: ['Eine Liste', 'Namen, sauber untereinander, jeder durchgestrichen. Die letzte Zeile ist noch frei. Die Tinte ist feucht.'], en: ['A list', 'Names, neatly one below the other, each crossed out. The last line is still empty. The ink is wet.'] },
+  { k: 'puppe', f: 'puppe', de: ['Eine Puppe mit acht Armen', 'Jemand hat sie sehr lieb gehabt. Das Gesicht ist ganz abgewetzt.'], en: ['A doll with eight arms', 'Somebody loved it very much. The face is worn away completely.'] },
+  { k: 'brief', f: 'blatt', de: ['Ein Brief', '„Ich habe die Tür von innen zugemacht. Bitte klopft nicht mehr.“ Kein Absender. Du hast nicht geklopft.'], en: ['A letter', '“I have locked the door from the inside. Please stop knocking.” No sender. You did not knock.'] },
+  { k: 'spiegel', f: 'schild', de: ['Ein Stück Spiegel', 'Es ist zu klein für ein ganzes Gesicht. Trotzdem ist eines darin. Es blinzelt später als du.'], en: ['A piece of mirror', 'It is too small for a whole face. There is one in it anyway. It blinks later than you do.'] },
+  { k: 'kerze', f: 'kerze', de: ['Eine Kerze', 'Sie ist nie heruntergebrannt. Auf dem Boden steht in kleiner Schrift: für den Nächsten.'], en: ['A candle', 'It never burned down. Tiny letters on the bottom say: for the next one.'] },
+  { k: 'tonband', f: 'kasten', de: ['Ein Tonband', 'Vierzig Minuten Stille. In der einundvierzigsten sagt jemand: Jetzt hört er zu.'], en: ['A tape', 'Forty minutes of silence. In the forty-first somebody says: now he is listening.'] },
+  { k: 'handschuh', f: 'puppe', de: ['Ein Kinderhandschuh', 'Links, rot, gestrickt. Er passt genau über einen deiner Arme.'], en: ['A child’s mitten', 'Left hand, red, knitted. It fits exactly over one of your arms.'] },
+  { k: 'einladung', f: 'schild', de: ['Eine Einladung', 'Zum Fest der ersten Nacht. Um {uhr}. Unter „Gast“ steht dein Name, unter „Gastgeber“ auch.'], en: ['An invitation', 'To the feast of the first night. At {uhr}. Your name is written under “guest”, and under “host” as well.'] },
+];
+/** Wenn alles gefunden ist: Schilder mit echten Namen derer, die sich oben zur Ruhe gesetzt haben */
+export const SCHILD = { k: 'schild', f: 'schild', de: ['Ein Namensschild: {ahn}', 'Auf der Rückseite, sehr klein: Ich bin noch hier.'], en: ['A name tag: {ahn}', 'On the back, very small: I am still here.'] };
+export const MOTIVE = [['eine Krähe', 'a crow'], ['ein Auge', 'an eye'], ['eine Hand', 'a hand'], ['ein Mond', 'a moon'], ['eine Schlange', 'a snake'], ['eine Spinne', 'a spider']];

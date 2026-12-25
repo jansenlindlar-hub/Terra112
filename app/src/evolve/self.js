@@ -10,7 +10,7 @@
 //
 // Drei Sorten Aufgaben, streng getrennt durch ihre Startzahlen:
 //   ÜBEN     daran entwickeln sich neue Fassungen (billige Aufgaben, die letzten Runden an echten Werken)
-//   AUSWAHL  Zweikampf neu gegen alt an echten Werken; jede Prüfung zieht frische Aufgaben, keine wird zweimal verwendet
+//   AUSWAHL  Zweikampf neu gegen alt an echten Werken; jede Aufgabe prüft höchstens zwei Bewerber, danach kommen frische
 //   PRÜFUNG  nur zum Berichten (KOENNEN: laufend auf dem Gerät); auf diese Aufgaben hat nie eine Entscheidung geschaut
 // Verglichen wird gepaart (gleiche Aufgabe, gleicher Zufall) und schrittweise: Klares endet früh, Knappes braucht mehr.
 
@@ -50,6 +50,7 @@ export class Self {
     this.duel = null; this.rival = null; this.wins = 0; this.tried = 0; this.hist = []; this.source = null; this.guests = [];
     this.drill = 0; this.elders = null; this.saved = [];                                   // drill: Zähler der Übungsaufgaben
     this.lever = Object.fromEntries(HEBEL.map((h) => [h, { n: 0, w: 0, g: 0 }]));
+    this.alt = []; this.neu = [];                                                           // Ergebnisse des Amtsinhabers auf Auswahl-Aufgaben: schon einmal gebraucht / gerade in Gebrauch
     this.probed = 0; this.know = []; this.curve = []; this.since = 0;                      // Können: laufende Prüfung der jetzigen Fassung gegen die Urfassung
   }
   get version() { return { mut: this.mut, core: this.core, ahnung: this.ahnung, strategie: this.strategie }; }
@@ -62,6 +63,7 @@ export class Self {
 
   /** Der Hebel mit der besten Aussicht: bisheriger Gewinn je Versuch, dazu ein Bonus für selten Probiertes. */
   _pull() {
+    if (this.rat && !this.guests.length && this.rnd() < 0.7) { const h = this.rat(this.lever); if (h && this.lever[h]) return h; }                      // meist wählt die Familie, woran als Nächstes geforscht wird
     const L = HEBEL.filter((h) => h !== 'gast' || this.guests.length); let all = 1; for (const h of L) all += this.lever[h].n; let b = L[0], bv = -1;
     for (const h of L) { const x = this.lever[h], v = (x.g + 0.02) / (x.n + 2) + 0.03 * Math.sqrt(Math.log(all + 1) / (x.n + 1)) + 0.004 * this.rnd() + (h === 'gast' ? 1 : 0); if (v > bv) { bv = v; b = h; } }
     return b;
@@ -83,14 +85,15 @@ export class Self {
     yield* this.examine(1);
     while (clock() < end) {
       if (!this.duel) { const h = this._pull(); this.rival = this._challenge(h); if (!this.rival) { yield 0; continue; } this.duel = new Duel(160); this.tried++; }
-      const T = realTask(POOL.auswahl + this.exam++), a = lg(this.version, T, this.evals); yield 0;
+      // Jede Auswahl-Aufgabe dient zwei Bewerbern. Was der Amtsinhaber darauf erreicht, wird nur einmal gerechnet – das spart ein Viertel der Rechenzeit.
+      const old = this.alt.pop(), nr = old ? old[0] : POOL.auswahl + this.exam++, T = realTask(nr), a = old ? old[1] : lg(this.version, T, this.evals); if (!old) this.neu.push([nr, a]); yield 0;
       this.duel.add(lg(this.rival, T, this.evals) - a); yield 0;
       const v = this.duel.verdict(), D = this.duel, h = this.rival.was;
       if (v === null) continue;
       const L = this.lever[h]; L.n++; if (v) { L.w++; L.g += D.mean; }
       if (v) { this._crown(this.rival, D, epoch); out.push({ kind: 'selbst', win: true, was: W[h][0], what: W[h][1], plus: Math.exp(D.mean) - 1, n: D.d.length }); }
       else if (D.d.length >= 24) out.push({ kind: 'selbst', win: false, was: W[h][0], what: W[h][1], n: D.d.length });
-      this.duel = null; this.rival = null;
+      this.nachher?.(h, v, D.mean); this.duel = null; this.rival = null; if (!v) this.alt = [...this.neu, ...this.alt].slice(-200); this.neu = [];
     }
     this.since++; const k = this.koennen; if (k && (!this.curve.length || epoch - this.curve[this.curve.length - 1][0] >= 5)) { this.curve.push([epoch, k.wert, k.von, k.bis, k.n]); if (this.curve.length > 200) this.curve.splice(1, 1); }
     return out;
@@ -134,7 +137,7 @@ export class Self {
     }
   }
   /** Neuer Amtsinhaber: eingetragen mit Beleg. Die Prüfung des Könnens beginnt für ihn von vorn. */
-  _crown(v, D, epoch = 0) { this.mut = v.mut; this.core = sanitizeCore(v.core); this.ahnung = v.ahnung || this.ahnung; this.strategie = v.strategie || null; this.wins++; this.since = 0; this.know = []; this.hist.push([epoch, 'fassung', D.mean, D.t, D.d.length]); }
+  _crown(v, D, epoch = 0) { this.mut = v.mut; this.core = sanitizeCore(v.core); this.ahnung = v.ahnung || this.ahnung; this.strategie = v.strategie || null; this.wins++; this.since = 0; this.know = []; this.alt = []; this.neu = []; this.hist.push([epoch, 'fassung', D.mean, D.t, D.d.length]); }
 
   /** Kurzfassung eines gespeicherten Selbst für die Anzeige (auch bevor der Worker sich meldet) */
   static view(j) { const s = new Self({ rnd: Math.random }); return s.load(j) ? { code: Self.code(s.version), wins: s.wins, tried: s.tried, since: s.since, koennen: s.koennen, kurve: s.curve.slice(-60) } : null; }
@@ -155,7 +158,7 @@ export class Self {
     this.hist = Array.isArray(j.hist) ? j.hist.slice(-200).filter(Array.isArray) : []; this.know = Array.isArray(j.know) ? j.know.slice(-400).map((x) => Math.max(-9, Math.min(9, n(x)))) : [];
     this.curve = Array.isArray(j.curve) ? j.curve.slice(-200).filter((r) => Array.isArray(r) && r.length === 5).map((r) => r.map((x) => n(x))) : [];
     for (const h of HEBEL) { const x = j.lever && typeof j.lever === 'object' && Object.hasOwn(j.lever, h) ? j.lever[h] : null; if (x && typeof x === 'object') this.lever[h] = { n: Math.max(0, n(x.n)), w: Math.max(0, n(x.w)), g: Math.max(0, n(x.g)) }; }
-    this.saved = Array.isArray(j.pool) ? j.pool.slice(0, 24) : []; this.elders = null;
+    this.saved = Array.isArray(j.pool) ? j.pool.slice(0, 24) : []; this.elders = null; this.alt = []; this.neu = [];
     return true;
   }
 }

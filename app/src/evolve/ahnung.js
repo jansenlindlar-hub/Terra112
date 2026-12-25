@@ -3,8 +3,9 @@
 // Zeugen ist billig, Messen ist teuer: Eine Pflanze wachsen zu lassen, zu zeichnen und zu vermessen dauert rund zwanzigmal
 // so lange wie ihr Programm zu schreiben. Also zeugt GENESIS mehrere Kinder und misst nur das aussichtsreichste. Welches
 // das ist, schätzt ein kleines Programm – aus dem, was sich ohne Messung sagen lässt: Wie anders antwortet das Kind auf
-// ein paar Stichproben als seine Mutter, wie nah ist es Bekanntem, wie ist es gewachsen, wie gut war die Mutter?
-// Auch dieses Programm entwickelt sich weiter und tritt gegen seinen Vorgänger an (self.js).
+// ein paar Stichproben als seine Mutter, wie nah ist es Bekanntem, wie ist es gewachsen, wie gut war die Mutter? Dazu
+// kommt, was das Gehirn (gehirn.js) über das Kind vorhersagt; wo es keines gibt, hilft ein einfaches Modell, das
+// während der Suche mitlernt. Auch dieses Programm entwickelt sich weiter und tritt gegen seinen Vorgänger an (self.js).
 
 import { makeSig, parse, canon, Machine } from './lang.js';
 import { rng } from '../core/math.js';
@@ -23,15 +24,17 @@ export const AHNUNG = makeSig({
     { n: 'gewinn', lo: -1, hi: 1 },  // Vorhersage: Note des Kindes gegen den Bewohner seines Feldes (leeres Feld: gegen den Durchschnitt)
     { n: 'fern', lo: 0, hi: 1 },     // Vorhersage: wie weit es sich in den Messwerten von der Mutter entfernt
     { n: 'sicher', lo: 0, hi: 1 },   // wie gut die Vorhersage zuletzt traf
+    { n: 'wert', lo: -1, hi: 1 },    // Vorhersage: wie viel die Sammlung an wirklich Gutem gewinnt (Population.wertvoll)
+    { n: 'gilt', lo: 0, hi: 1 },     // Vorhersage: Aussicht, dass überhaupt ein gültiges Werk entsteht
   ],
   out: [{ n: 'gut', lo: 0, hi: 1 }],
 });
-/** Von Hand: nichts messen, was wie die Mutter antwortet; sonst dorthin, wo nach der Vorhersage noch nichts steht. */
-export const AHNUNG_SEED = 'gut = weite < 0.004 ? 0 : sat(0.1 + 0.55 * leer * sicher + 0.2 * sat(gewinn) + 0.1 * nah + 0.1 * zufall)';
+/** Von Hand: dorthin, wo die Sammlung nach der Vorhersage am meisten an Gutem gewinnt; Neues zählt ein wenig für sich. */
+export const AHNUNG_SEED = 'gut = 0.5 + 0.5 * gilt * (0.05 * leer + wert)';
 let seed = null;
 export const seedAhnung = () => (seed ||= canon(parse(AHNUNG_SEED, AHNUNG)));
 
-const N = 7, vm = new Machine(), PROBES = new Map();
+const N = 7, vm = new Machine(), PROBES = new Map(), NEULAND = 0.15;
 /** Immer dieselben Stichproben je Signatur: Zufallswerte aus den erlaubten Bereichen */
 function probes(sig) {
   let P = PROBES.get(sig);
@@ -76,28 +79,30 @@ const squash = (x) => x / (1 + (x < 0 ? -x : x) * 0.25);
 /** Schätzt Kinder. Ein Exemplar je Suche; je Sammlung lernt ein eigenes Modell mit. */
 export class Hunch {
   constructor(prog) {
-    this.vm = new Machine().load(prog); this.I = new Float64Array(11); this.O = new Float64Array(1); this.models = new WeakMap();
+    this.vm = new Machine().load(prog); this.I = new Float64Array(13); this.O = new Float64Array(1); this.models = new WeakMap();
     // Nur rechnen, was das Programm auch liest: Manche Ahnung kommt ohne Vorhersage aus
-    const reads = (i) => prog.outs.includes(i) || prog.nodes.some((q) => q[0] > 1 && q.indexOf(i, 1) > 0); this.near = reads(1); this.deep = reads(7) || reads(8) || reads(9) || reads(10);
+    const reads = (i) => prog.outs.includes(i) || prog.nodes.some((q) => q[0] > 1 && q.indexOf(i, 1) > 0); this.far = reads(0); this.near = reads(1); this.deep = [7, 8, 9, 10, 11, 12].some(reads);
   }
   model(pop, n) { let m = this.models.get(pop); if (!m) this.models.set(pop, m = new Model(n)); return m; }
   /** Ein gemessenes Werk: daraus lernt die Vorhersage – und sie erfährt, ob sie recht hatte. */
   saw(pop, x, f) {
-    if (!this.deep) return;
+    if (!this.deep || pop.hirn?.reif) return;                                              // das Gehirn lernt für sich (genesis.js)
     const m = this.model(pop, f.length); x.c.print ||= print(x.c); const p = x.phi || m.phi(x.c.print);
     if (x.cell !== undefined) m.hit += ((pop.place(f) === x.cell ? 1 : 0) - m.hit) * 0.05;
     m.learn(p, f);
   }
-  /** @returns {number} wie sehr sich die Messung lohnt, 0…1 */
-  rate(rnd, pop, x, size, rang, stau) {
-    const I = this.I, { c, ma } = x, f = c.print ||= print(c), L = pop.list, m = this.model(pop, ma.f.length); I[0] = differ(f, ma.print);
-    let near = 1; if (this.near) for (let k = 0; k < 6 && L.length; k++) { const e = L[Math.floor(rnd() * L.length)]; if (e.print) near = Math.min(near, differ(f, e.print)); } I[1] = near;
-    I[2] = Math.max(-1, Math.min(1, (size - ma.size) / (ma.size + 4))); I[3] = rang; I[4] = ma.tries ? Math.min(1, ma.ok / ma.tries) : 0.2; I[5] = stau; I[6] = rnd(); I[7] = 0.3; I[8] = 0; I[9] = 0; I[10] = 0;
+  /** neuland: ein leeres Feld zählt für sich, nicht nur, was dort zu erwarten ist. @returns {number} wie sehr sich die Messung lohnt, 0…1 */
+  rate(rnd, pop, x, size, rang, stau, neuland = false) {
+    const I = this.I, { c, ma } = x, H = pop.hirn?.reif ? pop.hirn : null, L = pop.list; I[0] = 0; let near = 1;
+    if (this.far || this.near || (this.deep && !H)) { const f = c.print ||= print(c); if (this.far) I[0] = differ(f, ma.print); if (this.near) for (let k = 0; k < 6 && L.length; k++) { const e = L[Math.floor(rnd() * L.length)]; if (e.print) near = Math.min(near, differ(f, e.print)); } } I[1] = near;
+    I[2] = Math.max(-1, Math.min(1, (size - ma.size) / (ma.size + 4))); I[3] = rang; I[4] = ma.tries ? Math.min(1, ma.ok / ma.tries) : 0.2; I[5] = stau; I[6] = rnd(); I[7] = 0.3; I[8] = 0; I[9] = 0; I[10] = 0; I[11] = 0; I[12] = 1;
     if (!this.deep) { this.vm.run(I, null, this.O); return this.O[0]; }
-    x.phi = m.phi(f); ma.phi ||= m.phi(ma.print); const g = this.G?.length === ma.f.length ? this.G : (this.G = new Float64Array(ma.f.length));
-    if (m.guess(x.phi, ma.phi, ma.f, g)) {
+    const g = this.G?.length === ma.f.length ? this.G : (this.G = new Float64Array(ma.f.length)); let ok = false, sure = 0;
+    if (H) { I[12] = H.ahne(H.sieh(c), H.denke(ma.c), ma.f, g); ok = true; sure = H.treu; }
+    else { const m = this.model(pop, ma.f.length); x.phi = m.phi(c.print); ma.phi ||= m.phi(ma.print); ok = !!m.guess(x.phi, ma.phi, ma.f, g); sure = m.hit; }
+    if (ok) {
       let far = 0, bad = false; for (let k = 0; k < g.length; k++) { if (!Number.isFinite(g[k])) bad = true; const s = pop.commons ? pop.commons.usual.s[k] : 1, d = (g[k] - ma.f[k]) / s; far += d < 0 ? -d : d; }
-      if (!bad) { x.cell = pop.place(g); const o = pop.cells.get(x.cell), n = pop.note(g, 0.6); I[7] = o ? 0 : 1; I[8] = Math.max(-1, Math.min(1, n - (o ? o.note : this.mid(pop)))); I[9] = Math.min(1, far / g.length); I[10] = m.hit; }
+      if (!bad) { x.cell = pop.place(g); const o = pop.cells.get(x.cell), n = pop.note(g, 0.6); I[7] = o ? 0 : 1; I[8] = Math.max(-1, Math.min(1, n - (o ? o.note : this.mid(pop)))); I[9] = Math.min(1, far / g.length); I[10] = sure; I[11] = o ? pop.wertvoll(n) - pop.wertvoll(o.note) : Math.min(1, pop.wertvoll(n) + (neuland && H ? NEULAND : 0)); }
     }
     this.vm.run(I, null, this.O); return this.O[0];
   }

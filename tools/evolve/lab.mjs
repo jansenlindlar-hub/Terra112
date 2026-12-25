@@ -8,8 +8,9 @@
 //   node tools/evolve/lab.mjs --forever              alles im Wechsel, bis Strg+C
 //   node tools/evolve/lab.mjs bericht                Vorfahren schreiben und Kennzahlen zeigen (auch am Ende jedes Laufs)
 //
-// Ein Prozess, ein Kern; der Stand liegt in tools/evolve/stand/ und wird bei jedem Aufruf fortgesetzt. Kein Netz, kein
-// Sprachmodell: Alles entsteht aus GENESIS selbst. Weitere Schalter: --neu (von vorn), --stand Ordner, --epoche ms, --nur Organ,Organ.
+// Ein Prozess, ein Kern; der Stand liegt in tools/evolve/stand/ und wird bei jedem Aufruf fortgesetzt. Gibt es noch keinen,
+// beginnt das Labor bei den mitgelieferten Vorfahren. Kein Netz, kein Sprachmodell: Alles entsteht aus GENESIS selbst.
+// Weitere Schalter: --neu (von vorn, neue Welt), --stand Ordner, --epoche ms, --nur Organ,Organ.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -22,11 +23,16 @@ import { Self } from '../../app/src/evolve/self.js';
 import { OwnWorld } from '../../app/src/evolve/world.js';
 import { Studio } from '../../app/src/evolve/studio.js';
 import { Director, DIREKTOR } from '../../app/src/evolve/director.js';
+import { Schoenheit } from '../../app/src/evolve/schoenheit.js';
+import { grundwissen } from '../../app/src/evolve/engine.js';
+import HIRN from '../../app/src/evolve/hirn_start.js';
+import ANCESTORS from '../../app/src/evolve/ancestors.js';
 
 const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2), flag = (n, d) => { const i = args.indexOf(`--${n}`); return i < 0 ? d : args[i + 1]; };
 const mode = args[0] && !args[0].startsWith('--') ? args[0] : 'alles', minutes = Number(flag('minuten', 5)), dir = resolve(flag('stand', `${here}/stand`)), forever = args.includes('--forever');
 mkdirSync(dir, { recursive: true });
-const read = (n) => { const f = `${dir}/${n}.json`; return existsSync(f) && !args.includes('--neu') ? JSON.parse(readFileSync(f, 'utf8')) : null; };
+const start = { welt: { welt: ANCESTORS.welt, studio: ANCESTORS.studio, regel: ANCESTORS.regel }, selbst: ANCESTORS.selbst, organe: null, hirn: HIRN, zeit: null };
+const read = (n) => { const f = `${dir}/${n}.json`; return args.includes('--neu') ? null : existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : start[n] ?? null; };
 const save = (n, j) => { const f = `${dir}/${n}.json`; writeFileSync(`${f}.neu`, JSON.stringify(j)); renameSync(`${f}.neu`, f); };
 const clock = () => performance.now(), mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
 /** Mittelwert und 95-%-Vertrauensbereich */
@@ -35,7 +41,7 @@ const used = read('zeit') || { sekunden: 0 }, begin = clock();
 const book = () => { used.sekunden += (clock() - begin - (book.at || 0)) / 1000; book.at = clock() - begin; save('zeit', used); };
 const drain = (gen) => { let r; do r = gen.next(); while (!r.done); return r.value; };
 
-function newSelf(seed) { const s = new Self({ rnd: rng(seed) }), j = read('selbst'); if (j) s.load(j); return s; }
+function newSelf(seed) { grundwissen(read('hirn')); const s = new Self({ rnd: rng(seed) }), j = read('selbst'); if (j) s.load(j); return s; }
 
 // ── Das Selbst: Mutatoren üben, dann im Zweikampf auf frischen Aufgaben prüfen
 function runSelf(min) {
@@ -51,11 +57,11 @@ function runSelf(min) {
 
 // ── Die Welt
 export function openWorld(seed, j = read('welt')) {
-  const rnd = rng(seed), w = new OwnWorld(j?.welt || { seed: 20261224 }), selbst = newSelf(seed ^ 77), g = new Genesis({ rnd, lib: w.lib, mut: selbst.mut, core: selbst.core, ahnung: selbst.ahnung, strategie: selbst.strategie }), st = new Studio({ genesis: g, amp: w.amp });
-  if (j?.studio) st.load(j.studio, MUTATOR);
+  const rnd = rng(seed), w = new OwnWorld(j?.welt || { seed: 20261224 }), selbst = newSelf(seed ^ 77), g = new Genesis({ rnd, lib: w.lib, mut: selbst.mut, core: selbst.core, ahnung: selbst.ahnung, strategie: selbst.strategie }), st = new Studio({ genesis: g, amp: w.amp, sinn: new Schoenheit(), hirn: [read('hirn'), HIRN] });
+  if (j?.studio) st.load(j.studio, MUTATOR, w.gattungen);
   let rule = null; try { rule = j?.regel ? canon(parse(j.regel, DIREKTOR)) : null; } catch { /* dann die Saat */ }
   selbst.source = () => g.bestMutators(5);
-  const D = new Director({ rnd, world: w, studio: st, self: selbst, rule, own: args.includes('--werk') ? 0.08 : null });
+  const D = new Director({ rnd, world: w, studio: st, self: selbst, rule, own: args.includes('--werk') ? 0.08 : null, architekt: 0 });                              // die Orte entstehen am Ende, wenn das Land feststeht (lab.mjs orte)
   return { w, g, st, D, selbst };
 }
 function runWorld(min) {
@@ -66,16 +72,20 @@ function runWorld(min) {
   }
   saveWorld(o); console.log(`Welt ${o.w.name}: Epoche ${n0} → ${o.w.epoch}`);
 }
-const saveWorld = (o) => { save('welt', { welt: o.w, studio: o.st.toJSON(), regel: toText(o.D.rule) }); save('selbst', o.selbst); };
+const saveWorld = (o) => { save('welt', { welt: o.w, studio: o.st.toJSON(), regel: toText(o.D.rule) }); save('selbst', o.selbst); save('hirn', o.st.gehirne()); };
 
 // ── Vorfahren schreiben
+/** So viele Werke je Schule, dass die Sammlungen in etwa 900 000 Zeichen passen */
+function passend(st, platz = 9e5) { let k = 300, j = st.toJSON(k); for (let i = 0; i < 8; i++) { const n = JSON.stringify(j).length; if (n <= platz) break; k = Math.max(12, Math.floor((k * platz * 0.97) / n)); j = st.toJSON(k); } return j; }
 export function writeAncestors() {
   const j = read('welt'), s = read('selbst'), org = read('organe'), o = j ? openWorld(3, j) : null;
   if (!o) { console.log('Noch keine Welt – erst „welt“ rechnen.'); return; }
-  const data = { v: 1, herkunft: { werkzeug: 'tools/evolve/lab.mjs', rechenminuten: Math.round(used.sekunden / 60), epochen: o.w.epoch }, welt: o.w, studio: o.st.toJSON(14), regel: toText(o.D.rule), selbst: s ? { ...s, hist: s.hist.slice(-40), know: s.know?.slice(-160), pool: s.pool?.slice(0, 5) } : null,
+  const data = { v: 1, herkunft: { werkzeug: 'tools/evolve/lab.mjs', rechenminuten: Math.round(used.sekunden / 60), epochen: o.w.epoch }, welt: o.w, studio: passend(o.st), regel: toText(o.D.rule), selbst: s ? { ...s, hist: s.hist.slice(-40), know: s.know?.slice(-160), pool: s.pool?.slice(0, 5) } : null,
     // Je Organ die letzten Fassungen mit Beleg; Generation 0 ist die Saat und steht im Quelltext (organs.js)
-    organe: { tree: Object.fromEntries(Object.entries(org || {}).filter(([, j]) => j.stamm?.length).map(([n, j]) => [n, j.stamm.slice(-4).map((x) => ({ gen: x.gen, text: x.text, from: 'labor', t: 0, note: { plus: x.beleg.plus ?? x.beleg.von - x.kosten, t: x.beleg.t ?? 0, n: x.beleg.n ?? 4000 } }))])) } };
+    organe: !org ? ANCESTORS.organe : { tree: Object.fromEntries(Object.entries(org || {}).filter(([, j]) => j.stamm?.length).map(([n, j]) => [n, j.stamm.slice(-4).map((x) => ({ gen: x.gen, text: x.text, from: 'labor', t: 0, note: { plus: x.beleg.plus ?? x.beleg.von - x.kosten, t: x.beleg.t ?? 0, n: x.beleg.n ?? 4000 } }))])) } };
   writeFileSync(resolve(here, '../../app/src/evolve/ancestors.js'), `// Automatisch erzeugt von tools/evolve/lab.mjs – nicht von Hand ändern.\n// Die mitgelieferten Vorfahren: Programme als Text, dazu Herkunft und Messwerte. Als Modul statt JSON, damit die Welt\n// ohne Netzabruf sofort da ist.\nexport default ${JSON.stringify(data)};\n`);
+  // Was die Gehirne im Labor dazugelernt haben, kommt mit
+  writeFileSync(resolve(here, '../../app/src/evolve/hirn_start.js'), `// Automatisch erzeugt von tools/evolve/lab.mjs – nicht von Hand ändern.\n// Das mitgelieferte Wissen der Gehirne: je Bereich ein Netz (gehirn.js), vorgelernt an Werken, die GENESIS im Labor gebaut\n// hat. k: so viele Werke hat es gesehen.\nexport default ${JSON.stringify(o.st.gehirne())};\n`);
   console.log(`Vorfahren geschrieben: ${o.w.arten.length} Arten, ${o.w.lib.size} Bausteine, ${(JSON.stringify(data).length / 1024).toFixed(0)} KB`);
 }
 

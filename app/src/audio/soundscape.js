@@ -31,6 +31,8 @@ export class Soundscape {
     bus.on('player:jet', (v) => { this._thrust = v; });
     bus.on('player:mode', (mode) => { if (mode === 'glide') this._ignite(); });
     bus.on('player:land', () => this.thump());
+    // Ist die Figur ein Wesen aus dem Baukasten, schweigt das Triebwerk; zu hören sind Schwimmstöße und weich aufsetzende Füße
+    this.wesen = 0; bus.on('gestalt', (g) => { this.wesen = g.wesen ? g.hoehe : 0; }); bus.on('wesen:stoss', (k) => this.stoss(k)); bus.on('wesen:tritt', (k) => this.tritt(k));
   }
 
   /** Muss aus einer Nutzergeste heraus aufgerufen werden. */
@@ -145,7 +147,8 @@ export class Soundscape {
    * @param {number} [wet] 0 … 1
    */
   step(speed, surface = 'stone', wet = 0) {
-    if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
+    if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return; if (this.wesen) { this.lastStep = surface; return; }       // Wesen melden jeden Fuß selbst
+
     const c = this.ctx, now = c.currentTime, loud = 0.05 + Math.min(0.05, speed * 0.006), r = Math.random;
     // ein Stück Rauschen durch ein Filter: [Art, Frequenz, Güte, Pegel, Dauer, Versatz, Anstieg]
     const burst = (type, freq, q, gain, dur, at = 0, attack = 0.008) => {
@@ -177,8 +180,21 @@ export class Soundscape {
   }
 
   _ignite() {
+    if (this.wesen) return;
     if (!this.ctx || !this.enabled || this.ctx.state !== 'running' || !this.jet) return;
     this.jet.ignite(this.noise, this.master);
+  }
+
+  /** Ein Schwimmstoß durch Luft oder Wasser: ein weicher Atemzug, darunter ein kaum hörbarer Ton, der absinkt. k: Stärke 0…1 */
+  stoss(k = 0.6) {
+    if (!this.wesen || !this.ctx || !this.enabled || this.ctx.state !== 'running') return; const c = this.ctx, n = c.currentTime, tief = Math.min(1.6, Math.sqrt(1.6 / this.wesen)), v = (0.026 + 0.05 * k) * (this._t - (this._stossT ?? -9) < 0.5 ? 0.5 : 1); this._stossT = this._t; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.playbackRate.value = 0.7; f.type = 'lowpass'; f.Q.value = 0.7;
+    f.frequency.setValueAtTime(190 * tief, n); f.frequency.linearRampToValueAtTime((420 + 380 * k) * tief, n + 0.22); f.frequency.exponentialRampToValueAtTime(150 * tief, n + 1.0); g.gain.setValueAtTime(0.0001, n); g.gain.linearRampToValueAtTime(v, n + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, n + 1.15); s.connect(f); f.connect(g); g.connect(this.master); g.connect(this._stepSend); s.start(n, Math.random()); s.stop(n + 1.2);
+    const o = c.createOscillator(), h = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150 * tief, n); o.frequency.exponentialRampToValueAtTime(92 * tief, n + 0.9); h.gain.setValueAtTime(0.0001, n); h.gain.linearRampToValueAtTime(v * 0.55, n + 0.16); h.gain.exponentialRampToValueAtTime(0.0001, n + 1.0); o.connect(h); h.connect(this.master); o.start(n); o.stop(n + 1.1);
+  }
+  /** Ein weicher Fuß setzt auf: ein kleines Tupfen, bei Saugnäpfen mit einem Hauch von Schmatzen */
+  tritt(k = 0.3) {
+    if (!this.wesen || !this.ctx || !this.enabled || this.ctx.state !== 'running') return; const c = this.ctx, n = c.currentTime; if (n - (this._trittT || 0) < 0.07) return; this._trittT = n; const v = 0.02 + 0.05 * Math.min(1, k), o = c.createOscillator(), g = c.createGain(), f0 = (150 + 60 * Math.random()) * Math.min(1.5, Math.sqrt(1.4 / this.wesen)); o.type = 'sine'; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(f0 * 0.55, n + 0.09); g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(v, n + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, n + 0.13); o.connect(g); g.connect(this.master); g.connect(this._stepSend); o.start(n); o.stop(n + 0.15);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), h = c.createGain(); s.buffer = this.noise; f.type = 'bandpass'; f.frequency.value = 900 + 500 * Math.random(); f.Q.value = 1.4; h.gain.setValueAtTime(0.0001, n); h.gain.exponentialRampToValueAtTime(v * 0.32, n + 0.01); h.gain.exponentialRampToValueAtTime(0.0001, n + 0.07); s.connect(f); f.connect(h); h.connect(this.master); s.start(n, Math.random()); s.stop(n + 0.09);
   }
 
   /** Dumpfer Stoß beim Aufsetzen. */
@@ -190,7 +206,7 @@ export class Soundscape {
     const g = c.createGain(); g.gain.setValueAtTime(0.0001, now);
     g.gain.exponentialRampToValueAtTime(0.2, now + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
     o.connect(g); g.connect(this.master); g.connect(this._stepSend); o.start(now); o.stop(now + 0.3);
-    this.step(3);
+    if (!this.wesen) this.step(3);
   }
 
   /** Donner: nah ein Krachen mit langem Nachrollen, fern nur ein dumpfes Grollen. */
@@ -252,11 +268,13 @@ export class Soundscape {
     const storm = s.storm || 0;
     // Hörer an die Kamera; Umgebung abtasten (Hall, Anteil Grün/Stein) – ein paar Mal je Sekunde reicht
     placeListener(this.ctx, s.x, s.y, s.z, s.bearing, s.pitch || 0);
-    const world = this._bound?.[0];
+    const world = this._bound?.[0], tief = world?.own?.raum?.();      // tief: [Raum, Hallanteil] – unter der Erde weht kein Wind und singt kein Vogel
     this._probeT -= dt;
     if (active && world && this._probeT <= 0 && Number.isFinite(s.x + s.y + s.z)) {
       this._probeT = 0.6;
-      try { this.env = probeSurroundings(world, s, s.agl || 0); this.reverb.set(this.env.kind, this.env.wet); } catch { this.env = null; }
+      if (tief) { this.env = null; this.reverb.set(tief[0], tief[1]); } else try { this.env = probeSurroundings(world, s, s.agl || 0); this.reverb.set(this.env.kind, this.env.wet); } catch { this.env = null; }
+    }
+    if (tief) { this.wind.g.gain.setTargetAtTime(0, now, 0.4); this.rain.g.gain.setTargetAtTime(0, now, 0.4); this.ambience?.update(dt, { ...s, active: 0 }, null); this.jet?.set(0, 0); this.spatial?.update(dt, { ...s, active: 0 }); return;
     }
     // Mit Aufnahmen trägt das erzeugte Rauschen nur noch den Fahrtwind am Ohr und einen Rest Regen aus der Nähe
     const beds = this.ambience?.hasBeds ? 1 : 0;
@@ -265,7 +283,7 @@ export class Soundscape {
     this.rain.g.gain.setTargetAtTime(active * s.rain * (0.09 + storm * 0.06) * (1 - height * 0.6) * (1 - 0.7 * beds), now, 0.8);
     this.ambience?.update(dt, s, this.env);
     // Triebwerk: hoch oben steht die Kamera weit weg – dort tritt es hinter den Wind zurück
-    this.jet?.set(active ? this._thrust : 0, height);
+    this.jet?.set(active && !this.wesen ? this._thrust : 0, height);
     this.spatial?.update(dt, s);
 
     if (active && !this.hush && this._t >= this._next) {     // hush: eine Tour bringt ihre eigene Musik mit

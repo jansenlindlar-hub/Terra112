@@ -71,6 +71,7 @@ export function renderEvolution(container, evo) {
     for (const k of r.taste.filter((x) => x.tours > 1).slice(0, 2)) facts.push(say('evoTours', { kind: k.kind, n: k.tours, d: k.done }));
     const own = []; if (K) own.push(say('evoAble', { v: nf(K.wert * 100), a: nf(K.von * 100), b: nf(K.bis * 100), n: K.n })); if (S?.tried) own.push(say('evoSelf', { w: S.wins, n: S.tried })); if (S?.since > 20) own.push(say('evoStill', { n: S.since }));
     if (own.length) root.append(h('h3', { text: t('evoSelfHead') }), h('ul', { class: 'evo-facts' }, own.map((x) => h('li', { text: x }))));
+    if (r.hirn?.length) root.append(h('h3', { text: t('evoBrain') }), h('p', { class: 'muted', text: t('evoBrainInfo') }), h('ul', { class: 'evo-facts' }, r.hirn.slice().sort((a, b) => b[2] - a[2]).map(([d, n, v]) => h('li', { text: say('evoBrainRow', { d: t(`evoDom_${d}`), v: nf(v * 100), n: nf(n) }) }))));
     root.append(h('h3', { text: t('evoLearned') }), facts.length ? h('ul', { class: 'evo-facts' }, facts.map((x) => h('li', { text: x }))) : h('p', { class: 'muted', text: t('evoNothing') }));
     const L = getLanguage() === 'en' ? 'en' : 'de', diary = w.tagebuch.slice(-5).reverse();
     if (diary.length) root.append(h('h3', { text: t('evoDiary') }), h('ul', { class: 'evo-diary' }, diary.map((d) => h('li', {}, h('small', { text: `${t('evoEpoch')} ${d.epoch}` }), d[L]))));

@@ -18,7 +18,7 @@ let L = snap.arten.map((a, i) => ({ a, q: w.arten[i] }));
 if (what === 'pflanze') L = L.filter(({ a }) => a.art === 'pflanze' && a.reich === 'land'); if (what === 'meer') L = L.filter(({ a }) => a.reich === 'meer'); if (what === 'wesen') L = L.filter(({ a }) => a.art === 'wesen'); if (what === 'bau') L = L.filter(({ a }) => a.art === 'bau' || a.art === 'stein');
 if (what === 'beste') {
   const { Studio } = await import('../../app/src/evolve/studio.js'), { Genesis } = await import('../../app/src/evolve/genesis.js'), { MUTATOR, seedMutator } = await import('../../app/src/evolve/vary.js');
-  const st = new Studio({ genesis: new Genesis({ rnd: Math.random, lib: w.lib, mut: seedMutator() }), amp: w.amp }); st.load(state.studio, MUTATOR);
+  const { Schoenheit } = await import('../../app/src/evolve/schoenheit.js'), st = new Studio({ genesis: new Genesis({ rnd: Math.random, lib: w.lib, mut: seedMutator() }), amp: w.amp, sinn: new Schoenheit() }); st.load(state.studio, MUTATOR);
   const note = ({ q }) => { const s = st.dom[q.dom]?.schools.find((x) => x.name === q.school); if (!s || !q.f) return -9; const all = s.pop.list.map((e) => e.note).sort((x, y) => x - y), n = s.pop.note(Float64Array.from(q.f), 1); return all.filter((x) => x < n).length / Math.max(1, all.length); };
   L = L.map((x) => ({ ...x, n: note(x) })).sort((x, y) => y.n - x.n); const per = {}; L = L.filter((x) => (per[x.q.school] = (per[x.q.school] || 0) + 1) <= 3).slice(0, Number(flag('zahl', 18)));
 }

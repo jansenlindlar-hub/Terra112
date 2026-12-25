@@ -21,6 +21,9 @@ export function toast(text, ms = 3200, action = null) {
   toastTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
 
+/** Nimmt einen stehenden Hinweis weg, etwa wenn sich das Menü darüberlegt */
+export function toastWeg() { clearTimeout(toastTimer); const el = $('toast'); if (el) el.hidden = true; }
+
 export const veil = {
   el: null,
   /** Schleier zeigen; kicker/name/meta sind optional. */

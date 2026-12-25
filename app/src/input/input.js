@@ -133,7 +133,8 @@ export class Input {
     if (!p) return;
     this.pointers.delete(e.pointerId);
     this._pinch = 0;
-    if (p.role === 'stick') { this._resetStick(); return; }
+    if (p.role === 'stick') { this._resetStick(); if (this.onTap && e.type === 'pointerup' && p.moved < 8 && performance.now() - p.t < 300) this.onTap(e.clientX, e.clientY); return; }
+    if (this.mode === 'world' && this.onTap && e.type === 'pointerup' && p.moved < 10 && performance.now() - p.t < 350) this.onTap(e.clientX, e.clientY);
     if (this.mode === 'orbit' && e.type === 'pointerup' && p.moved < 10 && performance.now() - p.t < 450) this.orbit.tap?.(e.clientX, e.clientY);
   }
 

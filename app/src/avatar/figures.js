@@ -5,6 +5,7 @@
 // Einstellungen und der Presence-Zustand diese Namen tragen. cloak ist heute die Akzentfarbe.
 
 import { extendStrings } from '../ui/i18n.js';
+import { KLEIDER, KRAKE, WESEN, pruefe, pruefeKleid } from './bauplan.js';
 
 /** Figuren der Bibliothek (assets/library/avatar). motion: welcher Bewegungssatz zum Skelett passt. */
 export const FIGURES = [
@@ -18,7 +19,30 @@ export const FIGURES = [
   // wären sie zu schwer (crowd: false) – auf der Straße laufen weiter die leichten Figuren.
   { id: 'human-f3', sex: 'f', motion: 'motion-f', label: 'figureF3', lead: true, crowd: false },
   { id: 'human-f4', sex: 'f', motion: 'motion-f', label: 'figureF4', lead: 2, crowd: false },
+  // Aus dem Baukasten (bauplan.js): kein Modell, keine Bilder, nur ein Plan. Weitere kommen mit erfinde() dazu.
+  { id: 'krake', wesen: KRAKE, label: 'figureKrake', lead: 9, crowd: false },
+  { id: 'wanderer', wesen: WESEN.wanderer, label: 'figureWanderer', lead: 1.5, crowd: false },
+  { id: 'mooshirsch', wesen: WESEN.mooshirsch, label: 'figureMooshirsch', lead: 1.4, crowd: false },
+  { id: 'glutvogel', wesen: WESEN.glutvogel, label: 'figureGlutvogel', lead: 1.3, crowd: false },
+  { id: 'mondqualle', wesen: WESEN.mondqualle, label: 'figureMondqualle', lead: 1.2, crowd: false },
+  { id: 'schlangendrache', wesen: WESEN.schlangendrache, label: 'figureSchlangendrache', lead: 1.1, crowd: false },
 ];
+/** Kleidungsstücke für Wesen: { id, kleid: Plan, label oder name } */
+export const GARDEROBE = Object.entries(KLEIDER).map(([id, kleid]) => ({ id, kleid, label: `kleid_${id}` }));
+
+/**
+ * Neue Figuren und Kleider ins Menü bringen, etwa Erfindungen von GENESIS. Gleiche id ersetzt das Alte. Kennungen beginnen mit
+ * 'gen-' (danach höchstens 20 kleine Buchstaben, Ziffern, Striche): So weiß eine gespeicherte Auswahl auch dann noch, dass sie ein Wesen meint, wenn die Erfindung erst später geladen wird.
+ * @param {{ figuren?: {id, plan, name, kleider?: string[]}[], kleider?: {id, plan, name}[] }} o
+ */
+export function erfinde({ figuren = [], kleider = [] } = {}) {
+  const rein = (L, x) => { const i = L.findIndex((y) => y.id === x.id); if (i < 0) L.push(x); else L[i] = { ...L[i], ...x }; };
+  for (const f of figuren) if (f?.id && f.plan) rein(FIGURES, { id: String(f.id), wesen: pruefe(f.plan), name: f.name || f.plan.name, lead: 2.5, crowd: false }); for (const k of kleider) if (k?.id && k.plan) rein(GARDEROBE, { id: String(k.id), kleid: pruefeKleid(k.plan), name: k.name || k.plan.name });
+}
+/** Der Bauplan einer Figur oder null (dann ist sie ein Mensch) */
+export const planVon = (id) => FIGURES.find((f) => f.id === id)?.wesen || (/^gen-/.test(id || '') ? KRAKE : null);
+/** Was die Figur anhat, als Pläne */
+export const kleiderVon = (look) => (Array.isArray(look?.kleid) ? look.kleid : []).map((id) => GARDEROBE.find((g) => g.id === id)?.kleid).filter(Boolean);
 /** Figuren für Passanten: nur die leichten. */
 export const CROWD_FIGURES = FIGURES.filter((f) => f.crowd !== false);
 /** Reihenfolge im Menü: die fein gebauten zuerst. */
@@ -31,12 +55,14 @@ export const DEFAULT_LOOK = { name: '', cloak: '#d9694a', wing: '#f1f5f3', figur
 /** Aussehen prüfen und auffüllen (auch für Zustände, die aus dem Netz kommen). */
 export function normalizeLook(look = {}) {
   const hex = (v, fallback) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : fallback);
-  const figure = FIGURES.some((f) => f.id === (look.figure || look.fig)) ? (look.figure || look.fig) : null;
+  const id = look.figure || look.fig, figure = typeof id === 'string' && (/^gen-[a-z0-9-]{1,20}$/.test(id) || FIGURES.some((f) => f.id === id)) ? id : null;
   return {
     name: typeof look.name === 'string' ? look.name : '',
     cloak: hex(look.cloak, DEFAULT_LOOK.cloak), wing: hex(look.wing, DEFAULT_LOOK.wing),
     figure: figure || guessFigure(look),
     shades: look.shades !== false,                 // Sonnenbrille (nur Figuren, die eine haben)
+    gross: Number.isFinite(look.gross) ? Math.min(2, Math.max(0.35, look.gross)) : 1,       // Größe und Kleider (nur Wesen aus dem Baukasten)
+    kleid: (Array.isArray(look.kleid) ? look.kleid : []).filter((k) => typeof k === 'string').slice(0, 5),
   };
 }
 
@@ -51,13 +77,15 @@ function guessFigure(look) {
 
 extendStrings({
   de: {
-    figureF1: 'Mara', figureM1: 'Henrik', figureF2: 'Elif', figureM2: 'Samir', figureF3: 'Lia', figureF4: 'Nova',
-    figureChoice: 'Figur', accentColor: 'Akzentfarbe am Jetpack', shades: 'Sonnenbrille',
+    figureF1: 'Mara', figureM1: 'Henrik', figureF2: 'Elif', figureM2: 'Samir', figureF3: 'Lia', figureF4: 'Nova', figureKrake: 'Krake', figureWanderer: 'Wanderer', figureMooshirsch: 'Mooshirsch', figureGlutvogel: 'Glutvogel', figureMondqualle: 'Mondqualle', figureSchlangendrache: 'Drache',
+    kleid_sternenumhang: 'Sternenumhang', kleid_korallenkrone: 'Korallenkrone', kleid_nebelschleier: 'Nebelschleier', kleid_goldreifen: 'Goldreifen', kleidWahl: 'Kleidung (für Wesen, bis zu fünf Stücke)',
+    figureChoice: 'Figur', figureSize: 'Größe (Krake und andere Wesen)', accentColor: 'Akzentfarbe (Jetpack, Leuchten der Haut)', shades: 'Sonnenbrille',
     figureCredit: 'Figuren: MakeHuman Community (CC0 / CC BY) und Microsoft Rocketbox Avatar Library (MIT) – Einzelheiten in den Quellen.',
   },
   en: {
-    figureF1: 'Mara', figureM1: 'Henrik', figureF2: 'Elif', figureM2: 'Samir', figureF3: 'Lia', figureF4: 'Nova',
-    figureChoice: 'Character', accentColor: 'Jetpack accent colour', shades: 'Sunglasses',
+    figureF1: 'Mara', figureM1: 'Henrik', figureF2: 'Elif', figureM2: 'Samir', figureF3: 'Lia', figureF4: 'Nova', figureKrake: 'Octopus', figureWanderer: 'Wanderer', figureMooshirsch: 'Moss Stag', figureGlutvogel: 'Ember Bird', figureMondqualle: 'Moon Jelly', figureSchlangendrache: 'Dragon',
+    kleid_sternenumhang: 'Star Cloak', kleid_korallenkrone: 'Coral Crown', kleid_nebelschleier: 'Veil of Mist', kleid_goldreifen: 'Golden Rings', kleidWahl: 'Clothing (for beings, up to five pieces)',
+    figureChoice: 'Character', figureSize: 'Size (octopus and other beings)', accentColor: 'Accent colour (jetpack, skin glow)', shades: 'Sunglasses',
     figureCredit: 'Characters: MakeHuman Community (CC0 / CC BY) and Microsoft Rocketbox Avatar Library (MIT) – see credits.',
   },
 });

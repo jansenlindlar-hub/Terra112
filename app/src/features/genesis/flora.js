@@ -4,31 +4,65 @@
 // sie gern steht. Damit ein Telefon ganze Wälder davon zeichnen kann, gibt es eine dritte Fassung: ein Bild der Art, einmal
 // aufgenommen, als Fläche aus zwei Dreiecken. Ganz nah das volle Netz, dann das einfache, weiter weg das Bild.
 //
+// Häuser und ihre Bewohner verteilt siedlung.js; die Gestalten der Familie (evolve/familie.js) gibt es je nur einmal, dort, wo
+// man ankommt.
+//
 // Wo etwas steht, wird nicht gespeichert: Es folgt aus dem Ort (fester Zufall je Feld). Man kann weggehen und wiederkommen,
 // und dieselbe Pflanze steht noch da – solange GENESIS sie nicht verändert hat.
 
 import * as THREE from '../../../vendor/three.min.js';
-import { patchMaterial } from '../../render/atmosphere.js';
 import { base } from '../../render/materials/common.js';
+import { Siedlung } from './siedlung.js';
+import { Rasen } from './rasen.js';
+import { einstimmen } from './farbklang.js';
+import { gewand, lage, rauschen } from './stoff.js';
+import { allee, haine, pflanze } from './haine.js';
+import { KLEID, KLEID_PARS, OHNE } from './kleid.js';
 
 // Größenklassen: Feldgröße, Sichtweite, volles Netz bis, einfaches Netz bis (Meter)
 const CLASS = [
-  { min: 4.5, cell: 128, far: 1500, full: 42, lod: 230 },
-  { min: 1.4, cell: 64, far: 470, full: 22, lod: 105 },
+  { min: 4.5, cell: 128, far: 1500, full: 36, lod: 230 },
+  { min: 1.4, cell: 64, far: 470, full: 19, lod: 105 },
   { min: 0.35, cell: 32, far: 150, full: 9, lod: 34 },
   { min: 0, cell: 16, far: 52, full: 4.6, lod: 12.5 },
 ];
-const COLS = 8, ROWS = 10, TILE = 128, REC = 8, MAX_FULL = 20, MAX_LOD = 200;
+const COLS = 8, ROWS = 24, TILE = 128, ARTEN = 104, REC = 8, MAX_FULL = 20, MAX_LOD = 200;
+const RF = 900, RWEIT = 4300, RMASS = 165;                                                    // Riesen am Himmel: Feld [m], Sicht [m], größtes Maß [m]
 const hash = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 
-const WIND_PARS = 'uniform float uTime;\nuniform float uWind;\nuniform float uSea;\nuniform vec4 uKind;\n';     // uKind: Höhe, Nachgiebigkeit, Leuchten, Wuchs
+/**
+ * Bei manchen Netzen läuft das Dreieck gegen die Normale seiner Ecken. Beidseitig gezeichnet, dreht die Grafikkarte dann gerade die Seite
+ * weg, die man sieht: Die Sonnenseite wäre schwarz. Darum richtet sich der Umlauf nach der Normale.
+ */
+function richte(I, p, n) {
+  const o = I.slice(); for (let i = 0; i < o.length; i += 3) { const a = o[i] * 3, b = o[i + 1] * 3, c = o[i + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]; if ((uy * vz - uz * vy) * (n[a] + n[b] + n[c]) + (uz * vx - ux * vz) * (n[a + 1] + n[b + 1] + n[c + 1]) + (ux * vy - uy * vx) * (n[a + 2] + n[b + 2] + n[c + 2]) < 0) { const t = o[i + 1]; o[i + 1] = o[i + 2]; o[i + 2] = t; } } return o;
+}
+
+// Die enge Schattenkarte um die Figur (render/engine.js) reicht 26 m weit. Was weiter weg steht, muss sie nicht zeichnen – sein Schatten liegt
+// in der weiten Karte. Darum stehen die nahen Dinge in jeder Liste vorn (nah: wie viele; −1 heißt alle)
+const NUR_NAH = (r, m, c, sc) => { m.alle = m.count; if (m.nah >= 0 && sc.right - sc.left < 100) m.count = Math.min(m.count, m.nah); }, WIEDER = (r, m) => { m.count = m.alle; };
+const rein = (msh, M, o, n, nah) => { const A = msh.instanceMatrix.array; let i = n; if (nah) { i = msh.nah++; if (i < n) A.copyWithin(n * 16, i * 16, i * 16 + 16); } for (let k = 0; k < 16; k++) A[i * 16 + k] = M[o + k]; };
+
+const WIND_PARS = 'uniform float uTime;\nuniform float uWind;\nuniform float uSea;\nuniform vec4 uKind;\nvarying vec4 vLok;\n';     // uKind: Höhe, Nachgiebigkeit, Leuchten, Wuchs · vLok: Stelle am Ding selbst, Höhe 0…1
 const MESH_BEGIN = /* glsl */ `
-vec3 transformed = vec3(position) * uKind.w;
+vec3 transformed = vec3(position) * uKind.w; vLok = vec4(position, clamp(position.y / max(uKind.x, 0.01), 0.0, 1.0));
 { vec3 ip = instanceMatrix[3].xyz; float ph = dot(ip.xz, vec2(0.13, 0.17)), q = clamp(position.y / max(uKind.x, 0.01), 0.0, 1.2); q *= q;
   float wet = step(ip.y, uSea - 0.6), wv = mix(sin(uTime * 1.25 + ph) * 0.6 + sin(uTime * 2.7 + ph * 2.1 + position.y * 0.6) * 0.3, sin(uTime * 0.55 + ph * 0.6 - position.y * 0.5) + 0.4 * sin(uTime * 0.9 + ph), wet);
   transformed.xz += vec2(0.8, 0.6) * (wv * q * uKind.x * mix(0.055 * uKind.y * uWind, 0.16 * (0.3 + uKind.y), wet)); }   // unter Wasser wiegt die Dünung, nicht der Wind
 `;
-const GLOW = 'totalEmissiveRadiance += diffuseColor.rgb * uKind.z * (0.04 + 0.62 * uNight) * (0.72 + 0.28 * sin(uTime * 0.6 + dot(vTerraWPos.xz, vec2(0.21, 0.17))));\n';
+// Oberfläche. Große Blätter und Körper wären glatte Flächen: Adern und Flecken geben ihnen Haut. Innen und am Fuß ist es dunkler, und
+// Blätter lassen die Sonne durch (stoff.js). uForm: Radius, Pflanze 0/1, schwebt am Himmel 0…1, Maß (m je Einheit). Was schwebt, sieht man von unten: Es ist dünn wie ein Segel, und die Sonne scheint hindurch
+const HAUT = /* glsl */ `
+{ float gr = max(uKind.x, uForm.x * 1.4), s = 5.0 / max(gr, 0.25), n = terraNoise(vLok.xz * s * 2.3 + vLok.y * s * 1.7 + 3.0), a = atan(vLok.z, vLok.x), ad = terraNoise(vec2(a * 9.0, length(vLok.xz) * s * 1.3 + vLok.y * s)), r = length(vLok.xz) / max(uForm.x, 0.01), fern = 1.0 - smoothstep(0.02, 0.10, fwidth(a) * step(0.05, r));
+  diffuseColor.rgb *= (0.84 + 0.30 * n) * mix(1.0, 0.86 + 0.26 * ad, 0.7 * fern * uForm.y) * mix(0.62, 1.06, max(smoothstep(0.05, 0.65, r), smoothstep(0.3, 0.9, vLok.w)));
+  tSkyVis = mix(0.42, 1.0, smoothstep(0.0, 0.34, vLok.w)) * (1.0 - 0.4 * vKarte.y); gwDurch = 0.95 * uForm.y; gwSpec = mix(0.8, 0.45, uForm.y); tNormalW = uSunDir * (0.34 * uForm.y); gwDuenn = 0.30 * uForm.y + 0.75 * uForm.z * (0.55 + 0.6 * n) * (1.0 - 0.45 * ad);
+  // Nachts leuchtet, was wächst, von innen: am Fuß kaum, in Adern und Spitzen satt, langsam atmend. Alles andere glimmt gerade so, dass man die Form sieht
+  if (uNight > 0.01) totalEmissiveRadiance += diffuseColor.rgb * (0.3 + 1.1 * diffuseColor.rgb) / (1.0 + 4.0 * dot(diffuseColor.rgb, diffuseColor.rgb) * 0.333) * (uNight * (0.025 + 0.05 * uForm.z + uForm.y * 0.34 * smoothstep(0.3, 1.0, max(vLok.w, 0.8 * r)) * (0.35 + 0.9 * ad)) * (0.72 + 0.28 * sin(uTime * 0.45 + dot(vTerraWPos.xz, vec2(0.11, 0.083)) + vLok.w * 3.0))); }
+`;
+const GLOW = HAUT + 'totalEmissiveRadiance += diffuseColor.rgb * uKind.z * (0.04 + 0.62 * uNight) * (0.72 + 0.28 * sin(uTime * 0.6 + dot(vTerraWPos.xz, vec2(0.21, 0.17))));\n';
+// An Häusern leuchten nur die Leuchtsteine, am Tag kaum, nachts warm. Wie stark, steht in der Deckkraft der Eckenfarbe: Wer ein
+// paar Lampen setzt, bekommt Lampen; ganze Wände aus Leuchtstein glimmen nur
+const LAMPE = HAUT + 'float gLampe = clamp((1.0 - diffuseColor.a) * 2.0, 0.0, 1.0); diffuseColor.a = 1.0;\ntotalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.0, 0.66, 0.3), 0.5) * gLampe * (0.05 + 0.5 * uNight);\n';
 
 const CARD_PARS = 'attribute vec4 aAt;\nattribute vec4 aHow;\nuniform float uTime;\nuniform float uWind;\nvarying vec2 vCard;\nvarying vec2 vTile;\nvarying float vGlow;\n';   // aAt: Ort, Größe · aHow: Kachel, Spiegelung, Zufall, Leuchten
 const CARD_BEGIN = /* glsl */ `
@@ -39,12 +73,13 @@ vCard = vec2(position.x + 0.5, position.y); vTile = vec2(mod(aHow.x, ${COLS}.0),
 `;
 
 export class Flora {
-  /** @param {object} o { scene, engine, h: (x, z) → Höhe, level: Höhe des Wasserspiegels – von dort rechnen die Arten } */
-  constructor({ scene, engine, h, level = 0 }) {
+  /** @param {object} o { scene, engine, h: (x, z) → Höhe, level: Höhe des Wasserspiegels – von dort rechnen die Arten, seed, heim: {x, z}, wo die Familie zu Hause ist } */
+  constructor({ scene, engine, h, level = 0, seed = 1, heim = null, laune = null, frei = null }) {
     this.scene = scene; this.engine = engine; this.h = h; this.level = level; this.group = new THREE.Group(); scene.add(this.group);
-    this.kinds = []; this.cells = CLASS.map(() => new Map()); this.shared = { uTime: { value: 0 }, uWind: { value: 1 }, uSea: { value: level } };
+    this.seed = seed | 0; this.kinds = []; this.cells = CLASS.map(() => new Map()); this.shared = { uTime: { value: 0 }, uWind: { value: 1 }, uSea: { value: level } };
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this._d = new THREE.Vector3(); this._clock = 0; this._at = new THREE.Vector3(1e9, 0, 0); this._dir = new THREE.Vector3();
-    this.stats = { full: 0, lod: 0, cards: 0, tris: 0 }; this.todo = [];
+    this.fein = 1; this.stats = { full: 0, lod: 0, cards: 0, tris: 0 }; this.todo = []; this.extra = []; this.gaeste = []; this.frei = frei; this.dorf = new Siedlung({ h, level, seed, laune, frei }); if (frei) { this.rasen = new Rasen({ scene, engine, h, flora: this }); this.cells.push(this.rasen); }      // Gras gibt es nur in der Welt von GENESIS; wer die Felder leert, leert auch das Gras
+    this.heim = heim; this._ort = new THREE.Vector3(); this._himmelNeu();
     this._atlas(); this._cards();
   }
 
@@ -74,13 +109,13 @@ export class Flora {
     g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.how = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage); this.how.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aAt', this.at); g.setAttribute('aHow', this.how); g.instanceCount = 0;
-    const mat = patchMaterial(base({ alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85 }), {
+    const mat = gewand(base({ alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85 }), {
       key: 'gen-card', uniforms: { ...this.shared, tKinds: { value: this.rt.texture } }, vertexPars: CARD_PARS, vertexBegin: CARD_BEGIN,
       fragmentPars: 'uniform sampler2D tKinds;\nvarying vec2 vCard;\nvarying vec2 vTile;\nvarying float vGlow;\n',
       fragmentColor: /* glsl */ `
 vec2 cu = (vTile + mix(vec2(${(3 / TILE).toFixed(5)}), vec2(${(1 - 3 / TILE).toFixed(5)}), clamp(vCard, 0.0, 1.0))) / vec2(${COLS}.0, ${ROWS}.0);
-vec4 cc = texture2D(tKinds, cu); diffuseColor.a = cc.a; diffuseColor.rgb *= cc.rgb * cc.rgb / max(cc.a * cc.a, 0.05); tSkyVis = 0.62 + 0.38 * vCard.y;
-totalEmissiveRadiance += diffuseColor.rgb * vGlow * (0.04 + 0.62 * uNight);`,
+vec4 cc = texture2D(tKinds, cu); diffuseColor.a = cc.a; diffuseColor.rgb *= cc.rgb * cc.rgb / max(cc.a * cc.a, 0.05); tSkyVis = (0.5 + 0.5 * vCard.y) * (1.0 - 0.4 * vKarte.y); gwSpec = 0.4; gwDurch = 0.5;
+totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uNight * 0.16 * vCard.y * vCard.y * (0.3 + 1.1 * diffuseColor.rgb));`,
       // beleuchtet wie eine runde Krone, nicht wie eine Tafel
       fragmentNormal: 'normal = normalize(vec3((vCard.x - 0.5) * 1.3, (vCard.y - 0.35) * 1.1 + 0.25, 0.75));\n',
     });
@@ -91,26 +126,44 @@ totalEmissiveRadiance += diffuseColor.rgb * vGlow * (0.04 + 0.62 * uNight);`,
 
   /** Übernimmt die Arten eines Schnappschusses. Unveränderte bleiben stehen; neue wachsen heran. @param {boolean} calm true: alles ist schon ausgewachsen */
   setKinds(arten, calm = false) {
+    if (this.rasen && lage.klang) { const B = haine(this.seed, lage.klang); arten = [...arten.slice(0, ARTEN - B.length), ...B]; }        // dazu die Bäume dieser Welt
     const old = new Map(this.kinds.map((k) => [k.id, k])), used = new Set(), next = [];
-    for (const a of arten.slice(0, COLS * ROWS)) { const sig = a.quelltext + a.dichte + a.name; const k = old.get(a.id); if (k && k.sig === sig) { next.push(k); used.add(k.tile); old.delete(a.id); } }
-    const free = []; for (let i = 0; i < COLS * ROWS; i++) if (!used.has(i)) free.push(i);
+    for (const a of arten.slice(0, ARTEN)) { const sig = a.quelltext + a.dichte + a.name; const k = old.get(a.id); if (k && k.sig === sig) { next.push(k); used.add(k.tile); old.delete(a.id); } }
+    const free = []; for (let i = 0; i < ARTEN; i++) if (!used.has(i)) free.push(i);
     const keep = new Set(next.map((k) => k.id)), dirty = new Set();
     for (const k of old.values()) { dirty.add(k.cls); this._drop(k); }
-    this.todo = []; for (const a of arten.slice(0, COLS * ROWS)) if (!keep.has(a.id)) this.todo.push({ a, tile: free.shift(), calm });
-    this.kinds = next; for (const c of dirty) this.cells[c].clear();
+    this.todo = []; for (const a of arten.slice(0, ARTEN)) if (!keep.has(a.id)) this.todo.push({ a, tile: free.shift(), calm });
+    const zuerst = (x) => (x.a.dom === 'bauwerk' ? 0 : x.a.dom === 'mensch' ? 1 : 2); this.todo.sort((p, q) => zuerst(p) - zuerst(q));          // erst die Häuser und ihre Bewohner: Nach den Dörfern richtet sich alles andere
+    this.kinds = next; for (const c of dirty) this.cells[c].clear(); this._himmelNeu(); this._siedeln();
     this._clock = 0;
   }
+  /** Sind alle Häuser und Bewohner da, stehen auch die Dörfer fest. Wo ein Haus hinkommt oder verschwindet, muss alles andere neu Platz nehmen. */
+  _siedeln() { if (!this.todo.some((x) => x.a.dom === 'bauwerk' || x.a.dom === 'mensch') && this.dorf.setKinds(this.kinds)) for (const c of this.cells) c.clear(); }
+  /** Neues Land: Die Dörfer suchen sich neue Plätze */
+  neuesLand() { this.dorf.neuesLand(); this._himmelNeu(); for (const c of this.cells) c.clear(); }
+
+  // ── Die Dinge der besonderen Orte (features/genesis/orte.js): feste Plätze, eigene Farben, sonst gezeichnet wie alles andere
+  /** @param {object} a Teil mit Netzen auf Größe 1, @param {Float32Array} M je Ding eine Matrix (16), @param {Float32Array} P je Ding x, y, z, Größe @returns {object} zum Wegräumen */
+  stelle(a, M, P) {
+    const used = new Set(this.extra.map((D) => D.k.tile)); let tile = ARTEN; while (used.has(tile)) tile++; if (tile >= COLS * ROWS) return null; const n = this.kinds.length, k = this._grow({ a, tile, calm: true }); this.kinds.length = n; const D = { k, M, P, n: P.length / 4, an: true }; this.extra.push(D); this._clock = 0; return D;
+  }
+  raeume(D) { const i = this.extra.indexOf(D); if (i >= 0) { this.extra.splice(i, 1); this._drop(D.k); this._clock = 0; } }
 
   _drop(k) { this.group.remove(k.full, k.lod); k.full.geometry.dispose(); k.lod.geometry.dispose(); k.full.material.dispose(); k.full.dispose(); k.lod.dispose(); }
 
   /** Eine Art fertig machen: Netze, Bild, Material. Rund zehn Millisekunden – deshalb höchstens eine je Bild. */
   _grow({ a, tile, calm }) {
-    const height = a.height, radius = a.radius, cls = CLASS.findIndex((c) => height >= c.min), size = Math.max(radius * 2, height) * 1.05, kind = { value: new THREE.Vector4(height, a.art === 'pflanze' ? a.wind ?? 0.4 : 0, Math.min(1, a.glow || 0), calm ? 1 : 0.02) };
-    const geo = (m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(m.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(m.color, m.color.length / (m.position.length / 3), true)); g.setIndex(new THREE.BufferAttribute(m.index, 1)); return g; };
-    const mat = patchMaterial(base({ vertexColors: true, side: THREE.DoubleSide, roughness: a.art === 'pflanze' ? 0.72 : 0.85 }), { key: 'gen-kind', uniforms: { ...this.shared, uKind: kind }, vertexPars: WIND_PARS, vertexBegin: MESH_BEGIN, fragmentPars: 'uniform vec4 uKind;\n', fragmentColor: GLOW });
-    const inst = (g, n) => { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = true; m.castShadow = height > 0.3; this.group.add(m); return m; };
-    const k = { id: a.id, sig: a.quelltext + a.dichte + a.name, a, tile, cls, height, radius, size, kind, glow: Math.min(1, a.glow || 0), full: inst(geo(a.mesh), MAX_FULL), lod: inst(geo(a.lod), MAX_LOD), dichte: a.dichte, gang: a.gang || null, solid: a.art !== 'pflanze' ? radius * 0.85 : height > 3 ? Math.min(0.5, radius * 0.12 + 0.08) : 0, tris: [a.mesh.index.length / 3, a.lod.index.length / 3], seed: hash(a.id.length, a.id.charCodeAt(0), a.id.charCodeAt(a.id.length - 1)) };
-    this._picture(k); this.kinds.push(k); this.cells[cls].clear();
+    const height = a.height, radius = a.radius, haus = a.dom === 'bauwerk', cls = haus || a.ort_ ? 0 : CLASS.findIndex((c) => height >= c.min), size = Math.max(radius * 2, height) * 1.05, form = { value: new THREE.Vector4(radius, a.dom === 'form' ? 1 : 0, a.ort === 'himmel' || a.himmel ? 1 : a.ort === 'luft' ? 0.7 : 0, a.mass || 1) }, kind = { value: new THREE.Vector4(height, a.art === 'pflanze' || a.ort_ ? a.wind ?? 0.4 : 0, Math.min(1, a.glow || 0), calm ? 1 : 0.02) };
+    const geo = (m) => {
+      const g = new THREE.BufferGeometry(); let { position: p, color: c } = m; if (this.rasen && lage.klang && !a.ort_ && !a.hain) c = einstimmen(c, lage.klang, { zieh: a.dom === 'mensch' || a.geist ? 0.3 : 0.62, stimmung: a.stimmung || 0, glut: a.glow || 0, haus, himmel: a.ort === 'himmel' || a.ort === 'luft' });
+      // Ein Haus bekommt ein Fundament (die Füße der Wände reichen in den Hang) und in der Deckkraft den Vermerk, was leuchtet
+      if (haus) { p = p.slice(); if (!a.ort_) for (let i = 1; i < p.length; i += 3) if (p[i] < 0.02) p[i] = -3; const n = p.length / 3, q = new Uint8Array(n * 4); let hell = 0; for (let i = 0; i < n; i++) hell += m.lampe?.[i] || 0; const kraft = Math.round(127 * Math.min(1, (0.1 * n) / (hell + 1))); for (let i = 0; i < n; i++) { q[i * 4] = c[i * 3]; q[i * 4 + 1] = c[i * 3 + 1]; q[i * 4 + 2] = c[i * 3 + 2]; q[i * 4 + 3] = m.lampe?.[i] ? 255 - kraft : 255; } c = q; }
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, c.length / (p.length / 3), true)); g.setIndex(new THREE.BufferAttribute(haus ? m.index : richte(m.index, p, m.normal), 1)); return g;
+    };
+    const mat = gewand(base({ vertexColors: true, side: haus ? THREE.FrontSide : THREE.DoubleSide, roughness: a.art === 'pflanze' ? 0.72 : 0.85 }), { key: haus ? 'gen-haus' : 'gen-kind', uniforms: { ...this.shared, uKind: kind, uForm: form, uStoff: { value: a.stoff || 0 }, uKlA: { value: a.klA || OHNE }, uKlB: { value: a.klB || OHNE } }, vertexPars: WIND_PARS, vertexBegin: MESH_BEGIN, fragmentPars: `uniform vec4 uKind;\nuniform vec4 uForm;\nvarying vec4 vLok;\n${KLEID_PARS}`, fragmentColor: (haus ? LAMPE : GLOW) + KLEID, ...(a.hain ? { key: 'gen-hain', fragmentNormal: 'normal = normalize(vNormal);\n' } : {}) });      // Laub ist von beiden Seiten gleich hell
+    const inst = (g, n) => { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = true; m.nah = -1; m.onBeforeShadow = NUR_NAH; m.onAfterShadow = WIEDER; m.castShadow = a.ort_ ? a.schatten : a.ort !== 'himmel' && height > (this.rasen ? 0.8 : 0.3); this.group.add(m); return m; };
+    const k = { id: a.id, sig: a.quelltext + a.dichte + a.name, a, tile, cls, height, radius, size, kind, glow: Math.min(1, a.glow || 0), full: inst(geo(a.mesh), MAX_FULL), lod: inst(geo(a.lod), MAX_LOD), dichte: a.dichte, gang: a.gang || null, geb: !!this.rasen && a.dom === 'gebilde' && !!a.gang, himmel: !!this.rasen && a.ort === 'himmel', mal: Math.min(1, RMASS / Math.max(height, radius * 2)), haus, geist: a.geist || 0, solid: haus || a.gang ? 0 : a.art !== 'pflanze' ? radius * 0.85 : height > 3 ? Math.min(0.5, radius * 0.12 + 0.08) : 0, tris: [a.mesh.index.length / 3, a.lod.index.length / 3], seed: hash(a.id.length, a.id.charCodeAt(0), a.id.charCodeAt(a.id.length - 1)) };
+    this._picture(k); if (a.ort_) { this.kinds.push(k); return k; } this.kinds.push(k); this.cells[cls].clear(); this._himmelNeu(); this._siedeln();
     return k;
   }
 
@@ -120,24 +173,37 @@ totalEmissiveRadiance += diffuseColor.rgb * vGlow * (0.04 + 0.62 * uNight);`,
   _sow(cls, cx, cz) {
     const C = CLASS[cls], out = [], h = this.h, ha = (C.cell * C.cell) / 1e4;
     for (let i = 0; i < this.kinds.length; i++) {
-      const k = this.kinds[i]; if (k.cls !== cls) continue;
+      const k = this.kinds[i]; if (k.cls !== cls || k.himmel || k.haus || k.geist || k.a.hain || (k.a.dom === 'mensch' && this.dorf.haus.length)) continue;
       let s = hash(cx, cz, k.seed + k.tile * 7919); const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; };
-      const want = Math.min(k.dichte * ha, 260), n = Math.floor(want + rnd());
+      const want = Math.min(k.dichte * ha * (!this.rasen ? 1 : !k.geb ? 1.7 : k.a.ort === 'wasser' ? 0.16 : 0.7), 260), n = Math.floor(want + rnd()), gf = [0.021, 0.034, 0.055, 0.085][cls], gs = (k.seed % 997) * 0.37;
       for (let j = 0; j < n; j++) {
         const x = (cx + rnd()) * C.cell, z = (cz + rnd()) * C.cell, r1 = rnd(), r2 = rnd(), r3 = rnd(), Y = h(x, z), y = Y - this.level;
+        if (this.heim && k.a.stimmung === 1 && k.height > 1.2 && this.rasen && Math.hypot(x - this.heim.x, z - this.heim.z) < 480 + 240 * r3) continue;      // Unheimliches beginnt erst dort, wo man es suchen geht
+        if (this.schneise && k.height > 3 && this.schneise(x, z, k.radius)) continue;      // eine Flugbahn frei halten (auftakt.js)
+        if (this.frei && !this.frei(x, z, r3)) continue;       // besondere Orte haben ihren eigenen Bewuchs
         if (!(y >= 0.25 || y <= -1.2)) continue;              // in der Brandung wächst nichts
         const sl = Math.hypot(h(x + 1.5, z) - Y, h(x, z + 1.5) - Y) / 1.5, wet = Math.min(1, Math.max(0, 0.78 - y / 620 - sl * 0.35));
-        if (r2 > k.a.habitat(y, sl, wet, r1)) continue;
-        out.push(x, Y - Math.min(0.3, k.radius * 0.12) * Math.min(1, sl) - 0.02, z, 0.72 + 0.56 * r3, r1 * 6.2832, i, r2 * 1.7 % 1, 0);
+        if (this.rasen && k.a.art === 'pflanze' && y > 0 && r2 * 1.7 > 2.6 * Math.max(0, Math.min(1, (rauschen(x * gf + gs, z * gf - gs) - 0.44) / 0.24))) continue;     // Pflanzen stehen in Gruppen, dazwischen ist Wiese
+        if (r2 > k.a.habitat(y, sl, wet, r1) || (y > 0 && this.dorf.zu(x, z, Math.min(6, k.radius * 0.8), k.height > 1.2))) continue;     // nicht in ein Haus hinein, und Großes nicht auf den Dorfplatz
+        const F = k.geb && k.a.schwebt, yy = F && y > 0 ? Y + F[0] + (F[1] - F[0]) * (r1 * 5.3 % 1) : k.geb && k.a.ort === 'wasser' ? this.level - 0.05 * k.height : Y - Math.min(0.3, k.radius * 0.12) * Math.min(1, sl) - 0.02;      // Gebilde der Luft hängen in der Luft, die des Wassers liegen auf dem Wasser
+        out.push(x, yy, z, 0.72 + 0.56 * r3, r1 * 6.2832, i, r2 * 1.7 % 1, 0);
       }
     }
+    if (cls === 0 && this.rasen) {
+      const B = [0, 1, 2, 3, 4].map((i) => this.kinds.findIndex((k) => k.a.hain === i + 1)), nimm = (x, y, z, g, dreh, art, rang) => { if (B[art] >= 0 && !this.schneise?.(x, z, 4.5 * g)) out.push(x, y, z, g, dreh, B[art], rang, 0); }; let s = hash(cx, cz, 77); const x0 = cx * C.cell, z0 = cz * C.cell;
+      if (B.some((i) => i >= 0)) { pflanze({ x0, z0, w: C.cell, h, level: this.level, frei: (x, z, r) => !this.frei || this.frei(x, z, r * 0.45), zu: (x, z, r) => this.dorf.zu(x, z, r, true), r: () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; } }, nimm); for (const o of lage.orte?.alle || []) if (Math.abs(o.x - x0 - C.cell / 2) < o.R + 240 && Math.abs(o.z - z0 - C.cell / 2) < o.R + 240) allee(o, h, this.level, (x, y, z, ...a) => { if (x >= x0 && x < x0 + C.cell && z >= z0 && z < z0 + C.cell && !this.dorf.zu(x, z, 2)) nimm(x, y, z, ...a); }); }
+    }
+    // Spalier: Wer übers Meer hereinkommt, sieht zwei Reihen Bäume den Hang hinauf zum Tor führen (auftakt.js)
+    if (cls === 0 && this.rasen && this.heim?.an !== undefined) { const T = this.heim, ux = Math.sin(T.an), uz = -Math.cos(T.an), x0 = cx * C.cell, z0 = cz * C.cell, B = [1, 0, 2].map((i) => this.kinds.findIndex((k) => k.a.hain === i + 1)); for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const w = (hash(i, e, 907) % 1000) / 1000, d = 44 + i * 13 + 5 * w, l = e * (18 + 6 * w + 0.8 * i), x = T.x + ux * d - uz * l, z = T.z + uz * d + ux * l; if (x < x0 || x >= x0 + C.cell || z < z0 || z >= z0 + C.cell) continue; const y = h(x, z), g = 0.62 + 0.3 * w, j = B[(i + (e > 0 ? 1 : 0)) % 3]; if (j >= 0 && y - this.level > 2.5 && Math.hypot(h(x + 2, z) - y, h(x, z + 2) - y) < 2.1 && !this.schneise?.(x, z, 4 * g) && !this.dorf.zu(x, z, 2) && this.frei?.(x, z, 1) !== false) out.push(x, y - 0.25, z, g, w * 6.28, j, 0, 0); } }
+    if (cls === 0) for (const H of this.dorf.feld(cx, cz)) out.push(H.x, H.y, H.z, H.g, H.dreh, this.kinds.indexOf(H.k), 0, 0);
+    for (const P of this.dorf.leute(cx * C.cell, cz * C.cell, C.cell)) if (P.k.cls === cls) out.push(P.x, h(P.x, P.z), P.z, 0.95 + 0.1 * P.r2, P.r1 * 6.2832, this.kinds.indexOf(P.k), P.r2, 0);
     return Float32Array.from(out);
   }
 
   /** Höchster Wipfel nahe einer Stelle – für den Piloten der Touren. */
   treeTop(x, z, r = 3) {
     let top = -Infinity; const C = CLASS[0], cx = Math.floor(x / C.cell), cz = Math.floor(z / C.cell);
-    for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) { const d = this.cells[0].get(`${a},${b}`)?.d; if (d) for (let i = 0; i < d.length; i += REC) { const k = this.kinds[d[i + 5]]; if (k && Math.hypot(d[i] - x, d[i + 2] - z) < k.radius * d[i + 3] + r) top = Math.max(top, d[i + 1] + k.height * d[i + 3]); } }
+    for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) { const d = this.cells[0].get(`${a},${b}`)?.d; if (d) for (let i = 0; i < d.length; i += REC) { const k = this.kinds[d[i + 5]]; if (k && !k.himmel && Math.hypot(d[i] - x, d[i + 2] - z) < k.radius * d[i + 3] + r) top = Math.max(top, d[i + 1] + k.height * d[i + 3]); } }
     return top;
   }
 
@@ -154,14 +220,15 @@ totalEmissiveRadiance += diffuseColor.rgb * vGlow * (0.04 + 0.62 * uNight);`,
     return hit;
   }
 
-  /** Auffällige Arten in der Nähe, für die Namensschilder. */
   /** Alles, was gerade an Land steht: fn(x, z, Höhe in Metern). */
   each(fn) { for (let c = 0; c < 3; c++) for (const cell of this.cells[c].values()) { const d = cell.d; if (d) for (let i = 0; i < d.length; i += REC) if (d[i + 1] > 0) fn(d[i], d[i + 2], this.kinds[d[i + 5]]?.height || 1); } }
 
+  /** Auffällige Arten in der Nähe, für die Namensschilder – wer zur Familie gehört, zuerst. */
   nearby(x, z, range = 60, max = 3) {
     const best = new Map();
-    for (let c = 0; c < 3; c++) for (const cell of this.cells[c].values()) { const d = cell.d; if (!d) continue; for (let i = 0; i < d.length; i += REC) { const l = Math.hypot(d[i] - x, d[i + 2] - z); if (l > range) continue; const k = this.kinds[d[i + 5]]; if (!k) continue; const b = best.get(k.id); if (!b || l < b.d) best.set(k.id, { k, d: l, x: d[i], y: d[i + 1] + k.height * d[i + 3], z: d[i + 2] }); } }
-    return [...best.values()].sort((a, b) => a.d / (1 + a.k.height) - b.d / (1 + b.k.height)).slice(0, max);
+    for (let c = 0; c < 3; c++) for (const cell of this.cells[c].values()) { const d = cell.d; if (!d) continue; for (let i = 0; i < d.length; i += REC) { const l = Math.hypot(d[i] - x, d[i + 2] - z); if (l > range) continue; const k = this.kinds[d[i + 5]]; if (!k || k.a.hain) continue; const b = best.get(k.id); if (!b || l < b.d) best.set(k.id, { k, d: l, x: d[i], y: d[i + 1] + k.height * d[i + 3], z: d[i + 2] }); } }
+    for (const k of this.kinds) if (k.geist && k.at) { const l = Math.hypot(k.at.x - x, k.at.z - z); if (l < range) best.set(k.id, { k, d: l, x: k.at.x, y: k.at.y + k.height * 1.02, z: k.at.z }); }
+    const rang = (b) => b.d / ((1 + b.k.height) * (b.k.geist ? 6 : 1)); return [...best.values()].sort((a, b) => rang(a) - rang(b)).slice(0, max);
   }
 
   // ──────────────────────────────────────────────────────────── Ein Bild ──
@@ -179,8 +246,9 @@ totalEmissiveRadiance += diffuseColor.rgb * vGlow * (0.04 + 0.62 * uNight);`,
       for (const [a, b] of this[`_ring${c}`].L) { const key = `${cx + a},${cz + b}`; let e = M.get(key); if (!e) { M.set(key, (e = { d: this._sow(c, cx + a, cz + b), x: (cx + a + 0.5) * C.cell, z: (cz + b + 0.5) * C.cell })); made = true; if (performance.now() > stop) break; } }
       if (M.size > (n * 2 + 1) ** 2 * 1.6) for (const [key, e] of M) if (Math.hypot(e.x - px, e.z - pz) > R + C.cell * 2) M.delete(key);
     }
-    if (this.kinds.some((k) => k.gang)) this._roam(cam);
-    this._clock -= dt; cam.getWorldDirection(this._dir);
+    this.rasen?.update(cam, ms > 5 ? ms : this.schneise ? 1.6 : 0.9);
+    cam.getWorldDirection(this._dir); if (this.kinds.some((k) => k.gang)) this._roam(cam); if (this.rasen) this._ziehen(this.shared.uTime.value + 1000, cam);
+    this._clock -= dt;
     if (this._clock > 0 && this._at.distanceTo(cam.position) < 1.2 && (this._last?.dot(this._dir) ?? 0) > 0.985) return;
     this._clock = made ? 0.12 : 0.4; this._at.copy(cam.position); (this._last || (this._last = new THREE.Vector3())).copy(this._dir);
     this._gather(cam, q);
@@ -193,7 +261,7 @@ totalEmissiveRadiance += diffuseColor.rgb * vGlow * (0.04 + 0.62 * uNight);`,
   _roam(cam) {
     const t = (this.shared.uTime.value + 1000), px = cam.position.x, py = cam.position.y, pz = cam.position.z, m = this._m, e = this._e, p = this._p, s = this._s;
     for (const k of this.kinds) {
-      if (!k.gang) continue; const C = CLASS[k.cls], R = Math.min(C.lod * this.scale * 1.6, 160), G = k.gang, A = 2 + G.speed * 9, w = Math.max(0.03, G.speed / A); let nf = 0, nl = 0;
+      if (!k.gang || k.himmel) continue; if (k.geist) { this._geist(k, t, cam); continue; } if (k.geb) { this._gebilde(k, t, cam); continue; } const C = CLASS[k.cls], R = Math.min(C.lod * this.scale * 1.6, 160), G = k.gang, A = 2 + G.speed * 9, w = Math.max(0.03, G.speed / A); let nf = 0, nl = 0;
       for (const cell of this.cells[k.cls].values()) {
         if (Math.hypot(cell.x - px, cell.z - pz) > R + C.cell) continue; const d = cell.d;
         for (let i = 0; i < d.length; i += REC) {
@@ -201,42 +269,101 @@ totalEmissiveRadiance += diffuseColor.rgb * vGlow * (0.04 + 0.62 * uNight);`,
           const x = d[i] + A * (Math.sin(t * w * q + a) + 0.45 * Math.sin(t * b + a * 3.1)), z = d[i + 2] + A * (Math.cos(t * w * q * 0.93 + a * 1.7) + 0.45 * Math.cos(t * b * 0.9 + a)), vx = A * (w * q * Math.cos(t * w * q + a) + 0.45 * b * Math.cos(t * b + a * 3.1)), vz = -A * (w * q * 0.93 * Math.sin(t * w * q * 0.93 + a * 1.7) + 0.45 * b * 0.9 * Math.sin(t * b * 0.9 + a));
           const l = Math.hypot(x - px, z - pz); if (l > R) continue; const L0 = this.level, g = this.h(x, z) - L0, home = d[i + 1] - L0; let y;
           if (home < -1.2) { if (g > -1.4) continue; const F = k.a.schwebt || [0.4, -g * 0.8]; y = Math.min(-0.9, g + F[0] + (F[1] - F[0]) * d[i + 6] + (F[1] > 0.6 ? Math.sin(t * 0.5 + a) * 0.45 : 0)); } else { if (g < 0.2) continue; y = g + G.hop * k.height * 0.6 * Math.abs(Math.sin(t * (2.2 + G.speed) + a * 5)); }
-          y += L0; if (Math.abs(y - py) > R) continue;
-          e.set(0, Math.atan2(vx, vz), Math.sin(t * 2.1 + a) * 0.07); m.compose(p.set(x, y, z), this._q.setFromEuler(e), s.setScalar(d[i + 3]));
+          y += L0; if (Math.abs(y - py) > R) continue; p.set(x, y, z); if (home > 0 && !k.a.schwebt && this.dorf.weiche(p)) p.y = this.h(p.x, p.z) + (y - g - L0);
+          e.set(0, Math.atan2(vx, vz), Math.sin(t * 2.1 + a) * 0.07); m.compose(p, this._q.setFromEuler(e), s.setScalar(d[i + 3]));
           if (l < C.full * 1.5 && nf < MAX_FULL) m.toArray(k.full.instanceMatrix.array, 16 * nf++); else if (nl < MAX_LOD) m.toArray(k.lod.instanceMatrix.array, 16 * nl++);
         }
       }
+      // Die Bewohner der besonderen Orte (spiel.js): Wo sie stehen, sagt die Simulation
+      for (const G of this.gaeste) { if (G.k !== k) continue; const l = Math.hypot(G.x - px, G.y - py, G.z - pz); if (l > 170 * this.scale) continue; p.set(G.x, G.y, G.z); e.set(0, G.yaw, 0); m.compose(p, this._q.setFromEuler(e), s.setScalar(G.s || 1)); if (l < 34 && nf < MAX_FULL) m.toArray(k.full.instanceMatrix.array, 16 * nf++); else if (nl < MAX_LOD) m.toArray(k.lod.instanceMatrix.array, 16 * nl++); }
       for (const [msh, c] of [[k.full, nf], [k.lod, nl]]) { msh.count = c; msh.visible = c > 0; if (c) { msh.instanceMatrix.clearUpdateRanges(); msh.instanceMatrix.addUpdateRange(0, c * 16); msh.instanceMatrix.needsUpdate = true; } }
     }
   }
 
+  /** Gebilde bleiben, wo sie sind, und tun dort das, wofür sie erfunden wurden: Sie drehen sich, kreisen, ziehen hin und her, atmen. Weiter weg steht ihr Bild (Karten) */
+  _gebilde(k, t, cam) {
+    const px = cam.position.x, py = cam.position.y, pz = cam.position.z, D = this._dir, G = k.gang, R = Math.min(420, Math.max(110, k.size * 15)) * this.scale, C = CLASS[k.cls], m = this._m, e = this._e, p = this._p, w = 0.25 + 0.5 * G.speed, nah = Math.max(C.full, k.size * 3) * this.fein; let nf = 0, nl = 0; k.weit2 = (R * 0.98) ** 2;
+    for (const cell of this.cells[k.cls].values()) {
+      if (Math.hypot(cell.x - px, cell.z - pz) > R + C.cell) continue; const d = cell.d;
+      for (let i = 0; i < d.length; i += REC) {
+        if (this.kinds[d[i + 5]] !== k) continue; const a = d[i + 4]; let x = d[i], y = d[i + 1], z = d[i + 2], dreh = a, s = d[i + 3]; const ux = x - px, uy = y - py, uz = z - pz, l2 = ux * ux + uy * uy + uz * uz; if (l2 > k.weit2) continue; const l = Math.sqrt(l2), S = k.size * s; if (l > 12 + S && (ux * D.x + uy * D.y + uz * D.z) / l < 0.35 - S / l) continue;
+        if (G.art === 'dreht') dreh += t * w * 0.35; else if (G.art === 'kreist') { const q = 2 + k.radius * 1.4, u = t * w * 0.28 + a; x += q * Math.cos(u); z += q * Math.sin(u); dreh = -u; } else if (G.art === 'zieht') { x += 8 * Math.sin(t * 0.07 * w + a); z += 8 * Math.sin(t * 0.053 * w + a * 2.1); dreh += 0.5 * Math.sin(t * 0.05 + a); if (!k.a.schwebt && k.a.ort === 'boden') y = this.h(x, z) - 0.02; } else if (G.art === 'pulst') s *= 1 + 0.045 * Math.sin(t * (1 + w) + a * 3);
+        if (k.a.schwebt || k.a.ort === 'wasser') y += Math.sin(t * 0.55 + a * 2) * Math.min(0.9, 0.1 * k.height); e.set(k.a.schwebt ? 0.05 * Math.sin(t * 0.4 + a) : 0, dreh, 0); m.compose(p.set(x, y, z), this._q.setFromEuler(e), this._s.setScalar(s)); if (l < nah && nf < MAX_FULL) m.toArray(k.full.instanceMatrix.array, 16 * nf++); else if (nl < MAX_LOD) m.toArray(k.lod.instanceMatrix.array, 16 * nl++);
+      }
+    }
+    this._zeige(k, nf, nl);
+  }
+  _zeige(k, nf, nl) { for (const [msh, c] of [[k.full, nf], [k.lod, nl]]) { msh.count = c; msh.visible = c > 0; if (c) { msh.instanceMatrix.clearUpdateRanges(); msh.instanceMatrix.addUpdateRange(0, c * 16); msh.instanceMatrix.needsUpdate = true; } } }
+
+  _himmelNeu() { this.riesen = new Map(); this._himmel = null; this._rnah = null; }
+  /** Ein Feld des groben Netzes: Hängt dort ein Riese am Himmel, und welcher? Nicht über besonderen Orten – die haben ihren eigenen Himmel – und nicht dort, wo man ankommt */
+  _riese(i, j) {
+    const key = i * 4096 + j; let r = this.riesen.get(key); if (r !== undefined) return r; r = null; const H = (this._himmel ||= this.kinds.filter((k) => k.himmel)); let s = hash(i, j, 4711 + this.seed); const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; };
+    if (H.length && rnd() < 0.6) {
+      const x = (i + 0.15 + 0.7 * rnd()) * RF, z = (j + 0.15 + 0.7 * rnd()) * RF, y = Math.max(this.h(x, z) - this.level, 14); let b = 0.04, k = null; for (const q of H) { const v = q.a.habitat(y, 0.1, Math.min(1, Math.max(0, 0.78 - y / 620)), rnd()) * (0.3 + rnd()); if (v > b) { b = v; k = q; } }
+      const frei = !(this.heim && Math.hypot(x - this.heim.x, z - this.heim.z) < 520) && !(lage.orte?.alle || []).some((o) => Math.hypot(x - o.x, z - o.z) < o.R * 2 + 60); if (k && frei) { const F = k.a.schwebt || [150, 280]; r = { k, x, z, y: this.level + y + F[0] + (F[1] - F[0]) * rnd(), g: k.mal * (0.75 + 0.45 * rnd()), a: rnd() * 6.2832 }; }
+    }
+    this.riesen.set(key, r); return r;
+  }
+  /** Die Riesen ziehen so langsam, dass man es erst merkt, wenn man wieder hinsieht. Man sieht sie bis zum Horizont; dort wachsen sie aus dem Dunst */
+  _ziehen(t, cam) {
+    const px = cam.position.x, py = cam.position.y, pz = cam.position.z, D = this._dir, W = RWEIT * Math.min(1.1, this.scale), ci = Math.floor(px / RF), cj = Math.floor(pz / RF); if (!this._rnah || this._rnah.i !== ci || this._rnah.j !== cj) { const n = Math.ceil(W / RF), L = []; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const r = this._riese(ci + a, cj + b); if (r) L.push(r); } this._rnah = { i: ci, j: cj, L }; }
+    if (!this._himmel) return; for (const k of this._himmel) k.nf = k.nl = 0; const m = this._m, e = this._e, p = this._p;
+    for (const r of this._rnah.L) {
+      const { k, a } = r, art = k.gang?.art, w = 0.7 + 0.6 * ((a * 7.3) % 1); let { x, y, z } = r, dreh = a; if (art === 'kreist') { const u = t * 0.009 * w + a; x += 110 * Math.cos(u); z += 110 * Math.sin(u); dreh = -u; } else if (art === 'dreht') dreh += t * 0.035 * w; else dreh += 0.4 * Math.sin(t * 0.03 * w + a); y += 6 * Math.sin(t * 0.1 * w + a * 2);
+      const dx = x - px, dy = y - py, dz = z - pz, l = Math.sqrt(dx * dx + dy * dy + dz * dz), S = k.size * r.g; if (l > W || (l > S * 1.5 && (dx * D.x + dy * D.y + dz * D.z) / l < 0.3 - S / l)) continue; const v = Math.min(1, (W - l) / (W * 0.16)), g = r.g * v * v * (3 - 2 * v) * k.kind.value.w; if (g < 0.01) continue; e.set(0.03 * Math.sin(t * 0.07 + a), dreh, 0.03 * Math.cos(t * 0.06 + a)); m.compose(p.set(x, y, z), this._q.setFromEuler(e), this._s.setScalar(g));
+      if (l < S * 2.4 && k.nf < MAX_FULL) m.toArray(k.full.instanceMatrix.array, 16 * k.nf++); else if (k.nl < MAX_LOD) m.toArray(k.lod.instanceMatrix.array, 16 * k.nl++);
+    }
+    for (const k of this._himmel) this._zeige(k, k.nf, k.nl);
+  }
+
+  /** Ein Geist der Familie: genau eine Gestalt. Er geht in der Nähe des Ankunftsorts langsam umher und bleibt zwischendurch stehen. */
+  _geist(k, t, cam) {
+    const H = this.heim, m = this._m, e = this._e, p = this._p, s = this._s; k.full.count = k.lod.count = 0; k.full.visible = k.lod.visible = false; k.at = null; if (!H) return;
+    const nr = k.geist, a0 = nr * 2.399963 + 0.7, r0 = 9 + 3.2 * Math.sqrt(nr % 9), w = 0.05 + 0.02 * ((nr * 0.618) % 1), u = t * w + nr, stop = Math.sin(u * 2.3), f = u + 0.38 * Math.sin(u * 4.6) / 4.6 * 2.3, x = H.x + Math.cos(a0) * r0 + 5.5 * Math.sin(f) + 2.2 * Math.sin(f * 2.7 + nr), z = H.z + Math.sin(a0) * r0 + 5.5 * Math.cos(f * 0.9 + 0.4) + 2.2 * Math.cos(f * 2.1);
+    p.set(x, 0, z); this.dorf.weiche(p, 0.7); const o = k.war || (k.war = { x: p.x, z: p.z, h: 0 }), dx = p.x - o.x, dz = p.z - o.z, l = Math.hypot(dx, dz); if (l > 1e-4) { const q = Math.atan2(dx, dz); let d = q - o.h; d = ((d + 9.42478) % 6.283185) - 3.14159; o.h += d * Math.min(1, 0.02 + l * 6); } o.x = p.x; o.z = p.z; void stop;
+    const L0 = this.level, g = this.h(p.x, p.z), low = k.a.schwebt; p.y = Math.max(g, L0 + 0.1) + (low ? low[0] + 0.3 * Math.sin(t * 0.7 + nr) : 0.02 * Math.abs(Math.sin(t * 5 + nr))); k.at = { x: p.x, y: p.y, z: p.z };
+    const D = p.distanceTo(cam.position); if (D > 260) return; e.set(0, o.h, 0); m.compose(p, this._q.setFromEuler(e), s.setScalar(1)); const M = D < 60 ? k.full : k.lod; m.toArray(M.instanceMatrix.array, 0); M.count = 1; M.visible = true; M.instanceMatrix.clearUpdateRanges(); M.instanceMatrix.addUpdateRange(0, 16); M.instanceMatrix.needsUpdate = true;
+  }
+
   /** Verteilt alle Pflanzen in Sicht auf die drei Fassungen. */
   _gather(cam, q) {
-    const K = this.kinds, px = cam.position.x, py = cam.position.y, pz = cam.position.z, D = this._dir, A = this.at.array, H = this.how.array, half = Math.min(1.45, Math.atan(Math.tan((cam.fov * Math.PI) / 360) * Math.max(1, cam.aspect) * 1.05) + 0.34), cos = Math.cos(half); let n = 0;
-    for (const k of K) k.nf = k.nl = 0;
+    const K = this.kinds, px = cam.position.x, py = cam.position.y, pz = cam.position.z, D = this._dir, D3 = D, A = this.at.array, H = this.how.array, half = Math.min(1.45, Math.atan(Math.tan((cam.fov * Math.PI) / 360) * Math.max(1, cam.aspect) * 1.05) + 0.34), cos = Math.cos(half); let n = 0;
+    for (const k of K) { k.nf = k.nl = 0; if (!k.gang) k.full.nah = k.lod.nah = 0; }
     const m = this._m, qu = this._q, e = this._e, p = this._p, s = this._s;
     for (let c = 0; c < 4; c++) {
-      const C = CLASS[c], R = C.far * q, rad = C.cell * 0.75, full2 = (C.full * q) ** 2, lod2 = (C.lod * q) ** 2, R2 = R * R;
+      const C = CLASS[c], R = C.far * q, rad = C.cell * 0.75, eng = this.rasen ? this.fein : 1, full2 = (C.full * q * eng) ** 2, lod2 = (C.lod * q * (this.rasen ? 0.8 * (0.4 + 0.6 * eng) : 1)) ** 2, R2 = R * R;
       for (const cell of this.cells[c].values()) {
         const d = cell.d; if (!d.length) continue; const cx = cell.x - px, cz = cell.z - pz, cd = Math.hypot(cx, cz); if (cd > R + rad) continue;
         if (cd > rad * 1.6) { const y = d[1] - py, l = Math.hypot(cd, y), a = (cx * D.x + y * D.y + cz * D.z) / l; if (a < Math.cos(Math.min(3.1, half + Math.asin(Math.min(1, (rad * 1.3) / l))))) continue; }
         for (let i = 0; i < d.length; i += REC) {
-          const k = K[d[i + 5]]; if (!k || k.gang) continue; const x = d[i] - px, y = d[i + 1] - py, z = d[i + 2] - pz, d2 = x * x + y * y + z * z; if (d2 > R2) continue;
+          const k = K[d[i + 5]]; if (!k || (k.gang && !k.geb)) continue; const x = d[i] - px, y = d[i + 1] - py, z = d[i + 2] - pz, d2 = x * x + y * y + z * z; if (d2 > R2 || (k.geb && d2 < (k.weit2 || 0))) continue;
           const l = Math.sqrt(d2); if (l > 6 + k.size && (x * D.x + y * D.y + z * D.z) / l < cos - k.size / l) continue;
-          if (l > R * 0.36 && d[i + 6] > 1.25 - (l / R) * 0.95) continue;                       // in der Ferne ausdünnen
+          if (l > R * 0.36 && !k.haus && d[i + 6] > 1.25 - (l / R) * 0.95) continue;                       // in der Ferne ausdünnen
           const grow = d[i + 3];
-          if ((d2 < full2 && k.nf < MAX_FULL) || (d2 < lod2 && k.nl < MAX_LOD)) {
-            e.set(Math.sin(d[i + 4] * 3) * 0.06, d[i + 4], Math.cos(d[i + 4] * 5) * 0.06); m.compose(p.set(d[i], d[i + 1], d[i + 2]), qu.setFromEuler(e), s.setScalar(grow));
-            if (d2 < full2 && k.nf < MAX_FULL) m.toArray(k.full.instanceMatrix.array, 16 * k.nf++); else m.toArray(k.lod.instanceMatrix.array, 16 * k.nl++);
+          const nah = k.haus ? full2 * 4 : k.a.hain ? full2 * 0.3 : full2, mittel = k.a.hain ? lod2 * 0.2 : lod2;                                                // Häuser bleiben doppelt so weit genau gezeichnet
+          if (!k.geb && ((d2 < nah && k.nf < MAX_FULL) || (d2 < mittel && k.nl < MAX_LOD))) {
+            if (k.haus) e.set(0, d[i + 4], 0); else e.set(Math.sin(d[i + 4] * 3) * 0.06, d[i + 4], Math.cos(d[i + 4] * 5) * 0.06); m.compose(p.set(d[i], d[i + 1], d[i + 2]), qu.setFromEuler(e), s.setScalar(grow));
+            const eng = l < 36 + k.size * grow * 0.6; if (d2 < nah && k.nf < MAX_FULL) rein(k.full, m.elements, 0, k.nf++, eng); else rein(k.lod, m.elements, 0, k.nl++, eng);
           } else if (n < this.maxCards) { const o = n++ * 4, w = k.kind.value.w; A[o] = d[i]; A[o + 1] = d[i + 1]; A[o + 2] = d[i + 2]; A[o + 3] = k.size * grow * w; H[o] = k.tile; H[o + 1] = d[i + 4] > 3.14 ? 1 : -1; H[o + 2] = d[i + 6]; H[o + 3] = k.glow; }
         }
       }
     }
-    const S = this.stats; S.full = S.lod = S.tris = 0; S.cards = n;
-    for (const k of K) if (!k.gang) for (const [msh, c, t] of [[k.full, k.nf, k.tris[0]], [k.lod, k.nl, k.tris[1]]]) { msh.count = c; msh.visible = c > 0; if (c) { msh.instanceMatrix.clearUpdateRanges(); msh.instanceMatrix.addUpdateRange(0, c * 16); msh.instanceMatrix.needsUpdate = true; S.tris += c * t; } }
-    for (const k of K) { S.full += k.nf; S.lod += k.nl; }
+    // Die Dinge der besonderen Orte: Große bleiben weiter genau gezeichnet als kleine
+    for (const D of this.extra) {
+      const k = D.k, P = D.P; k.nf = k.nl = 0; if (!D.bewegt) k.full.nah = k.lod.nah = 0; if (!D.an || D.bewegt) continue;
+      for (let i = 0; i < D.n; i++) {
+        const o = i * 4, x = P[o] - px, y = P[o + 1] - py, z = P[o + 2] - pz, gr = P[o + 3], d2 = x * x + y * y + z * z, R = 200 + gr * 95 * q; if (d2 > R * R) continue; const l = Math.sqrt(d2), S = k.size * gr; if (l > 6 + S && (x * D3.x + y * D3.y + z * D3.z) / l < cos - S / l) continue;
+        const a = (10 + gr * 5.2) * q * this.fein, b = (30 + gr * 26) * q; if (l < a && k.nf < MAX_FULL) rein(k.full, D.M, i * 16, k.nf++, l < 36 + S * 0.6); else if (l < b && k.nl < MAX_LOD) rein(k.lod, D.M, i * 16, k.nl++, l < 36 + S * 0.6); else if (n < this.maxCards) { const c = n++ * 4; A[c] = P[o]; A[c + 1] = P[o + 1]; A[c + 2] = P[o + 2]; A[c + 3] = S; H[c] = k.tile; H[c + 1] = i & 1 ? 1 : -1; H[c + 2] = 0.5; H[c + 3] = k.glow; }
+      }
+    }
+    const S = this.stats; S.full = S.lod = S.tris = 0; S.cards = n; const alle = this.extra.length ? [...K, ...this.extra.filter((D) => !D.bewegt).map((D) => D.k)] : K;
+    for (const k of alle) if (!k.gang) for (const [msh, c, t] of [[k.full, k.nf, k.tris[0]], [k.lod, k.nl, k.tris[1]]]) { msh.count = c; msh.visible = c > 0; if (c) { msh.instanceMatrix.clearUpdateRanges(); msh.instanceMatrix.addUpdateRange(0, c * 16); msh.instanceMatrix.needsUpdate = true; S.tris += c * t; } }
+    for (const k of alle) { S.full += k.nf || 0; S.lod += k.nl || 0; }
     const g = this.cards.geometry; g.instanceCount = n; for (const a of [this.at, this.how]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.cards.visible = n > 0; S.tris += n * 2;
+    // Zu viel auf einmal? Dann rücken die genauen Fassungen der Orte näher heran
+    const soll = (this.engine.level === 'high' ? 480e3 : this.engine.level === 'low' ? 170e3 : 300e3) * (this.rasen ? 0.72 : 1); this.fein = Math.min(1, Math.max(0.35, this.fein * (S.tris > soll ? 0.93 : S.tris < soll * 0.8 ? 1.03 : 1)));
   }
 
-  dispose() { for (const k of this.kinds) this._drop(k); this.kinds = []; for (const c of this.cells) c.clear(); this.cards.geometry.dispose(); this.cards.material.dispose(); this.rt.dispose(); this.film.dispose(); this.scene.remove(this.group); }
+  dispose() { this.rasen?.dispose(); for (const D of this.extra) this._drop(D.k); this.extra = []; for (const k of this.kinds) this._drop(k); this.kinds = []; for (const c of this.cells) c.clear(); this.cards.geometry.dispose(); this.cards.material.dispose(); this.rt.dispose(); this.film.dispose(); this.scene.remove(this.group); }
 }

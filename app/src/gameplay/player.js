@@ -35,6 +35,7 @@ export class Player {
     this.spawned = false;
     this.thrust = 0;         // Schub des Jetpacks 0…1 (für Flammen, Staub, Klang)
     this.boost = false;      // Nachbrenner (Stick am Anschlag bzw. Umschalt)
+    this.erd = false;        // unter der Erde (features/genesis/unten): dort trägt die Luft nicht, man bleibt am Boden
     this.distance = { walk: 0, glide: 0 };
     this._contact = 0;
     this._step = 0;
@@ -149,8 +150,8 @@ export class Player {
 
     if (this.mode === 'walk') {
       if (this.overWater) { this._setMode('glide'); vel.y = 0; }
-      else if (inp.jump) { vel.y = 8.8; this._setMode('air'); bus.emit('player:jump'); }
-      else if (inp.lift > 0.15) { vel.y = 2.5; pos.y += 0.05; this._setMode('glide'); }
+      else if (inp.jump) { vel.y = this.erd ? 5.2 : 8.8 * (this.sprung || 1); this._setMode('air'); bus.emit('player:jump'); }
+      else if (inp.lift > 0.15 && !this.erd) { vel.y = 2.5; pos.y += 0.05; this._setMode('glide'); }
       else if (pos.y - floor > 0.7) this._setMode('air');
       else { pos.y = damp(pos.y, floor, 30, dt); if (Math.abs(pos.y - floor) < 0.01) pos.y = floor; vel.y = 0; }
       // Schritte (für Klang und Spur): einer je halbem Schrittzyklus
@@ -159,7 +160,7 @@ export class Player {
       if (this._step > stride) { this._step = 0; bus.emit('player:step', this.speed); }
     } else if (this.mode === 'air') {
       pos.y += vel.y * dt;
-      if (inp.jump || inp.lift > 0.15) { vel.y = Math.max(vel.y, -1.5); this._setMode('glide'); }
+      if ((inp.jump || inp.lift > 0.15) && !this.erd) { vel.y = Math.max(vel.y, -1.5); this._setMode('glide'); }
       else if (pos.y <= floor && vel.y <= 0) {
         pos.y = floor; vel.y = 0;
         this._setMode(this.overWater ? 'glide' : 'walk');

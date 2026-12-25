@@ -3,6 +3,30 @@
 Alle mitgelieferten Fotos, Materialien und Modelle mit Urheber und Lizenz.
 Erzeugt von `tools/assets/index.mjs` aus den Manifesten unter `app/assets/library/` – nicht von Hand ändern.
 
+## auftakt (19 Einträge, 3.0 MB)
+
+| Eintrag | Urheber | Lizenz | Quelle |
+|---|---|---|---|
+| Funke und Gedanke, Schleife 9–17 s – Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge. | TERRA | eigen (gerechnet) | tools/auftakt/auftakt.mjs |
+| Aufgehen, Thema, Tor, Landung – Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge. | TERRA | eigen (gerechnet) | tools/auftakt/auftakt.mjs |
+| Kurzfassung für jedes weitere Öffnen – Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge. | TERRA | eigen (gerechnet) | tools/auftakt/auftakt.mjs |
+| Am Anfang war da nur ein Gedanke. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | Kerstin (Piper, de_DE-kerstin-low), bearbeitet | CC0-1.0 | https://github.com/rhasspy/dataset-voice-kerstin |
+| Er wollte wissen, was hinter dem Dunkel liegt. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | Kerstin (Piper, de_DE-kerstin-low), bearbeitet | CC0-1.0 | https://github.com/rhasspy/dataset-voice-kerstin |
+| Also hat er sich eine Welt ausgedacht. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | Kerstin (Piper, de_DE-kerstin-low), bearbeitet | CC0-1.0 | https://github.com/rhasspy/dataset-voice-kerstin |
+| Sie wächst. Auch jetzt, in diesem Moment. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | Kerstin (Piper, de_DE-kerstin-low), bearbeitet | CC0-1.0 | https://github.com/rhasspy/dataset-voice-kerstin |
+| Da bist du ja. Ich bin GENESIS. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | Kerstin (Piper, de_DE-kerstin-low), bearbeitet | CC0-1.0 | https://github.com/rhasspy/dataset-voice-kerstin |
+| Sag mir, was ich dir bauen soll. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | Kerstin (Piper, de_DE-kerstin-low), bearbeitet | CC0-1.0 | https://github.com/rhasspy/dataset-voice-kerstin |
+| Schön, dass du wieder da bist. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | Kerstin (Piper, de_DE-kerstin-low), bearbeitet | CC0-1.0 | https://github.com/rhasspy/dataset-voice-kerstin |
+| Es ist viel passiert, während du fort warst. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | Kerstin (Piper, de_DE-kerstin-low), bearbeitet | CC0-1.0 | https://github.com/rhasspy/dataset-voice-kerstin |
+| In the beginning there was only a thought. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet | CC-BY-4.0 | https://www.openslr.org/141/ |
+| It wanted to know what lies beyond the dark. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet | CC-BY-4.0 | https://www.openslr.org/141/ |
+| So it dreamed up a world. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet | CC-BY-4.0 | https://www.openslr.org/141/ |
+| It is growing. Even now, at this very moment. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet | CC-BY-4.0 | https://www.openslr.org/141/ |
+| There you are. I am GENESIS. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet | CC-BY-4.0 | https://www.openslr.org/141/ |
+| Tell me what to build for you. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet | CC-BY-4.0 | https://www.openslr.org/141/ |
+| It is good to see you again. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet | CC-BY-4.0 | https://www.openslr.org/141/ |
+| So much has happened while you were away. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet | CC-BY-4.0 | https://www.openslr.org/141/ |
+
 ## avatar (9 Einträge, 17.7 MB)
 
 | Eintrag | Urheber | Lizenz | Quelle |
@@ -152,3 +176,60 @@ Erzeugt von `tools/assets/index.mjs` aus den Manifesten unter `app/assets/librar
 | Eintrag | Urheber | Lizenz | Quelle |
 |---|---|---|---|
 | Ausstattung des Nahbereichs: 15 Vorlagen (Bistrotisch, Stuhl, Markise, Plakatrahmen, Bank, Festmacher, Fahrrad …) – 13 516 Dreiecke, Vertexfarben, ein Material; Einheiten Meter, Y oben, Vorderseite +Z | TERRA-Projekt (Begleitpaket TERRA 6) | Projektmaterial | Begleitpaket des Projektinhabers, Material/umgebung.glb |
+
+## unten (52 Einträge, 13.3 MB)
+
+| Eintrag | Urheber | Lizenz | Quelle |
+|---|---|---|---|
+| Fels, dunkel und zerklüftet (Rock 034) – Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures). | Lennart Demes (ambientCG) | CC0-1.0 | https://ambientcg.com/view?id=Rock034 |
+| Fels, brüchig (Rocks 008) – Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures). | Lennart Demes (ambientCG) | CC0-1.0 | https://ambientcg.com/view?id=Rocks008 |
+| Rinde, verwachsen (bark_brown_02) – Bezogen über das npm-Paket aframe-enviropacks 0.10.0. | Rob Tuytel (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/bark_brown_02 |
+| Erde mit Steinchen (forrest_ground_03) – Bezogen über das npm-Paket aframe-enviropacks 0.10.0. | Rob Tuytel (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/forrest_ground_03 |
+| Mauer aus großen Quadern (Bricks 008) – Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures). | Lennart Demes (ambientCG) | CC0-1.0 | https://ambientcg.com/view?id=Bricks008 |
+| Ziegelmauer (Bricks 029) – Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures). | Lennart Demes (ambientCG) | CC0-1.0 | https://ambientcg.com/view?id=Bricks029 |
+| Putz, alt (Plaster 002) – Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures). | Lennart Demes (ambientCG) | CC0-1.0 | https://ambientcg.com/view?id=Plaster002 |
+| Alte Dielen (Wood Floor 041) – Bezogen über das npm-Paket aframe-enviropacks 0.10.0. | Lennart Demes (ambientCG) | CC0-1.0 | https://ambientcg.com/view?id=WoodFloor041 |
+| Verwitterte Bretter (brown_planks_04) – Bezogen über das npm-Paket aframe-enviropacks 0.10.0. | Rob Tuytel (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/brown_planks_04 |
+| Dunkles Holz, poliert (Wood 027) – Bezogen über das npm-Paket aframe-enviropacks 0.10.0. | Lennart Demes (ambientCG) | CC0-1.0 | https://ambientcg.com/view?id=Wood027 |
+| Fliesen (Tiles 036) – Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures). | Lennart Demes (ambientCG) | CC0-1.0 | https://ambientcg.com/view?id=Tiles036 |
+| Marmor (Marble 001) – Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures). | Lennart Demes (ambientCG) | CC0-1.0 | https://ambientcg.com/view?id=Marble001 |
+| Schwerer Stoff (Fabric 026) – Bezogen über das npm-Paket aframe-enviropacks 0.10.0. | Lennart Demes (ambientCG) | CC0-1.0 | https://ambientcg.com/view?id=Fabric026 |
+| Eisen, narbig (Metal 002) – Bezogen über github.com/tordanik/OSM2World-default-style (textures/cc0textures). | Lennart Demes (ambientCG) | CC0-1.0 | https://ambientcg.com/view?id=Metal002 |
+| Rost auf Eisen – Grundbild von ambientCG, Rostschicht von tools/unten/packen.py gerechnet. | Lennart Demes (ambientCG) · Rost gerechnet | CC0-1.0 | https://ambientcg.com/view?id=Metal002 |
+| Tapete, geprägt – Eigenes Muster, vollständig gerechnet. | TERRA | Eigen | tools/unten/packen.py |
+| Möbel und Statuen der Unterwelt (Paket) | siehe die einzelnen Einträge | CC0-1.0 | tools/unten/packen.py |
+| Sessel, geschnitzt – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Kirill Sannikov (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/ArmChair_01 |
+| Stuhl, dunkel – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/dining_chair_02 |
+| Schulstuhl – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Ethan Place (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/SchoolChair_01 |
+| Lesesessel – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Kuutti Siitonen (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/mid_century_lounge_chair |
+| Sofa, Leder und Schnitzwerk – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Kirill Sannikov (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/sofa_02 |
+| Sofa mit Fransen – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Fran Calvente (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/sofa_03 |
+| Bemalte Bank – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Kirill Sannikov (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/painted_wooden_bench |
+| Hocker, rostig – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Flo Tasser (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/metal_stool_03 |
+| Polsterhocker – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Caspian Fortune (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/Ottoman_01 |
+| Runder Tisch – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Ulan Cabanilla (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/round_wooden_table_02 |
+| Werktisch, Stahl und Holz – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Ulan Cabanilla (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/industrial_coffee_table |
+| Tisch mit Marmorplatte – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Ulan Cabanilla (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/coffee_table_round_01 |
+| Beistelltisch, hoch – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/side_table_tall_01 |
+| Nachttisch – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/side_table_01 |
+| Anrichte – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Patrik Pangerl (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/modern_wooden_cabinet |
+| Regal, Stahl und Holz – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/steel_frame_shelves_02 |
+| Regal mit Schubladen – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Ulan Cabanilla (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/steel_frame_shelves_03 |
+| Offenes Regal – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/wooden_display_shelves_01 |
+| Messingvase – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Rico Cilliers (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/brass_vase_01 |
+| Vase, Keramik – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/ceramic_vase_01 |
+| Vase, schlank – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/ceramic_vase_03 |
+| Pflanzkasten, leer – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/planter_box_01 |
+| Fabriklampe – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | Kuutti Siitonen (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/hanging_industrial_lamp |
+| Kugellampe – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/modern_ceiling_lamp_01 |
+| Bilderrahmen, quer – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/hanging_picture_frame_02 |
+| Bilderrahmen, hoch – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/hanging_picture_frame_01 |
+| Bilderrahmen, oval – Bezogen über das npm-Paket fitout-assets 1.2.0; Netz und Bilder verkleinert (tools/unten/packen.py). | James Ray Cock (Poly Haven) | CC0-1.0 | https://polyhaven.com/a/hanging_picture_frame_03 |
+| Laterne am Mast – Netz und Bilder verkleinert (tools/unten/packen.py). | Microsoft; Frank Galligan | CC0-1.0 | https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Lantern |
+| Alte Plattenkamera auf Stativ – Netz und Bilder verkleinert (tools/unten/packen.py). | UX3D, Maximilian Kamps | CC0-1.0 | https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/AntiqueCamera |
+| Schneiderbüste – Netz und Bilder verkleinert (tools/unten/packen.py). | UX3D | CC0-1.0 | https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Corset |
+| Ligier Richier: Le Transi de René de Chalon (um 1550), Abguss – All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c. | Oliver Laric (Three D Scans) | frei | https://threedscans.com/ |
+| Statue aus der Sammlung „Hosmer“ – All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c. | Oliver Laric (Three D Scans) | frei | https://threedscans.com/ |
+| Drachenfigur – All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c. | Oliver Laric (Three D Scans) | frei | https://threedscans.com/ |
+| Taschenkrebs – All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c. | Oliver Laric (Three D Scans) | frei | https://threedscans.com/ |
+| Spinnenkrabbe – All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c. | Oliver Laric (Three D Scans) | frei | https://threedscans.com/ |

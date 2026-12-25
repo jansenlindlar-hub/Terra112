@@ -1,0 +1,443 @@
+{
+ "area": "auftakt",
+ "items": [
+  {
+   "id": "auftakt-a",
+   "kind": "sound",
+   "title": "Funke und Gedanke, Schleife 9–17 s",
+   "license": "eigen (gerechnet)",
+   "author": "TERRA",
+   "source": "tools/auftakt/auftakt.mjs",
+   "files": {
+    "mp3": {
+     "path": "auftakt-a.mp3",
+     "bytes": 423921
+    }
+   },
+   "note": "Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge.",
+   "meta": {
+    "dauer": 17.633
+   }
+  },
+  {
+   "id": "auftakt-b",
+   "kind": "sound",
+   "title": "Aufgehen, Thema, Tor, Landung",
+   "license": "eigen (gerechnet)",
+   "author": "TERRA",
+   "source": "tools/auftakt/auftakt.mjs",
+   "files": {
+    "mp3": {
+     "path": "auftakt-b.mp3",
+     "bytes": 1040207
+    }
+   },
+   "note": "Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge.",
+   "meta": {
+    "dauer": 43.311
+   }
+  },
+  {
+   "id": "auftakt-kurz",
+   "kind": "sound",
+   "title": "Kurzfassung für jedes weitere Öffnen",
+   "license": "eigen (gerechnet)",
+   "author": "TERRA",
+   "source": "tools/auftakt/auftakt.mjs",
+   "files": {
+    "mp3": {
+     "path": "auftakt-kurz.mp3",
+     "bytes": 337391
+    }
+   },
+   "note": "Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge.",
+   "meta": {
+    "dauer": 14.028
+   }
+  },
+  {
+   "id": "de1",
+   "kind": "voice",
+   "title": "Am Anfang war da nur ein Gedanke.",
+   "license": "CC0-1.0",
+   "author": "Kerstin (Piper, de_DE-kerstin-low), bearbeitet",
+   "source": "https://github.com/rhasspy/dataset-voice-kerstin",
+   "files": {
+    "raum": {
+     "path": "de1.mp3",
+     "bytes": 54609
+    },
+    "trocken": {
+     "path": "de1-trocken.mp3",
+     "bytes": 31152
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 3.82,
+    "dauerTrocken": 2.52,
+    "sprache": "de"
+   }
+  },
+  {
+   "id": "de2",
+   "kind": "voice",
+   "title": "Er wollte wissen, was hinter dem Dunkel liegt.",
+   "license": "CC0-1.0",
+   "author": "Kerstin (Piper, de_DE-kerstin-low), bearbeitet",
+   "source": "https://github.com/rhasspy/dataset-voice-kerstin",
+   "files": {
+    "raum": {
+     "path": "de2.mp3",
+     "bytes": 62668
+    },
+    "trocken": {
+     "path": "de2-trocken.mp3",
+     "bytes": 38375
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 4.4,
+    "dauerTrocken": 3.11,
+    "sprache": "de"
+   }
+  },
+  {
+   "id": "de3",
+   "kind": "voice",
+   "title": "Also hat er sich eine Welt ausgedacht.",
+   "license": "CC0-1.0",
+   "author": "Kerstin (Piper, de_DE-kerstin-low), bearbeitet",
+   "source": "https://github.com/rhasspy/dataset-voice-kerstin",
+   "files": {
+    "raum": {
+     "path": "de3.mp3",
+     "bytes": 63026
+    },
+    "trocken": {
+     "path": "de3-trocken.mp3",
+     "bytes": 38680
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 4.42,
+    "dauerTrocken": 3.14,
+    "sprache": "de"
+   }
+  },
+  {
+   "id": "de4",
+   "kind": "voice",
+   "title": "Sie wächst. Auch jetzt, in diesem Moment.",
+   "license": "CC0-1.0",
+   "author": "Kerstin (Piper, de_DE-kerstin-low), bearbeitet",
+   "source": "https://github.com/rhasspy/dataset-voice-kerstin",
+   "files": {
+    "raum": {
+     "path": "de4.mp3",
+     "bytes": 64127
+    },
+    "trocken": {
+     "path": "de4-trocken.mp3",
+     "bytes": 38371
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 4.5,
+    "dauerTrocken": 3.13,
+    "sprache": "de"
+   }
+  },
+  {
+   "id": "de5",
+   "kind": "voice",
+   "title": "Da bist du ja. Ich bin GENESIS.",
+   "license": "CC0-1.0",
+   "author": "Kerstin (Piper, de_DE-kerstin-low), bearbeitet",
+   "source": "https://github.com/rhasspy/dataset-voice-kerstin",
+   "files": {
+    "raum": {
+     "path": "de5.mp3",
+     "bytes": 54607
+    },
+    "trocken": {
+     "path": "de5-trocken.mp3",
+     "bytes": 31150
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 3.83,
+    "dauerTrocken": 2.53,
+    "sprache": "de"
+   }
+  },
+  {
+   "id": "de6",
+   "kind": "voice",
+   "title": "Sag mir, was ich dir bauen soll.",
+   "license": "CC0-1.0",
+   "author": "Kerstin (Piper, de_DE-kerstin-low), bearbeitet",
+   "source": "https://github.com/rhasspy/dataset-voice-kerstin",
+   "files": {
+    "raum": {
+     "path": "de6.mp3",
+     "bytes": 56803
+    },
+    "trocken": {
+     "path": "de6-trocken.mp3",
+     "bytes": 31151
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 3.99,
+    "dauerTrocken": 2.53,
+    "sprache": "de"
+   }
+  },
+  {
+   "id": "de7",
+   "kind": "voice",
+   "title": "Schön, dass du wieder da bist.",
+   "license": "CC0-1.0",
+   "author": "Kerstin (Piper, de_DE-kerstin-low), bearbeitet",
+   "source": "https://github.com/rhasspy/dataset-voice-kerstin",
+   "files": {
+    "raum": {
+     "path": "de7.mp3",
+     "bytes": 48756
+    },
+    "trocken": {
+     "path": "de7-trocken.mp3",
+     "bytes": 25194
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 3.4,
+    "dauerTrocken": 2.03,
+    "sprache": "de"
+   }
+  },
+  {
+   "id": "de8",
+   "kind": "voice",
+   "title": "Es ist viel passiert, während du fort warst.",
+   "license": "CC0-1.0",
+   "author": "Kerstin (Piper, de_DE-kerstin-low), bearbeitet",
+   "source": "https://github.com/rhasspy/dataset-voice-kerstin",
+   "files": {
+    "raum": {
+     "path": "de8.mp3",
+     "bytes": 71810
+    },
+    "trocken": {
+     "path": "de8-trocken.mp3",
+     "bytes": 42762
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 5.04,
+    "dauerTrocken": 3.47,
+    "sprache": "de"
+   }
+  },
+  {
+   "id": "en1",
+   "kind": "voice",
+   "title": "In the beginning there was only a thought.",
+   "license": "CC-BY-4.0",
+   "author": "LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet",
+   "source": "https://www.openslr.org/141/",
+   "files": {
+    "raum": {
+     "path": "en1.mp3",
+     "bytes": 49498
+    },
+    "trocken": {
+     "path": "en1-trocken.mp3",
+     "bytes": 25519
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 3.46,
+    "dauerTrocken": 2.06,
+    "sprache": "en"
+   }
+  },
+  {
+   "id": "en2",
+   "kind": "voice",
+   "title": "It wanted to know what lies beyond the dark.",
+   "license": "CC-BY-4.0",
+   "author": "LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet",
+   "source": "https://www.openslr.org/141/",
+   "files": {
+    "raum": {
+     "path": "en2.mp3",
+     "bytes": 58643
+    },
+    "trocken": {
+     "path": "en2-trocken.mp3",
+     "bytes": 32417
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 4.11,
+    "dauerTrocken": 2.63,
+    "sprache": "en"
+   }
+  },
+  {
+   "id": "en3",
+   "kind": "voice",
+   "title": "So it dreamed up a world.",
+   "license": "CC-BY-4.0",
+   "author": "LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet",
+   "source": "https://www.openslr.org/141/",
+   "files": {
+    "raum": {
+     "path": "en3.mp3",
+     "bytes": 48750
+    },
+    "trocken": {
+     "path": "en3-trocken.mp3",
+     "bytes": 21113
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 3.42,
+    "dauerTrocken": 1.67,
+    "sprache": "en"
+   }
+  },
+  {
+   "id": "en4",
+   "kind": "voice",
+   "title": "It is growing. Even now, at this very moment.",
+   "license": "CC-BY-4.0",
+   "author": "LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet",
+   "source": "https://www.openslr.org/141/",
+   "files": {
+    "raum": {
+     "path": "en4.mp3",
+     "bytes": 68153
+    },
+    "trocken": {
+     "path": "en4-trocken.mp3",
+     "bytes": 40568
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 4.79,
+    "dauerTrocken": 3.3,
+    "sprache": "en"
+   }
+  },
+  {
+   "id": "en5",
+   "kind": "voice",
+   "title": "There you are. I am GENESIS.",
+   "license": "CC-BY-4.0",
+   "author": "LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet",
+   "source": "https://www.openslr.org/141/",
+   "files": {
+    "raum": {
+     "path": "en5.mp3",
+     "bytes": 55702
+    },
+    "trocken": {
+     "path": "en5-trocken.mp3",
+     "bytes": 32087
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 3.9,
+    "dauerTrocken": 2.59,
+    "sprache": "en"
+   }
+  },
+  {
+   "id": "en6",
+   "kind": "voice",
+   "title": "Tell me what to build for you.",
+   "license": "CC-BY-4.0",
+   "author": "LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet",
+   "source": "https://www.openslr.org/141/",
+   "files": {
+    "raum": {
+     "path": "en6.mp3",
+     "bytes": 44001
+    },
+    "trocken": {
+     "path": "en6-trocken.mp3",
+     "bytes": 19551
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 3.08,
+    "dauerTrocken": 1.57,
+    "sprache": "en"
+   }
+  },
+  {
+   "id": "en7",
+   "kind": "voice",
+   "title": "It is good to see you again.",
+   "license": "CC-BY-4.0",
+   "author": "LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet",
+   "source": "https://www.openslr.org/141/",
+   "files": {
+    "raum": {
+     "path": "en7.mp3",
+     "bytes": 46924
+    },
+    "trocken": {
+     "path": "en7-trocken.mp3",
+     "bytes": 21116
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 3.29,
+    "dauerTrocken": 1.68,
+    "sprache": "en"
+   }
+  },
+  {
+   "id": "en8",
+   "kind": "voice",
+   "title": "So much has happened while you were away.",
+   "license": "CC-BY-4.0",
+   "author": "LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet",
+   "source": "https://www.openslr.org/141/",
+   "files": {
+    "raum": {
+     "path": "en8.mp3",
+     "bytes": 53886
+    },
+    "trocken": {
+     "path": "en8-trocken.mp3",
+     "bytes": 24577
+    }
+   },
+   "note": "Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.",
+   "meta": {
+    "dauer": 3.79,
+    "dauerTrocken": 1.97,
+    "sprache": "en"
+   }
+  }
+ ]
+}

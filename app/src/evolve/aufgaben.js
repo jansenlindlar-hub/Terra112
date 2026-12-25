@@ -17,8 +17,11 @@ import { KOERPER, KOERPER_GERM } from './domains/koerper.js';
 import { WESEN, WESEN_GERM } from './domains/wesen.js';
 import { LAND, LAND_GERM } from './domains/land.js';
 import { FORM_GERM } from './world.js';
-import { areas } from './studio.js';
-import { Commons, grade, seedTastes } from './judge.js';
+import { areas, School } from './studio.js';
+import { Commons, Usual, grade, seedTastes } from './judge.js';
+import { BEISPIELE } from './schoenheit_daten.js';
+import { Schoenheit } from './schoenheit.js';
+import { HIRNE } from './gehirn.js';
 import { Library } from './library.js';
 import { rng } from '../core/math.js';
 
@@ -104,13 +107,25 @@ function shadow(p, T, F) {
 const OUT = {}, MEAN = {}, SPREAD = {};
 
 // ── Echte Werke ──
-let REAL = null;
-const MIX = [['form', 3, 1], ['wesen', 2, 1], ['koerper', 1, 1], ['klang', 1, 0.4]];         // Bereich, Häufigkeit, Aufwand (Klänge sind teuer zu messen)
+let REAL = null, SINN = null;
+// Bereich, Häufigkeit, Aufwand (Klänge sind teuer zu messen), Kosten einer Geburt samt Vorausdenken in Messungen dieses Bereichs
+const MIX = [['form', 3, 1, 0.15], ['wesen', 2, 1.4, 0.3], ['koerper', 1, 1, 0.13], ['klang', 1, 0.4, 0.03], ['bauwerk', 1, 1, 0.17], ['mensch', 1, 1.2, 0.25]];
 /** Eine Schule beginnt mit leerer Sammlung und einem Keim: Was kommt bei festem Aufwand zusammen? Land und Boden fehlen, sie hängen am jeweiligen Gelände. */
 export function realTask(seed) {
-  REAL ||= areas({ amp: 620 }); const r = rng(seed ^ 0x7171), all = MIX.reduce((s, m) => s + m[1], 0); let x = r() * all, m = MIX[0]; for (const q of MIX) { if (x < q[1]) { m = q; break; } x -= q[1]; }
-  const area = REAL[m[0]], S = area.seeds ||= seedTastes(area.sight, area.tastes); return { seed, echt: m[0], area, germ: area.germ, taste: S[Math.floor(r() * S.length)].taste, much: m[2] };
+  REAL ||= areas({ amp: 620 }); SINN ||= new Schoenheit(); const r = rng(seed ^ 0x7171), all = MIX.reduce((s, m) => s + m[1], 0); let x = r() * all, m = MIX[0]; for (const q of MIX) { if (x < q[1]) { m = q; break; } x -= q[1]; }
+  const area = REAL[m[0]], S = area.seeds ||= seedTastes(area.sight, area.tastes), taste = S[Math.floor(r() * S.length)].taste, z = r(); return { seed, echt: m[0], area, germ: area.germ, taste, art: z < 0.6 ? 0 : z < 0.8 ? 1 : 2, much: m[2], birth: m[3] };
 }
+/**
+ * Fester Maßstab für echte Werke, für jede Suche derselbe: Der Raum der Messwerte ist in feste kleine Felder geteilt, jedes
+ * zählt sein bestes Werk. Mittelmäßiges zählt wenig, wirklich Gutes viel – so wird belohnt, wer viel Verschiedenes und Gutes findet.
+ */
+function ernte(T, list) {
+  const { area, taste, art } = T, D = area.fest ||= (() => { const B = BEISPIELE[area.id], n = B.m.length, u = new Usual(n), rows = Array.from({ length: B.x.length / n }, (_, i) => Float64Array.from({ length: n }, (_, j) => B.m[j] + (B.s[j] * B.x[i * n + j]) / 100)); u.fit(rows); return { u, rows, w: new Map(), mid: FEIN.map((k) => { const v = rows.map((r) => r[k]).sort((a, b) => a - b); return v[v.length >> 1]; }) }; })();
+  let w = D.w.get(taste.hash); if (!w) { const v = D.rows.map((r) => grade(taste, D.u, r, 1)), m = v.reduce((a, x) => a + x, 0) / v.length; D.w.set(taste.hash, w = Math.max(0.03, Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / v.length))); }
+  const best = new Map(); for (const { f } of list) { let c = area.cellOf(f); FEIN.forEach((k, i) => { c = c * 2 + (f[k] > D.mid[i] ? 1 : 0); }); const n = 0.3 * (grade(taste, D.u, f, 1) / w) + 0.16 * (SINN.note(area.id, f, art) - 5), q = 0.15 + 1.35 / (1 + Math.exp(-(n - 0.35) / 0.14)); if (!(best.get(c) >= q)) best.set(c, q); }
+  let s = 0; for (const q of best.values()) s += q; return s;
+}
+const FEIN = [0, 2, 6, 8, 9];
 
 /** Vorauswahl-Aufgabe zu einer Startzahl: jede dritte ist eine Formel, die anderen sind Schatten. */
 export const makeTask = (seed) => (seed % 3 === 0 ? formula(seed) : work(seed));
@@ -121,14 +136,20 @@ export const makeTask = (seed) => (seed % 3 === 0 ? formula(seed) : work(seed));
  * gemittelt nach einem Viertel, der Hälfte und dem ganzen Aufwand – belohnt also, wer schnell und weit kommt.
  */
 export function probe(v, T, evals = 400, lib = null) {
-  const rnd = rng(T.seed ^ 0x5a5a), core = T.echt ? v.core : { ...v.core, erbmut: 0 }, g = new Genesis({ rnd, lib: T.echt ? new Library() : lib, mut: v.mut, ahnung: v.ahnung || null, strategie: v.strategie || null, core, medium: MEDIUM }); let area, cells, commons = null;
-  if (T.echt) { area = T.area; cells = 100; evals = Math.round(evals * 0.75 * T.much); commons = new Commons(area.sight.length); }
-  else if (T.werk) {
+  const rnd = rng(T.seed ^ 0x5a5a), core = T.echt ? v.core : { ...v.core, erbmut: 0 }, g = new Genesis({ rnd, lib: T.echt ? new Library() : lib, mut: v.mut, ahnung: v.ahnung || null, strategie: v.strategie || null, core, medium: MEDIUM }); let area, cells;
+  if (T.echt) return echt(v, T, Math.round(evals * 0.75 * T.much), g);
+  if (T.werk) {
     const F = new Float64Array(NF + 1), bin = (f, k) => { const [a, b] = T.edge[k]; return Math.max(0, Math.min(SIDE - 1, Math.floor(((f[k] - a) / (b - a)) * SIDE))); }; cells = SIDE * SIDE;
     area = { id: 'werk', sig: T.sig, max: T.max, measure(p) { shadow(p, T, F); if ((F[4] < T.bad) !== T.flip) return null; let s = 0; for (let k = 2; k < NF; k++) { const [a, b] = T.edge[k]; s += T.u[k] * Math.max(-0.2, Math.min(1.2, (F[k] - a) / (b - a))); } F[NF] = 1 / (1 + Math.exp(-3 * s)); return F; }, cellOf: (f) => bin(f, 0) * SIDE + bin(f, 1) };
   } else { const F = new Float64Array(4); cells = GRID * GRID; area = { id: 'aufgabe', sig: TASK, max: 48, measure(p) { F[0] = score(p, T, 0); F[1] = TRAIT[T.a](Z, T.pts); F[2] = TRAIT[T.b](Z, T.pts); F[3] = p.nodes.length; return F; }, cellOf: (f) => cell(f[1], T.ra) * GRID + cell(f[2], T.rb) }; }
-  const pop = new Population(area, T.echt ? (f, nov) => grade(T.taste, commons.usual, f, nov) : T.werk ? (f) => f[NF] : (f) => f[0] - 0.001 * f[3], { commons }); g.plant(pop, parse(T.germ, area.sig));
+  const pop = new Population(area, T.werk ? (f) => f[NF] : (f) => f[0] - 0.001 * f[3]); g.plant(pop, parse(T.germ, area.sig));
   let k = 0, sum = 0;
-  for (const stop of [evals >> 2, evals >> 1, evals]) { while (g.evals + g.births * BIRTH < stop && k < evals * 6) { g.step(pop); k++; } if (T.echt) pop.regrade(); let q = 0; for (const e of pop.list) q += T.echt ? 0.5 + 1 / (1 + Math.exp(-e.note)) : T.werk ? 0.5 + e.note : 0.5 + Math.max(-0.5, score(canon(e.p, lib), T, 1)); sum += q / (cells * 1.5); }
+  for (const stop of [evals >> 2, evals >> 1, evals]) { while (g.evals + g.births * BIRTH < stop && k < evals * 6) { g.step(pop); k++; } let q = 0; for (const e of pop.list) q += T.werk ? 0.5 + e.note : 0.5 + Math.max(-0.5, score(canon(e.p, lib), T, 1)); sum += q / (cells * 1.5); }
+  return sum / 3;
+}
+/** Dasselbe an echten Werken: eine Schule mit Geschmack und Stimmung, wie in der Werkstatt, samt dem Gehirn des Bereichs (es sieht zu, lernt hier aber nicht) */
+function echt(v, T, evals, g) {
+  const { area } = T, com = new Commons(area.sight.length), S = new School(area, com, 'Probe', T.taste, 0, T.art, SINN, HIRNE.get(area.id) || null), pop = S.pop; pop.lernt = false; g.plant(pop, parse(T.germ, area.sig)); let k = 0, sum = 0, last = 0;
+  for (const stop of [evals >> 2, evals >> 1, evals]) { while (g.evals + g.births * T.birth < stop && k < evals * 6) { g.step(pop); k++; if (pop.evals - last >= 60) { last = pop.evals; S.regrade(); if (pop.eng) pop.refine(com.usual.s); } } sum += ernte(T, pop.list) / 60; }
   return sum / 3;
 }

@@ -1,0 +1,8 @@
+/* Der Faden einer Geschichte: klein, oben, antippbar. Sonst benutzen die Abenteuer die Karten und Sätze des Spiels */
+.ab-faden { position: absolute; left: 50%; top: calc(var(--safe-t, env(safe-area-inset-top, 0px)) + 80px); transform: translate(-50%, -8px); max-width: 72vw; padding: 8px 16px 9px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px; background: rgba(10, 18, 30, 0.34); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: var(--foam, #f4f1ea); text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.5s, transform 0.5s; }
+.ab-faden.is-on { opacity: 0.94; transform: translate(-50%, 0); pointer-events: auto; }
+.ab-faden b { display: block; font: 500 13.5px/1.2 var(--body); letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ab-faden i { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
+.ab-faden s { width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); text-decoration: none; transition: background 0.5s, box-shadow 0.5s; }
+.ab-faden s.war { background: var(--ember, #ffb061); } .ab-faden s.ist { background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, 0.9); }
+body[data-mg] .ab-faden, body[data-sprich] .ab-faden, body[data-unten] .ab-faden, body[data-fahrt] .ab-faden { opacity: 0; pointer-events: none; }

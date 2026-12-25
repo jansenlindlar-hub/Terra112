@@ -47,6 +47,7 @@ export class Store {
   }
 
   async set(key, value) {
+    if (this.zu) return;                                          // eine Sicherung wird eingespielt (bibliothek/sicherung.js): Bis zum Neuladen schreibt niemand darüber
     value = globalThis.__umbau?.huete(key, value) ?? value;   // läuft ein Umbau, prüft der Startcode, dass nichts Persönliches verschwindet (boot.js)
     if (!this._db) { this._mem.set(key, structuredClone(value)); return; }
     try {
@@ -59,6 +60,7 @@ export class Store {
   }
 
   async del(key) {
+    if (this.zu) return;
     if (!this._db) { this._mem.delete(key); return; }
     try {
       await new Promise((resolve, reject) => {

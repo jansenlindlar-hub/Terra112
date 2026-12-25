@@ -8,19 +8,25 @@
 //
 // Maß ist die Beschreibungslänge in Bit: Bausteine und Programme zusammen müssen kürzer werden, sonst lohnt es nicht.
 // Ein größerer Wortschatz macht jedes einzelne Wort teurer – deshalb wird Unbenutztes wieder vergessen.
+//
+// Bausteine mit einer Zahl w sind Schleifen: Der erste Parameter geht w-mal durch den Körper (spielwiese.js, dort entstehen sie).
 
 import { OPS, OP, LIB, F, V, canon, tidy, r6 } from './lang.js';
+import { SCHLEIFE, umlaufErlaubt } from '../umbau/grenzen.js';
 
 const { k: K, kv: KV } = OP;
 const MAX_ARGS = 4, MAX_BODY = 22, KBITS = 12;
 
 const SYL = ['ba', 'be', 'da', 'do', 'fa', 'fe', 'fi', 'ga', 'go', 'ha', 'he', 'ka', 'ke', 'la', 'le', 'li', 'lo', 'lu', 'ma', 'me', 'mi', 'mo', 'na', 'ne', 'ni', 'no', 'nu', 'ra', 're', 'ri', 'ro', 'ru', 'sa', 'se', 'si', 'so', 'su', 'ta', 'te', 'ti', 'to', 'va', 've', 'vi', 'wa', 'wi', 'za', 'zi'];
 const END = ['l', 'n', 'r', 's', 'm', '', '', 'x'];
+/** Zufällige Silben ergeben manchmal echte Wörter: Marken, Schimpfwörter und Finsteres sollen nicht darunter sein */
+const TABU = /natas|fifa|nokia|sanofi|milka|satan|nazi|nig[ae]|nega|hamas|taliba|kaka|lego|nike|sega|rolex|visa|nasa|semen|saliva|sadis|fekal|sidas|ebola|korona|gore|gestapo|titan[il]?c/;
+export const nameOk = (s) => !TABU.test(String(s).toLowerCase());
 /** Klangname aus einer Zahl: gleich bleibende, sprechbare Kunstwörter. */
 export function makeName(seed, n = 3) {
   let x = seed >>> 0, s = '';
-  for (let i = 0; i < n; i++) { x = Math.imul(x ^ (x >>> 13), 0x5bd1e995) + 0x3779 >>> 0; s += SYL[x % SYL.length]; }
-  return s + END[(x >>> 9) % END.length];
+  for (let k = 0; k < 9; k++) { s = ''; for (let i = 0; i < n; i++) { x = Math.imul(x ^ (x >>> 13), 0x5bd1e995) + 0x3779 >>> 0; s += SYL[x % SYL.length]; } s += END[(x >>> 9) % END.length]; if (nameOk(s)) break; }
+  return s;
 }
 
 export class Library {
@@ -30,8 +36,17 @@ export class Library {
   values() { return this.defs.values(); }
   get size() { return this.defs.size; }
   /** Nach Gebrauch sortiert, Häufiges vorn. */
-  get list() { return this._list || (this._list = [...this.defs.values()].sort((a, b) => b.uses - a.uses || a.id - b.id)); }
-  touch() { this._list = null; this.version++; }
+  get list() { return this._list || (this._list = [...this.defs.values()].filter((d) => !d.leih).sort((a, b) => b.uses - a.uses || a.id - b.id)); }
+  touch() { this._list = this._sch = null; this.version++; }
+  /** Eigene Funktionen mit Schleife, soweit bewährt */
+  get schleifen() { return this._sch || (this._sch = [...this.defs.values()].filter((d) => d.w && !d.leih)); }
+  /** So oft läuft der innerste Körper höchstens, wenn man id einmal ruft */
+  umlaeufe(id, seen = 0) { const d = this.defs.get(id); if (!d || seen > 24) return 1; let m = 1; for (const q of d.nodes) if (q[0] >= LIB) m = Math.max(m, this.umlaeufe(q[0], seen + 1)); return m * (d.w || 1); }
+  /** Nimmt eine neue Funktion nur zur Probe auf: noch ohne Namen und für andere unsichtbar. @returns {number} Nummer oder 0, wenn sie die Grenzen verletzt */
+  leihe(d) { const id = this.next, x = { id, name: '', nodes: d.nodes, t: d.t, rt: d.rt, w: d.w, uses: 0, idle: 0, from: '', epoch: 0, leih: true }; if (d.t.length > MAX_ARGS || !validBody(x, this)) return 0; this.next++; this.defs.set(id, x); if (this.umlaeufe(id) > SCHLEIFE.gesamt) { this.zurueck(id); return 0; } return id; }
+  /** Sie hat sich bewährt: Jetzt bekommt sie ihren Namen */
+  behalte(id, from = '', epoch = 0) { const d = this.defs.get(id); if (!d?.leih) return null; delete d.leih; d.name = this._name(id); d.from = from; d.epoch = epoch; d.uses = 1; this.touch(); return d; }
+  zurueck(id) { if (!this.defs.get(id)?.leih) return; this.defs.delete(id); if (id === this.next - 1) this.next--; }
 
   /** Stufe eines Bausteins: 1 aus Grundbefehlen, sonst eins über dem tiefsten, den er benutzt. */
   depth(id, seen = 0) { const d = this.defs.get(id); if (!d || seen > 24) return 0; let m = 0; for (const q of d.nodes) if (q[0] >= LIB) m = Math.max(m, this.depth(q[0], seen + 1)); return m + 1; }
@@ -39,13 +54,13 @@ export class Library {
 
   /** @param {object} d { nodes, t, rt, from, epoch } – Verweise 0…t.length−1 sind die Parameter, danach die eigenen Schritte */
   add(d) {
-    const id = this.next++, taken = new Set([...this.defs.values()].map((x) => x.name));
-    let seed = id * 7919, name = makeName(seed);
-    while (taken.has(name) || Object.hasOwn(OP, name) || name.length < 5) name = makeName(++seed);
-    this.defs.set(id, { id, name, nodes: d.nodes, t: d.t, rt: d.rt, uses: d.uses || 0, idle: 0, from: d.from || '', epoch: d.epoch || 0 });
+    const id = this.next++, name = this._name(id);
+    this.defs.set(id, { id, name, nodes: d.nodes, t: d.t, rt: d.rt, w: d.w | 0, uses: d.uses || 0, idle: 0, from: d.from || '', epoch: d.epoch || 0 });
     this.touch();
     return id;
   }
+
+  _name(id) { const taken = new Set([...this.defs.values()].map((x) => x.name)); let seed = id * 7919, name = makeName(seed); while (taken.has(name) || Object.hasOwn(OP, name) || name.length < 5) name = makeName(++seed); return name; }
 
   /** Beschreibungslänge eines (gefalteten) Programms oder Bausteins in Bit. */
   bits(nodes, B) {
@@ -56,7 +71,7 @@ export class Library {
   }
 
   /** Gesamtlänge: alle Bausteine plus alle Programme. */
-  total(progs) { let b = 0; for (const d of this.defs.values()) b += this.bits(d.nodes, d.t.length); for (const p of progs) b += this.bits(p.nodes, p.sig.B); return b; }
+  total(progs) { let b = 0; for (const d of this.defs.values()) b += this.bits(d.nodes, d.t.length + (d.w ? 1 : 0)) + (d.w ? 3 : 0); for (const p of progs) b += this.bits(p.nodes, p.sig.B); return b; }
 
   /**
    * Eine Lernrunde über gelungene Programme. Sie werden dabei umgeschrieben (gleiche Bedeutung, kürzer).
@@ -69,7 +84,7 @@ export class Library {
     for (let k = 0; k < rounds && this.defs.size < maxSize; k++) {
       const best = this._search(rnd, progs, pairs);
       if (!best) break;
-      const key = JSON.stringify([best.t, best.nodes]), twin = [...this.defs.values()].find((d) => JSON.stringify([d.t, d.nodes]) === key);
+      const key = JSON.stringify([best.t, best.nodes]), twin = [...this.defs.values()].find((d) => !d.w && JSON.stringify([d.t, d.nodes]) === key);
       const id = twin ? twin.id : this.add({ ...best, from, epoch }), next = [];
       let hits = 0;
       for (const p of progs) { const r = rewrite(p, this.defs.get(id), id, this); hits += r.hits; next.push(r.p); }
@@ -123,7 +138,7 @@ export class Library {
     return gone;
   }
 
-  toJSON() { return { next: this.next, lost: this.lost, defs: [...this.defs.values()].map((d) => ({ i: d.id, n: d.name, q: d.nodes, t: d.t, r: d.rt, u: d.uses, f: d.from, e: d.epoch })) }; }
+  toJSON() { return { next: this.next, lost: this.lost, defs: [...this.defs.values()].filter((d) => !d.leih).map((d) => ({ i: d.id, n: d.name, q: d.nodes, t: d.t, r: d.rt, u: d.uses, f: d.from, e: d.epoch, ...(d.w ? { w: d.w, g: [Math.round(d.mal || 0), Math.round(d.gut || 0)] } : {}) })) }; }
 
   /** Liest eine Bibliothek; jeder Baustein wird geprüft, ein ungültiger (und was auf ihm baut) entfällt. */
   static fromJSON(j) {
@@ -132,9 +147,10 @@ export class Library {
     for (const d of j.defs.slice(0, 2000).sort((a, b) => a?.i - b?.i)) {
       if (!d || !Number.isInteger(d.i) || d.i < LIB || d.i > 1e6 || L.defs.has(d.i) || !/^[a-z]{4,12}$/.test(d.n) || Object.hasOwn(OP, d.n)) continue;
       if (!Array.isArray(d.t) || !d.t.length || d.t.length > MAX_ARGS || d.t.some((x) => x !== F && x !== V)) continue;
-      const def = { id: d.i, name: d.n, nodes: d.q, t: d.t, rt: d.r === V ? V : F, uses: Number(d.u) | 0, idle: 0, from: String(d.f || '').replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 24), epoch: Number(d.e) | 0 };
+      const def = { id: d.i, name: d.n, nodes: d.q, t: d.t, rt: d.r === V ? V : F, uses: Number(d.u) | 0, idle: 0, from: String(d.f || '').replace(/[^\p{L}\p{N} ._-]/gu, '').slice(0, 24), epoch: Number(d.e) | 0, w: 0 };
+      if (d.w !== undefined) { if (!umlaufErlaubt(d.w)) continue; def.w = d.w; def.mal = Math.max(0, Number(d.g?.[0]) | 0); def.gut = Math.min(def.mal, Math.max(0, Number(d.g?.[1]) | 0)); }
       if (!validBody(def, L)) continue;
-      L.defs.set(def.id, def);
+      L.defs.set(def.id, def); if (def.w && L.umlaeufe(def.id) > SCHLEIFE.gesamt) { L.defs.delete(def.id); continue; }
       L.next = Math.max(L.next, def.id + 1);
     }
     if (Number.isInteger(j.next) && j.next > L.next && j.next < 1e6) L.next = j.next;
@@ -145,8 +161,8 @@ export class Library {
 
 function validBody(d, lib) {
   if (!Array.isArray(d.nodes) || !d.nodes.length || d.nodes.length > MAX_BODY * 2) return false;
-  const sig = { in: d.t.map((t) => ({ t })), out: [{ t: d.rt }], mem: 0, B: d.t.length };
-  const t = d.t.slice();
+  if (d.w && (d.t[0] !== d.rt || !umlaufErlaubt(d.w) || d.nodes.length > SCHLEIFE.koerper)) return false;  // eine Schleife gibt zurück, was sie als Zustand bekam
+  const t = d.w ? [...d.t, F] : d.t.slice(), sig = { B: t.length };
   for (let i = 0; i < d.nodes.length; i++) {
     const q = d.nodes[i];
     if (!Array.isArray(q) || q.length > 6 || q.some((v) => typeof v !== 'number' || !Number.isFinite(v)) || !Number.isInteger(q[0]) || q[0] < 0) return false;

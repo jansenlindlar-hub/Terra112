@@ -123,6 +123,25 @@ trägt die Erdkugel unter sich (`world/planet-below.js`), in 60 km Höhe zeigen 
 blenden ineinander (`app._stepTransit`). Der Kosmos rechnet in Metern mit doppelter Genauigkeit um einen
 wandernden Brennpunkt. Dieselbe Erde (`planet/earth.js`) dient dem Orbit-Globus und dem Kosmos.
 
+## Fassung 12: Orte, Spiel, Unterwelt, Bauhütte
+
+Alles liegt unter `features/genesis/`, die Engine unter `evolve/`. Jeder Teil hat dieselben Anschlüsse: `betritt(place)`, `verlasse()`,
+`frame(dt, L, nah)` (L: Lichtpunkte, nah: Dinge zum Berühren), `zustand()` und `lies(j)` für das Speichern.
+
+- `auftakt/funke.js` – läuft als erstes Skript, ohne Module: Funke, Texte, Ton. `auftakt.js` übernimmt danach die Kamera, das Tor und die Landung.
+- `spiel.js` – das Spiel im Ganzen: Funken, Fähigkeiten, Orte wecken, Menü. `karte.js`, `raetsel.js`, `geschichten.js`, `gespraech.js`,
+  `leben.js` (Bewohner als Simulation, aus der Geschichten entstehen).
+- `bauhuette/` – `auftrag.js` versteht den Wunsch, `entwuerfe.js` und `werkzeug.js` machen aus Erbgut Steine (im Worker `werk.js`),
+  `bauhuette.js` lässt sie bauen. Gespeichert wird nur das Erbgut, der Platz und wie weit es ist.
+- `unten/` – die Unterwelt: `netz.js` (endloses Netz aus Formeln), `haus.js`/`hausbau.js`/`verfall.js` (Häuser und ihr Verfall), `licht.js`,
+  `jaeger.js`, `regie.js` (wann etwas geschieht), `schreck.js`/`szenen.js`, `schloss.js`, `foerderkorb.js`, `tiefe.js` (zwischen oben und unten), `nacht.js`.
+- `spiele/` – Rennen, Ringflug, Tauchen, Lore, Brettspiel und der Erfinder neuer Spiele. `musik/` – Komponist, Instrumente, Lieder, Baustelle.
+- `avatar/wesen*.js`, `avatar/umschau.js` – die Krake und alle erfundenen Wesen aus einem Bauplan; die Tarnung liest den Boden.
+- `evolve/` – neu: `architekt.js`, `orte.js`, `genres.js` (besondere Orte), `rat.js` (Familienrat), `dunkel.js` (die Familie der Tiefe), `atelier.js`
+  (Wesen und Kleider), `wachstum.js` (wachsendes Gehirn), `spielwiese.js` (eigene Funktionen mit Schleifen).
+- `bibliothek/` – alles, was je entstand, gepackt in IndexedDB, mit Sichern und Zurückholen.
+- `stimme/` – Sprachausgabe auf dem Gerät (ONNX im Worker), Rückfall auf die Stimme des Geräts.
+
 ## Fassung 10: Touren, GENESIS, Tauchen, Licht
 
 - `render/atmos/` – Lufthülle als Rechenmodell (`model.js`, läuft auch in Node) und Himmelstabelle (`sky-lut.js`); `render/sky.js`,

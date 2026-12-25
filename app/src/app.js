@@ -119,6 +119,7 @@ export class TerraApp {
     this.people = new Pedestrians({ scene: this.engine.scene, world: this.world, traffic: this.traffic, engine: this.engine });
     this.rig = new CameraRig(this.engine.camera, this.world);
 
+    bus.on('gestalt', (g) => { this.rig.hoehe = g.hoehe; });
     this.presence = new PresenceHub({ id: Math.random().toString(36).slice(2, 12) });
     this.presence.addTransport(new BroadcastTransport());
     if (host.embedded) this.presence.addTransport(new RoomTransport(() => host.capability('room')));
@@ -140,7 +141,7 @@ export class TerraApp {
     const lastVisit = this.journal.recent(1)[0];
     this.globe.setView(lastVisit ? lastVisit.lat : 28, lastVisit ? lastVisit.lon : -new Date().getTimezoneOffset() / 4);
 
-    this.sound = new Soundscape();
+    this.sound = new Soundscape(); bus.emit('gestalt', { wesen: !!this.avatars.krake, hoehe: this.avatars.hoehe });       // der Klang fragt, wer da unterwegs ist
     this.sound.enabled = this.settings.sound;
 
     this.input = new Input({ surface: $('touch'), stick: $('stick'), rail: $('rail') });
@@ -370,8 +371,8 @@ export class TerraApp {
     this.sound.setPlace(place.lat, place.lon);
     veil.hide();
     const touch = matchMedia('(pointer: coarse)').matches;
-    this.ui.hud.queueHint(touch ? 'hintMove' : 'hintMoveDesktop', 3500);
-    this.ui.hud.queueHint('hintRail', 13000);
+    if (!globalThis.__auftakt?.aktiv) this.ui.hud.queueHint(touch ? 'hintMove' : 'hintMoveDesktop', 3500);
+    this.ui.hud.queueHint('hintRail', globalThis.__auftakt?.aktiv ? 90000 : 13000);
     this._noDataWarned = false;
     this.guide?.arrived();
   }
@@ -651,7 +652,7 @@ export class TerraApp {
       else if (gone >= 1) atmo.uPatch.value.set(c.x, c.z, -1, 1e-4);
       else atmo.uPatch.value.set(c.x, c.z, outer * 0.45, Math.max(outer, 1));
     }
-    this.diving.update(dt, { cam, level: w.waterLevel(cam.position.x, cam.position.z), player: p, env, px: pxScale });
+    this.diving.update(dt, { cam, level: p.erd ? NaN : w.waterLevel(cam.position.x, cam.position.z), player: p, env, px: pxScale });      // unter der Erde liegt man tiefer als das Meer, aber im Trockenen
     this.diving.fresh = !w.own && !Number.isFinite(w.collision.seaDepth?.(cam.position.x, cam.position.z));      // See oder Fluss: grüner und trüber als das Meer
     const under = this.diving.on ? this.diving.color : null;
     if (!w.own) w.seabed.update(dt, p, cam, !!under);
@@ -671,7 +672,7 @@ export class TerraApp {
       // (bis hinter den Horizont: die Lufthülle der Kugel endet erst rund 1000 km dahinter)
       far: Math.max(4e5, PlanetBelow.reach(cam.position.y)),
       fade: env.state.cloudPass * 0.92, fadeColor: this.engine.sky.uniforms.uCloudLit.value,
-      mover: p.firstPerson ? null : { x: p.pos.x, y: p.pos.y + 0.95, z: p.pos.z, r: 1.9 },   // die eigene Figur wandert mit der Kamera
+      mover: p.firstPerson ? null : { x: p.pos.x, y: p.pos.y + this.avatars.hoehe * 0.543, z: p.pos.z, r: this.avatars.weite },   // die eigene Figur wandert mit der Kamera
     });
 
     if (this._postcardRequest) { const done = this._postcardRequest; this._postcardRequest = null; done(); }
@@ -750,7 +751,7 @@ export class TerraApp {
     this.settings.lang = lang;
     this.saveSettings();
     setLanguage(lang);
-    this.world.tiles.lang = lang;
+    this.world.tiles.lang = lang; bus.emit('lang', lang);
     this.ui.orbit.renderRecent(); this.ui.orbit.renderNotice();
     this.ui.hud._modeChanged(this.player.mode);
   }

@@ -33,7 +33,7 @@ export class World {
     this._earth = { collision: this.collision, tiles: this.tiles, labels: this.labels };
     this.own = own; this.collision = own.collision; this.tiles = own.tiles; this.labels = own.labels;
     this.frame.set(0, 0);
-    this.env.setOwn(own.sky);
+    this.env.setOwn(own.himmel || own.sky);
     this.active = true; this._lastGround = 0;
     own.enter();
     bus.emit('world:enter', { lat: 0, lon: 0, own: true });

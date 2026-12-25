@@ -92,6 +92,7 @@ export class Hud {
 
   /** Hinweise der Reihe nach, jeder nur beim ersten Mal. */
   queueHint(key, delay = 0) {
+    if (document.body.dataset.auftakt) return;      // während des Auftakts wird nichts erklärt
     if (this.app.settings.hints?.[key]) return;
     this._hints.push({ key, at: performance.now() + delay });
   }

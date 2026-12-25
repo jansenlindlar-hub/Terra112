@@ -2,7 +2,7 @@
 #
 # Startet NUR von Hand: Actions → "GENESIS im Labor" → Run workflow. Der Ablauf darf nichts schreiben, nichts einchecken
 # und nichts veröffentlichen (permissions: contents: read). Wer die neuen Vorfahren übernehmen will, lädt "genesis-ergebnis"
-# herunter, sieht sich bericht.txt und die Tests an und kopiert ancestors.js selbst nach app/src/evolve/ (nach „umbau“:
+# herunter, sieht sich bericht.txt und die Tests an und kopiert ancestors.js und hirn_start.js selbst nach app/src/evolve/ (nach „umbau“:
 # vorfahren.js nach app/src/umbau/, danach node tools/make-shell.mjs).
 name: GENESIS im Labor
 
@@ -54,11 +54,11 @@ jobs:
             node tools/evolve/lab.mjs "$TEIL" --minuten "$MINUTEN" | tee ergebnis/bericht.txt
           fi
       - name: Prüfen
-        run: node --test tools/test/evolve.test.mjs tools/test/umbau.test.mjs 2>&1 | tee ergebnis/tests.txt
+        run: node --test tools/test/evolve.test.mjs tools/test/geist.test.mjs tools/test/umbau.test.mjs 2>&1 | tee ergebnis/tests.txt
       - name: Ergebnis zusammenstellen
         if: always()
         run: |
-          cp app/src/evolve/ancestors.js app/src/umbau/vorfahren.js ergebnis/ || true
+          cp app/src/evolve/ancestors.js app/src/evolve/hirn_start.js app/src/umbau/vorfahren.js ergebnis/ || true
           cp tools/evolve/stand/*.json ergebnis/ || true
       - uses: actions/upload-artifact@v4
         if: always()

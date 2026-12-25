@@ -64,6 +64,8 @@ export function earthColor(t, l, s, out, i = 0) {
   const a = 0.05 + 0.62 * l * l, b = 0.55 * s;
   for (let k = 0; k < 3; k++) out[i + k] = Math.min(1, Math.max(0, a * (1 + b * Math.cos(6.28318 * (t - k * 0.3333)))));
 }
+/** Dieselbe Bodenfarbe auf dem Prozessor: (x, z in Metern, Höhe in Metern, Steigung, Feuchte 0…1, out: lineares RGB) – für Bewuchs und Farbklang der Oberwelt */
+export function bodenJS(p) { const f = compile(p), I = new Float64Array(5), O = new Float64Array(3); return (x, z, h, steigung, feucht, out) => { I[0] = x * 0.01; I[1] = z * 0.01; I[2] = Math.min(1, Math.max(-1, h / 900)); I[3] = Math.min(1, Math.max(0, 1 - 1 / Math.sqrt(1 + steigung * steigung))); I[4] = Math.min(1, Math.max(0, feucht)); f(I, null, O); earthColor(O[0], O[1], O[2], out); return out; }; }
 export const bodenGLSL = (p) => `${toGLSL(p, 'gBodenT', 'Boden von GENESIS (Farbton, Helligkeit, Buntheit)')}
 vec3 gBoden(vec3 p, vec3 n, float h, float feucht) {
   vec3 t = gBodenT(p.x * 0.01, p.z * 0.01, clamp(h / 900.0, -1.0, 1.0), clamp(1.0 - n.y, 0.0, 1.0), clamp(feucht, 0.0, 1.0));
@@ -119,6 +121,10 @@ export function lookLand(p, amp, F) {
 /** Anteil der Stellen, an denen es auf zwei Metern steiler als 75° ist – Risse und Wände, die ein Geländenetz nicht zeigen kann */
 export function rifts(p, amp, n = 3000) {
   vm.load(p); let k = 0; for (let t = 0; t < n; t++) { const x = -6 + 12 * ((t * 0.7548776662) % 1), z = -6 + 12 * ((t * 0.5698402909) % 1), h = at(x, z); if (LEN(at(x + 0.002, z) - h, at(x, z + 0.002) - h) * amp / 2 > 3.7) k++; } return k / n;
+}
+/** Wo man wohnen kann: Anteil der Stellen im Umkreis von drei Kilometern, die trocken, nicht zu hoch und so eben sind, dass ein Haus darauf steht */
+export function bauland(p, amp, n = 420) {
+  vm.load(p); let k = 0; for (let t = 0; t < n; t++) { const x = -3 + 6 * ((t * 0.7548776662) % 1), z = -3 + 6 * ((t * 0.5698402909) % 1), h = at(x, z), y = h * amp; if (y > 2 && y < 170 && Math.abs(at(x + 0.022, z) - h) * amp < 4.4 && Math.abs(at(x, z + 0.022) - h) * amp < 4.4) k++; } return k / n;
 }
 /** Drei Vorlieben für Landschaften als Saat */
 export const LAND_TASTES = [

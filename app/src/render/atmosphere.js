@@ -53,6 +53,7 @@ export const atmo = {
   uDive: { value: new THREE.Vector4(0, 0, 0.02, 0) },      // Tauchen (world/dive.js): ab 1 = das Auge ist unter Wasser (so stark hat es sich an die Dämmerung gewöhnt), Wasserspiegel [m], Trübung [1/m], Stärke der Lichtmuster
   uDiveCol: { value: new THREE.Color(0.02, 0.16, 0.22) },  // Streulicht des Wassers in Augenhöhe
   uDiveSun: { value: new THREE.Vector4(0, 1, 0, 0) },      // Richtung zur Sonne, wie sie unter Wasser steht (gebrochen), Stärke der Lichtstrahlen
+  uMist: { value: new THREE.Vector4(0, 0, 0.1, 0) },       // Bodennebel (features/genesis/luft.js): Dichte an der Sohle [1/m] (0 = aus, so auf der Erde), Höhe der Sohle [m], 1/Höhe der Schicht, Zug
   uAmbSat: { value: 0.36 }, // Sättigung des Streulichts: Der Himmel bleibt blau, das Licht im Schatten wird es nicht
 };
 
@@ -129,6 +130,7 @@ uniform vec2 uDither;
 uniform vec4 uDive;
 uniform vec3 uDiveCol;
 uniform vec4 uDiveSun;
+uniform vec4 uMist;
 
 float tSkyVis = 1.0;  // offener Himmel über diesem Punkt 0…1 (aus der Lichtkarte): dämpft das Streulicht zwischen Häusern
 float tMirror = 0.0;  // Spiegelkraft dieses Punkts 0…1 (Wasser, Pfützen) – steht danach im Alphakanal
@@ -262,6 +264,12 @@ vec3 terraAtmosphere(vec3 col, vec3 wpos) {
   float od = uFogDensity * exp(-h0) * span;
   col = mix(col, terraFogColor(v), clamp(1.0 - exp(-od), 0.0, 1.0));
   tClear *= exp(-max(od, 0.0)) * (1.0 - tEdge);
+  // Bodennebel: eine dünne Schicht über der Sohle der Täler, in Schwaden; gegen die Sonne leuchtet er
+  if (uMist.x > 0.0) {
+    float mk = v.y * uMist.z, ms = abs(mk) > 1e-6 ? (1.0 - exp(-clamp(dist * mk, -30.0, 30.0))) / mk : dist, mh = clamp((cameraPosition.y - uMist.y) * uMist.z, -1.2, 30.0);
+    float mn = terraNoise(wpos.xz * 0.0085 + uMist.w * vec2(0.8, 0.6)) * 0.65 + terraNoise(wpos.xz * 0.027 - uMist.w) * 0.35, mo = uMist.x * exp(-mh) * ms * smoothstep(0.22, 0.78, mn) * dist / (dist + 130.0);
+    float mt = clamp(1.0 - exp(-mo), 0.0, 0.93); col = mix(col, terraFogColor(v) * (1.0 + 0.35 * pow(max(dot(v, uSunDir), 0.0), 4.0)), mt); tClear *= 1.0 - mt;
+  }
   if (tEdge > 0.0) col = mix(col, terraFogColor(v), tEdge);
   return terraCloudVeil(col, dist);
 }

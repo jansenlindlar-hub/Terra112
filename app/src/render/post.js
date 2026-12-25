@@ -371,12 +371,15 @@ vec3 gTon(vec3 c) {
 const COMPOSITE = (tone = GENE_TONE_SEED) => /* glsl */ `
 varying vec2 vUv;
 uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D tAO; uniform sampler2D tRays; uniform sampler2D tEye; uniform sampler2D tLoc;
-uniform float uExposure, uBloom, uRays, uAO, uSat, uContrast, uVignette, uGrain, uTime, uFringe, uFade, uSharp, uKey, uEyeK, uEyeMax, uLocK;
+uniform float uExposure, uBloom, uRays, uAO, uSat, uContrast, uVignette, uGrain, uTime, uFringe, uFade, uSharp, uKey, uEyeK, uEyeMax, uLocK, uDrall, uWelle, uUhr;
 uniform vec3 uTint; uniform vec3 uShadowTint; uniform vec3 uFadeColor; uniform float uAlpha; uniform vec2 uUv, uTexel;
 ${tone}
 float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 void main() {
-  vec2 c2 = vUv - 0.5, uv = vUv * uUv;
+  vec2 c2 = vUv - 0.5, wv = vUv;
+  // Fiebertraum (features/genesis/luft.js): Das Bild atmet, die Farben wandern
+  if (uWelle > 0.002) wv += uWelle * (0.25 - c2 * c2).x * 4.0 * vec2(sin(vUv.y * 8.0 + uUhr * 0.8) * 0.0045, sin(vUv.x * 6.0 - uUhr * 0.62) * 0.006);
+  vec2 uv = clamp(wv, 0.0, 1.0) * uUv;
   vec3 col;
   if (uFringe > 0.0) {
     vec2 off = c2 * dot(c2, c2) * uFringe * uUv;
@@ -410,6 +413,7 @@ void main() {
   // Farblook: Schatten leicht getönt, Lichter leicht warm oder kühl, je nach Tageszeit
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(l), col, uSat);
+  if (uDrall > 0.002) { float a = uDrall * (0.5 * sin(uUhr * 0.17) + 0.42 * sin(uUhr * 0.29 + vUv.x * 2.4 + l * 3.0)); const vec3 kk = vec3(0.57735); col = max(col * cos(a) + cross(kk, col) * sin(a) + kk * dot(kk, col) * (1.0 - cos(a)), 0.0); }
   col = mix(col, col * col * (3.0 - 2.0 * col), (uContrast - 1.0) * 4.0);
   col *= mix(vec3(1.0), uTint, smoothstep(0.3, 0.9, l));
   col += uShadowTint * 2.5 * (1.0 - smoothstep(0.0, 0.5, l));
@@ -463,7 +467,7 @@ export class PostFX {
       comp: pass(COMPOSITE(), {
         tScene: t(), tBloom: t(), tAO: t(), tRays: t(), tEye: t(), tLoc: t(), uEyeMax: { value: 1.75 }, uLocK: { value: 0 },
         uExposure: { value: 1 }, uBloom: { value: 0.1 }, uRays: { value: 0 }, uAO: { value: 0.85 }, uSat: { value: 1.06 }, uContrast: { value: 1.04 },
-        uVignette: { value: 0.22 }, uGrain: { value: 0.018 }, uTime: { value: 0 }, uFringe: { value: 0.012 }, uFade: { value: 0 }, uAlpha: { value: 1 }, uSharp: { value: 0 }, uKey: { value: 0.3 }, uEyeK: { value: 0 },
+        uVignette: { value: 0.22 }, uGrain: { value: 0.018 }, uTime: { value: 0 }, uFringe: { value: 0.012 }, uFade: { value: 0 }, uAlpha: { value: 1 }, uSharp: { value: 0 }, uKey: { value: 0.3 }, uDrall: { value: 0 }, uWelle: { value: 0 }, uUhr: { value: 0 }, uEyeK: { value: 0 },
         uTint: { value: new THREE.Color(1, 1, 1) }, uShadowTint: { value: new THREE.Color(0, 0, 0) }, uFadeColor: { value: new THREE.Color(0, 0, 0) }, uUv: v2(1, 1), uTexel: v2(),
       }),
     };
@@ -679,6 +683,7 @@ export class PostFX {
     u.tBloom.value = up; u.tAO.value = ao; u.uAO.value = ao === this.white ? 0 : 0.85; u.tRays.value = rays; u.tEye.value = this.eyeA.texture; u.tLoc.value = this.locA.texture; u.uEyeMax.value = look.eyeMax ?? 1.75; u.uLocK.value = eyeK > 0 ? look.local || 0 : 0;
     u.uSharp.value = tmp ? 0.16 : 0; u.uKey.value = look.key ?? 0.3; u.uEyeK.value = eyeK;
     u.uExposure.value = look.exposure ?? 1; u.uBloom.value = look.bloom ?? 0.1; u.uRays.value = rayStrength;
+    u.uDrall.value = look.drall || 0; u.uWelle.value = look.welle || 0; u.uUhr.value = (performance.now() / 1000) % 1000;
     u.uSat.value = look.sat ?? 1.05; u.uContrast.value = look.contrast ?? 1.04;
     u.uVignette.value = look.vignette ?? 0.22; u.uGrain.value = look.grain ?? 0.018;
     u.uFringe.value = o.fringe ? 0.012 : 0;
