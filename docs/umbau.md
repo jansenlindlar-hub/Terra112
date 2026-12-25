@@ -34,7 +34,7 @@ Wo gerechnet wird, findet es selbst heraus: Es baut in jede Funktion und Schleif
 | `app/src/umbau/baum.js`, `gang.js` | Syntaxbaum und Zähler; der Weber |
 | `app/src/umbau/tor.js` | Türsteher: Was darf geändert werden? |
 | `app/src/umbau/pruefstand.js`, `sucher.js` | Schiedsrichter und das, was er laufen lässt |
-| `app/src/umbau/arbeiter.js` | Vorraum für Worker, solange ein Umbau läuft |
+| `app/src/umbau/arbeiter.js` | Vorraum für Worker, solange ein Umbau läuft. `boot.js` ruft ihn über eine blob-Adresse auf, sonst umgeht Safari für alles Nachgeladene den Service Worker |
 | `app/src/umbau/vorfahren.js` | Was im Labor gefunden wurde, mit Belegen |
 
 Ausgenommen von freien Änderungen sind 25 Module mit Tatsachen (Messwerte, Bahnen, Orte: `live/`, `geo/`, `cosmos/ephemeris.js` …):

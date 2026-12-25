@@ -56,6 +56,9 @@
   // ── Bremse: dieselben Server wie im Original, und nicht öfter (Zahlen: docs/umbau.md). Steht genauso in src/umbau/arbeiter.js.
   const HOSTS = { 'tiles.openfreemap.org': [120, 2.1], 's3.amazonaws.com': [48, 0.9], 'tiles.maps.eox.at': [180, 3], 'api.open-meteo.com': [12, 0.02], 'photon.komoot.io': [20, 0.5], 'services.swpc.noaa.gov': [16, 0.03], 'www.swpc.noaa.gov': [8, 0.02], 'kauai.ccmc.gsfc.nasa.gov': [6, 0.02], 'api.nasa.gov': [8, 0.02], 'ssd-api.jpl.nasa.gov': [8, 0.02], 'celestrak.org': [6, 0.01], 'earthquake.usgs.gov': [6, 0.02] };
   const nein = (warum) => Promise.reject(new TypeError(`Umbau: ${warum}`));
+  // Worker starten im Vorraum (src/umbau/arbeiter.js), aufgerufen über eine blob-Adresse: Nur so läuft in Safari auch das, was sie danach
+  // laden, über den Service Worker. Sonst fehlte es ohne Netz, und mit Netz käme es womöglich aus einer anderen Fassung als die App
+  const vorraum = () => (vorraum.u ||= URL.createObjectURL(new Blob([`import ${JSON.stringify(`${ROOT}src/umbau/arbeiter.js`)};`], { type: 'text/javascript' })));
   function bremse() {
     const eimer = new Map(), hier = new URL(ROOT).origin; let zu = 0;
     const fetch = function (was, o) {
@@ -64,7 +67,7 @@
     };
     fest(globalThis, 'fetch', fetch);
     // Worker bekommen dieselbe Bremse: Sie starten über eine eigene Datei, die erst bremst und dann lädt
-    if (ech.Worker) fest(globalThis, 'Worker', class Worker extends ech.Worker { constructor(u, o = {}) { const a = new URL(String(u), document.baseURI).href; super(`${ROOT}src/umbau/arbeiter.js`, { ...o, type: 'module' }); super.postMessage({ umbauZiel: wo.get(a) || a }); } });
+    if (ech.Worker) fest(globalThis, 'Worker', class Worker extends ech.Worker { constructor(u, o = {}) { const a = new URL(String(u), document.baseURI).href; super(vorraum(), { ...o, type: 'module' }); super.postMessage({ umbauZiel: wo.get(a) || a }); } });
     for (const k of ['XMLHttpRequest', 'WebSocket', 'WebTransport', 'EventSource', 'RTCPeerConnection', 'SharedWorker']) if (k in globalThis) fest(globalThis, k, undefined);
     try { fest(navigator, 'sendBeacon', () => false); } catch { /* gehört dem Browser */ }
   }
@@ -130,7 +133,7 @@
     const a = URL.createObjectURL(new Blob(['export default 7; if (typeof document === "undefined") postMessage("ja");'], { type: 'text/javascript' }));
     try { if ((await import(a)).default !== 7) return sag('blob-Module gesperrt', 'blob modules are blocked'); } catch (e) { return `${sag('blob-Module gesperrt', 'blob modules are blocked')} (${String(e?.message || e).slice(0, 60)})`; }
     try { await hole('stand'); } catch { return sag('kein dauerhafter Speicher', 'no permanent storage'); } if (!merke()) return sag('kein dauerhafter Speicher', 'no permanent storage');
-    return new Promise((ok) => { let w; try { w = new ech.Worker(`${ROOT}src/umbau/arbeiter.js`, { type: 'module' }); w.postMessage({ umbauZiel: a }); } catch { ok(sag('Worker gesperrt', 'workers are blocked')); return; } const z = (r) => { w.terminate(); ok(r); }; w.onmessage = () => z(null); w.onerror = () => z(sag('blob-Module im Worker gesperrt', 'blob modules are blocked in workers')); ech.later(() => z(sag('Worker antwortet nicht', 'worker does not answer')), 8000); });
+    return new Promise((ok) => { let w; try { w = new ech.Worker(vorraum(), { type: 'module' }); w.postMessage({ umbauZiel: a }); } catch { ok(sag('Worker gesperrt', 'workers are blocked')); return; } const z = (r) => { w.terminate(); ok(r); }; w.onmessage = () => z(null); w.onerror = () => z(sag('blob-Module im Worker gesperrt', 'blob modules are blocked in workers')); ech.later(() => z(sag('Worker antwortet nicht', 'worker does not answer')), 8000); });
   }
 
   fest(globalThis, '__umbau', Object.freeze({
