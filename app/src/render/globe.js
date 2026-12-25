@@ -281,5 +281,11 @@ export class Globe {
     }
   }
 
-  render() { this.engine.renderScene(this.scene, this.camera, { look: this.look }); }
+  render() { this.gezeichnet = true; this.engine.renderScene(this.scene, this.camera, { look: this.look }); }
+
+  /** Nach dem Auftakt wurde der Globus noch nie gezeichnet: seine Schattierer nebenher übersetzen, damit der erste Blick nicht hakt */
+  async waerme() {
+    if (this.gezeichnet) return; const e = this.engine, r = e.renderer, war = r.getRenderTarget();
+    try { r.setRenderTarget(e.usePost ? e.post.scene : null); const f = r.compileAsync(this.scene, this.camera); r.setRenderTarget(war); await Promise.race([f, new Promise((ja) => setTimeout(ja, 2500))]); } catch { r.setRenderTarget(war); }
+  }
 }

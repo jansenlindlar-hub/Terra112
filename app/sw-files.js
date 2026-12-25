@@ -1,5 +1,5 @@
 // Automatisch erzeugt von tools/make-shell.mjs – nicht von Hand ändern.
-self.TERRA_BUILD = 'f692783ebb';
+self.TERRA_BUILD = 'dcee6e752a';
 self.TERRA_FILES = [
  "./",
  "assets/data/land-50m.json",
@@ -500,6 +500,7 @@ self.TERRA_FILES = [
  "src/render/precipitation.js",
  "src/render/sky.js",
  "src/render/trees.js",
+ "src/render/vorwaermen.js",
  "src/stimme/klang.js",
  "src/stimme/laute.js",
  "src/stimme/stimme.js",
@@ -515,6 +516,7 @@ self.TERRA_FILES = [
  "src/ui/live-panel.js",
  "src/ui/menu.js",
  "src/ui/orbit-ui.js",
+ "src/ui/stimmregler.js",
  "src/umbau/arbeiter.js",
  "src/umbau/baum.js",
  "src/umbau/faden.js",

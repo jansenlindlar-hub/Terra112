@@ -49,13 +49,22 @@ export class Soundscape {
     limit.threshold.value = -14; limit.knee.value = 8; limit.ratio.value = 8; limit.attack.value = 0.004; limit.release.value = 0.25;
     // Unter Wasser kommt nur Tiefes an (world/dive.js); an der Luft ist dieses Filter offen
     this.water = c.createBiquadFilter(); this.water.type = 'lowpass'; this.water.frequency.value = 20000; this.water.Q.value = 0.4;
-    this.master.connect(this.water); this.water.connect(limit); limit.connect(c.destination);
+    // Wer spricht, hat Vorrang: Alles andere läuft über „leiser“ und macht Platz, solange jemand in der Nähe redet (platz)
+    this.leiser = c.createGain(); this.master.connect(this.leiser); this.leiser.connect(this.water); this.water.connect(limit); limit.connect(c.destination);
+    // Stimmen haben ihren eigenen Weg am Filter des Wassers vorbei: Brummen weg, Sprachhöhen heraus, Leises und Lautes
+    // angeglichen, zuletzt der Regler aus den Einstellungen
+    this.stimmen = c.createGain(); this.stimmRegler = c.createGain(); this.stimmRegler.gain.value = this._stimmPegel();
+    const tief = c.createBiquadFilter(), klar = c.createBiquadFilter(), gleich = c.createDynamicsCompressor();
+    tief.type = 'highpass'; tief.frequency.value = 70; klar.type = 'peaking'; klar.frequency.value = 2700; klar.Q.value = 0.8; klar.gain.value = 4;
+    gleich.threshold.value = -28; gleich.knee.value = 14; gleich.ratio.value = 3; gleich.attack.value = 0.004; gleich.release.value = 0.18;
+    this.stimmen.connect(tief); tief.connect(klar); klar.connect(gleich); gleich.connect(this.stimmRegler); this.stimmRegler.connect(limit);
     this.master.gain.setTargetAtTime(0.9, c.currentTime, 1.5);
     // Pegelmesser am Ausgang (für Prüfungen: sound.meter())
     this.analyser = c.createAnalyser(); this.analyser.fftSize = 2048;
     limit.connect(this.analyser);
     // Hall des Ortes und Klangbibliothek
     this.reverb = new ReverbBus(c, this.master);
+    this.stimmHall = c.createGain(); this.stimmHall.gain.value = Math.min(1.4, this._stimmPegel()); this.stimmHall.connect(this.reverb.input);   // auch der Hall der Stimmen folgt dem Regler
     this.lib = new SoundLibrary(c);
     this.lib.init();
     this._stepSend = c.createGain(); this._stepSend.gain.value = 0.55;
@@ -108,6 +117,25 @@ export class Soundscape {
     if (!this.ctx) { if (on) this.start(); return; }
     if (on) this.ctx.resume(); else this.ctx.suspend();
   }
+
+  // ── Stimmen (stimme/stimme.js): lauter und leiser, und Platz für den, der spricht
+
+  /** Lautstärke der Stimmen: 0 stumm, 1 normal, 2 doppelt so laut */
+  stimmLaut(v) {
+    this.stimmV = Number.isFinite(Number(v)) ? Math.min(2, Math.max(0, Number(v))) : 1;
+    if (this.stimmRegler) { const n = this.ctx.currentTime, p = this._stimmPegel(); this.stimmRegler.gain.setTargetAtTime(p, n, 0.03); this.stimmHall.gain.setTargetAtTime(Math.min(1.4, p), n, 0.03); }
+    try { localStorage.setItem('terra.stimme', String(this.stimmV)); } catch { /* der Auftakt spricht dann mit normaler Lautstärke */ }
+  }
+  _stimmPegel() { const v = this.stimmV ?? 1; return v <= 1 ? v ** 1.5 : 1 + (v - 1) * 1.6; }
+  /** Jemand spricht dauer Sekunden lang. nah: 0 weit weg … 1 direkt am Ohr */
+  platz(nah, dauer) {
+    if (!this.leiser || !(nah > 0.04)) return;
+    const n = this.ctx.currentTime, g = this.leiser.gain, v = this.stimmV ?? 1, ziel = 1 - 0.62 * Math.min(1, nah) * (v > 0 ? Math.min(1.25, 0.5 + 0.5 * v) : 0);
+    this._platzZiel = n < (this._platzBis || 0) ? Math.min(this._platzZiel, ziel) : ziel; this._platzBis = Math.max(this._platzBis || 0, n + dauer);
+    g.cancelScheduledValues(n); g.setTargetAtTime(this._platzZiel, n, 0.09); g.setTargetAtTime(1, this._platzBis, 0.4);
+  }
+  /** Niemand spricht mehr */
+  frei() { if (!this.leiser || !this._platzBis) return; const n = this.ctx.currentTime, g = this.leiser.gain; this._platzBis = 0; g.cancelScheduledValues(n); g.setTargetAtTime(1, n, 0.35); }
 
   /** Weltbezug für den räumlichen Ton: Orte der Ausstattung, Kollision, Fahrzeuge. */
   bind(world, traffic) { this._bound = [world, traffic]; this.spatial?.bind(world, traffic); }
@@ -267,7 +295,7 @@ export class Soundscape {
     const height = Math.min(1, s.agl / 800), fast = Math.min(1, s.speed / 60);
     const storm = s.storm || 0;
     // Hörer an die Kamera; Umgebung abtasten (Hall, Anteil Grün/Stein) – ein paar Mal je Sekunde reicht
-    placeListener(this.ctx, s.x, s.y, s.z, s.bearing, s.pitch || 0);
+    placeListener(this.ctx, s.x, s.y, s.z, s.bearing, s.pitch || 0); if (Number.isFinite(s.x + s.y + s.z)) this.kopf = [s.x, s.y, s.z];
     const world = this._bound?.[0], tief = world?.own?.raum?.();      // tief: [Raum, Hallanteil] – unter der Erde weht kein Wind und singt kein Vogel
     this._probeT -= dt;
     if (active && world && this._probeT <= 0 && Number.isFinite(s.x + s.y + s.z)) {

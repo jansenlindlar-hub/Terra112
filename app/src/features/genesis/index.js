@@ -52,7 +52,7 @@ export class Genesis {
     if (!this.running || !(ms > 0)) return; const a = this.app, st = a.state, p = a.player, w = a.world, agl = p.agl || 0, moving = st === 'world' && (p.speed > 1.5 || Math.hypot(a.input.move.x, a.input.move.y) > 0.1), veiled = document.getElementById('veil').classList.contains('is-on');
     const space = st === 'cosmos', kind = st === 'world' && !w.own ? w.tiles.surfaceAt(p.pos.x, p.pos.z) : null, cut = veiled || st !== this._st; this._st = st; this._calm = moving ? 0 : (this._calm || 0) + ms;
     a.engine.steered = !!this.evo.steers;
-    this.evo.frame({ ms, dt: ms / 1000, scene: space ? 'space' : st === 'orbit' ? 'orbit' : agl > 900 ? 'clouds' : p.overWater ? 'water' : kind === 'forest' ? 'forest' : kind === 'hard' ? 'city' : 'country', night: w.env.state.night || 0, speed: p.speed || 0, moving, loading: st === 'loading' || st === 'travel' || (a.service?.backlog || 0) > 2 || (w.own?.terrain.pending || 0) > 6, visible: document.visibilityState === 'visible', cut, calm: this._calm > 900 });
+    this.evo.frame({ ms, dt: ms / 1000, scene: space ? 'space' : st === 'orbit' ? 'orbit' : agl > 900 ? 'clouds' : p.overWater ? 'water' : kind === 'forest' ? 'forest' : kind === 'hard' ? 'city' : 'country', night: w.env.state.night || 0, speed: p.speed || 0, moving, loading: st === 'loading' || st === 'travel' || !!a.engine.vor || (a.service?.backlog || 0) > 2 || (w.own?.terrain.pending || 0) > 6, visible: document.visibilityState === 'visible', cut, calm: this._calm > 900 });
     if (this.evo.strained && !this._told) { this._told = true; a._relieve(); }
   }
 

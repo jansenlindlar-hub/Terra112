@@ -50,6 +50,7 @@ app/
    ├─ render/              alles, was zeichnet
    │   engine.js           Renderer, Kamera, Licht, Schatten, Umgebungslicht
    │   post.js             HDR-Nachbearbeitung: Bloom, Verdeckung, Lichtstrahlen, Filmkurve
+   │   vorwaermen.js       übersetzt hinter dem Auftakt alle Schattierer, einen nach dem anderen
    │   atmosphere.js       gemeinsamer Dunst, Nässe, Schnee für alle Materialien
    │   materials.js        Boden, Fassaden, Dächer, Bäume, Straßenraum, Fernsicht
    │   sky.js, globe.js    Himmel (Streuung, echte Sterne, Wolken), Orbit
@@ -129,6 +130,9 @@ Alles liegt unter `features/genesis/`, die Engine unter `evolve/`. Jeder Teil ha
 `frame(dt, L, nah)` (L: Lichtpunkte, nah: Dinge zum Berühren), `zustand()` und `lies(j)` für das Speichern.
 
 - `auftakt/funke.js` – läuft als erstes Skript, ohne Module: Funke, Texte, Ton. `auftakt.js` übernimmt danach die Kamera, das Tor und die Landung.
+  Gemalt wird der Funke in einem eigenen Faden (OffscreenCanvas, Safari ab 17), sonst hier; er bleibt ruhig, während die App lädt. Beide teilen
+  sich aber die Grafikkarte. Darum zeichnet `engine.renderWorld` nichts Ganzes, solange `__auftakt.deckt` gilt, sondern ruft `render/vorwaermen.js`:
+  ein Schattierer je Schritt, dazwischen Luft. Erst wenn das Licht den Schirm füllt (`hell` ab 0,55), kommen wieder ganze Bilder.
 - `spiel.js` – das Spiel im Ganzen: Funken, Fähigkeiten, Orte wecken, Menü. `karte.js`, `raetsel.js`, `geschichten.js`, `gespraech.js`,
   `leben.js` (Bewohner als Simulation, aus der Geschichten entstehen).
 - `bauhuette/` – `auftrag.js` versteht den Wunsch, `entwuerfe.js` und `werkzeug.js` machen aus Erbgut Steine (im Worker `werk.js`),
@@ -140,7 +144,9 @@ Alles liegt unter `features/genesis/`, die Engine unter `evolve/`. Jeder Teil ha
 - `evolve/` – neu: `architekt.js`, `orte.js`, `genres.js` (besondere Orte), `rat.js` (Familienrat), `dunkel.js` (die Familie der Tiefe), `atelier.js`
   (Wesen und Kleider), `wachstum.js` (wachsendes Gehirn), `spielwiese.js` (eigene Funktionen mit Schleifen).
 - `bibliothek/` – alles, was je entstand, gepackt in IndexedDB, mit Sichern und Zurückholen.
-- `stimme/` – Sprachausgabe auf dem Gerät (ONNX im Worker), Rückfall auf die Stimme des Geräts.
+- `stimme/` – Sprachausgabe auf dem Gerät (ONNX im Worker), Rückfall auf die Stimme des Geräts. Stimmen haben in `audio/soundscape.js` ihren eigenen
+  Weg (`stimmen` → angleichen → Regler → Begrenzer); alles andere läuft über `leiser` und macht Platz, solange jemand in der Nähe spricht (`platz`).
+  Der Regler (`ui/stimmregler.js`) steht in den Einstellungen und auf der Seite von GENESIS, gespeichert in `settings.stimme` (0 … 2).
 
 ## Fassung 10: Touren, GENESIS, Tauchen, Licht
 

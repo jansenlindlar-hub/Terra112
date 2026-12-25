@@ -13,6 +13,7 @@ import { Sky } from './sky.js';
 import { SkyLut } from './atmos/sky-lut.js';
 import { Clouds } from './clouds/clouds.js';
 import { PostFX } from './post.js';
+import { Vorwaermer } from './vorwaermen.js';
 import { TIERS, TOUCH_HIGH, isTouchDevice, detectTier, ResolutionGovernor } from '../core/quality.js';
 import { bus } from '../core/events.js';
 import { atmo } from './atmosphere.js';
@@ -65,6 +66,9 @@ export class Engine {
     this.sky.setLayer(LAYER_FAR);
     this.scene.add(this.sky.group);
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    // Kantenlänge des Rundumbilds für das Umgebungslicht. three rechnet mindestens 256 Punkte je Würfelseite; der Himmel hat aber
+    // keine scharfen Kanten, auf dem Telefon genügen 128. Das kostet weniger als die Hälfte und damit kein ausgelassenes Bild mehr
+    { const g = this.pmrem; g._setSize = (n) => { g._cubeSize = n; }; this.envSize = isTouchDevice() ? 128 : 256; }
     this.envTarget = null;
     this._envDirty = true;
     this._envAge = 0;
@@ -207,7 +211,7 @@ export class Engine {
     const tm = r.toneMapping, auto = r.shadowMap.autoUpdate, needs = r.shadowMap.needsUpdate;
     r.toneMapping = THREE.NoToneMapping;
     r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false;
-    const next = this.pmrem.fromScene(this.sky.envScene, 0, 1, 400);
+    const next = this.pmrem.fromScene(this.sky.envScene, 0, 1, 400, { size: this.envSize });
     r.toneMapping = tm; r.shadowMap.autoUpdate = auto; r.shadowMap.needsUpdate = needs;
     this.envTarget?.dispose();
     this.envTarget = next;
@@ -263,7 +267,11 @@ export class Engine {
    * @param {object} p { focus, lightDir, shadowExtent, shadowStrength, agl, look, sunDir, rays, dt, time, fade }
    */
   renderWorld(p) {
-    const r = this.renderer, cam = this.camera;
+    const r = this.renderer, cam = this.camera, A = globalThis.__auftakt;
+    // Füllt der Auftakt den Schirm, sieht dieses Bild niemand: nur vorwärmen (vorwaermen.js). Erst wenn sein Licht alles überstrahlt,
+    // wird ganz gezeichnet; bis der Vorhang fällt, haben sich Schatten, Belichtung und Bildgedächtnis gesetzt
+    if (A?.deckt && !A.hand && A.hell < 0.55) { (this.vor || (this.vor = new Vorwaermer(this))).schritt(p); return; }
+    if (this.vor) { this.vor.ende(); this.vor = null; this.cut(); this._shadowDirty = this._envDirty = true; this._envAge = 99; }
     this._frame++;
     this._updateEnvironment(p.dt || 0.016);
     this._updateShadow(p.focus, p.lightDir, p.shadowExtent ?? 260);
@@ -346,6 +354,9 @@ export class Engine {
       r.render(scene, camera);
     }
   }
+
+  /** Ist hinter dem Vorhang alles vorgewärmt? (ohne Vorhang: immer) */
+  get warm() { return !this.vor || this.vor.fertig; }
 
   requestShadowUpdate() { this._shadowDirty = true; }
 

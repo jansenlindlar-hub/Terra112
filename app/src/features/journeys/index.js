@@ -208,10 +208,10 @@ export class Journeys {
 
   async _finish() {
     this.phase = 'done'; this.music?.gong(0.32); this.app.evolution?.taste?.learn?.('route', { done: 1, skipped: false });
-    if (this.o.sleep) { this.music?.stop(16); const s = this.app.sound; if (s.master) s.master.gain.setTargetAtTime(0.0001, s.ctx.currentTime, 6); this.asleep = true; this.ring.style.transition = 'opacity 14s ease'; this.ring.style.opacity = '0'; await this._fade(1, 18); if (this.asleep) { this._awake(false); this.paused = true; } return; }
+    if (this.o.sleep) { this.music?.stop(16); const s = this.app.sound; if (s.master) for (const g of [s.master, s.stimmen]) g.gain.setTargetAtTime(0.0001, s.ctx.currentTime, 6); this.asleep = true; this.ring.style.transition = 'opacity 14s ease'; this.ring.style.opacity = '0'; await this._fade(1, 18); if (this.asleep) { this._awake(false); this.paused = true; } return; }
     if (this.place?.name) this.caption(this.place.name, '', 5); await new Promise((r) => setTimeout(r, 4200)); if (this.active) this._end();
   }
-  _wake() { this.asleep = false; const s = this.app.sound; if (s.master) s.master.gain.setTargetAtTime(0.9, s.ctx.currentTime, 1); this._end(); }
+  _wake() { this.asleep = false; const s = this.app.sound; if (s.master) { s.master.gain.setTargetAtTime(0.9, s.ctx.currentTime, 1); s.stimmen.gain.setTargetAtTime(1, s.ctx.currentTime, 1); } this._end(); }
 
   async _end(instant = false) {
     if (this._closing) return; this._closing = true; const app = this.app; this.music?.stop(5); if (!instant) await this._fade(1, 0.6);

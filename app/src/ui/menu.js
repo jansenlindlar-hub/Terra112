@@ -5,6 +5,7 @@ import { GARDEROBE, planVon } from '../avatar/figures.js';
 import { bildAdresse } from '../avatar/wesen_bild.js';
 import { t, getLanguage, formatDistance, formatCoords, compassWord } from './i18n.js';
 import { toast, toastWeg } from './feedback.js';
+import { stimmRegler } from './stimmregler.js';
 import { ACCENT_COLORS, availableFigures } from '../avatar/index.js';
 import { fileUrl, credits, listAreas } from '../library/library.js';
 import { CONFIG } from '../config.js';
@@ -226,6 +227,7 @@ export class Menu {
     const sound = h('input', { type: 'checkbox', id: 'sound-on', checked: s.sound });
     sound.addEventListener('change', () => { s.sound = sound.checked; app.sound.setEnabled(sound.checked); app.saveSettings(); });
     this.body.append(h('label', { class: 'switch', for: 'sound-on' }, h('span', { text: t('sound') }), sound));
+    this.body.append(stimmRegler(app));   // wer die Stimmen schlecht versteht, macht nur sie lauter
     this.body.append(h('label', { class: 'switch', for: 'immersive-on' }, h('span', { text: t('immersive') }), calm));
     // Erweiterungen dürfen eigene Abschnitte anhängen: menu(body, { h, seg })
     for (const f of Object.values(app.features || {})) f?.menu?.(this.body, { h, seg });

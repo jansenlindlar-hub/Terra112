@@ -142,7 +142,7 @@ export class TerraApp {
     this.globe.setView(lastVisit ? lastVisit.lat : 28, lastVisit ? lastVisit.lon : -new Date().getTimezoneOffset() / 4);
 
     this.sound = new Soundscape(); bus.emit('gestalt', { wesen: !!this.avatars.krake, hoehe: this.avatars.hoehe });       // der Klang fragt, wer da unterwegs ist
-    this.sound.enabled = this.settings.sound;
+    this.sound.enabled = this.settings.sound; this.sound.stimmLaut(this.settings.stimme ?? 1);
 
     this.input = new Input({ surface: $('touch'), stick: $('stick'), rail: $('rail') });
     this.input.onFirstGesture = () => this.sound.start();
@@ -449,6 +449,7 @@ export class TerraApp {
     const g = this.world.own ? { lat: this.globe.lat, lon: this.globe.lon } : this.world.toGeo(this.player.pos.x, this.player.pos.z, {});
     if (!this.world.own) this._flushDistance();
     await veil.show({});
+    await this.globe.waerme();
     this.ui.hud.show(false);
     this.world.leave();
     this.player.spawned = false;
@@ -513,9 +514,10 @@ export class TerraApp {
     if (every > 1 && (this._beat = (this._beat || 0) + 1) % every) { requestAnimationFrame((n) => this._tick(n)); return; }
     const dt = Math.min(0.1, (now - this._last) / 1000);
     const ms = now - this._last;
-    this.engine.tick(ms);
+    const A = globalThis.__auftakt, zu = !!A?.deckt && A.hell < 0.55;   // Der Auftakt füllt den Schirm: Die Welt dahinter wird nur vorgewärmt, ihre Bildzeiten sagen nichts über das Gerät
+    if (!zu) this.engine.tick(ms);
     this._last = now;
-    this._guardTick(ms);
+    this._guardTick(zu ? Math.min(16, ms) : ms);
     this.genesis?.report(ms);
     try { this.step(dt); } catch (err) { console.error('[terra] Fehler im Bild', err); }
     requestAnimationFrame((n) => this._tick(n));
@@ -541,7 +543,7 @@ export class TerraApp {
     }
     if (this.state === 'orbit' || (this.state === 'travel' && !this.world.active)) {
       this.globe.update(dt, this.world.env.now());
-      this.globe.render();
+      if (!globalThis.__auftakt?.deckt) this.globe.render();
       if (this.state === 'orbit') this.ui.orbit.frame();
       this.presence.update(dt, null);
       this.sound.update(dt, { active: false, speed: 0, agl: 0, night: 0, rain: 0 });
