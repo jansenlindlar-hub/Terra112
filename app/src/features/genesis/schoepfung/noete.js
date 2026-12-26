@@ -11,12 +11,12 @@ import { WT } from './werkteile.js';
 const M = (s) => new Set(s.split(' '));
 /** Welche Dinge was können. Für Erfindungen antworten ihre Teile, für alles andere sein Rezept oder Bauwerk */
 export const KANN = {
-  wasser: { r: M('brunnenhaus laufbrunnen wasserfall teich quelltopf wassermuehle'), b: M('brunnen garten'), gibt: M('wasser trinkwasser'), st: M('wasser') },
-  licht: { r: M('lampe standlaterne leuchtpilz kerze lagerfeuer ofen stern mond sonne leuchtboje ampel'), b: M('leuchtturm'), gibt: M('licht leuchten'), st: M('licht neon glut lava'), merk: ['leuchtet', 'brennt', 'glimmt'] },
-  feuer: { r: M('lagerfeuer ofen'), b: M(''), gibt: M('waerme'), st: M('glut lava'), merk: ['brennt'] },
-  essen: { r: M('brot pizza burger donut banane erdbeere karotte melone apfel torte kuerbis eistuete baeckerei cafe gasthaus'), b: M('garten'), gibt: M('nahrung'), st: M('') },
-  klang: { r: M('orgel harfe glocke buehne klavier trommel gitarre uhr glockenhaus'), b: M(''), gibt: M('klang'), st: M('') },
-  dach: { r: M('haus zelt pavillon pilzhaus iglu baumhaus gasthaus scheune hofscheune hotel cafe laden baeckerei hexenhaus schule museum'), b: M('burg palast turm kirche tempel dorf haus leuchtturm muehle'), gibt: M('wohnen'), st: M('') },
+  wasser: { r: M('brunnenhaus laufbrunnen wasserfall teich quelltopf wassermuehle springbrunnen oase'), b: M('brunnen garten'), gibt: M('wasser trinkwasser'), st: M('wasser') },
+  licht: { r: M('taschenlampe gluehbirne diskokugel lampe standlaterne leuchtpilz kerze lagerfeuer ofen stern mond sonne leuchtboje ampel'), b: M('leuchtturm'), gibt: M('licht leuchten'), st: M('licht neon glut lava'), merk: ['leuchtet', 'brennt', 'glimmt'] },
+  feuer: { r: M('lagerfeuer ofen grill herd'), b: M(''), gibt: M('waerme'), st: M('glut lava'), merk: ['brennt'] },
+  essen: { r: M('brot pizza burger donut banane erdbeere karotte melone apfel torte kuerbis eistuete baeckerei cafe gasthaus suppe spaghetti kaese wurst pommes sandwich sushi steak keks muffin brezel croissant waffel honig schokolade picknick grill pfanne eiswagen birne kirsche weintraube orange_ zitrone ananas tomate gurke kartoffel brokkoli nuss apfelbaum orangenbaum kornfeld'), b: M('garten'), gibt: M('nahrung'), st: M('') },
+  klang: { r: M('orgel harfe glocke buehne klavier trommel gitarre uhr glockenhaus gong trompete geige akkordeon radio plattenspieler lautsprecher mikrofon theater'), b: M(''), gibt: M('klang'), st: M('') },
+  dach: { r: M('haus zelt campingzelt pavillon pilzhaus iglu baumhaus gasthaus scheune hofscheune hotel cafe laden baeckerei hexenhaus schule museum'), b: M('burg palast turm kirche tempel dorf haus leuchtturm muehle'), gibt: M('wohnen'), st: M('') },
 };
 /** Kann dieser Gedanke das, oder etwas, das an ihm hängt? */
 export function kannD(d, was, tiefe = 0) {
