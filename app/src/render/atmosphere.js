@@ -60,6 +60,7 @@ export const atmo = {
   uSeeF: { value: new THREE.Vector3(0.1, 0.4, 0.45) },     // … Farbe des flachen und des tiefen Wassers, und was ein Meter davon schluckt
   uSeeT: { value: new THREE.Vector3(0.01, 0.06, 0.1) },
   uSeeS: { value: new THREE.Vector3(0.62, 0.15, 0.115) },
+  uNass: { value: new THREE.Vector4(0, 0.4, 0, 0) },       // Nasser Saum am Meer (render/nass.js): Spiegel [m], Wellenhöhe [m], 1 = es gibt ein Meer (gilt für ein Bild)
   uMist: { value: new THREE.Vector4(0, 0, 0.1, 0) },       // Bodennebel (features/genesis/luft.js): Dichte an der Sohle [1/m] (0 = aus, so auf der Erde), Höhe der Sohle [m], 1/Höhe der Schicht, Zug
   uAmbSat: { value: 0.36 }, // Sättigung des Streulichts: Der Himmel bleibt blau, das Licht im Schatten wird es nicht
 };

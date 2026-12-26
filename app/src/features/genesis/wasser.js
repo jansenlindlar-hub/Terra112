@@ -80,7 +80,7 @@ export class Wasser {
   }
   update(cam) {
     const x = Math.round(cam.x / 16) * 16, z = Math.round(cam.z / 16) * 16, S = atmo.uSee.value; for (const n of [this.netz, this.nah]) n?.position.set(x, this.sea, z);
-    S.set(this.sea, this.nah ? 1 : 0, (1 - atmo.uNight.value) * atmo.uSunGlint.value * 1.5, 0);
+    S.set(this.sea, this.nah ? 1 : 0, (1 - atmo.uNight.value) * atmo.uSunGlint.value * 1.5, 0); atmo.uNass.value.set(this.sea, 0.32 + 0.2 * Math.min(2, atmo.uWind.value), 1, 0);
     if (--this._t > 0) return; this._t = 40; for (const m of this.seen.children) { const G = m.userData.G; m.visible = Math.hypot(G.x - cam.x, G.z - cam.z) < SICHT + G.r; }
     if (!this.orte) return; const L = this.orte.alle.filter((o) => o.nass > 0.02).map((o) => [Math.hypot(o.x - cam.x, o.z - cam.z), o]).sort((a, b) => a[0] - b[0]); for (let i = 0; i < INSELN; i++) { const o = L[i]?.[1]; if (o) this.U.uInsel.value[i].set(o.x, o.z, o.R, 0); else this.U.uInsel.value[i].set(0, 0, 0, 0); }
   }
