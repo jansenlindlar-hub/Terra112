@@ -25,16 +25,22 @@ export function oberseite(K, { n = 88 } = {}) {
   return { h, laubig: laubig / Math.max(1, flaeche), laub: (x, z) => (feld(x, z) & 2) > 0, bew: (x, z) => feld(x, z) & 1, neigung: (x, z, r = dx * 1.5) => { const a = h(x + r, z), b = h(x - r, z), c = h(x, z + r), d = h(x, z - r); return a < NIE / 2 || b < NIE / 2 || c < NIE / 2 || d < NIE / 2 ? 9 : Math.hypot(a - b, c - d) / (2 * r); }, x0, x1, z0, z1, dx, nx, nz, Y };
 }
 
+/** Dasselbe Bild vom Gelände: h(x, z) in Metern um die Mitte, R: Halbmesser, meer: Wasserspiegel. Was nass ist, gehört nicht dazu */
+export function gelaende(hoehe, R, { n = 72, meer = -1e9 } = {}) {
+  const dx = (2 * R) / n, x0 = -R, z0 = -R, nx = n + 1, nz = n + 1, Y = new Float32Array(nx * nz).fill(NIE); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * dx, z = z0 + j * dx; if (Math.hypot(x, z) > R) continue; const y = hoehe(x, z); if (y > meer + 0.55) Y[j * nx + i] = y; } const h = (x, z) => (Math.hypot(x, z) > R * 1.02 ? NIE : hoehe(x, z)), trocken = (x, z) => { const i = Math.round((x - x0) / dx), j = Math.round((z - z0) / dx); return i >= 0 && j >= 0 && i < nx && j < nz && Y[j * nx + i] > NIE / 2; };
+  return { h, gelaende: 1, laubig: 0, laub: () => false, bew: (x, z) => (trocken(x, z) ? 0 : 1), neigung: (x, z, r = 1.6) => Math.hypot(hoehe(x + r, z) - hoehe(x - r, z), hoehe(x, z + r) - hoehe(x, z - r)) / (2 * r), x0, x1: R, z0, z1: R, dx, nx, nz, Y, meer };
+}
+
 /**
  * Stellen, an denen etwas stehen kann, wenn das Ding seine Platten nicht selbst nennt: eben genug, groß genug, nicht am bewegten Teil.
  * r: Halbmesser, wie groß sie höchstens sein dürfen; steil: größte Neigung. @returns [{ x, z, r, ring }]
  */
 export function plaetze(T, { r, n = 14, steil = 1.1, frei = [] } = {}) {
-  const L = [], C = [], mx = (T.x0 + T.x1) / 2, mz = (T.z0 + T.z1) / 2; let hi = NIE, lo = 1e9; const alle = []; for (const y of T.Y) if (y > NIE / 2) { hi = Math.max(hi, y); lo = Math.min(lo, y); alle.push(y); } alle.sort((a, b) => a - b); const hub = Math.max(1e-6, hi - lo), unter = Math.min(alle[alle.length >> 1] - 0.24 * hub, lo + 0.62 * hub);
+  const L = [], C = [], mx = (T.x0 + T.x1) / 2, mz = (T.z0 + T.z1) / 2; let hi = NIE, lo = 1e9; const alle = []; for (const y of T.Y) if (y > NIE / 2) { hi = Math.max(hi, y); lo = Math.min(lo, y); alle.push(y); } alle.sort((a, b) => a - b); const hub = Math.max(1e-6, hi - lo), unter = T.gelaende ? -1e8 : Math.min(alle[alle.length >> 1] - 0.24 * hub, lo + 0.62 * hub);
   for (let j = 1; j < T.nz - 1; j++) for (let i = 1; i < T.nx - 1; i++) { const x = T.x0 + i * T.dx, z = T.z0 + j * T.dx, y = T.Y[j * T.nx + i]; if (y < NIE / 2 || y < unter || T.bew(x, z) || frei.some((f) => Math.hypot(x - f.x, z - f.z) < f.r)) continue; const s = T.neigung(x, z); if (s > steil) continue; C.push([x, z, y, s]); }
   // Wie groß darf es hier werden? So weit, bis die Fläche mehr als eine halbe Breite abfällt, endet oder sich bewegt
   const weit = (x, z, y) => { let g = 0; for (let k = 1; k <= 5; k++) { const q = (r * k) / 5; for (let a = 0; a < 8; a++) { const u = x + Math.sin(a * PI / 4) * q, v = z + Math.cos(a * PI / 4) * q, h = T.h(u, v); if (h < NIE / 2 || T.bew(u, v) || Math.abs(h - y) > 0.75 * q + 0.02 * r) return g; } g = q; } return g; };
-  const W = C.filter((_, i) => i % Math.max(1, Math.floor(C.length / 1400)) === 0).map(([x, z, y, s]) => { const g = weit(x, z, y); return { x, z, y, r: g, w: g / r - 0.55 * s + 0.25 * ((y - lo) / hub) - (T.laubig < 0.5 && T.laub(x, z) ? 0.8 : 0) - 0.12 * (Math.hypot(x - mx, z - mz) / Math.max(1e-6, T.x1 - T.x0)) }; }).filter((q) => q.r > 0.34 * r).sort((a, b) => b.w - a.w);
+  const W = C.filter((_, i) => i % Math.max(1, Math.floor(C.length / 1400)) === 0).map(([x, z, y, s]) => { const g = weit(x, z, y); return { x, z, y, r: g, w: g / r - 0.55 * s + (T.gelaende ? 0 : 0.25) * ((y - lo) / hub) - (T.laubig < 0.5 && T.laub(x, z) ? 0.8 : 0) - 0.12 * (Math.hypot(x - mx, z - mz) / Math.max(1e-6, T.x1 - T.x0)) }; }).filter((q) => q.r > 0.34 * r).sort((a, b) => b.w - a.w);
   for (const q of W) { if (L.length >= n) break; if (L.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < (p.r + q.r) * 1.02)) continue; L.push({ ...q, ring: 'mitte' }); } return L;
 }
 

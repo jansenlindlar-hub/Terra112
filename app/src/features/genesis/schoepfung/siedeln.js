@@ -9,7 +9,7 @@
 // Grundform, Schmuck und Oberfläche ziehen aus getrennten Zufallsfolgen. Darum steht die Stadt in jeder Entfernung an derselben Stelle.
 
 import { zufall } from '../bauhuette/werkzeug.js';
-import { alsBoden, oberseite, plaetze, raender, scheitel } from './traeger.js';
+import { alsBoden, gelaende, oberseite, plaetze, raender, scheitel } from './traeger.js';
 import { FL } from '../bauhuette/werkzeug.js';
 import { TEILE, bauweise, wimpel } from './bausteine.js';
 import { adern, tau } from './verfahren.js';
@@ -24,11 +24,11 @@ const PI = Math.PI, rad = PI / 180, klemm = (x, a, b) => (x < a ? a : x > b ? b 
  * @returns {{ teile: Array, stil: object }}
  */
 export function siedle(S, p, meter, misch) {
-  const voll0 = S.K.p.length / 3, saat = (p.saat | 0) || 7, form = zufall(saat * 977 + 13), u = 1 / meter, T = oberseite(S.K), art = p.art || 'stadt', dicht = p.dicht ?? 1, stil = bauweise(zufall(saat * 31 + 5), p.stil), Z = [], alt = S.grenze; S.voll = 150000; if (S.fern) S.grenze = 0.85 * u; const frei = S.freihalten || [];
+  const voll0 = S.K.p.length / 3, saat = (p.saat | 0) || 7, form = zufall(saat * 977 + 13), u = 1 / meter, land = !!p.land, T = land ? gelaende(S.C.W.hoehe, p.land, { meer: S.C.W.meer ?? -1e9 }) : oberseite(S.K), art = p.art || 'stadt', dicht = p.dicht ?? 1, stil = bauweise(zufall(saat * 31 + 5), p.volk || p.stil), Z = [], alt = S.grenze; S.voll = 150000; if (S.fern) S.grenze = 0.85 * u; const frei = S.freihalten || [];
   // Plätze: vom Rezept genannt oder selbst gefunden
-  const alle = (S.platten || [...plaetze(T, { r: klemm(3.1 * u, T.dx * 1.4, (T.x1 - T.x0) * 0.24), n: Math.round((voll0 > 60000 ? 8 : 14) * dicht), frei }), ...raender(T, 18).map((q) => ({ ...q, ring: 'rand', r: 1.6 * u }))]).filter((q) => !frei.some((f) => Math.hypot(q.x - f.x, q.z - f.z) < f.r) && T.h(q.x, q.z) > -1e8);
+  const alle = (S.platten || [...plaetze(T, { r: land ? 3.4 : klemm(3.1 * u, T.dx * 1.4, (T.x1 - T.x0) * 0.24), n: Math.round((land ? p.n || 11 : voll0 > 60000 ? 8 : 14) * dicht), frei, steil: land ? 0.75 : 1.1 }), ...(land ? [] : raender(T, 18)).map((q) => ({ ...q, ring: 'rand', r: 1.6 * u }))]).filter((q) => !frei.some((f) => Math.hypot(q.x - f.x, q.z - f.z) < f.r) && T.h(q.x, q.z) > -1e8);
   // Nirgends eben (Schneckenhaus, Kuppel, Kristall)? Dann stehen Bühnen auf Stelzen, eine am Scheitel, weitere am Hang
-  if (!S.platten && alle.filter((q) => q.ring !== 'rand' && q.r > 1.2 * u).length < 3) for (const q of scheitel(T, 3.0 * u, Math.round(5 * dicht), frei)) if (!alle.some((o) => o.ring !== 'rand' && o.r > 1.2 * u && Math.hypot(o.x - q.x, o.z - q.z) < o.r + q.r)) alle.push(q);
+  if (!S.platten && !land && alle.filter((q) => q.ring !== 'rand' && q.r > 1.2 * u).length < 3) for (const q of scheitel(T, 3.0 * u, Math.round(5 * dicht), frei)) if (!alle.some((o) => o.ring !== 'rand' && o.r > 1.2 * u && Math.hypot(o.x - q.x, o.z - q.z) < o.r + q.r)) alle.push(q);
   const innen = alle.filter((q) => q.ring !== 'rand'), rand = alle.filter((q) => q.ring === 'rand');
   /** Baut f an der Stelle (x, y, z) in Metern; gibt den Kontext mit der Fläche darunter */
   const im = (x, y, z, dreh, nr, f) => { const c = Math.cos(dreh), s = Math.sin(dreh), k = { stil, meter, C: S.C, rnd: zufall(saat * 131 + nr * 7919), boden: (a, b) => { const h = T.h(x + (a * c + b * s) * u, z + (-a * s + b * c) * u); return h < -1e8 ? -60 : (h - y) * meter; } }; S.gr(x, y, z, { d: [0, dreh / rad, 0], s: u }, () => f(k)); };
@@ -62,7 +62,7 @@ export function siedle(S, p, meter, misch) {
       if (vorn && art !== 'garten') { im(q.x, y, q.z, q.a, 700 + n, (k) => TEILE.wellenbrecher.baue(S, { b: q.r * meter * 1.9 }, k)); teile.push(['wellenbrecher', q.x, y, q.z]); } else if (n % 3 === 0 || art === 'garten') im(q.x, y, q.z, q.a, 700 + n, (k) => TEILE.garten.baue(S, { r: Math.min(1.5, q.r * meter * 0.8), baum: false }, k)); else if (n % 3 === 1 && !S.fern) im(q.x, y, q.z, q.a + PI, 700 + n, (k) => TEILE.laterne.baue(S, {}, k)); } }
   // Wimpel vom Wahrzeichen zu den Dächern
   const wz = Z.find((q) => q.tut === 'wahrzeichen'), H = Z.filter((q) => q.tut === 'haus'); if (wz && !S.fern && H.length > 1) im(0, 0, 0, 0, 900, (k) => { for (const q of H.sort((a, b) => Math.hypot(a.x - wz.x, a.z - wz.z) - Math.hypot(b.x - wz.x, b.z - wz.z)).slice(0, 3)) wimpel(S, [wz.x * meter, wz.y * meter + (wz.oben || 6) * 0.82, wz.z * meter], [q.x * meter, q.y * meter + 4.6, q.z * meter], k); });
-  lichte(S.K, voll0, Z, u); S.K.fest.unshift(alsBoden(T)); S.grenze = alt; return { teile, stil };
+  lichte(S.K, voll0, Z, u); if (!land) S.K.fest.unshift(alsBoden(T)); else for (const q of Z) S.K.punkte.push(['platz', q.x, q.y, q.z, q.tut]); S.grenze = alt; return { teile, stil };
 }
 
 /** Wo gebaut wurde, hat jemand die Zweige geschnitten: Blätter des Trägers, die in Häusern und auf Wegen stünden, fallen weg */

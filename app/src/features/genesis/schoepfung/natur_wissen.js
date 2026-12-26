@@ -5,6 +5,7 @@ import { D, H, UMRISS, fels, haus, lampe, laubkrone, stamm } from './dinge_wisse
 
 import { holzsteg, ruderboot } from './hafen.js';
 import { pilzhaus } from './wunderbauten.js';
+import { weg } from './wege.js';
 import { baueErfindung, erfinde } from './erfinder.js';
 import { zufall } from '../bauhuette/werkzeug.js';
 
@@ -22,6 +23,8 @@ export const NATUR = {
   kaktus: D('Kaktus', 'Cactus', 'm', 'kaktus* kakteen cactus* cacti', 1.4, (S) => { const s = '*haut:#2f6a2c'; S.l([[0, -0.2, 0], [0, 1, 0], [0, 2.8, 0], [0, 3.6, 0]], [[0.4, 0.4], [0.46, 0.46], [0.42, 0.42], [0.1, 0.1]], s); S.r([[0.3, 1.2, 0], [1.0, 1.25, 0], [1.05, 1.9, 0], [1.05, 2.5, 0]], 0.26, 0.22, s); S.r([[-0.3, 1.7, 0], [-0.9, 1.75, 0], [-0.95, 2.2, 0], [-0.95, 2.7, 0]], 0.23, 0.18, s); for (let i = 0; i < 44; i++) { const a = i * 2.4, y = 0.2 + (i / 44) * 3.1; S.w(Math.sin(a) * 0.42, y, Math.cos(a) * 0.42, 0.012, 0.001, 0.15, 'knochen', { d: [Math.cos(a) * 80, 0, -Math.sin(a) * 80], frei: 1 }); } S.k(0, 3.62, 0, [0.16, 0.12, 0.16], 'farbe:#e03a7a'); S.oben = 3.6; S._stoss(0, 3.4, 0, 0.45, {}); }),
   blume: D('Riesenblume', 'Giant flower', 'f', 'blume* bluete* rose rosen tulpe* sonnenblume* lilie* orchidee* flower* roses tulip* sunflower*', 2.4, (S) => { blume(S, 0, 0, 3.6, 1.5, '*tuch:#c81e4a', 10); blume(S, 1.5, 0.8, 2.2, 0.9, 'tuch:#e8a01a', 8, 'fell:#5a2a10'); blume(S, -1.3, 0.9, 2.6, 0.95, 'tuch:#8a3ac8', 7); blume(S, 0.4, -1.4, 1.9, 0.8, 'tuch:#e8e4f0', 9); S.punkt('glimmen', 0, 1.6, 0); S.oben = 3.7; }, { tut: 'duft' }),
   pilz: D('Riesenpilz', 'Giant mushroom', 'm', 'pilz* fliegenpilz* mushroom* toadstool*', 3, (S) => { pilz(S, 0, 0, 3.8, 2.1, '*haut:#a81a10'); pilz(S, 2.1, 0.9, 1.9, 0.95, '*haut:#a81a10'); pilz(S, -1.8, 1.3, 1.4, 0.75, 'haut:#c87a24'); pilz(S, 0.5, -2.1, 1.0, 0.5, '*haut:#a81a10'); S.oben = 4.2; S._stoss(0, 3, 0, 0.5, {}); }, { tut: 'huepf' }),
+  viertel: D('Dorf am Hang', 'Hillside village', 'n', 'hangdorf* haengedorf* viertel siedlungen quartier*', 20, () => { /* baut der Siedler: siedeln.js über fuegen.js */ }, { gelaende: 1, gitter: 1, bau: 1 }),
+  weg: D('Weg', 'Path', 'm', 'pfad* wanderweg* trampelpfad*', 6, (S, g) => weg(S, g.weg || [[-5, 0, 0], [0, 1, 0], [5, 0, 0]]), { gelaende: 1 }),
   erfindung: D('Erfindung', 'Invention', 'f', 'erfindung* invention*', 8, (S, g) => baueErfindung(S, g.erf || erfinde({ tut: ['klang'] }, {}, zufall(7)).plan), { bau: 1 }),
   pilzhaus: D('Pilzhaus', 'Mushroom house', 'n', 'pilzhaus* pilzhuette* pilzhuetten mushroomhouse* toadstoolhouse*', 5, (S) => pilzhaus(S), { bau: 1, traeger: 1 }),
   leuchtpilz: D('Leuchtpilze', 'Glowing mushrooms', 'pl', 'leuchtpilz* glowshroom* zauberpilz*', 2.6, (S) => { pilz(S, 0, 0, 2.6, 1.3, '', 'glut:#c0fff0', '*glut:#30b8d8'); pilz(S, 1.5, 0.7, 1.4, 0.7, '', 'glut:#ffd0ff', 'glut:#a048e0'); pilz(S, -1.3, 0.9, 1.7, 0.8, '', 'glut:#c0fff0', '*glut:#30b8d8'); pilz(S, -0.4, -1.4, 0.9, 0.5, '', 'glut:#ffffd0', 'glut:#48c070'); S.punkt('glimmen', 0, 1, 0); S.oben = 2.9; }, { tut: 'huepf' }),
