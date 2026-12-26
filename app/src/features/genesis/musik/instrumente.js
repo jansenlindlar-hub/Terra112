@@ -28,22 +28,27 @@ export const ORCHESTER = {
 /** So hießen Instrumente früher; Stücke und Werkzeuge von damals bekommen das nächste aus dem Orchester */
 export const FRUEHER = { altklavier: 'klavier', spieluhr: 'celesta', glocke: 'roehren', schale: 'glas', gong: 'roehren', xylophon: 'marimba', epiano: 'vibraphon', fmglocke: 'handglocken', zither: 'laute', pizz: 'pizzicato', kontrabass: 'pizzicato', synthzupf: 'spiccato', synthbass: 'celli', tiefe: 'baesse', daempfer: 'streicher', nyckel: 'geige', atemfloete: 'floete', duduk: 'oboe', akkordeon: 'klarinette', drehorgel: 'orgel', solostimme: 'choru', summen: 'choru', flageolett: 'glas', flaeche: 'streicher', sterne: 'choru', reibung: 'tremolo', praepariert: 'pizzicato' };
 export const INSTRUMENTE = [...Object.keys(ORCHESTER), 'streicher', 'trommel'];
+/** Bänke ohne Tonhöhe: Statt eines Tons nennt eine Note die Nummer eines Namens. stich: Schläge und Anläufe aus vielen Streichern; schauer: gestrichenes Metall, Reiben, Stöhnen */
+export const STICHE = ['schrei', 'riss', 'rau', 'hieb', 'blech', 'sog', 'sogkurz', 'soghoch', 'hinab', 'hinauf', 'gewimmel'], SCHAUER = ['metall1', 'metall2', 'metall3', 'metall4', 'metall5', 'metall6', 'reibe1', 'reibe2', 'reibe3', 'reibe4', 'gongkratz', 'gonglang', 'stoehn1', 'stoehn2', 'stoehn3', 'stoehn4', 'wimmern1', 'wimmern2', 'kratz1', 'kratz2', 'kratz3', 'oberton1', 'oberton2'];
+export const namen = (i) => ({ trommel: TROMMELN, stich: STICHE, schauer: SCHAUER })[i] || null;
 /** Die Streicher teilen sich die Lage: Wer spielt diesen Ton? */
 export const pult = (m) => (m < 43 ? 'baesse' : m < 55 ? 'celli' : m < 65 ? 'bratschen' : 'geigen');
 /** Der Name, unter dem ein Ton gespielt wird (früher gebräuchliche Namen und die Streicher aufgelöst) */
-export function wer(i, m = 60) { if (!Object.hasOwn(ORCHESTER, i) && i !== 'streicher' && i !== 'trommel') i = FRUEHER[i] || 'klavier'; return i === 'streicher' ? pult(m) : i; }
+export function wer(i, m = 60) { if (namen(i)) return i; if (!Object.hasOwn(ORCHESTER, i) && i !== 'streicher') i = FRUEHER[i] || 'klavier'; return i === 'streicher' ? pult(m) : i; }
 const HALTEND = new Set(['streich', 'solo', 'holz', 'blech', 'chor', 'orgel', 'reib']), von = (i) => ORCHESTER[wer(i)];
-export const familie = (i) => (i === 'trommel' ? 'schlag' : von(i)[0]);
+export const familie = (i) => (namen(i) ? 'schlag' : von(i)[0]);
 /** Hält es seinen Ton, oder klingt es von selbst aus? */
-export const haelt = (i) => i !== 'trommel' && HALTEND.has(von(i)[0]);
-export const umfang = (i) => (i === 'trommel' ? [0, TROMMELN.length - 1] : i === 'streicher' ? [28, 95] : von(i).slice(1, 3));
-export const sitz = (i) => (i === 'trommel' ? 0.1 : von(i)[3]);
-export const tiefe = (i) => (i === 'trommel' ? 1.15 : von(i)[4]);
-export const loeschen = (i) => (i === 'trommel' ? 9 : von(i)[5]);
+export const haelt = (i) => !namen(i) && HALTEND.has(von(i)[0]);
+export const umfang = (i) => (namen(i) ? [0, namen(i).length - 1] : i === 'streicher' ? [28, 95] : von(i).slice(1, 3));
+export const sitz = (i) => (namen(i) ? 0.1 : von(i)[3]);
+export const tiefe = (i) => (namen(i) ? 1.15 : von(i)[4]);
+export const loeschen = (i) => (namen(i) ? 9 : von(i)[5]);
+/** Leise gespielt klingt ein Orchester dunkler. Wie weit der Dämpfer offen steht (Hz). h: Helligkeit 0…1, f: Kraft als Faktor */
+export const offen = (h, f) => klemm(700 * 2 ** (4.2 * h + 3.2 * Math.log10(Math.max(0.05, f))), 300, 16000);
 /** Wie lange ein angeschlagener Ton hörbar bleibt (s) */
-export function klingt(i, m) { if (i === 'trommel') return SCHLAEGE[TROMMELN[m]]?.[0] || 0.5; const [, a, b, , , , x = 2, y = x] = von(i); return x + (y - x) * klemm((m - a) / (b - a), 0, 1); }
+export function klingt(i, m) { const L = namen(i); if (L) return SCHLAEGE[L[m]]?.[0] || 0.5; const [, a, b, , , , x = 2, y = x] = von(i); return x + (y - x) * klemm((m - a) / (b - a), 0, 1); }
 /** Und wie lange er nach dem Loslassen noch braucht: nur was gedämpft wird */
-export const daempft = (i) => i !== 'trommel' && !haelt(i) && von(i)[5] < 9;
+export const daempft = (i) => !namen(i) && !haelt(i) && von(i)[5] < 9;
 
 // ─────────────────────────────────────────────────────────────── Ersatz: was gestrichen, geblasen, gesungen wird ──
 /** Eine Schwingung aus Teiltönen, mit zufälligen Phasen (sonst entstehen Spitzen) */
@@ -125,16 +130,23 @@ function rechneTon(i, m, r) {
   const T = klingt(i, m), M = STAB[i] ? STAB[i].map(([v, a, t, s]) => [v, a, t * T, s]) : Array.from({ length: Math.min(24, Math.floor(10000 / hz(m))) }, (_, k) => [(k + 1) * Math.sqrt(1 + (fam === 'taste' ? 4e-4 : 6e-5) * k * k), A(k + 1), (T * 1.1) / (1 + 0.22 * k), fam === 'taste' ? 0.3 + 0.2 * r() : 0]), G = moden(m, M, { sr: 24000, T: Math.max(0.3, T), an: fam === 'taste' ? 0.0024 : 0.0012, schlag: fam === 'stab' ? 0.02 : 0.03, sf: 1400, st: 0.004 }, r); G.los = ORCHESTER[i][5]; return G;
 }
 
+/** Ersatz für die Bänke des Schauerns: Haufen aus Streichertönen mit derselben Hüllkurve, Metall aus schiefen Teiltönen. Was nur eine Aufnahme kann, bleibt still */
+const HAUFEN = { schrei: [83, 84.5, 86, 87.6, 89], riss: [79, 81.4, 83, 85.7, 88], rau: [62, 63.2, 65, 66.6, 68], hieb: [36, 37.3, 42, 43.1], blech: [38, 39.1, 44, 45.2], sog: [55, 56.4, 58, 61.2], sogkurz: [67, 68.5, 70, 73.2], soghoch: [79, 80.3, 82, 85.1], hinab: [57, 58.4, 60, 61.7], hinauf: [70, 71.2, 72.6, 74], gewimmel: [77, 79.6, 83, 86.3] };
+function rechneBank(i, n, sr, r) {
+  const [T, g] = SCHLAEGE[n], d = new Float32Array(Math.round(T * sr)), M = HAUFEN[n]; if (M) for (const m of M) { const G = rechneTon(m < 55 ? 'celli' : 'tremolo', Math.round(m), r), x = G.D[0], a = Math.round(G.a * G.sr), l = Math.round(G.b * G.sr) - a, v = (440 * 2 ** ((m - 69) / 12)) / G.f; let p = 0; for (let k = 0; k < d.length; k++) { let q = p | 0; if (q >= a + l) { p -= l; q = p | 0; } d[k] += x[q]; p += v; } } else if (/^(metall|gong)/.test(n)) return schlage('tamtam', sr, r, {}).subarray(0, d.length);
+  for (let k = 0; k < d.length; k++) { const t = k / sr; d[k] *= t < g ? (t / Math.max(0.004, g)) ** 1.8 : Math.exp((-(t - g) * 3.5) / Math.max(0.05, T - g)); } return d;
+}
+
 /** So viele Halbtöne liegen gerechnete Töne auseinander; dazwischen wird umgespielt */
 const RASTER = 3;
-export const lage = (i, m) => { if (i === 'trommel') return klemm(Math.round(m), 0, TROMMELN.length - 1); const [a, b] = umfang(wer(i, m)); return klemm(Math.round(m / RASTER) * RASTER, a, b); };
+export const lage = (i, m) => { const L = namen(i); if (L) return klemm(Math.round(m), 0, L.length - 1); const [a, b] = umfang(wer(i, m)); return klemm(Math.round(m / RASTER) * RASTER, a, b); };
 export const schluessel = (i, m) => `${wer(i, m)}|${lage(i, m)}`;
 /**
- * Rechnet einen Ersatzton. @param {string} i Instrument @param {number} m Tonhöhe (60 = c1), bei trommel die Nummer aus TROMMELN
+ * Rechnet einen Ersatzton. @param {string} i Instrument @param {number} m Tonhöhe (60 = c1), bei einer Bank die Nummer des Namens
  * @returns {{ D: Float32Array[], sr: number, f: number, a?: number, b?: number, los: number }} D: ein oder zwei Kanäle; a, b: Schleife in Sekunden
  */
 export function probe(i, m) {
-  const w = wer(i, m), z = lage(w, m), r = rng(same(w, z)); let G; if (w === 'trommel') { const sr = 24000, d = schlage(TROMMELN[z], sr, r, { h: 0.5, w: 0.5, v: 0.15, x: 0.5 }); enden(d, sr, 0.0004, Math.min(0.4, d.length / sr / 4)); G = { D: [d], sr, f: 0, los: 9 }; } else G = rechneTon(w, z, r);
+  const w = wer(i, m), z = lage(w, m), r = rng(same(w, z)); let G; if (namen(w)) { const sr = 24000, d = w === 'trommel' ? schlage(TROMMELN[z], sr, r, { h: 0.5, w: 0.5, v: 0.15, x: 0.5 }) : rechneBank(w, namen(w)[z], sr, r); enden(d, sr, 0.0004, Math.min(0.4, d.length / sr / 4)); G = { D: [d], sr, f: 0, los: 9 }; } else G = rechneTon(w, z, r);
   // Gleiche Lautheit für alles; tiefe Töne nicht über Gebühr, denn das Maß unterschätzt sie (dieselbe Regel wie beim Packen der Aufnahmen)
-  const l = lautest(G.D, G.sr), s = Math.max(...G.D.map(spitze)), k = Math.min(db(SOLL - l - (w === 'trommel' ? 0 : 0.32 * Math.max(0, 48 - z))), 0.8 / s); for (const d of G.D) mal(d, k); return G;
+  const l = lautest(G.D, G.sr), s = Math.max(...G.D.map(spitze)), k = Math.min(db(SOLL - l - (namen(w) ? 0 : 0.32 * Math.max(0, 48 - z))), 0.8 / Math.max(s, 1e-6)); for (const d of G.D) mal(d, k); return G;
 }
