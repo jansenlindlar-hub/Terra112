@@ -238,4 +238,8 @@ function aendern(T, roh, o) {
   if (pron || (best && !unbest) || etwas) { for (const [i, t] of T.entries()) { if (best && i >= best.i && i < best.e) continue; const f = T_FARBE.such(t), e = T_EIG.such(t), s = T_STOFF.such(t), k = T_TAT.such(t); if (f) { M.fa = f; etwas = true; } else if (k && !['mach'].includes(t)) { if (k === 'fluegel') (M.teil ||= []).push('fluegel'); else if (TEILE[k]) (M.teil ||= []).push(k); else if (k === 'speit') M.brennt = 1; else M[k] = 1; etwas = true; } else if (e) { if (['grusel', 'schoen', 'zukunft'].includes(e)) M.sm = e; else if (TEILE[e]) (M.teil ||= []).push(e); else M[e] = 1; etwas = true; } else if (s && ['aus', 'in', 'of', 'to', 'from'].includes(T[i - 1])) { M.st = s; etwas = true; } } if (best && !verb && !pron && !etwas) return null; if (etwas && (o.letzt || best || pron)) return { ...A, wer }; if (etwas && !unbest && Object.keys(M).length && T.length < 5) return { ...A, wer }; }
   return null;
 }
+/** Kennt der Verstand das Wort schon von selbst? (tools/woerter: was nicht in den Wortschatz muss) */
+export const kennt = (t) => !!(dingFest(t) || T_DING.such(t) || T_STOFF.fest(t) || T_FARBE.fest(t) || T_TEIL.fest(t) || T_STELLE.genau.get(t) || T_WETTER.fest(t) || T_ZEIT.fest(t) || T_AUFGABE.fest(t) || T_GRUPPE.genau.get(t) || ZAHLW[t] || FU.has(t) || AR.has(t) || WI.has(t) || STUMM.has(t) || tut(t) || eines(t, TIEFW) || eines(t, MEERW) || (t.length > 6 && (() => { const z = zerlege(t); return z && !z.unklar; })()));
+/** Wofür der Verstand ein einzelnes Wort hält (Prüfungen, tools/woerter) */
+export const deute = (t) => { const g = dingWort(t) || (t.length > 5 ? zerlege(t) : null); return g ? { ...g } : null; };
 export { lauter };
