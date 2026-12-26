@@ -47,13 +47,15 @@ SAMMLUNG = {
     'bass': ('sfzinstruments/dsmolken.double-bass', 'master', 'Otto-Rubner-Kontrabass', 'D. Smolken', 'CC0-1.0', 'https://github.com/sfzinstruments/dsmolken.double-bass'),
     'fluid': ('musescore/MuseScore', '3.x', 'FluidR3', 'Frank Wen; einkanalige Fassung: Michael Cowgill', 'MIT', 'https://github.com/musescore/MuseScore/tree/3.x/share/sound'),
     'esc': ('karolpiczak/ESC-50', 'master', 'ESC-50, nur Ausschnitte aus CC0-Aufnahmen', 'siehe Anmerkung', 'CC0-1.0', 'https://github.com/karolpiczak/ESC-50'),
+    'app': ('app/assets/library/sound', '', 'der Windaufnahme dieser App (library/sound/wind.mp3)', 'felix.blume', 'CC0-1.0', 'https://freesound.org/people/felix.blume/sounds/139337/'),
 }
 
 
 # ───────────────────────────────────────────────────────────── Holen und Lesen ──
 
 def hol(s, pfad):
-    """Pfad einer Datei der Sammlung s; was fehlt, wird geladen"""
+    """Pfad einer Datei der Sammlung s; was fehlt, wird geladen. Was die App schon mitbringt, liegt neben der Ausgabe"""
+    if s == 'app': return os.path.normpath(os.path.join(AUS, '../sound', pfad))
     z = os.path.join(QUELLE, s, pfad)
     if not os.path.exists(z):
         rep, zweig = SAMMLUNG[s][:2]
@@ -441,8 +443,12 @@ def bett(p, von, bis, saat, *, sek=7.5, tief=60, hoch=None, tempo=1.0, hub=9, ko
     """Aus ein paar Sekunden Aufnahme ein Geräusch ohne Anfang und Ende: gleichmäßig, im Kreis, ohne hörbare Wiederholung"""
     x = sieb(lies('esc', ESC(p))[int(von * SR):int(bis * SR)], tief, 'high')
     if hoch: x = sieb(x, hoch, 'low', 2)
-    x = ebnen(umstimmen(x, tempo), 0, (bis - von) / tempo, 450, hub)[:, 0]; n, A = int(sek * SR), int(0.25 * SR)
-    y = wolke(x, n, np.random.RandomState(saat), korn)[(np.arange(A + n + int(RAND * SR)) - A) % n]; return Ton(fertig(y[:, None]), 0, round(0.25 * ZIEL) / ZIEL, round((0.25 + sek) * ZIEL) / ZIEL)
+    return im_kreis(ebnen(umstimmen(x, tempo), 0, (bis - von) / tempo, 450, hub)[:, 0], saat, sek, korn)
+
+
+def im_kreis(x, saat, sek, korn):
+    """Ein ebenes Geräusch (ein Kanal) ohne Anfang und Ende"""
+    n, A = int(sek * SR), int(0.25 * SR); y = wolke(x, n, np.random.RandomState(saat), korn)[(np.arange(A + n + int(RAND * SR)) - A) % n]; return Ton(fertig(y[:, None]), 0, round(0.25 * ZIEL) / ZIEL, round((0.25 + sek) * ZIEL) / ZIEL)
 
 
 def stueck(p, von, sek, *, tief=80, hoch=None, tempo=1.0, s='esc', auf=0.004, ab=0.35, wie_laut=-20):
@@ -481,6 +487,10 @@ ORTWASSER = {
     **{f'schwapp{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tempo=q[3], tief=130, hoch=4200, auf=0.05)[:, :1]), 0)) for i, q in enumerate([('3-164592-A-15', 0.06, 0.42, 0.5), ('3-164593-A-15', 0.5, 0.3, 0.45), ('2-125966-A-11', 1.55, 0.7, 0.9), ('2-125966-A-11', 2.85, 0.8, 0.85)])},
     **{f'tropf{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tief=q[3], ab=0.6, auf=0.002)[:, :1]), 0)) for i, q in enumerate([('3-166326-A-15', 0.225, 0.22, 500), ('3-166326-A-15', 1.365, 0.27, 500), ('3-166326-A-15', 1.775, 0.15, 600), ('3-166326-A-15', 2.825, 0.18, 600), ('4-212604-C-15', 1.505, 0.3, 420), ('4-212604-C-15', 3.465, 0.3, 420), ('4-212604-B-15', 1.005, 0.3, 420), ('2-139749-A-15', 0.625, 0.7, 320)])},
     **{f'gurgel{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tempo=q[3], tief=110, auf=0.02)[:, :1]), 0)) for i, q in enumerate([('2-122763-A-29', 0.1, 0.42, 0.8), ('2-122763-A-29', 3.95, 0.4, 0.75), ('2-122763-B-29', 1.5, 0.5, 0.7), ('2-122763-B-29', 0.18, 0.35, 0.8)])},
+    # Ein Strahl in einen Steintrog; ein sehr großes Tier, das trinkt, und die Zisterne auf seinem Rücken, die sich dabei füllt
+    'strahl1': lambda: bett('1-51433-A-17', 0.02, 3.45, 6, tief=150, tempo=0.92), 'strahl2': lambda: bett('3-108451-A-17', 1.2, 3.95, 7, tief=220, tempo=0.88), 'zisterne1': lambda: bett('5-205589-A-17', 1.9, 4.95, 8, tief=130, tempo=0.42), 'zisterne2': lambda: bett('1-51436-A-17', 1.7, 4.95, 9, tief=150, tempo=0.38),
+    **{f'schlurf{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tempo=q[3], tief=120, auf=0.3, ab=0.3)[:, :1]), 0)) for i, q in enumerate([('4-188191-A-29', 2.02, 1.34, 0.42), ('4-188191-B-29', 0.02, 1.18, 0.4), ('4-188191-B-29', 3.06, 0.62, 0.36)])},
+    **{f'schluck{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tempo=q[3], tief=150, auf=0.012)[:, :1]), 0)) for i, q in enumerate([('1-87565-A-29', 1.375, 0.3, 0.42), ('5-243635-A-29', 1.365, 0.3, 0.42), ('1-56270-A-29', 0.99, 0.27, 0.45)])},
 }
 # Was Menschen an der Küste tun, und was ihr Holz dabei sagt
 ORTWERK = {
@@ -497,6 +507,30 @@ ORTWERK = {
 ORTMEER = {
     'knister1': lambda: bett('3-145774-A-12', 0.05, 4.95, 6, tief=1700, tempo=1.0, korn=1.2, hub=2), 'knister2': lambda: bett('5-189212-A-12', 0.05, 4.95, 7, tief=2100, tempo=1.18, korn=1.2, hub=2), 'sog': lambda: bett('5-208810-B-11', 0.05, 4.95, 8, tief=45, hoch=620, tempo=0.55, korn=1.6, hub=4),
     **{f'blasen{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tempo=q[3], tief=160, hoch=2600, auf=0.03)[:, :1]), 0)) for i, q in enumerate([('2-122763-A-29', 0.1, 0.42, 1.1), ('2-122763-B-29', 1.5, 0.5, 1.0), ('4-212604-B-15', 1.0, 0.95, 0.8), ('4-212604-B-15', 2.3, 0.6, 0.7)])},
+}
+
+
+def im_schacht(x, R, koerper):
+    """Was ein tiefer Schacht von einem Geräusch übrig lässt: Der Stein antwortet nur in seinen eigenen Tönen. R: [(Hz, Güte, dB)…]; koerper: so viel bleibt vom Geräusch selbst (dB)"""
+    eins = lambda y: y / np.sqrt((y ** 2).mean() + 1e-12); o = eins(sieb(x, 700, 'low')) * db(koerper)
+    for f, q, g in R: b, a = signal.iirpeak(f, q, fs=SR); o = o + eins(signal.lfilter(b, a, signal.lfilter(b, a, x, axis=0), axis=0)) * db(g)
+    return o * 0.1
+
+
+def wind(von, bis, tempo): return umstimmen(sieb(lies('app', 'wind.mp3')[int(von * SR):int(bis * SR)], 50, 'high'), tempo)
+
+
+def hauch(x, auf, ab):
+    """Ein Windstoß als Ereignis: schwillt auf Sekunden an und verliert sich"""
+    n = int(auf * SR); x = x.copy(); x[:n] *= (0.5 - 0.5 * np.cos(np.pi * np.arange(n) / n))[:, None]; x = ausklang(x, len(x) / SR, ab); return Ton(fertig(x[:, :1]), 0)
+
+
+# Was aus einem Schacht zur Unterwelt heraufkommt: ein dunkler Zug, darüber ein hohles Heulen (das hört man auch auf einem Telefon), Stöße, und selten ächzt etwas, ein Kontrabass, weit unter seiner Lage
+TIEFE, HOHL = [(78, 5, 0), (117, 6, -1), (185, 8, -5), (294, 9, -9)], [(247, 9, -3), (370, 11, 0), (523, 12, -4), (784, 14, -11)]
+ORTLUFT = {
+    'zugluft1': lambda: im_kreis(ebnen(im_schacht(wind(9, 16.4, 0.5), TIEFE, -10), 0, 14.8, 700, 9)[:, 0], 21, 9, 1.6), 'zugluft2': lambda: im_kreis(ebnen(im_schacht(wind(23, 36, 0.55), HOHL, -22), 0, 23.6, 500, 9)[:, 0], 22, 10, 1.2),
+    'hauch1': lambda: hauch(im_schacht(wind(17.2, 21.4, 0.5), TIEFE + HOHL, -10), 3, 3.4), 'hauch2': lambda: hauch(im_schacht(wind(22.6, 26.2, 0.46), TIEFE + HOHL, -10), 3, 3),
+    'aechz1': lambda: hauch(im_schacht(umstimmen(sieb(lies('bass', AN + 'moan_long.wav'), 60, 'high'), 0.5), TIEFE, 0), 0.9, 3), 'aechz2': lambda: hauch(im_schacht(umstimmen(sieb(lies('bass', AN + 'moan_4.wav'), 60, 'high'), 0.42), TIEFE, 0), 0.6, 2),
 }
 
 FL = lambda t, v='v1_1': f'Woodwinds/Flute/susvib/LDFlute_susvib_{t}_{v}.wav'
@@ -551,9 +585,10 @@ BAU = {
     'tropfen': ('Wassertropfen, einzeln', ['esc'], 32000, 1, 5, lambda: [schlag('esc', f'audio/{d}-15.wav', t, m, von=v, tief=f, genau=m) for d, v, t, m, f in (('3-156907-A', 1.36, 0.8, 68.05, 200), ('2-139749-A', 0.63, 0.8, 74.26, 300), ('4-188293-A', 1.32, 0.9, 82.74, 450), ('4-188293-B', 1.89, 0.9, 83.7, 450))], {'frei': 12, 'wer': 'Elfman-Rox, hybu, willstepp (freesound.org, über ESC-50)'}),
     'stich': ('Schläge, Anläufe und Glissandi aus vielen Streichern, Blech, Flügel und Tamtam', ['vsco', 'vcsl', 'bass'], 24000, 2, 5, stich, {'namen': STICH}),
     'schauer': ('Gestrichenes Metall, Reiben, Stöhnen, Knarren, Atem', ['vcsl', 'vsco', 'bass', 'cello', 'esc'], 32000, 1, 5, lambda: [schlag(s, p, t, von=v, **o) for s, p, v, t, o in SCHAUER.values()], {'namen': list(SCHAUER), 'wer': 'Versilian Studios LLC (Sam Gossner und Mitwirkende, VSCO 2 CE, VCSL); D. Smolken und Karoryfer Samples (Kontrabass, Cello); Atem und Knarren: Adam_N, cidchili, mariiao2, nickrave, kyles, stijnjobse, tec studios, Ryding (freesound.org, über ESC-50)'}),
-    'ortwasser': ('Klänge der Orte: Kanal, Quelle, Tropfen, Mühlrad, Wellen an Pfählen', ['esc'], 32000, 1, 6, lambda: [f() for f in ORTWASSER.values()], {'namen': list(ORTWASSER), 'wer': 'mlsprovideos, LanDub, Oneirophile, mhtaylor67, Ryding, toiletrolltube, rafael45, Adam_N, l3ardoc, hybu, alienistcog (freesound.org, über ESC-50)'}),
+    'ortwasser': ('Klänge der Orte: Kanal, Quelle, Tropfen, Mühlrad, Wellen an Pfählen, Laufbrunnen, ein trinkendes Tier', ['esc'], 32000, 1, 6, lambda: [f() for f in ORTWASSER.values()], {'namen': list(ORTWASSER), 'wer': 'mlsprovideos, LanDub, Oneirophile, mhtaylor67, Ryding, toiletrolltube, rafael45, Adam_N, l3ardoc, hybu, alienistcog, vibe_crc, Swoboman87, justingregoire, MentalSanityOff, SGAK, freakinbehemoth, Q.K. (freesound.org, über ESC-50)'}),
     'ortwerk': ('Klänge der Orte: Werft, Hafen, Steinbruch, trockener Brunnen, Mühlwelle', ['esc', 'vcsl'], 32000, 1, 6, lambda: [f() for f in ORTWERK.values()], {'namen': list(ORTWERK), 'wer': 'RutgerMuller, BitsyMcNics, Filipe Chagas, morosopher, stijnjobse, soundmary, Ryding (freesound.org, über ESC-50); Versilian Studios (Sam Gossner) und Mitwirkende (VCSL)'}),
     'ortmeer': ('Klänge unter Wasser: Riff, Tangfeld', ['esc'], 32000, 1, 6, lambda: [f() for f in ORTMEER.values()], {'namen': list(ORTMEER), 'wer': 'sagetyrtle, Vurca, monotraum, alienistcog, l3ardoc (freesound.org, über ESC-50)'}),
+    'ortluft': ('Klänge der Orte: der Zug aus einem Schacht zur Unterwelt', ['app', 'bass'], 16000, 1, 5, lambda: [f() for f in ORTLUFT.values()], {'namen': list(ORTLUFT), 'wer': 'felix.blume (freesound.org); D. Smolken (Otto-Rubner-Kontrabass)'}),
     'volksschlag': ('Rahmentrommeln, Schlitztrommeln und Reibrasseln der Völker', ['vcsl'], 32000, 1, 5, lambda: [schlag(s, p, t, **o) for s, p, t, o in VOLKSSCHLAG.values()], {'namen': list(VOLKSSCHLAG)}),
     'trommel': ('Schlagwerk', ['vcsl', 'vsco'], 32000, 1, 5, lambda: [schlag(s, p, t, **o) for s, p, t, o in TROMMELN.values()], {'namen': list(TROMMELN)}),
 }

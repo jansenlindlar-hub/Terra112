@@ -4,7 +4,7 @@
 // nimmt Wünsche an. Eine Regel bekommt die Schöpfung und das Bauwerk. Neue Regeln brauchen nur einen neuen Eintrag und ein tut im Rezept.
 
 import { getLanguage, t } from '../../../ui/i18n.js';
-import { loese, name as dingName, pruefe } from './gedanke.js';
+import { halb, lebt, loese, name as dingName, pruefe } from './gedanke.js';
 import { REZEPTE } from './wissen.js';
 import { setze } from './tun.js';
 
@@ -16,7 +16,7 @@ const BAHN = {
   riesenrad: { s: 34, p: (u) => { const a = u * TAU - Math.PI / 2; return [Math.cos(a) * 7.4, 8.8 + Math.sin(a) * 7.4 - 1.0, 0]; } }, karussell: { s: 22, p: (u) => { const a = u * TAU * 3; return [Math.sin(a) * 3.4, 1.7 + 0.25 * Math.sin(a * 4), Math.cos(a) * 3.4]; } }, schaukel: { s: 16, p: (u) => { const a = 0.8 * Math.sin(u * TAU * 6) * Math.sin(u * 3.14); return [0, 2.85 - 2.1 * Math.cos(a), 2.3 * Math.sin(a)]; } },
   rutsche: { s: 4.4, p: (u) => { const q = u ** 1.4, a = q * TAU * 1.25; return [Math.sin(a) * 1.7, 4.6 * (1 - q) + 0.6, Math.cos(a) * 1.7]; } }, achterbahn: { s: 30, p: (u) => { const a = (u * 2 + 0.06 * Math.sin(u * TAU * 6)) * TAU; return [Math.sin(a) * 11 + Math.sin(a * 2) * 1.6, 5.4 + 3.4 * Math.sin(a * 3 + 0.6) + 2.2 * Math.cos(a * 2), Math.cos(a) * 8.5]; } },
 };
-const KNOPF = { fahrt: 'schFahren', sitz: 'schSitzen', schlaf: 'schSchlafen', lesen: 'schLesen', inschrift: 'schLesen', schatz: 'schOeffnen', klavier: 'schSpielen', orgel: 'schSpielen', harfe: 'schSpielen', trommel: 'schSpielen', musik: 'schSpielen', raetsel: 'schSpielen', orakel: 'schFragen', wunsch: 'schFragen', laden: 'schHinein', portal: 'schDurch', unterwelt: 'schHinein' };
+const KNOPF = { spende: 'schAnwerfen', fahrt: 'schFahren', sitz: 'schSitzen', schlaf: 'schSchlafen', lesen: 'schLesen', inschrift: 'schLesen', schatz: 'schOeffnen', klavier: 'schSpielen', orgel: 'schSpielen', harfe: 'schSpielen', trommel: 'schSpielen', musik: 'schSpielen', raetsel: 'schSpielen', orakel: 'schFragen', wunsch: 'schFragen', laden: 'schHinein', portal: 'schDurch', unterwelt: 'schHinein' };
 
 /** b: das Bauwerk (mit x, y, z, d, R, g), S: die Schöpfung, R: diese Klasse */
 export const REGEL = {
@@ -30,16 +30,32 @@ export const REGEL = {
   ei(S, b) { S.bauh._sagt(t('schEiAuf')); S.app.rig.shake?.(0.3); setTimeout(() => { if (b.ab) return; const x = b.x, z = b.z; S.regeln.funken(b, [1, 0.9, 0.6], 30); S.bauh._weg(b); S.bauh.s.L.splice(S.bauh.s.L.indexOf(b), 1); S.bauh._grund(); const r = setze(S, { r: eins(['drache', 'huhn', 'dinosaurier', 'schildkroete', 'phoenix', 'pinguin', 'greif']), gr: 0.35 }, {}, { wo: { x, z } }); if (r?.w) r.w.modus = 'folgt'; }, 2400); },
   zauber(S, b) { const q = S.gemeint(null), P = S.app.player.pos; S.regeln.funken(b, [0.6, 0.5, 1], 30); S.spiel.K.akkord(494, [0, 6, 11, 17], 0.1, 4); const w = q?.w || S.wesen.naechstes(P.x, P.z, 60); if (w) S.aendere({ w }, eins([{ fa: eins(['rot', 'blau', 'gruen', 'gold', 'rosa', 'tuerkis']) }, { mal: 1.5 }, { mal: 0.6 }, { leuchtet: 1 }, { teil: ['fluegel'] }, { st: eins(['kristall', 'gold', 'eis']) }]), ''); S.bauh._sagt(t('schZauber')); }, orakel(S) { const o = (S.spiel.O?.alle || []).filter((q) => !S.spiel.s.entdeckt[q.id])[0]; if (o) { S.zeige(o.x, (o.basis || 0) + 12, o.z, 120); S.bauh._sagt(t('schOrakel')); } else S.bauh._sagt(t('schOrakel0')); }, wunsch(S) { S.bauh.oeffne(t('schWunsch')); },
   schwert(S, b) { if (S.spiel.s.funken < 9) { S.spiel.erzaehle(t('schSchwert'), 'leise'); return; } S.bauh._abtragen(b); S.spiel.funke(2); S.bauh._sagt(t('schSchwertDa')); }, laden(S, b) { const W = eins([['einhorn', 'teppich', 'laterne'], ['drache', 'fahrrad', 'baum'], ['katze', 'ballon', 'leuchtpilz'], ['hund', 'harfe', 'kristall']]).filter((r) => REZEPTE[r]); S.spiel.karte(b.n[l()], t('schLaden'), [...W.map((r) => [dingName({ r })[l()], () => { S.spiel._redeZu(); S.hoere(`${l() === 'de' ? 'Mach mir' : 'Make me a'} ${dingName({ r })[l()]}`); }]), [t('schTschuess'), () => S.spiel._redeZu()]]); },
-  raetsel(S, b) { if (S.bauer?.raetselAn) S.bauer.raetselAn(b); else S.spiel.erzaehle(SPRUECHE[l()][b.i % 8], 'leise'); }, portal(S, b) { if (!b.ziel) b.ziel = eins([{ art: 'unterwelt' }, { art: 'welt', i: S.welten.erfinde({}).i }, { art: 'ort' }]); S.portale.reise(b.ziel, b); }, unterwelt(S, b) { S.portale.reise({ art: 'unterwelt' }, b); }, start(S, b, R) { R.starte(b); },
+  raetsel(S, b) { if (S.bauer?.raetselAn) S.bauer.raetselAn(b); else S.spiel.erzaehle(SPRUECHE[l()][b.i % 8], 'leise'); }, portal(S, b) { if (!b.ziel) b.ziel = eins([{ art: 'unterwelt' }, { art: 'welt', i: S.welten.erfinde({}).i }, { art: 'ort' }]); S.portale.reise(b.ziel, b); }, unterwelt(S, b) { S.portale.reise({ art: 'unterwelt' }, b); },
+  /** Der Automat rattert, dann fällt vorn heraus, wofür er gebaut ist – oder das Wetter schlägt um */
+  spende(S, b, R) {
+    const d = loese(b.g.d), jetzt = performance.now(); if (b._ruht > jetzt) return; b._ruht = jetzt + 2600; S.regeln.funken(b, [1, 0.85, 0.5], 14); [0, 160, 320, 520, 700].forEach((w, i) => setTimeout(() => S.spiel.K?.ton(i % 2 ? 150 : 98, 0.14, 0.12, 0.004), w)); S.app.rig.shake?.(0.15);
+    if (d.wirkt) { const an = S.wetter.w?.was === d.wirkt; setTimeout(() => { S.wetter.setze(an ? 'klar' : d.wirkt, 1); S.sound?.zeichen?.('entdeckt'); }, 900); return; }
+    setTimeout(() => { if (b.ab || !S.place) return; const g = d.gibt, h = halb({ ...g, gr: 1 }), q = pruefe({ ...g, zahl: undefined, gr: klemm(g.gr || 1, 0.05, 2.1 / h) }), a = b.d + (Math.random() - 0.5) * 1.7, r = b.R + 1.6 + 2.6 * Math.random(), x = b.x + Math.sin(a) * r, z = b.z + Math.cos(a) * r, alt = S.letzt, e = q && setze(S, q, {}, { still: true, wo: { x, z } }); S.letzt = alt; S.sound?.zeichen?.('neu'); if (e?.b) { e.b.kurz = 0; R.falle(e.b, 1.6); } S.regeln.funken({ x, y: b.y + 0.6, z }, [1, 0.9, 0.6], 12); }, 900);
+  }, start(S, b, R) { R.starte(b); },
 };
 
 export class Regeln {
-  constructor(S) { this.S = S; this.t = 0; this.F = []; this.fahrtJ = null; }
-  ende() { this._ab(true); this.F = []; }
+  constructor(S) { this.S = S; this.t = 0; this.F = []; this.fahrtJ = null; this.faellt = []; this.guss = null; }
+  ende() { this._ab(true); this.F = []; this.guss = null; for (const f of this.faellt) this._heb(f.b, 0); this.faellt = []; }
+  // ── Vom Himmel
+  /** Ein Bauwerk hängt so hoch über seinem Platz [m], nur im Bild */
+  _heb(b, y) { const R = this.S.bauh.R.get(b.i); for (const m of [R?.nah, R?.fern, R?.weit]) for (const o of m?.netze || []) { o.position.y = b.y + y; o.updateMatrix(); o.updateMatrixWorld(true); } }
+  falle(b, y) { b.f = 1; b.e = 1; this.faellt.push({ b, y, v: 0, n: 0 }); }
+  /** „Lass es Donuts regnen“: eine Weile fällt es rings um den Spieler, bleibt ein paar Minuten liegen und ist dann fort */
+  lasseRegnen(d) { this.guss = { d: pruefe({ ...d, zahl: undefined, form: undefined, gr: klemm(d.gr || 1, 0.05, 0.75 / halb({ ...d, gr: 1 })) }), n: 16, t: 0 }; }
+  _regnet(dt) {
+    const G = this.guss, S = this.S; if (G && (G.t -= dt) < 0) { G.t = 0.55; const P = S.app.player.pos, a = Math.random() * TAU, r = 3.5 + 15 * Math.sqrt(Math.random()), x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r; if (!G.d || G.n-- <= 0) this.guss = null; else if (lebt(G.d)) { const w = S.wesen.erschaffe(G.d, x, z, { auftritt: true }); w.kurz = 1; setTimeout(() => { if (S.wesen.L.includes(w) && w.modus !== 'folgt') S.wesen.weg(w); }, 200000); } else { const b = S.bauh.ding({ d: G.d, W: { ...S.platzAn(G.d, x, z, Math.random() * TAU), B: 0 }, sofort: true, v: 9 }); if (b) { b.kurz = 1; this.falle(b, 24 + 8 * Math.random()); setTimeout(() => { if (S.bauh.s.L.includes(b)) S.bauh.streiche(b); }, 200000); } } }
+    this.faellt = this.faellt.filter((f) => { if (!S.bauh.s.L.includes(f.b)) return false; if (!S.bauh.R.get(f.b.i)?.nah) { f.w = (f.w || 0) + dt; return f.w < 6; } f.v -= 9.8 * dt; f.y += f.v * dt; if (f.y <= 0) { f.y = 0; if (Math.abs(f.v) > 2.2 && f.n < 3) { f.v = -f.v * 0.34; f.n++; if (f.n === 1) S.spiel.K?.ton(120 + 60 * Math.random(), 0.08, 0.16, 0.004); } else { this._heb(f.b, 0); return false; } } this._heb(f.b, f.y); return true; });
+  }
   /** Welche Regel gilt für dieses Bauwerk? */
-  regel(b) { const d = b.g?.d && loese(b.g.d); return d?.r ? REZEPTE[d.r]?.tut || null : null; }
+  regel(b) { const d = b.g?.d && loese(b.g.d); if (d?.gibt || d?.wirkt) return 'spende'; return d?.r ? REZEPTE[d.r]?.tut || null : null; }
   frame(dt, L, nah) {
-    this.t += dt; const S = this.S, P = S.app.player.pos, w = S.welt; this.F = this.F.filter((f) => { f.t += dt; const u = f.t / f.s; if (u > 1) return false; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vy -= f.g * dt; L.punkt(f.x, f.y, f.z, f.r * (1 - 0.5 * u), f.c, (1 - u) * 0.95); return true; }); if (this.fahrtJ) { this._weiter(dt, nah); return; } if (S.wesen.ritt) return;
+    this.t += dt; const S = this.S, P = S.app.player.pos, w = S.welt; if (this.guss || this.faellt.length) this._regnet(dt); this.F = this.F.filter((f) => { f.t += dt; const u = f.t / f.s; if (u > 1) return false; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vy -= f.g * dt; L.punkt(f.x, f.y, f.z, f.r * (1 - 0.5 * u), f.c, (1 - u) * 0.95); return true; }); if (this.fahrtJ) { this._weiter(dt, nah); return; } if (S.wesen.ritt) return;
     for (const b of S.bauh.s.L) { if (b.w !== w || b.f < 1 || b.ab || b.ziel || b.was !== 'plan') continue; const d = Math.hypot(b.x - P.x, b.z - P.z); if (d > b.R + 3.4) continue; const r = this.regel(b); if (!r || r === 'wasser' || !REGEL[r]) continue; nah.push({ x: b.x, y: b.y + 1.2, z: b.z, r: b.R + 3, was: KNOPF[r] || 'schNutzen', tu: () => { REGEL[r](S, b, this); S.geist?.merke(b.g.d, 0.25, 'nutzt'); } }); }
   }
   /** Funken, die aus einem Ding springen */

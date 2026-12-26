@@ -16,6 +16,8 @@ const LAUNE = { froh: 0, zornig: 1, ruhig: 4, traurig: 5, staunt: 6, fluestern: 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
 /** Bis NAH Meter klingt jede Stimme gleich laut (die Kamera steht ja ein Stück hinter der Figur), danach nimmt sie mit FERN ab */
 const NAH = 6, FERN = 1.9;
+/** Für das Murmeln (Stimme._murmeln): die drei Hohlräume von Mund und Rachen (Hz), wenn die Lippen fast zu sind und bei fünf nachlässigen Selbstlauten */
+const ZU = [290, 1050, 2250], MUND = [[480, 1420, 2450], [430, 900, 2500], [600, 1200, 2550], [430, 1700, 2550], [350, 850, 2350]];
 
 export class Stimme {
   /** @param {object} o { scape: Soundscape der App, base: Ordner der Modelle } */
@@ -72,10 +74,19 @@ export class Stimme {
     const S = globalThis.speechSynthesis; if (!S || !globalThis.SpeechSynthesisUtterance) return this._murmeln(text, q, { wo, v, hall: 0.3, anfang, wer, marke }); const V = S.getVoices().filter((x) => x.lang?.toLowerCase().startsWith(q.lang)), u = new SpeechSynthesisUtterance(text); u.lang = q.lang === 'de' ? 'de-DE' : 'en-GB'; if (V.length) u.voice = V[q.sid % V.length]; u.pitch = klemm(q.hoehe * 1.05, 0.5, 1.8); u.rate = klemm(1 / q.tempo, 0.7, 1.2); const nah = Math.max(0.1, this._ankunft(wo?.())); u.volume = klemm(v * nah * 1.4 * (this.s.stimmV ?? 1), 0, 1); const D = Math.max(1.2, text.length * 0.065 * q.tempo);
     return new Promise((ja) => { let da = false; const ende = () => { if (this.spielt.get(wer) === marke) this.spielt.delete(wer); ja(D); }; marke.stop = () => S.cancel(); u.onstart = () => { da = true; this.s.platz?.(nah, D); anfang?.(D); }; u.onend = ende; u.onerror = () => { if (!da) anfang?.(D); ende(); }; S.speak(u); setTimeout(() => { if (!da) { anfang?.(D); ende(); } }, 2500); });
   }
-  /** Eine Stimme ohne Worte: Silben aus zwei Formanten. Der Text steht im Bild. */
+  /**
+   * Eine Stimme ohne Worte: Jemand murmelt mit halb geschlossenem Mund, in einem Atem und mit der Melodie eines Satzes; eine Frage geht am Ende hinauf. Der Text steht im Bild.
+   * Ein einziger Klangerzeuger für den ganzen Satz: Der Mund bewegt sich davor, statt dass jede Silbe als eigener Ton angesetzt würde
+   */
   async _murmeln(text, q, { wo, v, hall, anfang, wer, marke }) {
-    const c = this.s?.ctx, W = String(text).split(/\s+/).flatMap((w) => Array(Math.max(1, Math.round(w.length / 3.2))).fill(0).concat(1)), D = Math.min(9, W.length * 0.085); anfang?.(D); if (!c || c.state !== 'running') return D; const n = this._weg(wo, v * 0.5, hall, false), f = (q.stimme.endsWith('_m') ? 105 : 185) * q.hoehe; let t = c.currentTime + 0.02;
-    for (const p of W) { if (p) { t += 0.05; continue; } if (t - c.currentTime > D) break; const o = c.createOscillator(), a = c.createBiquadFilter(), b = c.createBiquadFilter(), g = c.createGain(), l = 0.07 + 0.06 * Math.random(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * (0.92 + 0.2 * Math.random()), t); o.frequency.linearRampToValueAtTime(f * (0.9 + 0.16 * Math.random()), t + l); a.type = b.type = 'bandpass'; a.frequency.value = 350 + 450 * Math.random(); b.frequency.value = 1000 + 1300 * Math.random(); a.Q.value = 6; b.Q.value = 9; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.02); g.gain.linearRampToValueAtTime(0, t + l); o.connect(a); o.connect(b); a.connect(g); b.connect(g); g.connect(n.ein); o.start(t); o.stop(t + l + 0.02); t += l * 0.9; } marke.stop = () => n.g.gain.setTargetAtTime(0, c.currentTime, 0.05); await this._warte(D, n, wo, marke); n.zu(); if (this.spielt.get(wer) === marke) this.spielt.delete(wer); return D;
+    const c = this.s?.ctx, W = String(text).split(/\s+/).flatMap((w) => Array(Math.max(1, Math.round(w.length / 3.2))).fill(0).concat(1)), D = Math.min(9, W.length * 0.085); anfang?.(D); if (!c || c.state !== 'running') return D; const mann = q.stimme.endsWith('_m') || (q.stimme === 'en' && EN.m.includes(q.sid)), n = this._weg(wo, v * (mann ? 0.54 : 0.3), hall, false), f = (mann ? 105 : 185) * q.hoehe, frage = /\?\s*$/.test(text), R = Math.random;
+    const o = c.createOscillator(), g = c.createGain(), K = [o, g], M = [0, 1, 2].map((i) => { const b = c.createBiquadFilter(), p = c.createGain(); K.push(b, p); b.type = 'bandpass'; b.Q.value = [4, 7, 9][i]; b.frequency.value = ZU[i]; p.gain.value = [1.5, 0.9, 0.4][i]; o.connect(b); b.connect(p); p.connect(g); return b; }); o.setPeriodicWave((this.lippen ||= c.createPeriodicWave(new Float32Array(40), Float32Array.from({ length: 40 }, (_, k) => (k ? k ** -1.6 : 0))))); g.gain.value = 0; g.connect(n.ein);
+    const t0 = c.currentTime + 0.03, S = W.reduce((a, p) => a + (p ? 0.4 : 1), 0), l = D / S, satz = (x) => f * (1.08 - 0.2 * x + (x > 0.8 ? (x - 0.8) * (frage ? 2.2 : -0.5) : 0)); let t = t0, atem = 0; o.frequency.setValueAtTime(satz(0), t); g.gain.setValueAtTime(0, t);
+    for (const p of W) {
+      if (p) { t += l * 0.4; g.gain.linearRampToValueAtTime(atem > 6 ? 0 : 0.3, t); if (atem > 6) atem = 0; continue; } const V = MUND[Math.floor(R() * MUND.length)], auf = t + l * 0.42, zu = t + l, w = 0.72 + 0.28 * R(), x = (t - t0) / D; atem++;
+      M.forEach((b, i) => { b.frequency.linearRampToValueAtTime(V[i] * (mann ? 0.92 : 1.06), auf); b.frequency.linearRampToValueAtTime(ZU[i], zu); }); g.gain.linearRampToValueAtTime(w, auf); g.gain.linearRampToValueAtTime(0.42 * w, zu); o.frequency.linearRampToValueAtTime(satz(x) * (1 + (R() < 0.4 ? 0.1 : 0.02) * R()), auf); o.frequency.linearRampToValueAtTime(satz((zu - t0) / D) * (0.985 + 0.02 * R()), zu); t = zu;
+    }
+    g.gain.linearRampToValueAtTime(0, t + 0.12); o.start(t0); o.stop(t + 0.2); o.onended = () => { for (const k of K) k.disconnect(); }; marke.stop = () => { n.g.gain.setTargetAtTime(0, c.currentTime, 0.05); try { o.stop(c.currentTime + 0.3); } catch { /* schon zu Ende */ } }; await this._warte(D, n, wo, marke); n.zu(); if (this.spielt.get(wer) === marke) this.spielt.delete(wer); return D;
   }
 }
 

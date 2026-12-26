@@ -233,7 +233,7 @@ export class Journeys {
 
   async _startMusic() {
     const s = this.app.sound; if (!this.o.music || !s.ctx || !s.enabled) { this.musicOn = false; this._sound(); return; }
-    this.musicOn = true; this._sound(); if (!this.music) { const bank = await (this._bank || (this._bank = loadBank(s.ctx.sampleRate))); this.music = new JourneyMusic(s.ctx, s.master, Math.random, bank); }
+    this.musicOn = true; this._sound(); if (!this.music) { const bank = await (this._bank || (this._bank = loadBank(s.ctx.sampleRate))); this.music = new JourneyMusic(s.ctx, s.master, Math.random, bank); const e = this.app.world.env; this.music.setPlace(hash2(Math.round((e.lat ?? 7) * 20), Math.round((e.lon ?? 3) * 20))); }
     if (this.active && this.musicOn) this.music.start(7);
   }
   toggleMusic() { this.musicOn = !this.musicOn; this.o.music = this.musicOn; if (this.musicOn) this._startMusic(); else this.music?.stop(2.5); this._sound(); this._controls(true); }

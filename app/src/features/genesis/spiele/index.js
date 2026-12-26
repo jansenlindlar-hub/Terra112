@@ -50,13 +50,14 @@ export class Spielplatz {
   get laeuft() { return !!this.jetzt; }
   zustand() { return this.merk.zustand(); }
   lies(j) { this.merk.lies(j); return this; }
-  betritt(place) { this._tischWeg(); this.place = place; this.S.clear(); this.saat = place.snap.seed >>> 0; if (this.merk.saat !== undefined && this.merk.saat !== this.saat) { /* andere Welt: Strecken passen nicht mehr, die Leute auch nicht */ } this.merk.saat = this.saat; this.rahmen ||= new Rahmen(); }
+  betritt(place) { this._tischWeg(); this.place = place; this.S.clear(); this.saat = place.snap.seed >>> 0; if (place.welt) { this.rahmen ||= new Rahmen(); return; } // In erschaffenen Welten gibt es Tauchen und die Ringbahnen, die GENESIS dort aufhängt (extra)
+    if (this.merk.saat !== undefined && this.merk.saat !== this.saat) { /* andere Welt: Strecken passen nicht mehr, die Leute auch nicht */ } this.merk.saat = this.saat; this.rahmen ||= new Rahmen(); }
   verlasse() { this.abbruch(); this.karteZu(); this._tischWeg(); this.place = null; this.S.clear(); }
   /** Bricht ein laufendes Spiel sofort ab und stellt alles wieder her */
   abbruch() { const j = this.jetzt; if (!j) return; this.jetzt = null; j.gehtWeg = true; try { j.raeume(); } catch (e) { console.error('[terra] Spiel aufräumen', e); } }
 
   frame(dt, L, nah) {
-    if (!this.place) return; this.t += dt; this.werk.frame(); const P = this.app.player.pos; if (this.jetzt) { this.jetzt.frame(dt, L, nah); return; } this._tisch(dt, L, nah, P); if (this.rahmen?.offen) { nah.length = 0; this._malen(); return; }
+    if (!this.place) return; this.t += dt; this.werk.frame(); const P = this.app.player.pos; if (this.jetzt) { this.jetzt.frame(dt, L, nah); return; } if (!this.place.welt) this._tisch(dt, L, nah, P); if (this.rahmen?.offen) { nah.length = 0; this._malen(); return; }
     if ((this._suchT = (this._suchT || 0) - dt) < 0) { this._suchT = 0.7; this._umsehen(P); this._orte(P); this._wasser(P); } this._rastern(); this._vermessen(P); for (const s of this.S.values()) if (s.da) this._zeichen(s, L, nah, P);
   }
 
@@ -80,7 +81,8 @@ export class Spielplatz {
   // ──────────────────────────────────────────────────────── Orte und erfundene Spiele ──
 
   /** Die besonderen Orte in der Nähe. Jeder bekommt ein Spielfeld am Rand und ein Spiel, das es sonst nirgends gibt */
-  _orte(P) { for (const o of this.place.orte.alle) { const k = `o${o.id}`, d = Math.hypot(o.x - P.x, o.z - P.z) - o.R; if (d > ORTNAH || !schluesselOk(k)) continue; if (!this.S.has(k)) this.S.set(k, { k, art: 'spiel', o, stufe: 'platz', nr: streu(`${this.saat}/${k}`), x: o.x, z: o.z, y: 0 }); const r = `r${o.id}`; if (!this.S.has(r)) this.S.set(r, { k: r, art: 'ring', o, stufe: 'ringe', nr: streu(`${this.saat}/${r}`), x: o.x, z: o.z, y: 0 }); } for (const [k, s] of this.S) if ((s.art === 'spiel' || s.art === 'ring') && s.stufe !== 'werk' && Math.hypot(s.o.x - P.x, s.o.z - P.z) - s.o.R > ORTNAH * 2.2) this.S.delete(k); }
+  _orte(P) { for (const o of this.place.orte.alle) { const k = `o${o.id}`, d = Math.hypot(o.x - P.x, o.z - P.z) - o.R; if (d > ORTNAH || !schluesselOk(k)) continue; if (!this.S.has(k)) this.S.set(k, { k, art: 'spiel', o, stufe: 'platz', nr: streu(`${this.saat}/${k}`), x: o.x, z: o.z, y: 0 }); this._ring(o); } for (const o of this.extra || []) if (Math.hypot(o.x - P.x, o.z - P.z) - o.R < ORTNAH) this._ring(o); for (const [k, s] of this.S) if ((s.art === 'spiel' || s.art === 'ring') && s.stufe !== 'werk' && Math.hypot(s.o.x - P.x, s.o.z - P.z) - s.o.R > ORTNAH * 2.2) this.S.delete(k); }
+  _ring(o) { const r = `r${o.id}`; if (schluesselOk(r) && !this.S.has(r)) this.S.set(r, { k: r, art: 'ring', o, stufe: 'ringe', nr: streu(`${this.saat}/${r}`), x: o.x, z: o.z, y: 0 }); }
   /** Sucht ein ebenes Stück Land für das Feld, ein paar Proben je Bild */
   _vermessen() { for (const s of this.S.values()) { if (s.stufe === 'ringe') { this._ringe(s); return; } if (s.stufe !== 'platz') continue; s.it ||= this._feldplatz(s.o, s.nr); const r = s.it.next(); if (!r.done) return; if (!r.value) { s.stufe = 'nein'; return; } s.mitte = r.value; s.stufe = 'spiel'; this._spielFuer(s); return; } }
   *_feldplatz(o, nr) {
@@ -117,7 +119,7 @@ export class Spielplatz {
 
   /** Tiefes Wasser mit einem Ufer daneben, eine Zelle je Blick in die Runde */
   _wasser(P) {
-    const a = Math.floor(P.x / ZELLE), b = Math.floor(P.z / ZELLE), meer = this.place.snap.land.sea || 0; for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const k = `t${a + i},${b + j}`; if (this.S.has(k)) continue; const p = suchePlatz(a + i, b + j, this.saat, this.place.h, meer), nr = streu(`${this.saat}/${k}`); if (!p) { this.S.set(k, { k, nein: true, i: a + i, j: b + j }); return; } const L = verteile(p, 6, nr, this.place.h, meer), W = FUNDNAMEN.map((q, n) => [streu(`${nr}/${n}`), q]).sort((x, y) => x[0] - y[0]); if (L.length < 4) { this.S.set(k, { k, nein: true, i: a + i, j: b + j }); return; } L.forEach((q, n) => { q.art = W[n][1]; }); const u = p.ufer; this.S.set(k, { k, art: 'tauch', stufe: 'da', da: true, nr, platz: p, L, i: a + i, j: b + j, x: u.x, z: u.z, y: this.place.h(u.x, u.z), ton: 0.52, farbe: farbsatz(0.5).licht }); return; }
+    const a = Math.floor(P.x / ZELLE), b = Math.floor(P.z / ZELLE), meer = this.place.snap.land.sea || 0; for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const k = `t${this.place.welt ? `${this.place.welt}:` : ''}${a + i},${b + j}`; if (this.S.has(k)) continue; const p = suchePlatz(a + i, b + j, this.saat, this.place.h, meer), nr = streu(`${this.saat}/${k}`); if (!p) { this.S.set(k, { k, nein: true, i: a + i, j: b + j }); return; } const L = verteile(p, 6, nr, this.place.h, meer), W = FUNDNAMEN.map((q, n) => [streu(`${nr}/${n}`), q]).sort((x, y) => x[0] - y[0]); if (L.length < 4) { this.S.set(k, { k, nein: true, i: a + i, j: b + j }); return; } L.forEach((q, n) => { q.art = W[n][1]; }); const u = p.ufer; this.S.set(k, { k, art: 'tauch', stufe: 'da', da: true, nr, platz: p, L, i: a + i, j: b + j, x: u.x, z: u.z, y: this.place.h(u.x, u.z), ton: 0.52, farbe: farbsatz(0.5).licht }); return; }
     for (const [k, s] of this.S) if (k[0] === 't' && Math.max(Math.abs(s.i - a), Math.abs(s.j - b)) > 3) this.S.delete(k);
   }
   _karteTauchen(s) { const O = this.merk.kennt(s.k), n = gross(makeName(s.nr >>> 0, 2)), meer = this.place.snap.land.sea || 0, neu = s.L.filter((q) => !this.merk.funde[q.art]).length; void neu; s.name = fuell(['mgUfer_a', 'mgUfer_b', 'mgUfer_c'][(s.nr >>> 3) % 3], n); this._male = []; this.rahmen.start({ kicker: t('mgTauch'), name: s.name, regel: t('mgTauchRegel'), zusatz: `${fuell('mgTauchInfo', s.L.length, Math.round(Math.max(...s.L.map((q) => meer - q.y))))}.`, gegner: [], werte: [...(O?.best ? [['uhr', t('mgBest'), `${zeit(O.best, 1)} s`]] : []), ['auge', t('mgSammlung'), `${FUNDNAMEN.filter((k) => this.merk.funde[k]).length} / ${FUNDNAMEN.length}`]], ja: () => this._los(s, new Tauchen({ ...this._gemeinsam(s), platz: s.platz, dinge: s.L, saat: s.nr })), nein: () => this.karteZu() }); }

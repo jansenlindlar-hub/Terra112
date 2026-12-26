@@ -117,7 +117,7 @@ export class AvatarSystem {
     // ── eigene Figur
     const a = this.local;
     // In der Ich-Perspektive sieht man sich selbst nicht. In engen Räumen darf die Kamera nah heran (camera-rig.js, mindest): Dann löst sich ein Wesen weich auf
-    const nah = player.nah ?? 1; a.root.visible = player.spawned && !player.firstPerson && nah > (a.wesen ? 0.02 : 0.5);
+    const nah = player.nah ?? 1; a.root.visible = player.spawned && !this.verborgen && !player.firstPerson && nah > (a.wesen ? 0.02 : 0.5);
     if (a.ground) a.ground.object.visible = player.spawned;      // Staub und Lichtschein gehen mit der Figur
     if (player.spawned) {
       a.start();

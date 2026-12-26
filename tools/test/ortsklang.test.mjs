@@ -10,7 +10,7 @@ import { Werkbank } from '../../app/src/features/genesis/musik/werkbank.js';
 import { Kontext, Stiller, VERZEICHNIS, bibliothek, scape, warte } from './tonknoten.mjs';
 
 globalThis.OfflineAudioContext = Stiller; console.info = () => {};
-const NAMEN = ['kanal', 'quelle', 'sickern', 'muehlrad', 'werft', 'hafen', 'steinbruch', 'brunnen_leer', 'riff', 'tangfeld'];
+const NAMEN = ['kanal', 'quelle', 'sickern', 'muehlrad', 'werft', 'hafen', 'steinbruch', 'brunnen_leer', 'laufbrunnen', 'trinken', 'schacht', 'riff', 'tangfeld'];
 /** Eine Welt mit Hörer im Ursprung. Die Uhr des Kontexts stellt die Prüfung selbst, und den Takt der Quellen gibt sie auch */
 async function welt(t, o) { const c = new Kontext(48000, { mit: true }), s = { ...scape(c), kopf: [0, 1.7, 0] }; s.leiser = c.createGain(); s.leiser.connect(c.destination); const b = new Werkbank(c, { aufnahmen: new Aufnahmen(c, bibliothek(o)) }); b.raum = async () => c.createBuffer(2, 4800, 48000); const O = new Ortsklang(s, b); t.after(() => { O.ende(); b.ende(); }); return { c, s, b, O }; }
 /** Lässt sek Sekunden vergehen; rufe() steht für ein Bild des Spiels */
@@ -44,6 +44,19 @@ test('Arbeit macht Pausen, das Mühlrad folgt dem Wasser, Tropfen fallen unregel
   const W = await welt(t); await holen(W, ['werft', 'steinbruch', 'muehlrad', 'sickern', 'brunnen_leer']); const spiele = async (n, sek, v) => { const ab = W.c.schrieb.length; await lauf(W, sek, () => W.O.dauer(n, 4, 1, 0, v)); const T = W.c.schrieb.slice(ab).filter((q) => !q.loop).map((q) => q.t0).sort((a, b) => a - b); await lauf(W, 9); return { n: T.length, d: T.slice(1).map((x, i) => x - T[i]) }; }, mitte = (L) => [...L].sort((a, b) => a - b)[L.length >> 1];
   for (const n of ['werft', 'steinbruch']) { const { n: z, d } = await spiele(n, 120, 1); assert.ok(z > 60 && z < 260, `${n}: ${z} Schläge in zwei Minuten`); assert.ok(d.filter((x) => x > 1).length >= 6, `${n}: keine Pausen`); assert.ok(d.every((x) => x > 0.2 || x < 0.01), `${n}: zwei Hände zugleich`); t.diagnostic(`${n}: ${z} Schläge in 120 s, ${d.filter((x) => x > 1).length} Pausen`); }
   const lang = await spiele('muehlrad', 30, 0.2), voll = await spiele('muehlrad', 30, 1); assert.ok(voll.n > 1.8 * lang.n, `${lang.n} → ${voll.n}`); const tr = await spiele('sickern', 60, 1), m = tr.d.reduce((a, b) => a + b, 0) / tr.d.length; assert.ok(tr.n > 25 && tr.n < 90 && Math.max(...tr.d) > 1.6 * mitte(tr.d) && m > 0.5, `${tr.n} Tropfen`); const br = await spiele('brunnen_leer', 90, 1); assert.ok(br.n >= 8 && br.n <= 18, `${br.n}`);
+});
+
+test('Das Tier zieht und schluckt im Wechsel, und die Zisterne füllt sich erst danach und klingt dabei immer höher', async (t) => {
+  const W = await welt(t); await holen(W, ['trinken']); const ab = W.c.schrieb.length; await lauf(W, 14, () => W.O.dauer('trinken', 6, 2, 0, 1)); const S = W.c.schrieb.slice(ab), T = S.filter((q) => !q.loop).sort((a, b) => a.t0 - b.t0), B = S.filter((q) => q.loop).sort((a, b) => a.t0 - b.t0), lang = (q) => q.buffer.duration > 1.5; assert.ok(T.length >= 5 && T.length <= 8, `${T.length} Züge und Schlucke in 14 s`);
+  T.forEach((q, i) => assert.equal(lang(q), i % 2 === 0, `Nummer ${i} ist an der falschen Stelle`)); for (let i = 1; i < T.length; i++) assert.ok(T[i].t0 - T[i - 1].t0 > (i % 2 ? 2.5 : 0.8), 'Es trinkt hastig'); assert.equal(B.length, 2); assert.ok(B[0].t0 - T[0].t0 > 1, 'Die Zisterne füllt sich, bevor es trinkt'); for (const q of B) assert.ok(q.playbackRate.value > 1.15, `Der Ton der Zisterne steigt nicht: ${q.playbackRate.value}`);
+  // Spielt daneben ein Orchester, wird der Platz knapp. Wer klingt, behält seine Aufnahmen: Kein Zug und kein Schluck fällt aus
+  await lauf(W, 9); const ab2 = W.c.schrieb.length; let k = 0; await lauf(W, 40, () => { W.O.dauer('trinken', 6, 2, 0, 1); for (let i = 0; i < 6; i++, k++) W.b.ton(['geigen', 'celli', 'chor', 'horn', 'bratschen', 'orgel', 'tremolo'][k % 7], 40 + (k * 5) % 41, k % 3).catch(() => {}); }); const Z = W.c.schrieb.slice(ab2).filter((q) => !q.loop).sort((a, b) => a.t0 - b.t0), luecke = Math.max(...Z.slice(1).map((q, i) => q.t0 - Z[i].t0)); assert.ok(k > 1000 && W.b.bytes < 46e6 && luecke < 3.6, `${luecke.toFixed(1)} s ohne Zug und Schluck, ${(W.b.bytes / 1e6).toFixed(0)} MB`);
+});
+
+test('Der Zug aus dem Schacht: zwei Winde schwanken in Stärke und Höhe, Stöße kommen in Abständen, es ächzt selten, und man hört ihn auf fünfzig Meter', async (t) => {
+  const W = await welt(t); await holen(W, ['schacht']); const ab = W.c.schrieb.length; await lauf(W, 180, () => W.O.dauer('schacht', 50, 0, 0, 1)); const S = W.c.schrieb.slice(ab), B = S.filter((q) => q.loop), T = S.filter((q) => !q.loop).sort((a, b) => a.t0 - b.t0), L = W.O.Q[0].L; assert.equal(B.length, 2); assert.ok(L.ein.gain.value > 0.4 && L.ein.gain.value < 1, `in 50 m ${L.ein.gain.value}`);
+  for (const q of B) { const H = q.playbackRate.plan.filter(([art]) => art === '~').map((x) => 12 * Math.log2(x[1])); assert.ok(H.length > 30 && Math.max(...H) - Math.min(...H) > 1.5 && H.every((x) => Math.abs(x) <= 1.4 + 1e-9), `${H.length} Schwankungen`); } const d = T.slice(1).map((q, i) => q.t0 - T[i].t0); assert.ok(T.length > 12 && T.length < 28 && d.every((x) => x > 5.5 && x < 15.5), `${T.length} Stöße in drei Minuten`);
+  const G = (n) => W.b.klangDa('ortluft', n).b, tief = [G('aechz1'), G('aechz2')], n = T.filter((q) => tief.includes(q.buffer)); assert.ok(n.length >= 1 && n.length <= T.length / 3 + 1, `${n.length} von ${T.length} ächzen`); await lauf(W, 3, () => W.O.dauer('schacht', 71, 0, 0, 1)); assert.ok(!W.O.Q[0]?.L, 'in 71 m klingt es noch');
 });
 
 test('Ein Ruckler ist keine Stille: Steht das Spiel still, klingt es weiter, und danach holt niemand Schläge nach', async (t) => {

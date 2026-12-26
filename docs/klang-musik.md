@@ -105,6 +105,8 @@ Sie beginnt mit einem Akkord des Stücks, hält sich an dessen Schlag und an sei
 
 **Geräusche mit einem Ort.** `dauer(name, …)` wird in jedem Bild gerufen, solange die Quelle da ist. Gleichmäßiges läuft als Schleife; Hammer, Säge, Tropfen und
 Schaufeln sind einzelne Aufnahmen, die nach Regeln fallen, mit Pausen, wie Menschen sie machen. Höchstens sechs Quellen klingen, die nächsten gewinnen.
+`trinken` hat einen Verlauf: Das Tier zieht drei Sekunden lang und schluckt, nach zwei Sekunden beginnt das Wasser in der Zisterne zu steigen, und ihr Ton
+klettert dreizehn Sekunden lang um knapp zehn Halbtöne. Wer den Ruf unterbricht, fängt von vorn an.
 Gemessen am Ausgang der App (LUFS, 30 s):
 
 | | 3 m | 12 m | 40 m | trägt bis |
@@ -117,8 +119,30 @@ Gemessen am Ausgang der App (LUFS, 30 s):
 | `hafen` | −30 | −37 | −47 | 85 m |
 | `steinbruch` | −27 | −33 | −43 | 170 m |
 | `brunnen_leer` | −25 | −32 | −62 | 45 m |
+| `laufbrunnen` | −29 | −41 | still | 42 m |
+| `trinken` | −23 | −24 | −30 | 120 m |
 | `riff` (nur unter Wasser) | −32 | −37 | −53 | 55 m |
 | `tangfeld` (nur unter Wasser) | −32 | −37 | −63 | 45 m |
+
+## Der Auftakt
+
+`assets/library/auftakt/`: drei fertige MP3, von Hand gesetzt (`tools/auftakt/auftakt.mjs`) und von denselben Aufnahmen gespielt wie alles andere. Gerechnet
+sind dort nur Luft, Meer und die Steine des Tores. Das Bild richtet sich nach `zeiten.json` und folgt der Uhr des Tons.
+
+```
+node tools/auftakt/auftakt.mjs <Ordner>                    a, b, kurz als WAV (40 s Rechenzeit)
+python3 tools/auftakt/fertig.py musik <Ordner> <Ziel>      Pegel, Begrenzer, MP3
+node tools/auftakt/auftakt.mjs <Ordner> --schnitte && python3 tools/auftakt/pruefe.py <Ordner> [Ziel]
+```
+
+| gemessen an den MP3 | Ton neben dem Bild |
+|---|---|
+| Herzschlag, Tropfen | +10 ms, +4 ms |
+| Aufgehen, Steine (23, gemittelt), Durchflug, Landung | +1, +2, +9, +3 ms |
+| Kurzfassung: Aufgehen, Landung | +5, +31 ms (die Landung ist ein gebundener Ton, der den vorigen ablöst) |
+
+Das Bild selbst liegt höchstens 1,2 ms neben der Uhr des Tons (`tools/test/auftakt.test.mjs`). Dazu kommt, was das Gerät zwischen Uhr und Lautsprecher
+braucht; das wird nicht ausgeglichen. Lautheit: Funke −25,5, Flug −16,3, Kurzfassung −19,3 LUFS, je Abschnitt höchstens 0,7 LU neben der früheren Fassung.
 
 ## Die Unterwelt
 
@@ -178,6 +202,7 @@ mitgelieferten Stücke: Von den Tönen der Rätsel lagen 48 % außerhalb der Ton
 node --test tools/test/orchester.test.mjs     Bibliothek, Lader, Satz, alte Stände, Wünsche, Zeichen, Bauwerke, Unterwelt, Spiele
 node --test tools/test/ortsklang.test.mjs     Geräusche der Orte: Wer klingt, wer weicht, was bleibt zurück
 node --test tools/test/musik.test.mjs         Erbgut, Ohr, Komponist, Geräusche, Gesang, Räume, Aufräumen
+node --test tools/test/auftakt.test.mjs       Auftakt: Bild und Musik meinen dieselben Augenblicke
 ```
 
 `tools/test/tonknoten.mjs` baut die Tonknoten eines Browsers nach und zählt, was gestartet und wieder weggeräumt wird; die Aufnahmen darin sind Stille mit
@@ -188,6 +213,6 @@ den richtigen Längen. Lautheit und Klang wurden mit den echten Klassen in Chrom
 - Kein Mensch hat die Mischung beurteilt, weder am Telefon noch mit Kopfhörern. Auf dem iPhone selbst wurde nichts geprüft.
 - Die Instrumente haben meist eine Lautstärkestufe; lauter heißt heller und stärker, nicht anders gestrichen.
 - Der Chor singt zwei Silben, keine Worte. Die Lieder der Bewohner sind weiter gerechnete Stimmen, nur die Begleitung ist aufgenommen.
-- Reisemusik (`features/journeys/`) und der Auftakt sind noch mit gerechneten Instrumenten entstanden, Geschirr am Café und die Glocke der Straßenbahn
+- Reisemusik (`features/journeys/`) ist noch mit gerechneten Instrumenten entstanden, Geschirr am Café und die Glocke der Straßenbahn
   (`audio/spatial.js`) sind weiter gerechnet.
 - Die Klänge der Orte stammen aus kurzen Aufnahmen (fünf Sekunden). Schleifen werden daraus gewoben; wer lange an derselben Stelle steht, könnte sie erkennen.

@@ -5,16 +5,16 @@
    "id": "auftakt-a",
    "kind": "sound",
    "title": "Funke und Gedanke, Schleife 9–17 s",
-   "license": "eigen (gerechnet)",
-   "author": "TERRA",
+   "license": "eigen; Instrumente CC0-1.0 und MIT",
+   "author": "TERRA; Instrumente siehe Bereich „musik“",
    "source": "tools/auftakt/auftakt.mjs",
    "files": {
     "mp3": {
      "path": "auftakt-a.mp3",
-     "bytes": 423921
+     "bytes": 423909
     }
    },
-   "note": "Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge.",
+   "note": "Komponiert für diese App, gespielt von den aufgenommenen Instrumenten aus assets/library/musik; keine fremde Melodie.",
    "meta": {
     "dauer": 17.633
    }
@@ -23,16 +23,16 @@
    "id": "auftakt-b",
    "kind": "sound",
    "title": "Aufgehen, Thema, Tor, Landung",
-   "license": "eigen (gerechnet)",
-   "author": "TERRA",
+   "license": "eigen; Instrumente CC0-1.0 und MIT",
+   "author": "TERRA; Instrumente siehe Bereich „musik“",
    "source": "tools/auftakt/auftakt.mjs",
    "files": {
     "mp3": {
      "path": "auftakt-b.mp3",
-     "bytes": 1040207
+     "bytes": 1040195
     }
    },
-   "note": "Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge.",
+   "note": "Komponiert für diese App, gespielt von den aufgenommenen Instrumenten aus assets/library/musik; keine fremde Melodie.",
    "meta": {
     "dauer": 43.311
    }
@@ -41,16 +41,16 @@
    "id": "auftakt-kurz",
    "kind": "sound",
    "title": "Kurzfassung für jedes weitere Öffnen",
-   "license": "eigen (gerechnet)",
-   "author": "TERRA",
+   "license": "eigen; Instrumente CC0-1.0 und MIT",
+   "author": "TERRA; Instrumente siehe Bereich „musik“",
    "source": "tools/auftakt/auftakt.mjs",
    "files": {
     "mp3": {
      "path": "auftakt-kurz.mp3",
-     "bytes": 337391
+     "bytes": 337379
     }
    },
-   "note": "Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge.",
+   "note": "Komponiert für diese App, gespielt von den aufgenommenen Instrumenten aus assets/library/musik; keine fremde Melodie.",
    "meta": {
     "dauer": 14.028
    }

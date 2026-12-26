@@ -283,14 +283,14 @@ export class Player {
       vel.y += ((L.spiegel - TIEFE.liegt * H + 0.035 * Math.sin(this._t * 1.3) + 0.02 * Math.sin(this._t * 2.3 + 1) - pos.y) * 13 - vel.y * 4.4) * dt;
     } else {
       // gemächlich bei wenig Ausschlag, Laufschritt bei vollem; im Wasser umso schwerer, je tiefer man steht
-      const pace = (mag < 0.55 ? (mag / 0.55) * WALK : WALK + ((mag - 0.55) / 0.45) * ((inp.run ? SPRINT : RUN) - WALK)) * (1 - 0.55 * clamp((this.wasser || 0) / (TIEFE.waten * H), 0, 1));
+      const pace = (mag < 0.55 ? (mag / 0.55) * WALK : WALK + ((mag - 0.55) / 0.45) * ((inp.run ? SPRINT : RUN) - WALK)) * (1 - 0.55 * clamp((this.wasser || 0) / (TIEFE.waten * H), 0, 1)) * (this.flink || 1);
       const rate = this.mode === 'walk' ? 9 : 2.2;
       const k = mag > 0.001 ? pace / mag : 0;
       if (!(this.mode === 'air' && this._ziel)) {              // im Sprung ins Wasser trägt der Schwung
         vel.x = damp(vel.x, dirX * k, rate, dt);
         vel.z = damp(vel.z, dirZ * k, rate, dt);
       }
-      if (this.mode === 'air') vel.y -= GRAVITY * dt;
+      if (this.mode === 'air') vel.y -= GRAVITY * (this.schwer || 1) * dt;
       this.boost = false;
     }
 

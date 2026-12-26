@@ -18,7 +18,7 @@ export const TU = {
   ton: ({ i, m }) => { const G = probe(i, m); return [{ D: G.D, sr: G.sr, f: G.f, a: G.a, b: G.b }, G.D.map((d) => d.buffer)]; },
   raum: ({ name, sr, gross = 1 }) => { const o = RAEUME[name] || UNTERRAEUME[name] || BAURAEUME[name] || RAEUME.saal, q = gross === 1 ? o : { ...o, t: o.t * gross ** 0.6, vor: o.vor * gross, masse: o.masse?.map((x) => x * gross ** 0.7) }, D = raumantwort(sr, q, same(name) % 1000); return [{ D, sr }, D.map((d) => d.buffer)]; },
   geraeusch: ({ name, v }) => { if (!GERAEUSCHE[name]) return [null, []]; const G = geraeusch(name, v); return [G, G.D.map((d) => d.buffer)]; },
-  noten: ({ g }) => packe(noten(g)),
+  noten: ({ g, land = null }) => packe(noten(g, land), land?.ab ?? null),
   geste: (o) => packe(geste(o)),
   zuechte: (o) => [zuechte(o), []],
   lied: (o) => gesang(singe(o)),
