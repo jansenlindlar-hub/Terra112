@@ -83,6 +83,9 @@ export class Flora {
     this._atlas(); this._cards();
   }
 
+  /** Eine Welt ohne Gras und Haine: Eis, Lava, Mond (schoepfung/welten.js) */
+  kahl() { this.rasen?.dispose(); this.rasen = null; }
+
   get scale() { const id = this.engine.level; return this.engine.floraReach ?? (id === 'low' ? 0.6 : id === 'high' ? 1.35 : 1); }
 
   // ───────────────────────────────────────────────────── Bilder der Arten ──
@@ -160,7 +163,7 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
   _grow({ a, tile, calm }) {
     const height = a.height, radius = a.radius, haus = a.dom === 'bauwerk', cls = haus || a.ort_ ? 0 : CLASS.findIndex((c) => height >= c.min), size = Math.max(radius * 2, height) * 1.05, form = { value: new THREE.Vector4(radius, a.dom === 'form' ? 1 : 0, a.ort === 'himmel' || a.himmel ? 1 : a.ort === 'luft' ? 0.7 : 0, a.mass || 1) }, kind = { value: new THREE.Vector4(height, a.art === 'pflanze' || a.ort_ ? a.wind ?? 0.4 : 0, Math.min(1, a.glow || 0), calm ? 1 : 0.02) };
     const geo = (m) => {
-      const g = new THREE.BufferGeometry(); let { position: p, color: c } = m; if (this.rasen && lage.klang && !a.ort_ && !a.hain) c = einstimmen(c, lage.klang, { zieh: a.dom === 'mensch' || a.geist ? 0.3 : 0.62, stimmung: a.stimmung || 0, glut: a.glow || 0, haus, himmel: a.ort === 'himmel' || a.ort === 'luft' });
+      const g = new THREE.BufferGeometry(); let { position: p, color: c } = m; if (this.rasen && lage.klang && !a.ort_ && !a.hain && !a.farbecht) c = einstimmen(c, lage.klang, { zieh: a.dom === 'mensch' || a.geist ? 0.3 : 0.62, stimmung: a.stimmung || 0, glut: a.glow || 0, haus, himmel: a.ort === 'himmel' || a.ort === 'luft' });
       // Ein Haus bekommt ein Fundament (die Füße der Wände reichen in den Hang) und in der Deckkraft den Vermerk, was leuchtet
       if (haus) { p = p.slice(); if (!a.ort_) for (let i = 1; i < p.length; i += 3) if (p[i] < 0.02) p[i] = -3; const n = p.length / 3, q = new Uint8Array(n * 4); let hell = 0; for (let i = 0; i < n; i++) hell += m.lampe?.[i] || 0; const kraft = Math.round(127 * Math.min(1, (0.1 * n) / (hell + 1))); for (let i = 0; i < n; i++) { q[i * 4] = c[i * 3]; q[i * 4 + 1] = c[i * 3 + 1]; q[i * 4 + 2] = c[i * 3 + 2]; q[i * 4 + 3] = m.lampe?.[i] ? 255 - kraft : 255; } c = q; }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, c.length / (p.length / 3), true)); g.setIndex(new THREE.BufferAttribute(haus ? m.index : richte(m.index, p, m.normal), 1)); return g;
