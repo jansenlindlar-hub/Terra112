@@ -117,7 +117,7 @@ export class Genesis {
     if (this._seaDirty && (this._seaT += dt) > 4 && !this.inside) { this._seaDirty = false; this._seaT = 0; this._sea(); }
     if (!this.inside) { if (this.place && this.app.state === 'orbit') this._left(); return; }
     if (!this.unten) this.sound?.update(dt, this.app); if (this.app.state === 'world') this.spiel.frame(dt);
-    if (!this._pending || this.unten || !this.place) return;
+    if (!this._pending || this.unten || !this.place || this.place.welt) return;
     this._wait = (this._wait || 0) + dt; if (this._wait < 3) return;
     const list = this._pending, s = this.snap; this._pending = null; this._wait = 0;
     const before = new Set(this.place.snap.arten.map((a) => a.id)), land = this.place.snap.land.glsl !== s.land.glsl;

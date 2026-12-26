@@ -41,7 +41,9 @@ export function farbklang(snap) {
   const F = new Float32Array(30), setz = (i, L, c, x) => oklch(L, c, ganz(x), F, i * 3), stein = tonMisch(0.16, h, 0.35);
   setz(K.tief, 0.44, 0.088, gras + 0.03); setz(K.wiese, 0.645, 0.122 + 0.012 * satt, gras - 0.004); setz(K.duerr, 0.755, 0.1, tonMisch(gras, 0.255, 0.5)); setz(K.bluete, 0.64, 0.105 + 0.045 * satt, b1); setz(K.bluete2, 0.755, 0.085 + 0.035 * satt, b2);
   setz(K.fels, 0.635, 0.022, stein); setz(K.kluft, 0.35, 0.026, stein + 0.02); setz(K.sand, 0.86, 0.054, tonMisch(0.215, h, 0.14)); setz(K.erde, 0.37, 0.046, tonMisch(0.15, h, 0.16)); setz(K.hoehe, 0.61, 0.055, tonMisch(gras, h, 0.42));
-  q = { ton: h, ton2: b2, bluete: b1, gras, satt, F, mitte: m, achse: v.map((x) => x / (1.7 * streu + 0.02)), P }; merk.set(snap, q); return q;
+  // Eine erschaffene Welt bringt ihre zehn Farben selbst mit (schoepfung/welten.js): [Helligkeit, Buntheit, Ton] in der Reihenfolge von K
+  const E = snap.farben; if (E) E.forEach((c, i) => setz(i, c[0], c[1], c[2]));
+  q = { ton: E ? E[K.wiese][2] : h, ton2: E ? E[K.bluete2][2] : b2, bluete: E ? E[K.bluete][2] : b1, gras: E ? E[K.wiese][2] : gras, satt, F, mitte: m, achse: v.map((x) => x / (1.7 * streu + 0.02)), P }; merk.set(snap, q); return q;
 }
 
 /** Eine der zehn Farben: [r, g, b] linear */
