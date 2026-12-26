@@ -135,15 +135,17 @@ export class Rasen {
     this.S = { nah: S('halm', bueschel(15, 3, 0.0115, 0.27), 1100, [14.5, 0.03, 112, 6], HALM_N, HALM), mittel: S('halm', bueschel(10, 2, 0.0145, 0.26), 4200, [14.5, 0.03, 112, 6], HALM_N, HALM), fern: S('halm', bueschel(6, 1, 0.02, 0.28, 2), 5600, [14.5, 0.03, 112, 5], HALM_N, HALM), blume: S('blume', blume(6, true), 1900, [15, 0.05, 74, 1.9], BLUME_N, BLUETE + BLATT), blumeF: S('blume', stern(), 2600, [15, 0.05, 74, 1.9], BLUME_N, BLUETE + BLATT), farn: S('farn', farn(8, 5), 460, [18, 0.05, 52, 1.2], FARN_N, WEDEL + HALM, { tLaub: { value: flora.laub.texture } }, 'uniform sampler2D tLaub;\n'), see: S('seerose', seerose(), 260, [26, 0.1, 80, 1], SEE_N, BLUETE + SEEBLATT + BLATT), stein: S('stein', stein(), 620, [24, 0.05, 96, 1], STEIN_N, 'diffuseColor.rgb *= vF.rgb; gwSpec = 0.8; tRough = 0.86; tSkyVis = 0.45 + 0.55 * vT; tNormalW = 0.35 * (vec3(terraNoise(vTerraWPos.xz * 9.0), 0.5, terraNoise(vTerraWPos.zy * 9.0 + 3.0)) - 0.5);\n') };
   }
 
-  /** Alles neu säen (anderes Land, neue Bauplätze) */
-  clear() { this.felder.clear(); this.schmutzig = true; }
-  get size() { return this.felder.size; }
+  /** Alles neu säen (neue Bauplätze). Wie bei den großen Pflanzen (flora.js · Felder) bleibt ein altes Feld stehen, bis das neue fertig ist */
+  clear() { for (const f of this.felder.values()) f.alt = true; this.schmutzig = true; }
+  /** Anderes Land: Das alte Gras ist sofort fort */
+  leeren() { this.felder.clear(); this.schmutzig = true; }
+  get size() { let n = 0; for (const f of this.felder.values()) if (!f.alt) n++; return n; }
   /** Von außen ansprechbar wie die Felder der Pflanzen (Map mit Schlüssel „x,z“): Wer irgendwo etwas aufstellt, leert dort einzelne Felder */
   *[Symbol.iterator]() { for (const f of this.felder.values()) yield [`${Math.floor(f.x / Z)},${Math.floor(f.z / Z)}`, f]; }
   values() { return this.felder.values(); }
-  delete(k) { const [a, b] = String(k).split(',').map(Number); this.schmutzig = true; return this.felder.delete(a * 65536 + b); }
+  delete(k) { const [a, b] = String(k).split(',').map(Number); this.schmutzig = true; const f = this.felder.get(a * 65536 + b); if (f) f.alt = true; return !!f; }
   /** Nur in diesem Kreis neu säen */
-  neuIm(x, z, r) { for (const [k, f] of this.felder) if (Math.hypot(f.x - x, f.z - z) < r + Z) this.felder.delete(k); this.schmutzig = true; }
+  neuIm(x, z, r) { for (const f of this.felder.values()) if (Math.hypot(f.x - x, f.z - z) < r + Z) f.alt = true; this.schmutzig = true; }
 
   /** Sät ein Feld. stufe: 0 nur die ersten Büschel (fern), 1 ein Drittel, 2 alles */
   _saeen(cx, cz, stufe) {
@@ -180,9 +182,9 @@ export class Rasen {
   update(cam, ms = 1) {
     if (!lage.klang) return; bodenU.uRasen.value = 1; const px = cam.position.x, py = cam.position.y, pz = cam.position.z, q = Math.min(1.35, this.flora.scale / 1) * (this.engine.level === 'low' ? 0.8 : 1), ende = 118 * q, agl = py - this.h(px, pz); if (agl > ende) { this.gruppe.visible = false; return; } this.gruppe.visible = true;
     const cx = Math.floor(px / Z), cz = Math.floor(pz / Z), n = Math.ceil(ende / Z); if (this._ring?.n !== n) { const L = []; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const d = Math.hypot(a, b); if (d <= n + 0.4) L.push([a, b, d * Z]); } L.sort((a, b) => a[2] - b[2]); this._ring = { n, L }; }
-    const stop = performance.now() + ms; let neu = 0; for (const [a, b, d] of this._ring.L) { const D = Math.hypot(d, Math.max(0, agl - 4)), want = D < 23 * q ? 2 : D < 62 * q ? 1 : 0, key = (cx + a) * 65536 + cz + b, f = this.felder.get(key); if (f && f.stufe >= want) continue; this.felder.set(key, this._saeen(cx + a, cz + b, want)); neu++; if (performance.now() > stop) break; }
+    const stop = performance.now() + ms; let neu = 0; for (const [a, b, d] of this._ring.L) { const D = Math.hypot(d, Math.max(0, agl - 4)), want = D < 23 * q ? 2 : D < 62 * q ? 1 : 0, key = (cx + a) * 65536 + cz + b, f = this.felder.get(key); if (f && f.stufe >= want && !f.alt) continue; this.felder.set(key, this._saeen(cx + a, cz + b, want)); neu++; if (performance.now() > stop) break; }
     // Beim Anflug über das Meer ist Zeit: Die Wiese am Ziel wächst schon, bevor man sie sieht
-    const H = this.flora.schneise && this.flora.heim, HR = 96; if (H && !neu) { const hx = Math.floor(H.x / Z), hz = Math.floor(H.z / Z); if (this._hz !== H) { this._hz = H; this._hi = 0; } const R = this._ring.L; for (; this._hi < R.length && R[this._hi][2] < HR; this._hi++) { const [a, b, d] = R[this._hi], key = (hx + a) * 65536 + hz + b; if (this.felder.has(key)) continue; this.felder.set(key, this._saeen(hx + a, hz + b, d < 30 ? 2 : 1)); if (performance.now() > stop) break; } }
+    const H = this.flora.schneise && this.flora.heim, HR = 96; if (H && !neu) { const hx = Math.floor(H.x / Z), hz = Math.floor(H.z / Z); if (this._hz !== H) { this._hz = H; this._hi = 0; } const R = this._ring.L; for (; this._hi < R.length && R[this._hi][2] < HR; this._hi++) { const [a, b, d] = R[this._hi], key = (hx + a) * 65536 + hz + b; const g = this.felder.get(key); if (g && !g.alt) continue; this.felder.set(key, this._saeen(hx + a, hz + b, d < 30 ? 2 : 1)); if (performance.now() > stop) break; } }
     if (this.felder.size > this._ring.L.length * 1.5) for (const [k, f] of this.felder) if (Math.hypot(f.x - px, f.z - pz) > ende + 30 && !(H && Math.hypot(f.x - H.x, f.z - H.z) < HR + 12)) this.felder.delete(k);
     cam.getWorldDirection(this._dir); if (!neu && !this.schmutzig && this._at.distanceTo(cam.position) < 0.8 && this._last.dot(this._dir) > 0.9965) return; this._at.copy(cam.position); this._last.copy(this._dir); this.schmutzig = false; this._sammle(cam, q, ende);
   }

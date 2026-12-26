@@ -80,11 +80,27 @@ vec3 transformed = aAt.xyz + cR * ((position.x * aHow.y + cW) * aAt.w) + vec3(0.
 vCard = vec2(position.x + 0.5, position.y); vTile = vec2(mod(aHow.x, ${COLS}.0), floor(aHow.x / ${COLS}.0)); vGlow = aHow.w;
 `;
 
+/**
+ * Die Felder einer Größenklasse. Wer Land oder Bauten ändert, leert sie von überall her mit clear() und delete(). Weg ist ein Feld damit nicht: Es gilt als alt und bleibt stehen, bis es neu gesät ist.
+ * Neu gesät wird nur ein Bruchteil je Bild; ohne das stünde der ganze Wald sekundenlang nicht mehr da, sobald GENESIS irgendwo einen Stein setzt. size zählt die frischen: Danach fragt, wer auf den Bewuchs wartet
+ */
+export class Felder extends Map {
+  constructor() { super(); this.alte = 0; }
+  get size() { return super.size - this.alte; }
+  get alle() { return super.size; }
+  set(k, e) { if (super.get(k)?.alt) this.alte--; return super.set(k, e); }
+  delete(k) { const e = super.get(k); if (!e) return false; if (!e.alt) { e.alt = true; this.alte++; } return true; }
+  clear() { for (const e of super.values()) e.alt = true; this.alte = super.size; }
+  /** Wirklich weg */
+  weg(k) { if (super.get(k)?.alt) this.alte--; return super.delete(k); }
+  leeren() { super.clear(); this.alte = 0; }
+}
+
 export class Flora {
   /** @param {object} o { scene, engine, h: (x, z) → Höhe, level: Höhe des Wasserspiegels – von dort rechnen die Arten, seed, heim: {x, z}, wo die Familie zu Hause ist } */
   constructor({ scene, engine, h, level = 0, seed = 1, heim = null, laune = null, frei = null }) {
     this.scene = scene; this.engine = engine; this.h = h; this.level = level; this.group = new THREE.Group(); scene.add(this.group);
-    this.seed = seed | 0; this.kinds = []; this.cells = CLASS.map(() => new Map()); this.shared = { uTime: { value: 0 }, uWind: { value: 1 }, uSea: { value: level } };
+    this.seed = seed | 0; this.kinds = []; this.cells = CLASS.map(() => new Felder()); this.shared = { uTime: { value: 0 }, uWind: { value: 1 }, uSea: { value: level } };
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this._d = new THREE.Vector3(); this._clock = 0; this._at = new THREE.Vector3(1e9, 0, 0); this._dir = new THREE.Vector3();
     this.laub = laubbild(engine.renderer, engine.level !== 'low'); this.laubTiefe = laubTiefe(this.laub.texture);
     this.fein = 1; this.stats = { full: 0, lod: 0, cards: 0, tris: 0 }; this.todo = []; this.extra = []; this.gaeste = []; this.frei = frei; this.dorf = new Siedlung({ h, level, seed, laune, frei }); if (frei) { this.rasen = new Rasen({ scene, engine, h, flora: this }); this.cells.push(this.rasen); }      // Gras gibt es nur in der Welt von GENESIS; wer die Felder leert, leert auch das Gras
@@ -106,7 +122,7 @@ export class Flora {
     this.film = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'attribute vec3 color; varying vec3 vC; varying vec3 vN; void main(){ vC = color; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 vC; varying vec3 vN; void main(){ float u = normalize(vN + 1e-5).y; gl_FragColor = vec4(sqrt(clamp(vC * (0.72 + 0.28 * abs(u)), 0.0, 1.0)), 1.0); }' });
     this.filmLaub = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { tLaub: { value: this.laub.texture }, uKrone: { value: new THREE.Vector4(0, 1, 1, 0) } }, vertexShader: `${LAUB_VERTEX}attribute vec3 color; varying vec3 vC; varying vec3 vN; varying vec3 vP; void main(){ vC = color; vN = normal; vP = position; vBlatt = aBlatt; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       // In der Ferne zeigt eine Krone keine Blätter mehr, nur Ballen und das Dunkel dazwischen: Was tief in ihr oder unten liegt, bekommt wenig Himmel ab. uKrone: unten, oben, Halbmesser, wie sehr das gilt
-      fragmentShader: `${laubPars(false)} uniform vec4 uKrone; varying vec3 vC; varying vec3 vN; varying vec3 vP; void main(){ float u = normalize(vN + 1e-5).y, h = 1.0, a, z; vec2 q; vec4 l; if (gwBlatt(a, q, l, z) < 0.38) discard; if (a > 0.5) { float y = clamp((vP.y - uKrone.x) / max(uKrone.y - uKrone.x, 0.1), 0.0, 1.0), d = length(vec3(vP.xz / uKrone.z, (y - 0.5) * 2.0)); h = mix(1.0, l.r * 1.75, step(2.5, a)) * mix(1.0, mix(0.38, 1.0, smoothstep(0.42, 0.98, d)) * mix(0.6, 1.12, smoothstep(0.0, 0.85, y)), uKrone.w); } gl_FragColor = vec4(sqrt(clamp(vC * h * (0.72 + 0.28 * abs(u)), 0.0, 1.0)), 1.0); }` });
+      fragmentShader: `${laubPars(false)} uniform vec4 uKrone; varying vec3 vC; varying vec3 vN; varying vec3 vP; void main(){ float u = normalize(vN + 1e-5).y, h = 1.0, a, z; vec2 q; vec4 l; if (gwBlatt(a, q, l, z) < 0.38) discard; if (a > 0.5) { float y = clamp((vP.y - uKrone.x) / max(uKrone.y - uKrone.x, 0.1), 0.0, 1.0), d = length(vec3(vP.xz / uKrone.z, (y - 0.5) * 2.0)); h = mix(1.0, l.r * 1.86, step(2.5, a)) * mix(1.0, mix(0.38, 1.0, smoothstep(0.42, 0.98, d)) * mix(0.6, 1.12, smoothstep(0.0, 0.85, y)), uKrone.w); } gl_FragColor = vec4(sqrt(clamp(vC * h * (0.72 + 0.28 * abs(u)), 0.0, 1.0)), 1.0); }` });
   }
 
   _picture(k) {
@@ -150,13 +166,15 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
     for (const k of old.values()) { dirty.add(k.cls); this._drop(k); }
     this.todo = []; for (const a of arten.slice(0, ARTEN)) if (!keep.has(a.id)) this.todo.push({ a, tile: free.shift(), calm });
     const zuerst = (x) => (x.a.dom === 'bauwerk' ? 0 : x.a.dom === 'mensch' ? 1 : 2); this.todo.sort((p, q) => zuerst(p) - zuerst(q));          // erst die Häuser und ihre Bewohner: Nach den Dörfern richtet sich alles andere
+    // Was steht, bleibt stehen, auch wenn seine Art jetzt eine andere Nummer hat; ausgestorbene Arten verschwinden sofort
+    { const platz = new Map(next.map((k, i) => [k, i])), um = this.kinds.map((k) => platz.get(k) ?? -1); if (um.some((j, i) => j !== i)) for (let c = 0; c < CLASS.length; c++) for (const e of this.cells[c].values()) for (let i = 5; i < e.d.length; i += REC) e.d[i] = um[e.d[i]] ?? -1; }
     this.kinds = next; for (const c of dirty) this.cells[c].clear(); this._himmelNeu(); this._siedeln();
     this._clock = 0;
   }
   /** Sind alle Häuser und Bewohner da, stehen auch die Dörfer fest. Wo ein Haus hinkommt oder verschwindet, muss alles andere neu Platz nehmen. */
   _siedeln() { if (!this.todo.some((x) => x.a.dom === 'bauwerk' || x.a.dom === 'mensch') && this.dorf.setKinds(this.kinds)) for (const c of this.cells) c.clear(); }
-  /** Neues Land: Die Dörfer suchen sich neue Plätze */
-  neuesLand() { this.dorf.neuesLand(); this._himmelNeu(); for (const c of this.cells) c.clear(); }
+  /** Neues Land: Die Dörfer suchen sich neue Plätze, und was auf dem alten stand, ist sofort fort */
+  neuesLand() { this.dorf.neuesLand(); this._himmelNeu(); for (const c of this.cells) c.leeren(); }
   /** Nur in diesem Kreis hat sich der Boden geändert (ein neuer Teich): Was dort steht, sucht sich neue Plätze. Liegt ein Dorf darin, zieht es ganz um */
   leereIm(x, z, r) {
     if (this.dorf.zu(x, z, r, true)) { this.dorf.neuesLand(); for (const c of this.cells) c.clear(); return; } this.rasen?.neuIm(x, z, r); this._clock = 0;
@@ -267,8 +285,8 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
       const stop = performance.now() + ms / 4;
       const C = CLASS[c], R = C.far * q, n = Math.ceil(R / C.cell), cx = Math.floor(px / C.cell), cz = Math.floor(pz / C.cell), M = this.cells[c]; if (cam.position.y - this.h(px, pz) > R * 1.4) continue;
       if (this[`_ring${c}`]?.n !== n) { const L = []; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const d = Math.hypot(a, b); if (d <= n + 0.3) L.push([a, b, d]); } L.sort((u, v) => u[2] - v[2]); this[`_ring${c}`] = { n, L }; }
-      for (const [a, b] of this[`_ring${c}`].L) { const key = `${cx + a},${cz + b}`; let e = M.get(key); if (!e) { M.set(key, (e = { d: this._sow(c, cx + a, cz + b), x: (cx + a + 0.5) * C.cell, z: (cz + b + 0.5) * C.cell })); made = true; if (performance.now() > stop) break; } }
-      if (M.size > (n * 2 + 1) ** 2 * 1.6) for (const [key, e] of M) if (Math.hypot(e.x - px, e.z - pz) > R + C.cell * 2) M.delete(key);
+      for (const [a, b] of this[`_ring${c}`].L) { const key = `${cx + a},${cz + b}`; let e = M.get(key); if (!e || e.alt) { M.set(key, (e = { d: this._sow(c, cx + a, cz + b), x: (cx + a + 0.5) * C.cell, z: (cz + b + 0.5) * C.cell })); made = true; if (performance.now() > stop) break; } }
+      if (M.alle > (n * 2 + 1) ** 2 * 1.6) for (const [key, e] of M) if (Math.hypot(e.x - px, e.z - pz) > R + C.cell * 2) M.weg(key);
     }
     this.rasen?.update(cam, ms > 5 ? ms : this.schneise ? 1.6 : 0.9);
     cam.getWorldDirection(this._dir); if (this.kinds.some((k) => k.gang)) this._roam(cam); if (this.rasen) this._ziehen(this.shared.uTime.value + 1000, cam);
@@ -389,5 +407,5 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
     const soll = (this.engine.level === 'high' ? 480e3 : this.engine.level === 'low' ? 170e3 : 300e3) * (this.rasen ? 0.64 : 1); this.fein = Math.min(1, Math.max(0.35, this.fein * (S.tris > soll ? 0.93 : S.tris < soll * 0.8 ? 1.03 : 1)));
   }
 
-  dispose() { this.rasen?.dispose(); for (const D of this.extra) this._drop(D.k); this.extra = []; for (const k of this.kinds) this._drop(k); this.kinds = []; for (const c of this.cells) c.clear(); this.cards.geometry.dispose(); this.cards.material.dispose(); this.rt.dispose(); this.film.dispose(); this.filmLaub?.dispose(); this.laub?.dispose(); this.laubTiefe?.dispose(); this.scene.remove(this.group); }
+  dispose() { this.rasen?.dispose(); for (const D of this.extra) this._drop(D.k); this.extra = []; for (const k of this.kinds) this._drop(k); this.kinds = []; for (const c of this.cells) c.leeren(); this.cards.geometry.dispose(); this.cards.material.dispose(); this.rt.dispose(); this.film.dispose(); this.filmLaub?.dispose(); this.laub?.dispose(); this.laubTiefe?.dispose(); this.scene.remove(this.group); }
 }

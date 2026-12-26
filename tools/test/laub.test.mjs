@@ -15,6 +15,7 @@ import { ABSCHNITTE, BLUETE, DREIECKE, SPREITE, ZWEIG, deute, handlang, huelle, 
 import { blaetter, laubPars, KACHELN } from '../../app/src/features/genesis/laub.js';
 import { LAUBSTOFF, belaube, haine } from '../../app/src/features/genesis/haine.js';
 import { FL } from '../../app/src/features/genesis/bauhuette/werkzeug.js';
+import { Felder } from '../../app/src/features/genesis/flora.js';
 
 const welt = new OwnWorld(ahnen.welt), kasten = (m) => { let h = 0, r = 0; const p = m.position; for (let i = 0; i < p.length; i += 3) { h = Math.max(h, p[i + 1]); r = Math.max(r, Math.hypot(p[i], p[i + 2])); } return [h, r]; }, dreiecke = (m) => m.index.length / 3;
 /** Pflanzen, wie GENESIS sie noch nie erfunden hat: das Keimprogramm mit gewürfelten Werten */
@@ -76,4 +77,9 @@ test('Belaube: Aus den Laubflächen eines fremden Netzes wachsen Zweige, Holz bl
 test('Maßstab der Wildblumen: Kein Blütenblatt der Wiese ist viel länger als ein Unterarm, alles andere bleibt, wie GENESIS es gemessen hat', () => {
   const S = welt.snapshot().arten; let klein = 0; welt.arten.forEach((a, i) => { const m = welt._meshes(a, false), b = S[i], k = b.height / m.height; assert.ok(Math.abs(b.radius / m.radius - k) < 1e-9, 'Höhe und Breite im selben Maß'); assert.ok(Math.abs(b.masse / a.mass - k) < 1e-9); if (a.dom !== 'form' || a.reich === 'meer' || !(m.bluete > 0.38)) { assert.equal(k, 1, a.name); return; } klein++; assert.ok(k < 1 && k >= 0.25); assert.ok(m.bluete * k < 0.62, `${a.name}: ${m.bluete * k}`); const [h] = kasten(b.mesh); assert.ok(Math.abs(h / (kasten(m)[0] * k) - 1) < 1e-4, 'das Netz folgt'); });
   assert.ok(klein >= 1, 'in der Startwelt gibt es solche Blumen');
+});
+
+test('Felder: Geleerter Bewuchs bleibt stehen, bis er neu gesät ist, zählt aber nicht mehr als gesät', () => {
+  const F = new Felder(); for (let i = 0; i < 10; i++) F.set(`${i},0`, { nr: i }); assert.equal(F.size, 10); F.delete('3,0'); F.delete('3,0'); F.delete('99,0'); assert.equal(F.size, 9); assert.equal([...F.values()].length, 10, 'alle werden noch gezeichnet'); F.clear(); assert.equal(F.size, 0); assert.equal([...F.values()].length, 10); assert.ok(F.get('5,0').alt);
+  F.set('5,0', { nr: 55 }); assert.equal(F.size, 1); assert.ok(!F.get('5,0').alt); F.weg('5,0'); assert.equal(F.size, 0); assert.equal(F.alle, 9); F.weg('4,0'); assert.equal(F.size, 0); assert.equal(F.alle, 8); F.set('new', {}); assert.equal(F.size, 1); F.leeren(); assert.equal(F.size, 0); assert.equal(F.alle, 0); F.set('a', {}); assert.equal(F.size, 1);
 });
