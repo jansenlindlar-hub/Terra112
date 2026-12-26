@@ -381,7 +381,7 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
     for (const k of alle) { S.full += k.nf || 0; S.lod += k.nl || 0; }
     const g = this.cards.geometry; g.instanceCount = n; for (const a of [this.at, this.how]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.cards.visible = n > 0; S.tris += n * 2;
     // Zu viel auf einmal? Dann rücken die genauen Fassungen der Orte näher heran
-    const soll = (this.engine.level === 'high' ? 480e3 : this.engine.level === 'low' ? 170e3 : 300e3) * (this.rasen ? 0.72 : 1); this.fein = Math.min(1, Math.max(0.35, this.fein * (S.tris > soll ? 0.93 : S.tris < soll * 0.8 ? 1.03 : 1)));
+    const soll = (this.engine.level === 'high' ? 480e3 : this.engine.level === 'low' ? 170e3 : 300e3) * (this.rasen ? 0.58 : 1); this.fein = Math.min(1, Math.max(0.35, this.fein * (S.tris > soll ? 0.93 : S.tris < soll * 0.8 ? 1.03 : 1)));
   }
 
   dispose() { this.rasen?.dispose(); for (const D of this.extra) this._drop(D.k); this.extra = []; for (const k of this.kinds) this._drop(k); this.kinds = []; for (const c of this.cells) c.clear(); this.cards.geometry.dispose(); this.cards.material.dispose(); this.rt.dispose(); this.film.dispose(); this.filmLaub?.dispose(); this.laub?.dispose(); this.laubTiefe?.dispose(); this.scene.remove(this.group); }
