@@ -1039,3 +1039,6 @@ Einen riesigen Bergsee → «Riesiger Teich» [see=1]
 Der Zauberer soll mitkommen → «Zauberer» ; befehl [was=folgen wen=zauberer]
 Der Ritter soll mit mir gehen → «Ritter» ; befehl [was=folgen wen=ritter]
 Eine Hexenhütte auf Stelzen → «Hexenhaus auf Stelzen»
+Eine Säule → «Säule»
+Ein Schornstein → «Schornstein»
+Ein Fahnenmast → «Mast»

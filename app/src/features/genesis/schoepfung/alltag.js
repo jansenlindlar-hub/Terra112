@@ -193,7 +193,6 @@ export const ALLTAG = {
   hydrant: 'wasserhahn feuerloescher gartenschlauch schlauch',
   zaun: 'gartenzaun jaegerzaun absperrung gelaender gitter stacheldraht balkon palisade',
   schranke: 'bahnuebergang drehkreuz',
-  litfasssaeule: 'saeule pfeiler schornstein schlot pfosten mast strommast fahnenmast laternenpfahl',
   klettergeruest: 'spielplatz sandkasten wippe kletterwand turngeraet reck barren',
   schaukel: 'hollywoodschaukel trapez',
   rutsche: 'wasserrutsche rolltreppe',

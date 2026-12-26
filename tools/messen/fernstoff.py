@@ -67,7 +67,7 @@ def unterschied(a, b):
 
 
 def los(o):
-    stand = Stand('jetzt'); E = {'commit': stand.commit, 'px': {}, 'kosten': []}
+    stand = Stand('jetzt'); E = {'commit': stand.commit, 'stufe': o.stufe, 'px': {}, 'kosten': []}
     try:
         with sync_playwright() as pw:
             s, innen = zur_kueste(pw, stand, o); s.p.evaluate(JS); s.js("([b,q])=>__F.los(b,q)", [stand.url, SCHLANK]); print('Blick', s.js("()=>{__F.burg(1);const r=__F.frei();return r}"), flush=True)
@@ -107,5 +107,40 @@ def los(o):
     json.dump(E, open(os.path.join(WURZEL, 'tools/messen/werte/fernstoff.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); return E
 
 
+def de(x, n=1): return f'{x:.{n}f}'.replace('.', ',')
+
+
+def bericht(E):
+    K = E['kosten']; m = lambda k: st.mean(r[k] for r in K); spar = [(r['jetzt'] - r['schlank']) for r in K]; ant = [100 * a / r['ganz'] for a, r in zip(spar, K)]; ganz = [100 * r['jetzt'] / r['ganz'] for r in K]; U = {px: {k: [st.mean(u[q] for u in L) for q in ('mittel', 'p95')] for k, L in v.items()} for px, v in E['px'].items()}
+    Z = [f"| {px} | {de(u['schlank'][0], 2)} | {de(u['zeit'][0], 2)} | {de(u['schlank'][1], 1)} | {de(u['zeit'][1], 1)} |" for px, u in U.items()]
+    T = f'''# Ein schlanker Schattierer für die Ferne: verglichen
+
+Aus `tools/messen/fernstoff.py`, Stand {E['commit']}, Stufe {E['stufe']}. Verglichen wird der Stoff, der für alle Bauwerke gilt, mit einem schlanken, der weder
+Gewebe noch Rauschen, Fugen, Kanten, Moos und Fackeln kennt. Eingestellt an sechs Burgen, geprüft an sechs anderen. Gerechnet mit SwiftShader auf dem Prozessor:
+**Das Verhältnis ist ein Anhalt, die Millisekunden sagen nichts über ein Telefon.**
+
+## Kosten einer Burg unter 80 Bildpunkten Breite
+
+| | gemessen, Mittel aus {len(K)} Burgen |
+|---|---:|
+| Stoff wie überall | {de(m('jetzt'), 2)} ms |
+| schlanker Stoff | {de(m('schlank'), 2)} ms |
+| gespart je Burg | {de(st.mean(spar), 2)} ms ({de(100 * st.mean(spar) / m('jetzt'), 0)} %) |
+| ganzes Bild des Spiels | {de(m('ganz'), 0)} ms |
+| Anteil der Burg am ganzen Bild | {de(st.mean(ganz), 2)} % |
+| Ersparnis am ganzen Bild | {de(st.mean(ant), 2)} % je Burg |
+| gezeichnete Bildpunkte je Burg | {de(m('bildpunkte'), 0)} |
+
+## Unterschied im fertigen Bild
+
+Abweichung je Bildpunkt in Stufen von 255, im Kasten um die Burg. „Allein durch die Zeit“ heißt: zweimal derselbe Stoff, ein paar Bilder später; Wolken und
+Wasser haben sich inzwischen bewegt. So viel Unterschied gibt es also auch ohne jede Änderung.
+
+| Breite in Bildpunkten | schlank, Mittel | allein durch die Zeit, Mittel | schlank, 95 % | allein durch die Zeit, 95 % |
+|---:|---:|---:|---:|---:|
+''' + '\n'.join(Z) + '\n\n@@URTEIL@@\n'
+    open(os.path.join(WURZEL, 'docs/fernstoff.md'), 'w', encoding='utf-8').write(T)
+
+
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('--stufe', default='medium'); p.add_argument('--bild'); p.add_argument('--probe', action='store_true'); o = p.parse_args(); t0 = time.time(); E = los(o); print('Meldungen', E['fehler'][:5], 'nach', round(time.time() - t0), 's')
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('--stufe', default='medium'); p.add_argument('--bild'); p.add_argument('--probe', action='store_true'); o = p.parse_args(); t0 = time.time(); E = los(o); o.probe or bericht(E); print('Meldungen', E['fehler'][:5], 'nach', round(time.time() - t0), 's')

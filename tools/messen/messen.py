@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Vergleicht zwei Stände der App unter gleichen Bedingungen und schreibt daraus docs/messung.md.
 
-  messen.py messe <marke|commit|jetzt> [--stufe medium] [--teil laden,land,kueste,fahrt] [--bilder N]
+  messen.py messe <marke|commit|jetzt> [--stufe medium] [--teil laden,land,kueste,fahrt,anteile,regler] [--bilder N]
   messen.py bericht <marke> <marke>    [--stufe medium]
 
 Jeder Stand wird aus git in ein eigenes Verzeichnis ausgepackt und von hier ausgeliefert; „jetzt“ ist die Arbeitskopie. Das Ergebnis liegt als Zahlen in
@@ -17,7 +17,7 @@ from datetime import date
 from playwright.sync_api import sync_playwright
 
 HIER = os.path.dirname(os.path.abspath(__file__)); WURZEL = os.path.dirname(os.path.dirname(HIER)); WERTE = os.path.join(HIER, 'werte'); os.environ.setdefault('NO_PROXY', '127.0.0.1,localhost')
-ANSICHTEN = json.load(open(os.path.join(HIER, 'ansichten.json'), encoding='utf-8')); TEILE = ['laden', 'land', 'kueste', 'fahrt']
+ANSICHTEN = json.load(open(os.path.join(HIER, 'ansichten.json'), encoding='utf-8')); TEILE = ['laden', 'land', 'kueste', 'fahrt', 'anteile', 'regler']
 CHROME = next((p for p in (os.environ.get('CHROME'), '/usr/bin/google-chrome', '/usr/bin/chromium') if p and os.path.exists(p)), None)
 FLAGGEN = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', '--js-flags=--expose-gc']
 
@@ -30,6 +30,12 @@ W('deleteTexture',(x)=>{T.delete(x)});W('bindBuffer',(t,x)=>{buf[t]=x});W('buffe
 window.__mb=()=>{const s=(M)=>{let q=0;for(const v of M.values())q+=v;return +(q/1048576).toFixed(1)};return {texturen:s(T),puffer:s(B),zwischen:s(R)}}})();try{localStorage.setItem('terra.auftakt','aus')}catch{}"""
 
 HILF = r"""window.__M={
+ /** Woraus die Zeit eines Bilds besteht, während sich alles bewegt: Welt (Spiel, Gelände, Bewuchs), Hochladen, Übersetzen, Absetzen der Befehle, Bildpunkte. Dazu, was der Rechenfaden der Bauhütte baut */
+ async anteile(n,dt){const a=__terra,e=a.engine,g=e.renderer.getContext(),B=a.genesis.spiel.bauh,E={welt:[],hoch:[],ueber:[],ab:[],punkte:[],mb:[],bau:[]},weg=[];let H=0,U=0,by=0,R=0,innen=0,Hr=0,Ur=0;
+  const um=(L,f)=>{for(const k of L){const o=g[k];if(!o)continue;g[k]=function(...x){const t=performance.now();try{return o.apply(g,x)}finally{f(performance.now()-t,x)}};weg.push(()=>{delete g[k]})}},gr=(x)=>{let s=0;for(const q of x)if(q&&q.byteLength)s=Math.max(s,q.byteLength);return s};
+  um(['bufferData','bufferSubData','texImage2D','texSubImage2D','texImage3D','texSubImage3D','texStorage2D','texStorage3D','generateMipmap'],(t,x)=>{H+=t;by+=gr(x);if(innen)Hr+=t});um(['compileShader','linkProgram','getProgramParameter','getShaderParameter','getProgramInfoLog','getShaderInfoLog','getActiveUniform','getActiveAttrib'],(t)=>{U+=t;if(innen)Ur+=t});
+  const rw=e.renderWorld;e.renderWorld=function(...x){const t=performance.now();innen=1;try{return rw.apply(e,x)}finally{innen=0;R+=performance.now()-t}};weg.push(()=>{delete e.renderWorld});const J=new Map(),re=B._rechne,ko=B._kommt;B._rechne=function(...x){const r=re.apply(B,x);J.set(B.nr,performance.now());return r};B._kommt=function(q){const t=J.get(q.nr);if(t){E.bau.push(performance.now()-t);J.delete(q.nr)}return ko.apply(B,arguments)};weg.push(()=>{delete B._rechne;delete B._kommt});
+  try{for(let i=0;i<n;i++){H=U=by=R=Hr=Ur=0;const t0=performance.now();a.step(dt);const t1=performance.now();__M.fertig();const t2=performance.now();E.hoch.push(H);E.ueber.push(U);E.ab.push(Math.max(0,R-Hr-Ur));E.welt.push(Math.max(0,t1-t0-R-(H-Hr)-(U-Ur)));E.punkte.push(t2-t1);E.mb.push(by/1048576);await new Promise((r)=>setTimeout(r,0))}}finally{for(const f of weg)f()}return E},
  async lauf(n,dt,zeichne){const a=__terra,e=a.engine;if(!zeichne)e.renderWorld=()=>{};try{for(let i=0;i<n;i++){a.step(dt);if(i%4===3)await new Promise((r)=>setTimeout(r,0))}}finally{if(!zeichne)delete e.renderWorld}},
  // Der Regler steht still, die innere Auflösung ist in beiden Ständen dieselbe
  gleich(k){const e=__terra.engine,g=e.governor;g.sample=()=>null;g.ratio=Math.min(k,g.out);if(g.temporal)e.post.setScale(g.ratio/g.out);return e.usePost?[e.post.iw,e.post.ih,e.post.w,e.post.h]:[e.renderer.domElement.width,e.renderer.domElement.height,e.renderer.domElement.width,e.renderer.domElement.height]},
@@ -100,11 +106,23 @@ def miss_fahrt(pw, stand, o):
     """Die Messfahrt (pruefung/index.js), 29 Sekunden in Schritten von einer Zehntelsekunde"""
     s, innen = zur_kueste(pw, stand, o); s.js("()=>{const P=__terra.genesis.pruefung;P.halt=0;P.t=0;if(!P.an)P.fuehre();return __M.lauf(110,0.05,false)}"); s.js("()=>{const P=__terra.genesis.pruefung;P.halt=null;P.t=0}")
     r = fasse(s.js("()=>__M.messe(286,0,0.1,2)")); r['innen'] = innen; print('fahrt', r['zeit'], r['rufe'], r['drei'], flush=True); F = s.fehler; s.zu(); return {'fahrt': r, 'fehler': F}
+def miss_anteile(pw, stand, o):
+    """Dieselbe Fahrt noch einmal, jeder Teil eines Bilds einzeln gestoppt"""
+    s, innen = zur_kueste(pw, stand, o); s.js("()=>{const P=__terra.genesis.pruefung;P.halt=0;P.t=0;if(!P.an)P.fuehre();return __M.lauf(110,0.05,false)}"); s.js("()=>{const P=__terra.genesis.pruefung;P.halt=null;P.t=0}")
+    E = s.js("()=>__M.anteile(286,0.1)"); r = {k: zahlen(E[k]) for k in ('welt', 'hoch', 'ueber', 'ab', 'punkte', 'bau')}; r['mb'] = {**zahlen(E['mb']), 'summe': round(sum(E['mb']), 1)}; r['innen'] = innen; print('anteile', {k: (v['median'], v['p95']) for k, v in r.items() if isinstance(v, dict)}, flush=True); F = s.fehler; s.zu(); return {'anteile': r, 'fehler': F}
+def miss_regler(pw, stand, o):
+    """Die Fahrt in Echtzeit mit arbeitendem Auflösungsregler. Kleines Fenster: Bilder über 250 ms hält er für einen Tab im Hintergrund, darunter bleibt die Software-Grafik nur so"""
+    s = Seite(pw, stand, '&pruefung=kueste&t=0&licht=mittag', o.stufe, 195, 422, 1, test=False); s.wahr("__terra.genesis.pruefung&&__terra.genesis.pruefung.bereit", 240, 50); s.p.wait_for_timeout(5000)
+    s.js("()=>{const a=__terra,P=a.genesis.pruefung,g=a.engine.governor,alt=Object.getPrototypeOf(a)._tick,R=window.__R={z:[],f:[],k:[],von:g.min,bis:g.max};if(!P.an)P.fuehre();P.halt=null;P.t=0;let l=0;a._tick=function(now){const t=performance.now();if(l)R.z.push(now-l);l=now;alt.call(a,now);R.f.push(performance.now()-t);R.k.push(g.ratio)}}"); s.p.wait_for_timeout(29500); R = s.js("()=>__R")
+    r = {'zeit': zahlen(R['z']), 'faden': zahlen(R['f']), 'anfang': round(R['k'][0], 2), 'ende': round(R['k'][-1], 2), 'mitte': round(sorted(R['k'])[len(R['k']) // 2], 2), 'von': R['von'], 'bis': R['bis']}; print('regler', r, flush=True); F = s.fehler; s.zu(); return {'regler': r, 'fehler': F}
 def miss_laden(pw, stand, o):
     """Vom Aufruf der Adresse bis zur stehenden Küste, im gewöhnlichen Lauf und in einem kleinen Fenster, damit vor allem der Hauptfaden zählt"""
     horch = "window.__lt=[];new PerformanceObserver((l)=>{for(const e of l.getEntries())__lt.push([Math.round(e.startTime),Math.round(e.duration)])}).observe({entryTypes:['longtask']});"
     s = Seite(pw, stand, '&pruefung=kueste&t=0&licht=mittag', o.stufe, 195, 422, 1, test=False, vorweg=horch); s.wahr("__terra.genesis.pruefung&&__terra.genesis.pruefung.bereit", 240, 50); da = s.js("()=>performance.now()"); s.p.wait_for_timeout(6000); L = [d for t, d in s.js("()=>__lt") if t < da + 6000]
-    r = {'bis_ms': round(da), 'ueber50': sum(1 for d in L if d > 50), 'summe_ms': sum(L), 'laengste_ms': max(L, default=0), 'programme': s.js("()=>__terra.engine.renderer.info.programs.length")}; print('laden', r, flush=True); F = s.fehler; s.zu(); return {'laden': r, 'fehler': F}
+    r = {'bis_ms': round(da), 'ueber50': sum(1 for d in L if d > 50), 'summe_ms': sum(L), 'laengste_ms': max(L, default=0), 'programme': s.js("()=>__terra.engine.renderer.info.programs.length")}
+    # Zweiter Besuch im selben Browser: Dateien, Bibliothek und Welt liegen jetzt auf dem Gerät
+    s.p.wait_for_timeout(15000); s.p.reload(wait_until='commit'); s.wahr("window.__terra&&__terra.genesis&&__terra.genesis.pruefung&&__terra.genesis.pruefung.bereit", 240, 50); da = s.js("()=>performance.now()"); s.p.wait_for_timeout(6000); L = [d for t, d in s.js("()=>__lt") if t < da + 6000]; r['erneut'] = {'bis_ms': round(da), 'ueber50': sum(1 for d in L if d > 50), 'summe_ms': sum(L), 'laengste_ms': max(L, default=0)}
+    print('laden', r, flush=True); F = s.fehler; s.zu(); return {'laden': r, 'fehler': F}
 
 
 def bild(s, stand, n, o):
@@ -119,7 +137,7 @@ def messe(o):
     try:
         with sync_playwright() as pw:
             for t in o.teil.split(','):
-                t0 = time.time(); r = {'laden': miss_laden, 'land': miss_land, 'kueste': miss_kueste, 'fahrt': miss_fahrt}[t](pw, stand, o); W['ansichten'].update(r.pop('ansichten', {})); F = r.pop('fehler'); W.update(r)
+                t0 = time.time(); r = {'laden': miss_laden, 'land': miss_land, 'kueste': miss_kueste, 'fahrt': miss_fahrt, 'anteile': miss_anteile, 'regler': miss_regler}[t](pw, stand, o); W['ansichten'].update(r.pop('ansichten', {})); F = r.pop('fehler'); W.update(r)
                 if F: W.setdefault('fehler', {})[t] = list(dict.fromkeys(F))[:6]; print('Meldungen', F[:4])
                 json.dump(W, open(f, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print(t, 'fertig nach', round(time.time() - t0), 's', flush=True)
     finally: stand.zu()
@@ -160,6 +178,13 @@ def bericht(o):
     for t, x, y in T: Z.append(f"| {t} | {p(x, gr)} | {p(y, gr)} | {p(x, jm)} | {p(y, jm)} |")
     a, b = A.get('laden'), B.get('laden')
     if a and b: Z += ["\n## Laden (Software-Grafik)\n\nVom Aufruf der Adresse bis zur stehenden Kalkküste, dazu sechs Sekunden danach; Fenster 195 × 422, damit vor allem der Hauptfaden zählt.\n", f"| | {o.alt} | {o.neu} |\n|---|---|---|\n| Bis die Küste steht | {a['bis_ms'] / 1000:.1f} s | {b['bis_ms'] / 1000:.1f} s |\n| Ruckler über 50 ms im Hauptfaden | {a['ueber50']} | {b['ueber50']} |\n| deren Summe | {a['summe_ms'] / 1000:.1f} s | {b['summe_ms'] / 1000:.1f} s |\n| der längste | {a['laengste_ms']} ms | {b['laengste_ms']} ms |\n| Programme danach | {a['programme']} | {b['programme']} |"]
+    if a and b and 'erneut' in a and 'erneut' in b: x, y = a['erneut'], b['erneut']; Z += ["\nZweiter Besuch im selben Browser, eine halbe Minute später:\n", f"| | {o.alt} | {o.neu} |\n|---|---|---|\n| Bis die Küste steht | {x['bis_ms'] / 1000:.1f} s | {y['bis_ms'] / 1000:.1f} s |\n| Ruckler über 50 ms im Hauptfaden | {x['ueber50']} | {y['ueber50']} |\n| deren Summe | {x['summe_ms'] / 1000:.1f} s | {y['summe_ms'] / 1000:.1f} s |\n| der längste | {x['laengste_ms']} ms | {y['laengste_ms']} ms |"]
+    a, b = A.get('anteile'), B.get('anteile')
+    if a and b:
+        zz = lambda q: f"{q['median']} / {q['p95']} / {q['p99']}"; N = [('welt', 'Welt: Spiel, Gelände, Bewuchs (Hauptfaden)'), ('hoch', 'Hochladen auf die Grafikkarte'), ('ueber', 'Schattierer übersetzen'), ('ab', 'Szene durchgehen, Befehle absetzen'), ('punkte', 'Bildpunkte rechnen (hier der Prozessor)')]
+        Z += ["\n## Woraus ein Bild der Fahrt besteht\n\nMillisekunden je Bild, Median / 95. / 99. Perzentil. Erzeugen, Hochladen und Darstellen getrennt gestoppt.\n", f"| Teil | {o.alt} | {o.neu} |\n|---|---|---|", *[f"| {t} | {zz(a[k])} | {zz(b[k])} |" for k, t in N], f"| Hochgeladen, ganze Fahrt | {a['mb']['summe']:.0f} MB | {b['mb']['summe']:.0f} MB |", f"| Netze, die der Rechenfaden der Bauhütte baut: Anzahl, Median, längstes | {a['bau']['n']}, {a['bau']['median']:.0f} ms, {a['bau']['max']:.0f} ms | {b['bau']['n']}, {b['bau']['median']:.0f} ms, {b['bau']['max']:.0f} ms |"]
+    a, b = A.get('regler'), B.get('regler')
+    if a and b: Z += ["\n## Mit arbeitendem Auflösungsregler\n\nDieselbe Fahrt in Echtzeit, Fenster 195 × 422, damit die Software-Grafik überhaupt in den Bereich des Reglers kommt. Er strebt 60 Bilder an; das schafft hier kein Stand, also sinkt er auf seine kleinste Stufe. Wo er auf einem Telefon steht, zeigt erst die Messfahrt dort.\n", f"| | {o.alt} | {o.neu} |\n|---|---|---|\n| Bildzeit, Median / 95. / 99. | {a['zeit']['median']} / {a['zeit']['p95']} / {a['zeit']['p99']} ms | {b['zeit']['median']} / {b['zeit']['p95']} / {b['zeit']['p99']} ms |\n| Hauptfaden, Median | {a['faden']['median']} ms | {b['faden']['median']} ms |\n| Bilder in 29 Sekunden | {a['zeit']['n']} | {b['zeit']['n']} |\n| Auflösung: Anfang, Median, Ende | {a['anfang']}, {a['mitte']}, {a['ende']} | {b['anfang']}, {b['mitte']}, {b['ende']} |\n| Spanne des Reglers | {a['von']} … {a['bis']} | {b['von']} … {b['bis']} |"]
     F = {**{f'{o.alt}: {t}': v for t, v in A.get('fehler', {}).items()}, **{f'{o.neu}: {t}': v for t, v in B.get('fehler', {}).items()}}; Z += ['\n## Meldungen der Konsole\n', '\n'.join(f'- {t}: {"; ".join(v)}' for t, v in F.items()) if F else 'Keine.', '\n' + OFFEN]
     if o.hinweis: Z.insert(3, open(o.hinweis, encoding='utf-8').read().strip() + '\n')
     Z += ["## Wiederholen\n\n```\n" + '\n'.join(f'python3 tools/messen/messen.py messe {m} --teil {t}' for m in (o.alt, o.neu) for t in TEILE) + f"\npython3 tools/messen/messen.py bericht {o.alt} {o.neu}\n```\n\nJeder Teil dauert unter fünf Minuten. `--stufe high` misst die hohe Stufe, `--bild <ordner>` legt zu jeder Ansicht ein Bild ab. Die Ansichten stehen in `tools/messen/ansichten.json`."]
