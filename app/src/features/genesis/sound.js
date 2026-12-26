@@ -49,7 +49,7 @@ export class OwnSound {
   async _sammlung() { try { const { START } = await import('./musik/musik_start.js'); for (const s of START) this.komponist._auf(s, false); await this.komponist.beginne(); this.da = true; } catch (e) { console.info('[musik] Sammlung', e?.message || e); } }
 
   /** Tonart und Leiter der Welt gelten für alles, was hier klingt */
-  setWorld(snap) { this.snap = snap; const K = snap.klang; this.pc = (7 + (snap.seed % 12)) % 12; this.skala = K.skala?.length ? K.skala : [0, 2, 4, 7, 9]; this.wasser = (K.patches || []).filter((p) => p.rolle === 'wasser'); for (const p of this.wasser) if (!this.bufs.has(p.id)) this.jobs.push(p); this._bereit = this._kueste = false; this.gegend = null; this.farbe_ = toenung(this.skala); this.kasten.leer(); }
+  setWorld(snap) { this.snap = snap; const K = snap.klang, pc = (7 + (snap.seed % 12)) % 12; if (pc !== this.pc) { this.kasten.leer(); this._bereit = false; } this.pc = pc; this.skala = K.skala?.length ? K.skala : [0, 2, 4, 7, 9]; this.farbe_ = toenung(this.skala); this.gegend = null; this.wasser = (K.patches || []).filter((p) => p.rolle === 'wasser'); for (const p of this.wasser) if (!this.bufs.has(p.id)) this.jobs.push(p); }
   /** Grundton der Welt und Tönung (stile.js) dessen, was spielt oder zuletzt gespielt hat: darin klingen Zeichen und Geläut */
   get tonart() { const A = this.kapelle.jetzt; if (A?.laeuft) this.farbe_ = toenung(LEITERN[A.g.m]); return { grund: this.pc, farbe: this.farbe_ }; }
 
@@ -74,7 +74,7 @@ export class OwnSound {
   /** Und was passt unterwegs? Nachts anderes als am Tag, hoch oben anderes als am Wasser */
   _fuerWeg(app) { const dunkel = (app.world.own?.dunkel ?? 0) > 0.5, hoch = (app.player.agl || 0) > 90, meer = Number.isFinite(app._sea) && app._sea < 120; return this.komponist.waehle(this.gegend && R() < (dunkel ? 0.4 : 0.65) ? this.gegend : dunkel ? aus(['nacht', 'kosmos', 'stille', 'versunken']) : hoch ? aus(['kosmos', 'eden', 'fantasie', 'held']) : meer ? aus(['kueste', 'kueste', 'versunken', 'eden', 'stille']) : aus(['eden', 'stille', 'fantasie', 'eden', 'kosmos']), { ausser: this.zuletzt, skala: this.skala }); }
   /** Die Klangsprache der Gegend (musik/stile.js), etwa 'kueste': Unterwegs spielt dort meist, was zu ihr gehört. null: keine eigene. Gilt, bis eine andere Welt kommt */
-  heimat(genre) { this.gegend = GENRES_MUSIK.includes(genre) ? genre : null; }
+  heimat(genre) { this.gegend = GENRES_MUSIK.includes(genre) ? genre : null; if (this.gegend === 'kueste') this.kasten.lege(zeichenVon('kueste')); }
   _los(s, o) { this.zuletzt = s.id; this.kapelle.spiele(s, o); }
   _musik(dt, app) {
     if (this.stumm || !this.da) return; const K = this.kapelle, sp = app.genesis?.spiel, P = app.player.pos; if ((this._m = (this._m || 0) - dt) > 0) return; const d = 0.25; this._m = d;
@@ -126,8 +126,8 @@ export class OwnSound {
   }
 
   /** Holt, was der erste Fund braucht (glocke.js), und mischt die Zeichen im Voraus; was danach fällig wird, erledigt der Kasten (zeichen.js) nebenher */
-  async _bereite() { this._bereit = true; const { VORRAT } = await import('./musik/glocke.js'); for (const [i, m] of VORRAT) { if (this.stumm) return; await this.bank.ton(i, m).catch(() => null); } this.kasten.lege(zeichenVon()); await this.kasten.fuelle(); }
-  /** Mischt ein Zeichen im Voraus, damit es im rechten Augenblick da ist. Die der Küste liegen von selbst bereit, sobald dort etwas klingt (dauer). @returns {Promise<boolean>} liegt es bereit? */
+  async _bereite() { this._bereit = true; this.kasten.lege(zeichenVon()); const { VORRAT } = await import('./musik/glocke.js'); for (const [i, m] of VORRAT) { if (this.stumm) return; await this.bank.ton(i, m).catch(() => null); } await this.kasten.fuelle(); }
+  /** Mischt ein Zeichen im Voraus, damit es im rechten Augenblick da ist. Die der Küste liegen von selbst bereit, sobald heimat('kueste') gilt. @returns {Promise<boolean>} liegt es bereit? */
   bereite(art) { return this.kasten.bereite(art); }
   /**
    * Ein kurzes Zeichen, dass etwas geschehen ist: eine kleine Geste des Orchesters, in der Tönung des Stücks, das gerade spielt. neu und entdeckt warten bis zu 2,6 und 1,3 s auf den
@@ -153,10 +153,10 @@ export class OwnSound {
 
   /**
    * Ein Geräusch, das an einem Ort andauert (musik/ortsklang.js). In jedem Bild rufen, solange es da ist; bleibt der Ruf aus, blendet es aus.
-   * Höchstens sechs zugleich, die nächsten gewinnen. @param {string} name kanal | quelle | sickern | muehlrad | werft | hafen | steinbruch | brunnen_leer | laufbrunnen | trinken | riff | tangfeld
+   * Höchstens sechs zugleich, die nächsten gewinnen. @param {string} name kanal | quelle | sickern | muehlrad | werft | hafen | steinbruch | brunnen_leer | laufbrunnen | trinken | schacht | riff | tangfeld
    * @param {object} o { x, y, z: Ort in der Welt, v: 0…1 (beim Wasser: wie viel fließt, beim Mühlrad: wie schnell es sich dreht) } @returns {boolean} klingt es gerade?
    */
-  dauer(name, { x = NaN, y = NaN, z = NaN, v = 1 } = {}) { this.orte ||= new Ortsklang(this.s, this.bank); const da = this.orte.dauer(name, x, y, z, v); if (da && !this._kueste) { this._kueste = true; this.kasten.lege(zeichenVon('kueste')); } return da; }
+  dauer(name, { x = NaN, y = NaN, z = NaN, v = 1 } = {}) { this.orte ||= new Ortsklang(this.s, this.bank); return this.orte.dauer(name, x, y, z, v); }
 
   /** Jemand singt sein Lied. wo: () => [x, y, z]. @returns {Promise<number>} Dauer in Sekunden */
   async lied(p, wo = null, sprache = 'de') { return this._singen(`${p.i}|${sprache}`, () => this.bank.lied({ p: { a: p.a, i: p.i, g: p.g, klein: p.klein ? 1 : 0, z: p.z }, skala: this.skala, grund: this.pc, sprache }), wo, 1.15); }

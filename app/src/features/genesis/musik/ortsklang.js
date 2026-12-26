@@ -7,10 +7,10 @@
 // sind einzelne Aufnahmen, die nach Regeln fallen: Ein Zimmermann schlägt fünfmal, verschnauft und greift dann zur Säge.
 //
 // Höchstens sechs Quellen klingen zugleich, die nächsten gewinnen. Alles stammt aus Aufnahmen (assets/library/musik: ortwasser, ortwerk,
-// ortmeer); was noch nicht geladen ist, fehlt einen Augenblick lang und kommt dann dazu.
+// ortmeer, ortluft); was noch nicht geladen ist, fehlt einen Augenblick lang und kommt dann dazu.
 
 const R = Math.random, zw = (a, b) => a + (b - a) * R(), eins = (L) => L[Math.floor(R() * L.length)], klemm = (x, a, b) => (x < a ? a : x > b ? b : x), glatt = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const reihe = (n, k) => Array.from({ length: k }, (_, i) => `${n}${i + 1}`), PLATSCH = reihe('platsch', 6), SCHWAPP = reihe('schwapp', 4), TROPF = reihe('tropf', 8), GURGEL = reihe('gurgel', 4), SCHLAG = reihe('schlag', 6), SAEGE = reihe('saege', 2), TAU = reihe('tau', 7), POLLER = reihe('poller', 2), MEISSEL = reihe('meissel', 6), SCHUTT = reihe('schutt', 2), ACHSE = reihe('achse', 3), BLASEN = reihe('blasen', 4), SCHLURF = reihe('schlurf', 3), SCHLUCK = reihe('schluck', 3);
+const reihe = (n, k) => Array.from({ length: k }, (_, i) => `${n}${i + 1}`), PLATSCH = reihe('platsch', 6), SCHWAPP = reihe('schwapp', 4), TROPF = reihe('tropf', 8), GURGEL = reihe('gurgel', 4), SCHLAG = reihe('schlag', 6), SAEGE = reihe('saege', 2), TAU = reihe('tau', 7), POLLER = reihe('poller', 2), MEISSEL = reihe('meissel', 6), SCHUTT = reihe('schutt', 2), ACHSE = reihe('achse', 3), BLASEN = reihe('blasen', 4), SCHLURF = reihe('schlurf', 3), SCHLUCK = reihe('schluck', 3), HAUCH = reihe('hauch', 2), AECHZ = reihe('aechz', 2);
 const ZUGLEICH = 6, TAKT = 0.2, VORAUS = 0.5, STUMM = 0.45, AUS = 1.6, NAEHE = 3;              // Quellen zugleich; Sekunden zwischen zwei Blicken; so weit wird geplant; so lange darf der Ruf ausbleiben; Ausblenden (s); Rufe näher als so viele Meter meinen dieselbe Quelle
 
 /** Eine Reihe von Schlägen im Takt eines Menschen, dann eine Pause. q.n: wie viele noch */
@@ -19,7 +19,7 @@ const reiheSchlaege = (q, L, { n, takt, tempo, pause, v }) => { if (!(q.n > 0)) 
 /**
  * bett: [[Klang, Tempo, Stärke, { nach, bis, in_ }]…] läuft im Kreis; wahlweise erst nach so vielen Sekunden, und das Tempo steigt in_ Sekunden lang
  * auf bis; nah: bis zu so vielen Metern bleibt es gleich laut; weit: so weit trägt es; raum: eigener Hall (raeume.js), sonst der des Ortes; hall:
- * Anteil; unten: gehört unter Wasser; L: was die Ereignisse brauchen; tu(q): das nächste Ereignis, gibt die Sekunden bis zum übernächsten zurück
+ * Anteil; wiegt: die Betten werden im Wechsel lauter und leiser; schwankt: und dabei um so viele Halbtöne höher und tiefer; unten: gehört unter Wasser; L: was die Ereignisse brauchen; tu(q): das nächste Ereignis, gibt die Sekunden bis zum übernächsten zurück
  */
 export const ORTSKLANG = {
   kanal: { bett: [['rinne1', 1, 0.66], ['rinne2', 1, 0.44]], nah: 2.5, weit: 45, hall: 0.35, L: GURGEL, tu: (q) => { q.spiel(eins(GURGEL), zw(0.12, 0.35), { tempo: zw(0.95, 1.35) }); return zw(0.9, 4); } },
@@ -33,10 +33,12 @@ export const ORTSKLANG = {
   laufbrunnen: { bett: [['strahl1', 1, 0.8], ['strahl2', 0.96, 0.54]], nah: 2.2, weit: 42, hall: 0.22, L: GURGEL, tu: (q) => { q.spiel(eins(GURGEL), zw(0.18, 0.45), { tempo: zw(1.05, 1.6) }); return zw(0.5, 2.6); } },
   // Ein Tier, so groß wie ein Haus: Es zieht drei Sekunden lang und schluckt. Auf seinem Rücken steigt das Wasser in der Zisterne, und je voller sie wird, desto höher klingt sie
   trinken: { bett: [['zisterne1', 0.74, 0.44, { nach: 2.4, bis: 1.3, in_: 13 }], ['zisterne2', 0.8, 0.3, { nach: 4, bis: 1.4, in_: 12 }]], nah: 9, weit: 120, raum: 'brunnen', hall: 0.4, L: [...SCHLURF, ...SCHLUCK], tu: (q) => { q.n = (q.n || 0) + 1; if (q.n % 2) { q.spiel(eins(SCHLURF), zw(0.5, 0.72), { tempo: zw(0.86, 1.06), auf: 0.25 }); return zw(2.7, 3.3); } q.spiel(eins(SCHLUCK), zw(0.42, 0.6), { tempo: zw(0.84, 1.04) }); return zw(0.9, 1.5); } },
+  // Der Zug aus einem Schacht zur Unterwelt: Zwei Winde lösen einander ab und heulen mal höher, mal tiefer; dann und wann stößt es herauf, und selten ächzt etwas sehr weit unten
+  schacht: { bett: [['zugluft1', 1, 0.3], ['zugluft2', 1, 0.28]], wiegt: true, schwankt: 1.4, nah: 10, weit: 70, raum: 'hoehle', hall: 0.1, L: [...HAUCH, ...AECHZ], tu: (q) => { q.n = (q.n || 0) + 1; if (q.n > 2 && R() < 0.4) { q.n = 0; q.spiel(eins(AECHZ), zw(0.09, 0.17), { tempo: zw(0.78, 1) }); return zw(9, 15); } q.spiel(eins(HAUCH), zw(0.22, 0.45), { tempo: zw(0.82, 1.15) }); return zw(6, 13); } },
   riff: { unten: true, bett: [['knister1', 1, 0.56], ['knister2', 1, 0.42]], nah: 6, weit: 55, hall: 0, L: BLASEN, tu: (q) => { q.spiel(eins(BLASEN), zw(0.08, 0.22), { tempo: zw(0.7, 1.2) }); return zw(4, 12); } },
   tangfeld: { unten: true, bett: [['sog', 1, 0.29], ['sog', 0.74, 0.22]], wiegt: true, nah: 7, weit: 45, hall: 0, L: BLASEN, tu: (q) => { q.spiel(eins(BLASEN), zw(0.1, 0.3), { tempo: zw(0.8, 1.3) }); return zw(3, 9); } },
 };
-const BANK = { rinne: 'ortwasser', quell: 'ortwasser', pfahl: 'ortwasser', platsch: 'ortwasser', schwapp: 'ortwasser', tropf: 'ortwasser', gurgel: 'ortwasser', strahl: 'ortwasser', zisterne: 'ortwasser', schlurf: 'ortwasser', schluck: 'ortwasser', knister: 'ortmeer', sog: 'ortmeer', blasen: 'ortmeer' }, bank = (n) => BANK[n.replace(/\d+$/, '')] || 'ortwerk';
+const BANK = { rinne: 'ortwasser', quell: 'ortwasser', pfahl: 'ortwasser', platsch: 'ortwasser', schwapp: 'ortwasser', tropf: 'ortwasser', gurgel: 'ortwasser', strahl: 'ortwasser', zisterne: 'ortwasser', schlurf: 'ortwasser', schluck: 'ortwasser', knister: 'ortmeer', sog: 'ortmeer', blasen: 'ortmeer', zugluft: 'ortluft', hauch: 'ortluft', aechz: 'ortluft' }, bank = (n) => BANK[n.replace(/\d+$/, '')] || 'ortwerk';
 
 /** Eine Quelle, solange sie klingt: ihre Knoten, ihr Bett und was sie als Nächstes tut */
 class Laut {
@@ -55,7 +57,7 @@ class Laut {
   takt() {
     const t = this.c.currentTime, E = this.q.E; this.v = this.q.v; this.ort(); if (this.geht) return; for (const B of this.betten) if (!B.s) this._bett(B);
     if (!(this.nr = ((this.nr ?? -1) + 1) % 8)) for (const n of [...E.L, ...this.betten.map((B) => B.n)]) this.o.klang(n);      // wer klingt, hält seine Aufnahmen frisch: Sonst vergisst die Werkbank sie, wenn der Platz knapp wird, und der nächste Schluck bleibt stumm
-    if (E.wiegt && t > this.wiegeT) { this.wiegeT = t + zw(2.6, 4.6); for (const B of this.betten) B.g?.gain.setTargetAtTime(B.v * B.k * zw(0.35, 1), t, 1.3); }
+    if (E.wiegt && t > this.wiegeT) { this.wiegeT = t + zw(2.6, 4.6); for (const B of this.betten) { B.g?.gain.setTargetAtTime(B.v * B.k * zw(0.35, 1), t, 1.3); if (E.schwankt) B.s?.playbackRate.setTargetAtTime(B.tempo * 2 ** ((zw(-1, 1) * E.schwankt) / 12), t, 1.6); } }
     if (this.naechst < t - 0.05) this.naechst = t + zw(0, 0.15); for (let i = 0; E.tu && this.naechst < t + VORAUS && i < 8; i++) { this.um = this.naechst; this.naechst += Math.max(0.05, E.tu(this)); }
   }
   halt() { if (this.geht) return; this.geht = this.c.currentTime; this.ort(); }
