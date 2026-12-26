@@ -7,9 +7,9 @@ Erzeugt von `tools/assets/index.mjs` aus den Manifesten unter `app/assets/librar
 
 | Eintrag | Urheber | Lizenz | Quelle |
 |---|---|---|---|
-| Funke und Gedanke, Schleife 9–17 s – Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge. | TERRA | eigen (gerechnet) | tools/auftakt/auftakt.mjs |
-| Aufgehen, Thema, Tor, Landung – Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge. | TERRA | eigen (gerechnet) | tools/auftakt/auftakt.mjs |
-| Kurzfassung für jedes weitere Öffnen – Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge. | TERRA | eigen (gerechnet) | tools/auftakt/auftakt.mjs |
+| Funke und Gedanke, Schleife 9–17 s – Komponiert für diese App, gespielt von den aufgenommenen Instrumenten aus assets/library/musik; keine fremde Melodie. | TERRA; Instrumente siehe Bereich „musik“ | eigen; Instrumente CC0-1.0 und MIT | tools/auftakt/auftakt.mjs |
+| Aufgehen, Thema, Tor, Landung – Komponiert für diese App, gespielt von den aufgenommenen Instrumenten aus assets/library/musik; keine fremde Melodie. | TERRA; Instrumente siehe Bereich „musik“ | eigen; Instrumente CC0-1.0 und MIT | tools/auftakt/auftakt.mjs |
+| Kurzfassung für jedes weitere Öffnen – Komponiert für diese App, gespielt von den aufgenommenen Instrumenten aus assets/library/musik; keine fremde Melodie. | TERRA; Instrumente siehe Bereich „musik“ | eigen; Instrumente CC0-1.0 und MIT | tools/auftakt/auftakt.mjs |
 | Am Anfang war da nur ein Gedanke. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | Kerstin (Piper, de_DE-kerstin-low), bearbeitet | CC0-1.0 | https://github.com/rhasspy/dataset-voice-kerstin |
 | Er wollte wissen, was hinter dem Dunkel liegt. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | Kerstin (Piper, de_DE-kerstin-low), bearbeitet | CC0-1.0 | https://github.com/rhasspy/dataset-voice-kerstin |
 | Also hat er sich eine Welt ausgedacht. – Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md. | Kerstin (Piper, de_DE-kerstin-low), bearbeitet | CC0-1.0 | https://github.com/rhasspy/dataset-voice-kerstin |

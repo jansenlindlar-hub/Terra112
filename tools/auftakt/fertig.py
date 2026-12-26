@@ -34,7 +34,7 @@ def begrenze(x, sr, decke=DECKE):
         s = m[i] + (s - m[i]) * (an if m[i] < s else los); y[i] = s
     return np.clip(x * y[:, None], -decke, decke), 20 * np.log10(y.min())
 def mp3(x, sr, ziel, rate, titel):
-    r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', str(x.shape[1]), '-i', '-', '-c:a', 'libmp3lame', '-b:a', rate, '-ar', '44100', '-metadata', f'title={titel}', '-metadata', 'artist=TERRA (gerechnet)', ziel], input=x.astype(np.float32).tobytes()); assert r.returncode == 0; return os.path.getsize(ziel)
+    r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', str(x.shape[1]), '-i', '-', '-c:a', 'libmp3lame', '-b:a', rate, '-ar', '44100', '-metadata', f'title={titel}', '-metadata', 'artist=TERRA', ziel], input=x.astype(np.float32).tobytes()); assert r.returncode == 0; return os.path.getsize(ziel)
 
 def musik(ordner, ziel):
     os.makedirs(ziel, exist_ok=True); X = {k: lies(f'{ordner}/{k}.wav') for k in ('a', 'b', 'kurz')}; Y = {}
@@ -49,8 +49,8 @@ def stimme(ordner, ziel):
 def dauer(p): return round(float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p], capture_output=True, text=True).stdout), 3)
 def listen(m, s, ziel, ducken='0.45', thema='0.3'):
     Z = json.load(open(f'{m}/zeiten.json')); V = json.load(open(f'{s}/dauer.json')); Z['ducken'] = float(ducken); Z['duckenThema'] = float(thema); Z['stimme'] = {k: q['dauerRaum'] for k, q in V.items()}; Z['stimmeTrocken'] = {k: q['dauer'] for k, q in V.items()}; json.dump(Z, open(f'{ziel}/zeiten.json', 'w'), ensure_ascii=False, indent=1)
-    I = []; EIGEN = {'license': 'eigen (gerechnet)', 'author': 'TERRA', 'source': 'tools/auftakt/auftakt.mjs'}
-    for k, t in (('auftakt-a', 'Funke und Gedanke, Schleife 9–17 s'), ('auftakt-b', 'Aufgehen, Thema, Tor, Landung'), ('auftakt-kurz', 'Kurzfassung für jedes weitere Öffnen')): p = f'{ziel}/{k}.mp3'; I.append({'id': k, 'kind': 'sound', 'title': t, **EIGEN, 'files': {'mp3': {'path': f'{k}.mp3', 'bytes': os.path.getsize(p)}}, 'note': 'Komponiert und gerechnet für diese App; keine Aufnahmen, keine fremden Klänge.', 'meta': {'dauer': dauer(p)}})
+    I = []; EIGEN = {'license': 'eigen; Instrumente CC0-1.0 und MIT', 'author': 'TERRA; Instrumente siehe Bereich „musik“', 'source': 'tools/auftakt/auftakt.mjs'}
+    for k, t in (('auftakt-a', 'Funke und Gedanke, Schleife 9–17 s'), ('auftakt-b', 'Aufgehen, Thema, Tor, Landung'), ('auftakt-kurz', 'Kurzfassung für jedes weitere Öffnen')): p = f'{ziel}/{k}.mp3'; I.append({'id': k, 'kind': 'sound', 'title': t, **EIGEN, 'files': {'mp3': {'path': f'{k}.mp3', 'bytes': os.path.getsize(p)}}, 'note': 'Komponiert für diese App, gespielt von den aufgenommenen Instrumenten aus assets/library/musik; keine fremde Melodie.', 'meta': {'dauer': dauer(p)}})
     for k, q in V.items():
         de = k.startswith('de'); I.append({'id': k, 'kind': 'voice', 'title': q['text'], 'license': 'CC0-1.0' if de else 'CC-BY-4.0', 'author': 'Kerstin (Piper, de_DE-kerstin-low), bearbeitet' if de else 'LibriTTS-R, Koizumi et al. (Piper, en_US-libritts_r-medium), bearbeitet', 'source': 'https://github.com/rhasspy/dataset-voice-kerstin' if de else 'https://www.openslr.org/141/', 'files': {'raum': {'path': f'{k}.mp3', 'bytes': os.path.getsize(f'{ziel}/{k}.mp3')}, 'trocken': {'path': f'{k}-trocken.mp3', 'bytes': os.path.getsize(f'{ziel}/{k}-trocken.mp3')}}, 'note': 'Mit dem Sprachmodell der App gesprochen und nachbearbeitet (tools/auftakt/stimmen.mjs). Zur Herkunft des Modells: library/stimme/LIZENZEN.md.', 'meta': {'dauer': q['dauerRaum'], 'dauerTrocken': q['dauer'], 'sprache': k[:2]}})
     json.dump({'area': 'auftakt', 'items': I}, open(f'{ziel}/manifest.json', 'w'), ensure_ascii=False, indent=1); print(len(I), 'Einträge,', f"{sum(os.path.getsize(os.path.join(ziel, f)) for f in os.listdir(ziel)) / 1e6:.2f} MB")
