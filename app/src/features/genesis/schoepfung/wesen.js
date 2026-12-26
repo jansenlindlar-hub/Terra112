@@ -12,19 +12,21 @@ import { fahrbar, halb, lebt, loese, name, pruefe, schluessel } from './gedanke.
 const gang = (d) => lebt(d) || fahrbar(d);
 import { REZEPTE } from './wissen.js';
 import { Anbord } from './anbord.js';
+import { bildgroesse } from '../bauhuette/fernsicht.js';
 
 const PI = Math.PI, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), nahe = (a, b, k) => a + (b - a) * k, wink = (a) => Math.atan2(Math.sin(a), Math.cos(a)), R = Math.random;
 const HOECHST = 48, NAH = 58, WEIT = 620;
 
 /** Der Leib einer Art: Netz nah und fern, geteilt von allen, die so aussehen */
 class Leib {
-  constructor(W, d) { this.W = W; this.d = d; this.nah = null; this.fern = null; this.wn = this.wf = false; this.n = 0; }
-  hol(fern) { if (fern ? this.wf : this.wn) return; if (fern) this.wf = true; else this.wn = true; this.W.S.bauh.leib(this.d, fern, (r) => { if (!r || this.weg) return; this[fern ? 'fern' : 'nah'] = this._netz(r); }); }
+  constructor(W, d) { this.W = W; this.d = d; this.nah = this.fern = this.weit = null; this.da = {}; this.n = 0; }
+  /** art: nah, fern oder weit (bauhuette/weite.js) */
+  hol(art) { if (this.da[art]) return; this.da[art] = 1; this.W.S.bauh.leib(this.d, art === 'weit' ? 0.1 : art === 'fern', (r) => { if (!r || this.weg) return; this[art] = this._netz(r); }); }
   _netz(r) {
     const A = { position: new THREE.BufferAttribute(r.p, 3), normal: new THREE.BufferAttribute(r.n, 4, true), aC: new THREE.BufferAttribute(r.c, 4, true), aS: new THREE.BufferAttribute(r.s, 4), aM: new THREE.BufferAttribute(r.m, 4, true), aB: new THREE.BufferAttribute(r.b, 4) }, kugel = new THREE.Sphere(new THREE.Vector3(0, r.hoehe / 2, 0), Math.hypot(r.radius * 1.3 + 0.5, r.hoehe / 2)), G = (idx) => { if (!idx.length) return null; const g = new THREE.BufferGeometry(); for (const k of Object.keys(A)) g.setAttribute(k, A[k]); g.setIndex(new THREE.BufferAttribute(r.p.length / 3 > 65535 ? idx : Uint16Array.from(idx), 1)); g.boundingSphere = kugel; return g; };
     return { a: G(r.i), b: G(r.j), hoehe: r.hoehe, radius: r.radius, punkte: r.punkte, lichter: r.lichter, fest: r.fest?.length ? r.fest : null };
   }
-  dispose() { this.weg = true; for (const m of [this.nah, this.fern]) { m?.a?.dispose(); m?.b?.dispose(); } }
+  dispose() { this.weg = true; for (const m of [this.nah, this.fern, this.weit]) { m?.a?.dispose(); m?.b?.dispose(); } }
 }
 
 export class Wesen {
@@ -78,7 +80,7 @@ export class Wesen {
 
   /** Zeichnet: Lage, Neigung am Hang, Schritt, Flügelschlag */
   _zeig(w, dt, d, nah, dunkel, L) {
-    const st = this.S.bauh.stoffOben(); if (!st) return; if (!w.leib) { const k = schluessel(w.d) + (w.gr || 1).toFixed(2); let l = this.A.get(k); if (!l) { l = new Leib(this, loese(w.d)); this.A.set(k, l); } l.n++; w.leib = l; } const B = w.leib; B.hol(true); if (nah) B.hol(false); const M = (nah && B.nah) || B.fern || B.nah; if (!M) { if (w.da < 0.9) this._funkeln(w, L); return; }
+    const st = this.S.bauh.stoffOben(); if (!st) return; if (!w.leib) { const k = schluessel(w.d) + (w.gr || 1).toFixed(2); let l = this.A.get(k); if (!l) { l = new Leib(this, loese(w.d)); this.A.set(k, l); } l.n++; w.leib = l; } const B = w.leib, klein = (w.klein = bildgroesse(this.S.app.engine, (B.weit || B.fern)?.radius || w.h, d) < (w.klein ? 62 : 50)); B.hol(klein ? 'weit' : 'fern'); if (nah) B.hol('nah'); const M = (nah && B.nah) || (klein ? B.weit || B.fern : B.fern || B.weit) || B.nah; if (!M) { if (w.da < 0.9) this._funkeln(w, L); return; }
     if (!w.obj || w.obj.M !== M) { const alt = w.obj, stoff = alt?.stoff || st.bau({ d: 0, y: w.y, g: { was: 'plan', d: w.d, gross: 1 } }); if (alt) for (const o of alt.netze) o.removeFromParent(); const netze = []; for (const [g, m] of [[M.a, stoff.stein], [M.b, stoff.tuch]]) if (g) { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.matrixAutoUpdate = false; this.S.app.engine.scene.add(o); netze.push(o); } stoff.U.uBau.value = 9; if (!stoff.eigen) { stoff.eigen = true; stoff.U.uUhrB = { value: w.uhr }; for (const m of [stoff.stein, stoff.tuch]) { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); s.uniforms.uUhrB = stoff.U.uUhrB; s.uniforms.uInv = stoff.U.uInv; }; } } for (const v of stoff.U.uGl.value) v.set(0, 0, 0, 0); this.S.glieder(stoff.U.uGl.value, M.punkte); w.obj = { M, stoff, netze, roh: stoff.U.uGl.value.map((v) => v.clone()) }; }
     const O = w.obj, U = O.stoff.U, l = w.l, G = U.uGl.value, gang = klemm(w.v / Math.max(0.4, l.v || 1), 0, 1.5); w.uhr += dt * (l.art === 'fliegt' ? (w.v > l.v * 1.05 || w.hoch < l.hoch * 0.6 ? 1.35 : 0.72) : 1) * (w.modus === 'tanzt' ? 1.8 : 1); w.phase += (w.v * dt * 2.6) / Math.max(0.22, w.h * 0.62); U.uUhrB.value = w.uhr; U.uAtem.value.set(l.fahrzeug ? 0 : 0.0055 * w.h, 1.9 / Math.sqrt(Math.max(0.4, w.h))); for (let k = 0; k < G.length / 2; k++) { const a = G[k * 2], b = G[k * 2 + 1], r = O.roh[k * 2 + 1], art = O.roh[k * 2].w; if (art === 3) { a.x = w.phase; b.copy(r).multiplyScalar(l.art === 'fliegt' ? 0.12 * (1 - (w.fl || 0)) + 0.05 : Math.min(1, gang)); b.w = 0; } else if (art === 7) { a.x = -w.phase * 1.6; b.w = 0; } else if (art === 8) { const z = klemm(((w.yaw - (w.yv ?? w.yaw)) / Math.max(dt, 1e-3)) * 2.2 + (w.v - (w.vv ?? w.v)) * 0.6, -0.4, 0.4); w.yv = w.yaw; w.vv = w.v; w.hang = nahe(w.hang || 0, -z, Math.min(1, dt * 1.4)); a.x = w.hang; } else if (art === 4) { const f = l.art === 'fliegt' ? 0.25 + 0.75 * (w.fl || 0) : 0.16; b.x = r.x * f; } }
     // Lage: am Hang geneigt, in der Kurve schräg; beim Erscheinen wächst es aus dem Licht
