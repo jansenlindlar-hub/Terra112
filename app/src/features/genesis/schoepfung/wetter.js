@@ -12,14 +12,21 @@ export class Wetter {
   setze(was, stark = 0, dauer = 420) { this.w = ART[was] ? { ...ART[was], was } : null; if (this.w && stark) for (const k of ['regen', 'schnee', 'nebel']) if (this.w[k]) this.w[k] = Math.min(1, this.w[k] * 1.35); this.bis = this.t + dauer; if (['nordlicht', 'sternschnuppen'].includes(was) && this.S.place && this.S.place.dunkel < 0.6) this.uhr(23.4); }
   /** Stellt die Uhr der Welt; die Zeit läuft von dort weiter */
   uhr(h) { const sp = this.S.spiel, p = this.S.place; if (p?.welt) { this.fest = h; return; } if (sp.leben) sp.phase = h - (sp.leben.t % 24); }
+  /** Der Himmel in einer Farbe ([r, g, b] linear) oder wieder wie er ist (null) */
+  himmel(c) { if (!c) { this.farbe = null; return; } const m = Math.max(...c, 0.02), d = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; this.farbe = c.map((v) => 0.12 + (d < 0.03 ? 0.25 : 1.35) * (v / m) ** 0.7); }
+  /** Eine Stufe dunkler oder heller: von der Stunde aus, die gerade ist */
+  stufe(ab) { const p = this.S.place, h = ((this.festeUhr ?? p?.uhr ?? 12) % 24 + 24) % 24; if (ab) this.uhr(h >= 7 && h < 17.5 ? 19.3 : h >= 17.5 && h < 20.4 ? 21.4 : 0.6); else { this.uhr(h < 5 || h >= 20.5 ? 6.7 : h < 9 ? 11.5 : h >= 16.5 ? 14 : 12.5); if (h >= 9 && h < 16.5) this.setze('klar'); } }
+  /** Die Zeit anhalten oder weiterlaufen lassen */
+  halt(an) { const p = this.S.place; this.steht = an ? (this.festeUhr ?? p?.uhr ?? 12) : null; }
   /** Feste Uhrzeit dieser Welt oder null */
   get festeUhr() { const z = this.S.place?.snap.zug; return z ? this.fest ?? z.uhr : null; }
-  betritt() { this.fest = null; const z = this.S.place?.snap.zug; this.w = z?.wetter && ART[z.wetter] ? { ...ART[z.wetter], was: z.wetter, welt: 1 } : null; this.bis = 1e12; }
+  betritt() { this.fest = null; this.steht = null; const z = this.S.place?.snap.zug; this.w = z?.wetter && ART[z.wetter] ? { ...ART[z.wetter], was: z.wetter, welt: 1 } : null; this.bis = 1e12; }
 
   /** Verstellt den Himmel des Ortes (aufgerufen aus place.js · _laune) */
-  luft(S, dt) { const w = this.w, q = 1 - Math.exp(-dt * 0.5); this.zu += ((w ? 1 : 0) - this.zu) * q; if (this.zu < 0.004 || (!w && !this.alt)) return; const W = (this.alt = w || this.alt), k = this.zu; if (W.decke !== undefined && !(W.welt && W.asche)) S.decke += (W.decke - S.decke) * k; if (W.nebel !== undefined) S.nebel += (W.nebel - S.nebel) * k; if (W.sturm || W.regen) S.haze += (Math.max(S.haze, 4) - S.haze) * k * 0.6; }
+  luft(S, dt) { if (this.farbe || this.fz > 0.01) { this.fz = (this.fz || 0) + ((this.farbe ? 1 : 0) - (this.fz || 0)) * (1 - Math.exp(-dt * 0.8)); const F = (this.falt = this.farbe || this.falt); for (let i = 0; i < 3; i++) S.tint[i] += (F[i] - S.tint[i]) * this.fz; S.haze += (Math.max(S.haze, 2.4) - S.haze) * this.fz; } const w = this.w, q = 1 - Math.exp(-dt * 0.5); this.zu += ((w ? 1 : 0) - this.zu) * q; if (this.zu < 0.004 || (!w && !this.alt)) return; const W = (this.alt = w || this.alt), k = this.zu; if (W.decke !== undefined && !(W.welt && W.asche)) S.decke += (W.decke - S.decke) * k; if (W.nebel !== undefined) S.nebel += (W.nebel - S.nebel) * k; if (W.sturm || W.regen) S.haze += (Math.max(S.haze, 4) - S.haze) * k * 0.6; }
 
   frame(dt, L) {
+    if (this.steht !== null && this.steht !== undefined && this.festeUhr === null) this.uhr(this.steht);
     this.t += dt; if (this.w && !this.w.welt && this.t > this.bis) { const z = this.S.place?.snap.zug?.wetter; this.w = z && ART[z] ? { ...ART[z], was: z, welt: 1 } : null; } const w = this.w || {}, E = this.S.app.world.env.weather, I = this.ist, q = 1 - Math.exp(-dt * 0.45); if (E?.own) { I.regen += ((w.regen || 0) - I.regen) * q; I.schnee += ((w.schnee || 0) - I.schnee) * q; E.rain = I.regen > 0.01 ? I.regen : 0; E.snow = I.schnee > 0.01 ? I.schnee : 0; E.snowDepth = w.tiefe && !this.S.unten ? w.tiefe * klemm(I.schnee, 0, 1) : 0; E.kind = w.sturm ? 'storm' : I.regen > 0.05 ? 'rain' : I.schnee > 0.05 ? 'snow' : 'partly'; E.wind = (E.wind ?? 2.5) + ((w.wind ?? 2.5) - (E.wind ?? 2.5)) * q; }
     if (w.lichter) this._nordlicht(L); if (w.sterne) this._schnuppen(dt, L); if (w.asche) this._asche(L);
   }

@@ -22,6 +22,8 @@ export class Stift extends Former {
     if (!glut && haupt && g.farbe) { const F = farbe(g.farbe), h = 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2], q = 0.72 + 0.55 * Math.sqrt(Math.min(1, h)); f = F.map((v) => Math.min(1, v * q)); }
     e ||= [f, l, glut ? (n === 'glut' ? 0.9 : 0.75) : 0]; this._s.set(x, e); return e;
   }
+  /** Woraus das Dach ist: was gewünscht wurde („mit goldenem Dach“) oder was das Rezept vorsieht */
+  dach(sonst) { const q = this.g?.dachst; return q ? (STOFFE[q] ? q : `ziegel:${q}`) : sonst; }
   /** Selbstleuchtendes, das kein Fenster ist (0,4 … 0,7 gilt im Bildpunkt als Bleiglas) */
   _hell(g) { return g > 0.38 && g < 0.72 ? (g < 0.5 ? 0.36 : 0.74) : g; }
   _t(s, v = 0.06) { const [f, l, g] = this.st(s); return [l === FL.glut || l === FL.metall ? f : this.K.ton(f, v), l, g]; }
