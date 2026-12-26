@@ -1,7 +1,9 @@
-// Qualitätsstufen. 'low' zeichnet direkt und schlicht; ab 'medium' läuft die Kino-Pipeline
-// (HDR, Bloom, Schatten, PBR-Materialien, Himmelsspiegelung), 'high' ergänzt Verdeckung und mehr Sichtweite.
-// Qualitätsstufen. TERRA schätzt das Gerät beim Start ein und regelt danach
-// die Auflösung laufend nach, damit die Bewegung flüssig bleibt.
+// Qualitätsstufen. 'low' zeichnet direkt und schlicht; ab 'medium' läuft die Kino-Pipeline (HDR, Bloom, Schatten, PBR-Materialien, Himmelsspiegelung),
+// 'high' ergänzt Verdeckung und mehr Sichtweite.
+//
+// TERRA schätzt das Gerät beim Start ein und regelt danach laufend nach, damit die Bewegung flüssig bleibt. Fehlt Leistung, gibt zuerst nach, was man kaum
+// sieht oder was weit weg steht (ZUERST), dann die Auflösung. Eingabe, Figur und ihr Schatten stehen nicht zur Wahl. Im Spiel regelt GENESIS (evolve/steer.js
+// über core/knobs.js) nach derselben Reihenfolge; schläft es oder ist es abgeschaltet, tut es der ResolutionGovernor hier.
 
 export const TIERS = {
   low: {
@@ -28,6 +30,15 @@ export const TIERS = {
     light: 512, inner: 1.6, innerMin: 0.9, aoSamples: 10, ssr: 22,
   },
 };
+
+/** Sichtweite des Bewuchses je Stufe (Anteil), an Land und unter Wasser */
+export const BEWUCHS = { low: 0.6, medium: 1, high: 1.35 };
+
+/**
+ * Was zuerst nachgibt: je Schraube (core/knobs.js) der Anteil ihrer Spanne, bis zu dem sie fällt, bevor die Auflösung an die Reihe kommt. 0: sieht man kaum –
+ * wie oft die weite Schattenkarte neu entsteht, Abtastpunkte von Wolkenlicht, Spiegelung und Kontaktschatten. Darüber: steht weit weg oder nur dabei.
+ */
+export const ZUERST = { 'shadow.every': 0, 'clouds.light': 0, ssr: 0, ao: 0, 'clouds.steps': 0.25, 'clouds.scale': 0.4, 'trees.near': 0.4, flora: 0.4, cars: 0.4, people: 0.4 };
 
 /** Telefone und Tablets: wenig Grafikspeicher, das Gerät beendet die Seite ohne Vorwarnung. */
 export const isTouchDevice = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches;
@@ -81,7 +92,7 @@ export function detectTier(renderer) {
   return 'medium';
 }
 
-/** Dynamische Auflösung: hält die Bildzeit nahe am Ziel. */
+/** Hält die Bildzeit nahe am Ziel: erst Fernes und Unscheinbares (fern 1…0, angewandt von render/engine.js), dann die Auflösung; zurück geht es umgekehrt. */
 export class ResolutionGovernor {
   constructor(tier) { this.setTier(tier); this.avg = 16; this.cooldown = 0; }
 
@@ -91,27 +102,29 @@ export class ResolutionGovernor {
     this.out = Math.min(tier.pixelRatio, globalThis.devicePixelRatio || 1);
     this.max = temporal ? Math.min(tier.inner || 1.2, this.out) : this.out;
     this.min = Math.min(temporal ? tier.innerMin || 0.75 : tier.minPixelRatio, this.max);
-    this.ratio = this.max;
+    this.ratio = this.max; this.nach = 0;
   }
+  /** Wie viel Fernes und Unscheinbares noch gezeichnet wird: 1 alles … 0 das Mindeste, in drei Schritten */
+  get fern() { return 1 - this.nach / 3; }
 
   /**
    * Der Bildschirm gibt den Takt vor: Kürzer als ein Takt (16,7 ms bei 60 Hz) kann kein Bild dauern. „Rechtzeitig“ heißt darum
    * knapp darüber, nicht darunter. Im Stromsparmodus zeigt ein iPhone nur 30 Bilder je Sekunde – dann hilft es nichts, immer
    * gröber zu zeichnen: Bleibt die Bildzeit auf der kleinsten Einstellung genau bei 33 ms stehen, gilt dieser Takt.
    * Wer nach dem Steigern gleich wieder zurückmuss, versucht es jedes Mal später erneut.
-   * @returns {number|null} neues Pixelverhältnis, wenn es sich ändern soll
+   * @returns {number|null} das Pixelverhältnis, wenn sich daran oder an fern etwas geändert hat
    */
   sample(dtMs) {
     if (dtMs > 250) return null; // Tab war im Hintergrund
     this.avg += (dtMs - this.avg) * 0.05; this.jitter = (this.jitter ?? 4) + (Math.abs(dtMs - this.avg) - (this.jitter ?? 4)) * 0.05;
     this.cooldown -= dtMs; this.wait = Math.max(0, (this.wait || 0) - dtMs); this.since = (this.since ?? 1e9) + dtMs;
     if (this.cooldown > 0) return null;
-    if (this.avg < 25) this.slow = false; else if (this.ratio === this.min && Math.abs(this.avg - 33.4) < 1.6 && this.jitter < 2.4) this.slow = true;
-    const late = this.slow ? 37.5 : 24, good = this.slow ? 35.4 : this.temporal ? 18.2 : 17.7; let next = this.ratio;
-    if (this.avg > late && this.ratio > this.min) { next = Math.max(this.min, this.ratio - (this.temporal ? 0.08 : 0.15)); if (this.since < 12000) this.hold = Math.min(120000, (this.hold || 6000) * 2); this.wait = this.hold || 6000; }
-    else if (this.avg < good && this.wait === 0 && this.ratio < this.max) { next = Math.min(this.max, this.ratio + (this.temporal ? 0.04 : 0.1)); this.since = 0; }
-    if (next === this.ratio) return null;
-    this.ratio = next;
+    if (this.avg < 25) this.slow = false; else if (this.ratio === this.min && this.nach === 3 && Math.abs(this.avg - 33.4) < 1.6 && this.jitter < 2.4) this.slow = true;
+    const late = this.slow ? 37.5 : 24, good = this.slow ? 35.4 : this.temporal ? 18.2 : 17.7; let next = this.ratio, nach = this.nach;
+    if (this.avg > late && (nach < 3 || this.ratio > this.min)) { if (nach < 3) nach++; else next = Math.max(this.min, this.ratio - (this.temporal ? 0.08 : 0.15)); if (this.since < 12000) this.hold = Math.min(120000, (this.hold || 6000) * 2); this.wait = this.hold || 6000; }
+    else if (this.avg < good && this.wait === 0 && (nach || this.ratio < this.max)) { if (this.ratio < this.max) next = Math.min(this.max, this.ratio + (this.temporal ? 0.04 : 0.1)); else nach--; this.since = 0; }
+    if (next === this.ratio && nach === this.nach) return null;
+    this.ratio = next; this.nach = nach;
     this.cooldown = this.temporal ? 700 : 1400;    // ohne Umbau der Puffer darf öfter nachgestellt werden
     return next;
   }

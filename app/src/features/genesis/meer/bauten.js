@@ -31,7 +31,10 @@ const PLAN = {
   wrack(r) {
     const L = 20 + 6 * r(), B = 2.7 + 0.5 * r(), T = 3 + 0.5 * r(), neig = (0.18 + 0.2 * r()) * (r() < 0.5 ? 1 : -1), bruch = 0.56 + 0.12 * r(), ab = (0.5 - bruch) * L, c = cos(neig), s = sin(neig);          // bruch: Hinter dieser Stelle fehlt das Heck
     const breit = (t) => B * sqrt(klemm(1 - abs(t * 2 - 0.86) ** 2.6 / 1.45, 0, 1)) * (t < 0.06 ? t / 0.06 : 1), kiel = (t) => 0.9 * abs(t - 0.45) ** 2 * 4, rumpf = (t, w) => { const b = breit(t); return [sin(w) * b, T - cos(w * 0.98) * T * 0.96 + kiel(t) * 0.6 + 0.12 * T * max(0, abs(w) - 1.2)]; };
-    return { L, T, bruch, breit, rumpf, dreh: (x, y) => [x * c - y * s, x * s + y * c - 0.55], fest: (x, y, z) => { const q = y + 0.55, X = x * c + q * s, Y = -x * s + q * c, t = 0.5 - z / L; if (t > bruch + 0.03) return max(0.4, (t - bruch) * L - 0.4); const b = breit(klemm(t, 0.02, 1)), e = hypot(X / max(b, 0.3), (Y - T) / T), d = (e - 1) * min(max(b, 0.3), T), schale = Y > T + 0.35 ? hypot(max(0, abs(X) - b), Y - T - 0.35) : abs(d) - 0.2; return max(schale, ab - z, abs(z) - L * 0.5); }, kasten: [-7, -1, -L / 2, 7, 9, L / 2], h: 0, ziel: [0, 0.5, L * 0.12], hoch: T + 3, rad: L * 0.52, innen: [0, 1.4, L * 0.12, 3] };
+    return { L, T, bruch, breit, rumpf, dreh: (x, y) => [x * c - y * s, x * s + y * c - 0.55], fest: (x, y, z) => {
+      const q = y + 0.55, X = x * c + q * s, Y = -x * s + q * c, b = breit(klemm(0.5 - z / L, 0.02, bruch)), d = (hypot(X / max(b, 0.3), (Y - T) / T) - 1) * min(max(b, 0.3), T), l = max(ab - z, z - L * 0.5);
+      const schale = (Y > T + 0.35 ? hypot(abs(X) - b, Y - T - 0.35) : abs(d)) - 0.2; return l > 0 ? hypot(l, max(0, schale)) : schale;          // Über der Reling und hinter dem Bruch ist es offen: Man kann von oben und von hinten in den Rumpf
+    }, kasten: [-7, -1, -L / 2, 7, 9, L / 2], h: 0, ziel: [0, 0.5, L * 0.12], hoch: T + 3, rad: L * 0.52, innen: [0, 1.4, L * 0.12, 3] };
   },
   ruine(r) {
     const n = 9 + floor(3 * r()), R = 7 + 1.5 * r(), S = []; for (let k = 0; k < n; k++) { const a = (k / n) * TAU, h = r() < 0.55 ? 5.2 : 1.2 + 2.6 * r(); S.push({ x: cos(a) * R, z: sin(a) * R, h, r: 0.52, a, k }); }

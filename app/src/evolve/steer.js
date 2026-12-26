@@ -5,7 +5,8 @@
 //
 // Der Regler kennt keine Schrauben, nur einen Pegel: wie viel vom Möglichen gezeigt wird. Die Leiter übersetzt ihn: Zu
 // jedem Pegel gehört die Einstellung mit der höchsten gewichteten Qualität für die erlaubte Last – nach dem, was über die
-// Kosten jeder Schraube gelernt wurde. Vereinbarung: größer heißt schöner und teurer; ist es umgekehrt, trägt die Schraube
+// Kosten jeder Schraube gelernt wurde. Hat eine Schraube ein „erst“, fällt sie bis dorthin, bevor die übrigen nachgeben: Unscheinbares und Fernes
+// geht vor Schärfe. Vereinbarung: größer heißt schöner und teurer; ist es umgekehrt, trägt die Schraube
 // ein negatives Gewicht.
 //
 // Fest und nicht entwickelbar sind die Schutzregeln: nie außerhalb der Grenzen, nie zwei Änderungen zugleich, harte
@@ -40,7 +41,7 @@ export class Steer {
       const w = Math.abs(Number(k.weight)) || 0.05, span = k.max - k.min, q = old.get(k.id), step = k.type === 'bool' ? span : k.type === 'int' ? Math.max(1, k.step || 1) : k.step > 0 ? k.step : span / 48;
       const prior = (k.cost === 'mem' ? 0.05 : k.cost === 'cpu' ? 0.14 : 0.24) * w; sum += w;
       const dv = clamp(Number.isFinite(k.def) ? k.def : Number.isFinite(k.value) ? k.value : k.min, k.min, k.max), v = Number.isFinite(k.value) ? clamp(k.value, k.min, k.max) : dv, inv = k.weight < 0;
-      return { id: k.id, min: k.min, max: k.max, step, int: k.type !== 'float', inv, smooth: k.smooth !== false, cost: k.cost, w, u: 0, set: NaN, want: 0, a: q ? q.a * (span / (q.max - q.min)) : prior, a0: prior, m0: q ? q.m0 : prior * prior * 0.7 + 0.002, m1: 0, def: this._u({ min: k.min, max: k.max, inv }, dv), v, dv };
+      return { id: k.id, min: k.min, max: k.max, step, int: k.type !== 'float', inv, smooth: k.smooth !== false, cost: k.cost, erst: Number.isFinite(k.erst) ? clamp(k.erst, 0, 1) : 1, w, u: 0, set: NaN, want: 0, a: q ? q.a * (span / (q.max - q.min)) : prior, a0: prior, m0: q ? q.m0 : prior * prior * 0.7 + 0.002, m1: 0, def: this._u({ min: k.min, max: k.max, inv }, dv), v, dv };
     });
     for (const k of this.k) { k.w /= sum || 1; k.set = k.v; k.u = k.want = this._u(k, k.v); k.sorted = 0; }
     this.base = this.base ?? { a: -1.1, a0: -1.1, m0: 0.3, m1: 0 };
@@ -59,12 +60,13 @@ export class Steer {
 
   /**
    * Beste Einstellung für einen Pegel: Jede Schraube steigt, solange ihr nächstes Stück mehr Qualität je Last bringt als
-   * der gemeinsame Preis (Lagrange). Harte Schrauben bleiben stehen, solange kein Schnitt ist.
+   * der gemeinsame Preis (Lagrange). Harte Schrauben bleiben stehen, solange kein Schnitt ist. Reicht die Last für alles
+   * oberhalb von „erst“, bewegen sich nur die Schrauben, die eines haben; sonst liegen sie darunter und die übrigen mit ihnen.
    */
   plan(level, hard) {
-    const budget = level * this.spanAll; let lo = 0, hi = 400, fixed = 0;
+    const budget = level * this.spanAll; let lo = 0, hi = 400, fixed = 0, sockel = 0; for (const k of this.k) sockel += k.a * Math.min(this.cap(k), k.erst); const oben = budget >= sockel;
     for (const k of this.k) if (!k.smooth && !hard) { k.want = Math.min(k.u, this.cap(k)); fixed += k.a * k.want; }
-    for (let it = 0; it < 26; it++) { const p = (lo + hi) / 2; let s = fixed; for (const k of this.k) { if (!k.smooth && !hard) continue; k.want = Math.min(this.cap(k), clamp((1.35 - (p * k.a) / (k.w + 1e-9)) / 0.7, 0, 1)); s += k.a * k.want; } if (s > budget) lo = p; else hi = p; }
+    for (let it = 0; it < 26; it++) { const p = (lo + hi) / 2; let s = fixed; for (const k of this.k) { if (!k.smooth && !hard) continue; const c = this.cap(k), e = Math.min(c, k.erst); k.want = clamp((1.35 - (p * k.a) / (k.w + 1e-9)) / 0.7, oben ? e : 0, oben ? c : e); s += k.a * k.want; } if (s > budget) lo = p; else hi = p; }
   }
 
   /** Stellt eine Schraube, liest zurück, was die App daraus gemacht hat, und rechnet damit weiter. */
