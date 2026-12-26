@@ -80,7 +80,7 @@ export class Spiel {
   sage(text, ms = 5200) { this.sagt.textContent = text; this.sagt.classList.add('is-on'); clearTimeout(this._ts); this._ts = setTimeout(() => this.sagt.classList.remove('is-on'), ms); }
   /** Belohnung: Bild, Titel, Satz – und erst weiter, wenn man will */
   _belohne(bild, klein, titel, text) { const d = el('div'), s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', BILD[bild] || BILD.wach); s.append(p); const b = el('button', '', t('spWeiter')); b.type = 'button'; d.append(s, el('small', '', klein), el('h2', '', titel), el('p', '', text), b); (this.warte ||= []).push(d); b.addEventListener('click', () => { this.lohnEl.classList.remove('is-on'); setTimeout(() => { this.warte.shift(); this._naechsteBelohnung(); }, 500); }); if (this.warte.length === 1) this._naechsteBelohnung(); }
-  _naechsteBelohnung() { const d = this.warte[0]; if (!d) { this.lohnEl.replaceChildren(); delete document.body.dataset.sprich; return; } document.body.dataset.sprich = '1'; this.lohnEl.replaceChildren(d); this.lohnEl.classList.add('is-on'); }
+  _naechsteBelohnung() { const d = this.warte[0]; if (!d) { this.lohnEl.replaceChildren(); delete document.body.dataset.sprich; const T = this._tDann; this._tDann = null; if (T) this.titelText(...T); return; } document.body.dataset.sprich = '1'; this.titel.classList.remove('is-on'); this.lohnEl.replaceChildren(d); this.lohnEl.classList.add('is-on'); }
 
   funke(n = 1) { for (let i = 0; i < n; i++) { this.s.funken++; const k = lohn(this.s.funken); if (!k) continue; if (k === 'wunsch') this.s.wuensche++; this.s.frei[k] = Date.now(); if (k === 'sprung') this.app.player.sprung = 1.95; const wer = this.place?.snap.familie?.[1]?.name || 'GENESIS'; this._belohne(k, t('spLohn'), t(`fr_${k}`), fuell(`fr_${k}_i`, wer)); } this.sichere(true); }
 
@@ -114,7 +114,8 @@ export class Spiel {
   karte(name, text, W, tief = false) { this.redet = { wer: null, p: null }; document.body.dataset.sprich = '1'; const w = el('div', 'wahl'); for (const [x, tu] of W) { const b = el('button', '', x); b.type = 'button'; b.addEventListener('click', tu); w.append(b); } this.rede.classList.toggle('ist-tief', tief); this.rede.replaceChildren(el('b', '', name), el('p', '', text), w); this.rede.classList.add('is-on'); }
   /** Erzählt etwas als Untertitel. art: 'rede' jemand spricht, 'leise' ein Hinweis, 'tief' eine Stimme im Kopf */
   erzaehle(text, art = 'leise') { this.sagt.classList.toggle('ist-tief', art === 'tief'); this.sage(text, 2600 + text.length * (art === 'leise' ? 62 : 78)); }
-  titelText(a, b) { this.titel.children[0].textContent = a; this.titel.children[1].textContent = b; this.titel.classList.add('is-on'); clearTimeout(this._tt); this._tt = setTimeout(() => this.titel.classList.remove('is-on'), 5200); }
+  /** Große Schrift oben. Liegt gerade eine Belohnungskarte da, wartet sie, bis die Karte weg ist */
+  titelText(a, b) { if (this.warte?.length) { this._tDann = [a, b]; return; } this.titel.children[0].textContent = a; this.titel.children[1].textContent = b; this.titel.classList.add('is-on'); clearTimeout(this._tt); this._tt = setTimeout(() => this.titel.classList.remove('is-on'), 5200); }
   blaseText(text, ms) { this.sagt.classList.remove('ist-tief'); this.sage(text, ms); }
 
   /** Farbe im Ton des Ortes; x: 0 … 1 durch seine Palette */
