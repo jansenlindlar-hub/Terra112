@@ -60,24 +60,34 @@ tRough = mix(mix(0.05, 0.22, smoothstep(80.0, 2600.0, gwL)) + 0.05 * bahn, 0.75,
 // In der Ferne sieht man vor allem die Wellenflächen, die einem zugewandt sind: Sie spiegeln den hohen, blauen Himmel, nicht den hellen Rand
 tMirror = (1.0 - f) * smoothstep(0.02, 0.5, t) * mix(0.92, 0.46, smoothstep(60.0, 1500.0, gwL)) * mix(1.0, 0.82, bahn); gwHimmel = mix(0.9, 0.0, uMirror) * (1.0 - f);`;
 
+/** Ein Bach: ein klarer Film über dem Bett, der die Steine darunter zeigt. vFluss: Richtung, Tempo [m/s], Weg flussab [m]; das Wellenbild wandert mit der Strömung */
+const BACH = (lib) => /* glsl */ `
+vec2 wp = vTerraWPos.xz; vec3 gwV = vTerraWPos - cameraPosition; float gwL = length(gwV); gwV /= max(gwL, 0.01); float gwD = vTiefe; if (gwD < -0.04) discard;
+float t = max(gwD, 0.0), fl = vFluss.z, nah = 1.0 - smoothstep(25.0, 170.0, gwL), p0 = fract(uTime * 0.6), p1 = fract(uTime * 0.6 + 0.5), g = abs(p0 * 2.0 - 1.0); vec2 dr = vFluss.xy, a0 = wp - dr * fl * (p0 - 0.5) * 1.7, a1 = wp + 5.3 - dr * fl * (p1 - 0.5) * 1.7, wg = vec2(0.0);
+${lib ? 'if (uGroundLib > 0.01) { wg = mix(texture2D(tWaterN, a0 * 0.37).rg + 0.7 * texture2D(tWaterN, a0 * 1.03).rg, texture2D(tWaterN, a1 * 0.37).rg + 0.7 * texture2D(tWaterN, a1 * 1.03).rg, g) - 0.85; wg *= uGroundLib * nah; } else' : ''}
+{ vec2 w0 = a0 * 2.6, w1 = a1 * 2.6; float n0 = terraNoise(w0), n1 = terraNoise(w1); wg = mix(vec2(terraNoise(w0 + vec2(0.35, 0.0)), terraNoise(w0 + vec2(0.0, 0.35))) - n0, vec2(terraNoise(w1 + vec2(0.35, 0.0)), terraNoise(w1 + vec2(0.0, 0.35))) - n1, g) * 0.9 * nah; }
+wg *= 0.4 + 0.45 * fl; float s = vFluss.w - uTime * fl, q = dot(wp, vec2(-dr.y, dr.x)), z = terraNoise(vec2(s * 0.75, q * 3.2)), z2 = terraNoise(vec2(s * 2.3 + 9.0, q * 8.5)), schnell = smoothstep(0.75, 1.5, fl), f = smoothstep(0.62, 0.86, z * 0.62 + z2 * 0.5) * (0.12 + 0.88 * schnell); f = max(f, (1.0 - smoothstep(0.0, 0.05 + 0.04 * z, t)) * smoothstep(0.42, 0.7, z2) * 0.6) * (1.0 - smoothstep(60.0, 260.0, gwL)); if (f > 0.01 && gwL < 40.0) f = gwSchaum(wp - dr * uTime * fl * 0.5 + wg, f, gwL);
+diffuseColor.rgb *= vec3(0.80, 0.83, 0.82) * f * 0.85 + vec3(0.035, 0.115, 0.105) * (1.0 - exp(-t * 2.6));
+tRough = mix(0.07, 0.75, f); tNormalW = vec3(-wg.x, 0.0, -wg.y); gwSpec = 1.0; tMirror = (1.0 - f) * smoothstep(0.0, 0.1, t) * mix(0.9, 0.55, smoothstep(40.0, 400.0, gwL)); gwHimmel = mix(0.9, 0.0, uMirror) * (1.0 - f);`;
+
 export class Wasser {
   /** @param {object} o { scene, far, orte, klar } klar: nah durchsichtig */
   constructor({ scene, far, orte, klar = false }) {
     this.scene = scene; this.orte = orte; this.klar = klar; const netz = (g) => { const n = new THREE.Mesh(g); n.renderOrder = 2; n.frustumCulled = false; n.receiveShadow = true; scene.add(n); return n; };
-    this.netz = netz(scheibe(klar ? [KLAR, 200, 600, 1600, 4000, far, 90000] : [0, 60, 200, 600, 1600, 4000, far, 90000])); this.nah = klar ? netz(scheibe([0, 40, KLAR])) : null; this.seen = new THREE.Group(); scene.add(this.seen);
+    this.netz = netz(scheibe(klar ? [KLAR, 200, 600, 1600, 4000, far, 90000] : [0, 60, 200, 600, 1600, 4000, far, 90000])); this.nah = klar ? netz(scheibe([0, 40, KLAR])) : null; this.seen = new THREE.Group(); this.laeufe = new THREE.Group(); scene.add(this.seen, this.laeufe);
     this.U = { uInsel: { value: Array.from({ length: INSELN }, () => new THREE.Vector4()) } }; this._t = 0; this.sea = 0;
   }
   setze({ key, land, sea, uniforms, snap }) {
     // Türkis, ein Stück auf den Ton der Welt zu: Violettes Land bekommt tieferes Blau, goldenes ein grüneres Wasser
     const q = farbklang(snap), c = [0, 0, 0], h = 0.53 + 0.05 * Math.sign(weg(0.53, q.ton)) * Math.min(1, Math.abs(weg(0.53, q.ton)) / 0.2); oklch(0.62, 0.095, h, c); atmo.uSeeF.value.fromArray(c); oklch(0.27, 0.062, tonMisch(h, 0.68, 0.35), c); atmo.uSeeT.value.fromArray(c); this.sea = sea;
-    const alt = [this.netz.material, this.stoffSee, this.nah?.material], o = { land, sea, uniforms }; this.netz.material = this._stoff({ ...o, key: `gw-meer-${key}`, art: 0 }); this.stoffSee = this._stoff({ ...o, key: 'gw-see', art: 1 }); if (this.nah) this.nah.material = this._stoff({ ...o, key: `gw-klar-${key}`, art: 2 }); for (const m of this.seen.children) m.material = this.stoffSee; for (const m of alt) m?.dispose?.();
+    const alt = [this.netz.material, this.stoffSee, this.stoffBach, this.nah?.material], o = { land, sea, uniforms }; this.netz.material = this._stoff({ ...o, key: `gw-meer-${key}`, art: 0 }); this.stoffSee = this._stoff({ ...o, key: 'gw-see', art: 1 }); this.stoffBach = this._stoff({ ...o, key: 'gw-bach', art: 3 }); for (const m of this.laeufe.children) m.material = this.stoffBach; if (this.nah) this.nah.material = this._stoff({ ...o, key: `gw-klar-${key}`, art: 2 }); for (const m of this.seen.children) m.material = this.stoffSee; for (const m of alt) m?.dispose?.();
   }
   _stoff({ key, land, sea, uniforms, art }) {
-    const lib = isPBR(), see = art === 1, film = art === 2;
+    const lib = isPBR(), bach = art === 3, see = art === 1 || bach, film = art > 1;
     // Der Film gibt seinen Glanz dazu und nimmt dem, was darunter liegt, so viel, wie er selbst hell ist: Schaum deckt, klares Wasser nicht. In der Deckkraft steht weiter die Spiegelkraft (render/post.js)
     return gewand(base({ roughness: 0.06, ...(film ? { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor } : {}) }), {
-      key: `${key}-${lib ? 1 : 0}`, film, uniforms: { ...uniforms, ...this.U, uKl: bodenU.uKl, ...(lib ? { tWaterN: groundLib.uniforms.tWaterN, uGroundLib: groundLib.uniforms.uGroundLib } : {}) }, ...(see ? { vertexPars: 'attribute float aTief;\nvarying float vTiefe;\n', vertexMain: 'vTiefe = aTief;\n' } : {}),
-      fragmentPars: `${see ? 'varying float vTiefe;\n' : ''}${SCHAUM_GLSL}uniform vec2 uGenFar;\nuniform vec3 uKl[10];\nuniform vec4 uInsel[${INSELN}];\n${lib ? 'uniform sampler2D tWaterN;\nuniform float uGroundLib;\n' : ''}${see ? '' : TIEFE_GLSL + SCHELF_GLSL + BEWUCHS_GLSL + (film ? '' : GRUNDFARBE_GLSL) + land}\n`, fragmentMap: FARBE(sea, lib, art), fragmentFinal: art ? '' : 'tEdge = smoothstep(uGenFar.x, uGenFar.y, length(vTerraWPos.xz - cameraPosition.xz));\n' });
+      key: `${key}-${lib ? 1 : 0}`, film, uniforms: { ...uniforms, ...this.U, uKl: bodenU.uKl, ...(lib ? { tWaterN: groundLib.uniforms.tWaterN, uGroundLib: groundLib.uniforms.uGroundLib } : {}) }, ...(see ? { vertexPars: `attribute float aTief;\nvarying float vTiefe;\n${bach ? 'attribute vec4 aFluss;\nvarying vec4 vFluss;\n' : ''}`, vertexMain: `vTiefe = aTief;\n${bach ? 'vFluss = aFluss;\n' : ''}` } : {}),
+      fragmentPars: `${see ? 'varying float vTiefe;\n' : ''}${bach ? 'varying vec4 vFluss;\n' : ''}${SCHAUM_GLSL}uniform vec2 uGenFar;\nuniform vec3 uKl[10];\nuniform vec4 uInsel[${INSELN}];\n${lib ? 'uniform sampler2D tWaterN;\nuniform float uGroundLib;\n' : ''}${see ? '' : TIEFE_GLSL + SCHELF_GLSL + BEWUCHS_GLSL + (film ? '' : GRUNDFARBE_GLSL) + land}\n`, fragmentMap: bach ? BACH(lib) : FARBE(sea, lib, art), fragmentFinal: art ? '' : 'tEdge = smoothstep(uGenFar.x, uGenFar.y, length(vTerraWPos.xz - cameraPosition.xz));\n' });
   }
 
   /** Legt die Flächen der Teiche und Seen. L: Gewässer (meer/gewaesser.js), h: (x, z) → Boden. Unveränderte bleiben liegen */
@@ -85,13 +95,19 @@ export class Wasser {
     const alt = new Map(this.seen.children.map((m) => [m.userData.G, m])); for (const G of L) if (!alt.delete(G)) { const m = new THREE.Mesh(teich(G, h), this.stoffSee); m.position.set(G.x, G.spiegel, G.z); m.receiveShadow = true; m.renderOrder = 2; m.matrixAutoUpdate = false; m.updateMatrix(); m.userData.G = G; this.seen.add(m); }
     for (const m of alt.values()) { this.seen.remove(m); m.geometry.dispose(); }
   }
+  /** Bachläufe (region/bett.js). h: Boden mit Bett */
+  laufe(L, h, neu = false) {
+    if (neu) for (const m of [...this.laeufe.children]) { this.laeufe.remove(m); m.geometry.dispose(); }
+    for (const m of [...this.laeufe.children]) if (!L.includes(m.userData.B)) { this.laeufe.remove(m); m.geometry.dispose(); } for (const B of L) if (!this.laeufe.children.some((m) => m.userData.B === B)) { const g = bachband(B, h), m = new THREE.Mesh(g, this.stoffBach); m.position.copy(g.userData.o); m.userData = { B, y: m.position.y }; m.renderOrder = 2; m.receiveShadow = true; this.laeufe.add(m); }
+    for (const m of this.laeufe.children) { const v = m.userData.B.voll; m.visible = v > 0.01; m.position.y = m.userData.y - 0.36 * (1 - v); }
+  }
   update(cam) {
     const x = Math.round(cam.x / 16) * 16, z = Math.round(cam.z / 16) * 16, S = atmo.uSee.value; for (const n of [this.netz, this.nah]) n?.position.set(x, this.sea, z);
     S.set(this.sea, this.nah ? 1 : 0, (1 - atmo.uNight.value) * atmo.uSunGlint.value * 1.5, 0); atmo.uNass.value.set(this.sea, 0.32 + 0.2 * Math.min(2, atmo.uWind.value), 1, 0);
     if (--this._t > 0) return; this._t = 40; for (const m of this.seen.children) { const G = m.userData.G; m.visible = Math.hypot(G.x - cam.x, G.z - cam.z) < SICHT + G.r; }
     if (!this.orte) return; const L = this.orte.alle.filter((o) => o.nass > 0.02).map((o) => [Math.hypot(o.x - cam.x, o.z - cam.z), o]).sort((a, b) => a[0] - b[0]); for (let i = 0; i < INSELN; i++) { const o = L[i]?.[1]; if (o) this.U.uInsel.value[i].set(o.x, o.z, o.R, 0); else this.U.uInsel.value[i].set(0, 0, 0, 0); }
   }
-  dispose() { atmo.uSee.value.y = 0; for (const n of [this.netz, this.nah]) if (n) { this.scene.remove(n); n.geometry.dispose(); n.material.dispose(); } this.scene.remove(this.seen); for (const m of this.seen.children) m.geometry.dispose(); this.stoffSee?.dispose(); }
+  dispose() { atmo.uSee.value.y = 0; for (const n of [this.netz, this.nah]) if (n) { this.scene.remove(n); n.geometry.dispose(); n.material.dispose(); } this.scene.remove(this.seen, this.laeufe); for (const m of [...this.seen.children, ...this.laeufe.children]) m.geometry.dispose(); this.stoffSee?.dispose(); this.stoffBach?.dispose(); }
 }
 
 /** Die Fläche eines Teichs: Ringe, zum Ufer hin enger, mit der Tiefe in jeder Ecke. Sie reicht ein Stück unter das Ufer, damit keine Fuge bleibt */
@@ -99,6 +115,15 @@ function teich(G, h) {
   const n = Math.min(84, Math.max(28, Math.round(G.r * 2.4))), R = G.gebaut ? [0.5, 0.86, 0.985] : [0.22, 0.42, 0.58, 0.71, 0.81, 0.89, 0.95, 1, 1.05], P = [0, 0, 0], T = [G.spiegel - h(G.x, G.z)], I = []; for (const q of R) for (let i = 0; i < n; i++) { const a = (i / n) * 6.283185, l = q * G.r * (G.gebaut ? 1 : rand(G, a)), x = Math.sin(a) * l, z = Math.cos(a) * l; P.push(x, 0, z); T.push(G.gebaut ? G.tief : G.spiegel - h(G.x + x, G.z + z)); }
   for (let i = 0; i < n; i++) I.push(0, 1 + i, 1 + ((i + 1) % n)); for (let k = 0; k < R.length - 1; k++) for (let i = 0; i < n; i++) { const a = 1 + k * n + i, b = 1 + k * n + ((i + 1) % n); I.push(a, a + n, b, b, a + n, b + n); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('aTief', new THREE.Float32BufferAttribute(T, 1)); g.setIndex(I); g.computeBoundingSphere(); return g;
+}
+
+/** Das Wasserband eines Bachs, breiter als sein Bett: Wo es aufhört, entscheidet das Ufer. Jede Ecke kennt Tiefe, Richtung und Tempo */
+function bachband(B, h) {
+  const L = B.L, M = 6, P = [], T = [], F = [], I = [], o = L[Math.floor((B.von + L.length) / 2)], y0 = Math.min(...L.slice(B.von).map((q) => q.w)); let s = 0, z = 0; for (let i = B.von; i < L.length; i++) {
+    const a = L[Math.max(B.von, i - 1)], q = L[i], c = L[Math.min(L.length - 1, i + 1)], l = Math.hypot(c.x - a.x, c.z - a.z) || 1; if (i > B.von) s += Math.hypot(q.x - a.x, q.z - a.z); const v = Math.min(2.2, 0.55 + 9 * Math.max(0, (a.w - c.w) / l)); for (let j = 0; j <= M; j++) { const e = (j / M - 0.5) * q.s, x = q.x + q.nx * e, k = q.z + q.nz * e; P.push(x - o.x, q.w - y0, k - o.z); T.push(j && j < M ? q.w - h(x, k) : Math.min(q.w - h(x, k), q.u > 1 ? -0.07 : 0.2)); F.push((c.x - a.x) / l, (c.z - a.z) / l, v * (1 - 0.5 * (2 * j / M - 1) ** 2), s); }
+    if (z++) for (let j = 0; j < M; j++) { const e = (z - 1) * (M + 1) + j, d = e - M - 1; I.push(d, d + 1, e, d + 1, e + 1, e); }
+  }
+  const g = new THREE.BufferGeometry(), n = P.length / 3, N = new Float32Array(n * 3); for (let i = 0; i < n; i++) N[i * 3 + 1] = 1; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aTief', new THREE.Float32BufferAttribute(T, 1)); g.setAttribute('aFluss', new THREE.Float32BufferAttribute(F, 4)); g.setIndex(I); g.computeBoundingSphere(); g.userData.o = new THREE.Vector3(o.x, y0, o.z); return g;
 }
 
 /** Scheibe oder Ring aus Ringen, nah fein, fern grob. R: Halbmesser von innen nach außen, 0 heißt bis zur Mitte. Hinter dem letzten Land nimmt das Meer die Farbe des Himmels an */

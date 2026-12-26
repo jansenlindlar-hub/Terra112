@@ -26,14 +26,14 @@ const NONE = -Infinity;
 export class OwnPlace {
   /** @param {object} o { engine, snap } snap: Schnappschuss aus evolve/world.js */
   constructor({ engine, snap }) {
-    this.engine = engine; this.snap = snap; this.uhr = 10.5; const O = this.orte = new Orte({ engine, land: (x, z) => { const l = this.snap.land; return seegrund(x, z, l.js(x, z), l.sea || 0); } }); O.setze(snap.orte || []); this.baugrund = null;
+    this.engine = engine; this.snap = snap; this.uhr = 10.5; const O = this.orte = new Orte({ engine, land: (x, z) => { const l = this.snap.land; return seegrund(x, z, l.js(x, z), l.sea || 0); } }); O.setze(snap.orte || []); this.baugrund = null; this.baeche = [];                  // Bachläufe (region/bett.js)
     // Das Land in Schichten: Formel, unter Wasser zum Meeresgrund geformt, und Orte, darauf Bauplätze (trocken), ebene Plätze unter den Bauwerken am Meeresgrund, darin Teiche und Seen (h)
-    const seen = this._seen = new Gewaesser(), trocken = this.trocken = (x, z) => { const y = O.hoehe(x, z); return this.baugrund ? this.baugrund.hoehe(x, z, y) : y; }, sea = snap.land.sea || 0, eben = (x, z, y) => (y < sea && this.meer ? this.meer.ebne(x, z, y) : y), h = this.h = (x, z) => seen.hoehe(x, z, eben(x, z, trocken(x, z))); this._wunsch = []; this._gefuellt = 0; this._seeT = 0;
+    const seen = this._seen = new Gewaesser(), trocken = this.trocken = (x, z) => { const y0 = O.hoehe(x, z), y = this.baugrund ? this.baugrund.hoehe(x, z, y0) : y0; let b = y; for (const B of this.baeche) b = B.hoehe(x, z, b); return b; }, sea = snap.land.sea || 0, eben = (x, z, y) => (y < sea && this.meer ? this.meer.ebne(x, z, y) : y), h = this.h = (x, z) => seen.hoehe(x, z, eben(x, z, trocken(x, z))); this._wunsch = []; this._gefuellt = 0; this._seeT = 0;
     this.terrain = new Terrain({ scene: engine.scene, far: engine.level === 'low' ? 5200 : 9000, orte: O, klar: engine.level !== 'low' }); this.luft = new Luft(); this.teilchen = new Teilchen(engine);
     this.meer = new Meer({ engine, scene: engine.scene, h, roh: (x, z) => seen.hoehe(x, z, trocken(x, z)), sea, frei: (x, z, r) => O.frei(x, z, r) && seen.frei(x, z, 0.5) && (!this.baugrund || this.baugrund.frei(x, z, 0)) });
     this.meer.nachOrt = (L) => { for (const o of L) { const r = Meeresorte.sockel(o.art) * 1.7; if (r) { this.terrain.neuIm(o.x, o.z, r, false); this.flora.leereIm(o.x, o.z, r); this._platz = true; } } };
     this.flora = new Flora({ scene: engine.scene, engine, h, seed: snap.seed, laune: (x, z) => this.snap.stimmung?.[this.zone(x, z)] || 0, frei: (x, z, r, rand) => O.frei(x, z, r, rand) && (!lage.spur || r < 0.2 || lage.spur.frei(x, z, r)) && seen.frei(x, z, rand ? 16 : 0.3) && (!this.baugrund || this.baugrund.frei(x, z, rand ? 26 : 0)) });
-    const spiegel = (x, z) => seen.bei(x, z)?.spiegel ?? (this.snap.land.sea || 0), flora = this.flora, D = flora.dorf;
+    const spiegel = (x, z) => seen.bei(x, z)?.spiegel ?? this._bach(x, z) ?? (this.snap.land.sea || 0), flora = this.flora, D = flora.dorf;
     this.collision = {
       ground: (x, z) => Math.max(h(x, z), spiegel(x, z)), hasDetail: () => true, isWater: (x, z) => h(x, z) < spiegel(x, z), deckAt: (x, z, max) => D.dach(x, z, max), roofAt: (x, z, max) => D.dach(x, z, max + STUFE - 0.55), insideBuilding: (x, z, y) => D.massiv(x, z, y),
       // Häuser halten Klotz für Klotz auf (siedlung.js), Stämme und Steine als Kreis
@@ -58,7 +58,11 @@ export class OwnPlace {
    * Das Wasser an einer Stelle, gleich welches.
    * @returns {{ spiegel: number, grund: number, art: string, id?: string }|null} Höhe der Oberfläche und des Bodens darunter [m]; art: 'meer', 'see', 'teich', 'becken', 'brunnen' oder was beim Anlegen stand; null im Trockenen
    */
-  wasser(x, z) { const G = this._seen.bei(x, z), grund = this.h(x, z), spiegel = G ? G.spiegel : this.snap.land.sea || 0; return grund < spiegel ? { spiegel, grund, art: G ? G.art : 'meer', ...(G && { id: G.id }) } : null; }
+  wasser(x, z) { const G = this._seen.bei(x, z), B = G ? undefined : this._bach(x, z), grund = this.h(x, z), spiegel = G ? G.spiegel : B ?? (this.snap.land.sea || 0); return grund < spiegel ? { spiegel, grund, art: G ? G.art : B === undefined ? 'meer' : 'bach', ...(G && { id: G.id }) } : null; }
+
+  _bach(x, z) { for (const B of this.baeche) { const w = B.spiegel(x, z); if (w !== undefined) return w; } return undefined; }
+  /** Nach jeder Änderung an baeche oder ihrem Wasserstand (B.voll). neu: Der Boden ringsum hat sich geändert */
+  laufe(neu = false) { this.terrain.meer?.laufe(this.baeche, this.h, neu); }
 
   /** Gewässer auf Wunsch: { x, z, r, spiegel?, tief?, art?, id? } (meer/gewaesser.js · fasse). Die Liste ersetzen oder ergänzen genügt */
   get gewaesser() { return this._wunsch; }

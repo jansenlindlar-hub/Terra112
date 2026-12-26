@@ -38,9 +38,9 @@ function tafeln(p, h) {
 }
 
 /** Malt Wege, Bachbett, Plätze und Felder. S: Spuren */
-export function male(S, p) {
+export function male(S, p, bett = null) {
   for (const s of p.netz.S) { const n = s.P.length; if (s.art) { const Q = s.P.filter((q) => !q[3]); if (Q.length > 1) S.weg(Q, s.breit); } else S.weg(s.P, (i) => s.breit * (1 + 0.16 * Math.sin(i * 0.7 + s.i) + 0.1 * Math.sin(i * 0.23)) * (i < 2 || i > n - 3 ? 1.15 : 1)); }
-  if (p.bach) S.bett(p.bach, (i) => 1.15 + 0.5 * Math.sin(i * 0.31) * Math.sin(i * 0.13 + 1) + 0.9 * klemm((i - p.bach.length + 14) / 14, 0, 1)); const { O } = p; if (O.dorf) { S.platz(O.dorf.x, O.dorf.z, 11, 0.9); S.platz(O.dorf.x, O.dorf.z, 25, 0.42); } for (const v of p.viertel) S.platz(v.x, v.z, v.R * 0.9, { markt: 0.95, werft: 0.8, ober: 0.5, pfahl: 0 }[v.art]);
+  if (p.bach) S.bett(p.bach, (i) => (bett ? (bett.L[i].e > 0.2 ? 2 * bett.L[i].b + 0.5 : 0.1) : 1.6)); const { O } = p; if (O.dorf) { S.platz(O.dorf.x, O.dorf.z, 11, 0.9); S.platz(O.dorf.x, O.dorf.z, 25, 0.42); } for (const v of p.viertel) S.platz(v.x, v.z, v.R * 0.9, { markt: 0.95, werft: 0.8, ober: 0.5, pfahl: 0 }[v.art]);
   if (O.muehle) S.platz(O.muehle.x, O.muehle.z, 6, 0.8); if (O.bruch) S.platz(O.bruch.x, O.bruch.z, 12, 1); if (O.saline) S.platz(O.saline.x, O.saline.z, 13, 1); if (O.weide) S.platz(O.weide.x, O.weide.z, 7, 0.7); if (O.quelle) S.platz(O.quelle.x, O.quelle.z, 5, 0.5); if (O.turm) S.platz(O.turm.x, O.turm.z, 7, 0.6);
   if (O.acker) { const w = 0.93; for (const [a, b, x, z] of [[8, 6, 0, 0], [7, 6, 14.5, 3], [8, 5, -3, 13.5], [6.5, 5.5, 13, 15.5]]) S.acker(O.acker.x + x * Math.cos(w) + z * Math.sin(w), O.acker.z - x * Math.sin(w) + z * Math.cos(w), a, b, w); }
   return S;

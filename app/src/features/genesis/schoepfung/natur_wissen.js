@@ -38,6 +38,7 @@ export const NATUR = {
   salzgarten: D('Salzgarten', 'Salt garden', 'm', 'salzgarten* salzgaerten* saline* salzpfanne* salzbecken*', 13, (S, g) => landteil(S, g, 'salzgarten', 'steg'), { bau: 1 }),
   steinbruch: D('Steinbruch', 'Quarry', 'm', 'steinbruch* steinbrueche*', 12, (S, g) => landteil(S, g, 'bruchwand', 'kalk'), { bau: 1 }),
   hoehlentor: D('Höhlentor', 'Cave gate', 'n', 'hoehlentor* hoehleneingang* hoehleneingaenge* mine minen bergwerk*', 5, (S, g) => landteil(S, g, 'hoehlentor', 'steg'), { bau: 1 }),
+  laufbrunnen: D('Laufbrunnen', 'Trough fountain', 'm', 'laufbrunnen* viehtraenke* traenke* wassertrog* brunnentrog*', 2.4, (S, g) => landteil(S, { ...g, lt: { voll: 1, ...(g.lt || {}) } }, 'laufbrunnen', 'kalk'), { bau: 1 }),
   quelltopf: D('Quelltopf', 'Spring pool', 'm', 'quelltopf* quelle quellen sinterbecken* sinterterrasse* thermalquelle*', 4, (S, g) => landteil(S, g, 'quelltopf', 'kalk'), { bau: 1 }),
   glockenhaus: D('Haus unter Wasser', 'Underwater house', 'n', 'unterwasserhaus* unterwasserhaeuser* taucherglocke* glockenhaus* meerhaus*', 3, (S, g) => landteil(S, g, 'glockenhaus', 'meer'), { bau: 1 }),
   tangfeld: D('Tangfeld', 'Kelp field', 'n', 'tangfeld* algenfeld* algenfarm*', 5, (S, g) => landteil(S, g, 'tangfeld', 'meer'), { bau: 1 }),

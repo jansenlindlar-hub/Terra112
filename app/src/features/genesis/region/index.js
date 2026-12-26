@@ -10,6 +10,7 @@
 import { atmo } from '../../../render/atmosphere.js';
 import { getLanguage, t } from '../../../ui/i18n.js';
 import { spurU, Spuren } from '../spuren.js';
+import { Bachbett } from './bett.js';
 import { hinab, hinauf } from './hoehle.js';
 import { hoehlenplan } from './hoehlenplan.js';
 import { REGION } from './kueste.js';
@@ -34,9 +35,14 @@ export class Region {
 
   /** Vor dem ersten Bild einer Welt: Plan und Spurenkarte. place darf noch keine Bauplätze haben, sonst sähe der Plan ein anderes Land */
   bereite(W, place) {
-    this.halte = false; this.raus(); const R = REGIONEN[W?.i]; if (!R || !place) return false; this.i = this.weltId = W.i; this.place = place; this.h = place.h; this.sea = place.snap.land.sea || 0; const roh = (x, z) => place.h(x, z); let q = this.fertig.get(W.i); if (!q) { const p = plane({ ...R, h: roh, meer: this.sea }); if (R.boje) p.boje = R.boje; q = { p, L: stuecke(p, roh, this.sea), hplan: hoehlenplan(p, roh) }; this._feste(q, roh); this.fertig.set(W.i, q); } this.p = q.p; this.L = q.L; this.hplan = q.hplan; Object.assign(this, q.fest);
-    this.spuren = male(new Spuren({ x0: R.x0, z0: R.z0, x1: R.x1, z1: R.z1 }), this.p).setze(); if (this.p.O.meer && place.meer) place.meer.frei = [{ x: this.p.O.meer.x, z: this.p.O.meer.z, r: 27 }];
+    this.halte = false; this.raus(); const R = REGIONEN[W?.i]; if (!R || !place) return false; this.i = this.weltId = W.i; this.place = place; this.h = place.h; this.sea = place.snap.land.sea || 0; const roh = (x, z) => place.h(x, z); let q = this.fertig.get(W.i); if (!q) { const p = plane({ ...R, h: roh, meer: this.sea }); if (R.boje) p.boje = R.boje; q = { p, L: stuecke(p, roh, this.sea), hplan: hoehlenplan(p, roh), bett: p.bach ? new Bachbett(p.bach, roh, { meer: this.sea }) : null }; this._feste(q, roh); this._ansWasser(q); this.fertig.set(W.i, q); } this.p = q.p; this.L = q.L; this.hplan = q.hplan; Object.assign(this, q.fest); this.bett = q.bett; if (q.bett) place.baeche = [q.bett];
+    this.spuren = male(new Spuren({ x0: R.x0, z0: R.z0, x1: R.x1, z1: R.z1 }), this.p, this.bett).setze(); if (this.p.O.meer && place.meer) place.meer.frei = [{ x: this.p.O.meer.x, z: this.p.O.meer.z, r: 27 }];
     const H = this.hier; if (H.wall) this._zeit(Math.min(72, Math.max(0, (Date.now() - H.wall) / 1000 / 420)), true); this._anwenden(true); return true;
+  }
+  /** Was am Bach steht, richtet sich nach seinem Spiegel: Das Mühlrad taucht gerade ein. Am Anfang des Bachs, gleich neben dem Brunnen, steht der Trog, in den er überläuft */
+  _ansWasser(q) {
+    const { bett } = q, M = q.p.O.muehle, m = q.L.find((s) => s.id === 'muehle'); if (!bett) return; if (M && m) { let b = null; for (const s of bett.L) { const d = Math.hypot(s.x - M.x - Math.cos(M.dreh) * 1.72, s.z - M.z + Math.sin(M.dreh) * 1.72); if (!b || d < b.d) b = { d, w: s.w }; } m.y = b.w + 0.07; }
+    const a = bett.L[bett.von], e = bett.L[Math.min(bett.L.length - 1, bett.von + 2)], D = q.p.O.dorf; if (a && D) { const w = Math.atan2(e.x - a.x, e.z - a.z); q.fest.trog = { x: a.x - Math.sin(w) * 1.5, z: a.z - Math.cos(w) * 1.5, dreh: w }; }
   }
   /** Stellen, die nicht im Plan stehen, aber aus ihm folgen */
   _feste(q, h) {
@@ -45,20 +51,24 @@ export class Region {
     F.wasserstelle = q.p.netz.K.find((k) => k.id === 'burg') || O.hafen || O.dorf; F.kippe = ausfluss && O.hoehle ? { x: ausfluss.x, z: ausfluss.z } : null; if (ausfluss) { const a = talwaerts(h, ausfluss.x, ausfluss.z, 18); F.fahne = { x: ausfluss.x + Math.sin(a) * 34, z: ausfluss.z + Math.cos(a) * 34, r: 62 }; }
   }
   /** Bauten setzen, nachdem die Bauhütte die Welt betreten hat und bevor der Boden steht */
-  baue() { if (!this.p) return; const weg = new Set(this.hier.weg); for (const q of this.L) if (!weg.has(q.id)) this.setz(q); this._umbau(true); this.leute.betritt(); this.sound?.heimat?.('kueste'); }
+  baue() { if (!this.p) return; const weg = new Set(this.hier.weg); for (const q of this.L) if (!weg.has(q.id)) this.setz(q); this._umbau(true); this.place.laufe(true); this.leute.betritt(); this.sound?.heimat?.('kueste'); }
   setz(q) { const S = this.S, W = S.platzAn(q.d, q.x, q.z, q.dreh); if (q.y !== undefined) W.y = q.y; if (q.eben) { const [v, R, B] = q.eben; q.eb = { x: q.x + Math.sin(q.dreh) * v, z: q.z + Math.cos(q.dreh) * v, y: W.y, R, B }; } const b = S.bauh.ding({ d: q.d, W, sofort: true, name: q.name || null, r: q.id, eb: q.eb }); if (!b) return null; this.B.set(q.id, b); this.Q.set(q.id, b.g.d); return b; }
   nimm(id) { const b = this.B.get(id); if (!b) return; this.B.delete(id); this.Q.delete(id); this.S.bauh.streiche(b); }
-  raus() { this.leute.raeume(); for (const id of [...this.B.keys()]) this.nimm(id); this.spuren?.dispose(); this.spuren = null; this.B.clear(); this.Q.clear(); this.stand = null; if (this.hier) this.hier.wall = Date.now(); this.place = null; this.i = null; if (this.halte) return; this.p = null; this.weltId = null; this.hplan = null; }
+  raus() { this.leute.raeume(); for (const id of [...this.B.keys()]) this.nimm(id); this.spuren?.dispose(); this.spuren = null; this.B.clear(); this.Q.clear(); this.stand = null; this._lauf = false; if (this.hier) this.hier.wall = Date.now(); this.place = null; this.i = null; if (this.halte) return; this.p = null; this.weltId = null; this.hplan = null; }
 
   // ───────────────────────────────────────────────────────────── Aus der Lage wird Welt ──
   /** Stücke, die es nur in bestimmten Lagen gibt: fließender Bach, Stege darüber, die Rast der Schildkröte */
   _umbau(erst = false) {
-    const F = this.folge(), st = `${F.kanal}${F.dienst}`; if (this.stand === st || !this.p) return; this.stand = st; const { bach, O } = this.p, soll = new Map(), rein = (q) => soll.set(q.id, q); if (F.kanal && bach) { const n = 46; for (let a = 0, k = 0; a < bach.length - 1; a += n, k++) { const P = bach.slice(a, a + n + 1), x = P.reduce((s, o) => s + o[0], 0) / P.length, z = P.reduce((s, o) => s + o[1], 0) / P.length, y = Math.min(...P.map((o) => o[2])); rein({ id: `lauf${k}`, d: { r: 'bach', weg: P.map((o, i) => [o[0] - x, o[1] - z, o[2] - y + 0.09, 1.15 + 0.4 * Math.sin((a + i) * 0.31)]) }, x, z, y, dreh: 0 }); } for (const [i, s] of (this.stege || []).entries()) rein({ id: `steg${i}`, d: { r: 'bohlensteg', lt: { volk: 'steg' } }, x: s.x, z: s.z, y: s.y, dreh: s.a, name: null }); }
-    if (F.dienst && this.rast) rein({ id: 'rast', d: { r: 'tierrast', lt: { volk: 'steg' } }, x: this.rast.x, z: this.rast.z, dreh: this.rast.dreh }); void O; for (const id of [...this.B.keys()]) if (/^(lauf|steg\d|rast)/.test(id) && !soll.has(id)) this.nimm(id); for (const [id, q] of soll) if (!this.B.has(id) && !this.hier.weg.includes(id)) this.setz(q); void erst;
+    const F = this.folge(), st = `${F.kanal}${F.dienst}`; if (this.stand === st || !this.p) return; this.stand = st; const { bach, O } = this.p, soll = new Map(), rein = (q) => soll.set(q.id, q); if (this.trog) rein({ id: `trog${F.kanal}`, d: { r: 'laufbrunnen', lt: { volk: 'kalk', voll: F.kanal } }, x: this.trog.x, z: this.trog.z, dreh: this.trog.dreh });
+    if (F.kanal && bach) { for (const [i, s] of (this.stege || []).entries()) rein({ id: `steg${i}`, d: { r: 'bohlensteg', lt: { volk: 'steg' } }, x: s.x, z: s.z, y: s.y, dreh: s.a, name: null }); }
+    if (F.dienst && this.rast) rein({ id: 'rast', d: { r: 'tierrast', lt: { volk: 'steg' } }, x: this.rast.x, z: this.rast.z, dreh: this.rast.dreh }); void O; for (const id of [...this.B.keys()]) if (/^(steg\d|rast|trog)/.test(id) && !soll.has(id)) this.nimm(id); for (const [id, q] of soll) if (!this.B.has(id) && !this.hier.weg.includes(id)) this.setz(q); void erst;
   }
   /** Stetige Größen: Wasser im Bach, Spiegel im Brunnen, Zustand des Riffs */
   _anwenden(gleich = false) {
-    const Z = this.lage, F = this.folge(); this.bach = gleich ? F.kanal : klemm((this.bach || 0) + Math.sign(F.kanal - (this.bach || 0)) * 0.004, 0, 1); if (Math.abs(this.bach - F.kanal) < 0.005) this.bach = F.kanal; spurU.uSpurN.value.x = this.bach; spurU.uSpurN.value.y = klemm(0.12 + 0.88 * Math.max(Z.brunnen, 0.45 * F.dienst), 0, 1); if (this.place?.meer && this.fahne) { const L = (this._leid ||= [{ x: 0, z: 0, r: 0, krank: 0, truebe: 0 }]), q = L[0]; q.x = this.fahne.x; q.z = this.fahne.z; q.r = this.fahne.r; q.krank = klemm(1.05 * (1 - Z.riff), 0, 1); q.truebe = F.suess < 0.1 ? 0 : F.suess; this.place.meer.leid = L; }
+    const Z = this.lage, F = this.folge(); this.bach = gleich ? F.kanal : klemm((this.bach || 0) + Math.sign(F.kanal - (this.bach || 0)) * 0.004, 0, 1); if (Math.abs(this.bach - F.kanal) < 0.005) this.bach = F.kanal; spurU.uSpurN.value.x = this.bach;
+    // Kommt das Wasser, steigt es aus dem Bett herauf
+    if (this.bett && this.place && (this.bett.voll !== this.bach || !this._lauf)) { this.bett.voll = this.bach; this._lauf = !!this.place.terrain?.meer; this.place.laufe(); }
+    spurU.uSpurN.value.y = klemm(0.12 + 0.88 * Math.max(Z.brunnen, 0.45 * F.dienst), 0, 1); if (this.place?.meer && this.fahne) { const L = (this._leid ||= [{ x: 0, z: 0, r: 0, krank: 0, truebe: 0 }]), q = L[0]; q.x = this.fahne.x; q.z = this.fahne.z; q.r = this.fahne.r; q.krank = klemm(1.05 * (1 - Z.riff), 0, 1); q.truebe = F.suess < 0.1 ? 0 : F.suess; this.place.meer.leid = L; }
     if (gleich || Math.abs((this._spiegel ?? -1) - Z.brunnen) > 0.02) { this._spiegel = Z.brunnen; if (!gleich) this.S._seen(); }
   }
   /** Gewässer dieser Region für place.gewaesser: der Brunnenschacht */
@@ -82,7 +92,8 @@ export class Region {
   sieht(k, still = false) { const Z = this.lage; if (Z.kennt[k]) return false; Z.kennt[k] = Number(Z.t.toFixed(1)) || 0.1; if (!still) { this.S.spiel.sage(t(`rgZ_${k}`), 3600 + t(`rgZ_${k}`).length * 52); this.sound?.zeichen?.('entdeckt'); } this.S.spiel.sichere?.(true); return true; }
   _zeichen(L, nah) {
     const Z = this.lage, F = this.folge(), P = this.S.app.player.pos, { O } = this.p, d = (o) => Math.hypot(o.x - P.x, o.z - P.z), hin = (o, y, r, was, tu) => { if (d(o) < r + 3) nah.push({ x: o.x, y, z: o.z, r, was, tu }); }; void L; const offen = !F.kanal && !F.dienst;
-    if (O.dorf && !this.hier.weg.includes('brunnen')) { const y = this.h(O.dorf.x + 3, O.dorf.z) + 1, q = { x: O.dorf.x, z: O.dorf.z }; if (!Z.kennt.brunnen && offen) hin(q, y, 3.6, 'rgSehen', () => this.sieht('brunnen')); else if (F.kanal && Z.brunnen > 0.3) hin(q, y, 3.4, 'rgSehen', () => this.S.spiel.sage(t('rgSchachtNass'), 5200)); else hin(q, y, 3.4, 'rgHinab', () => this.inHoehle('schacht')); }
+    // Am Brunnen zählt der Abstand zur Brüstung, nicht zur Mitte: Sonst gewinnt jeder, der danebensteht
+    if (O.dorf && !this.hier.weg.includes('brunnen')) { const y = this.h(O.dorf.x + 3, O.dorf.z) + 1, e = Math.max(0.01, d(O.dorf)), q = { x: O.dorf.x + ((P.x - O.dorf.x) / e) * Math.min(1.7, e), z: O.dorf.z + ((P.z - O.dorf.z) / e) * Math.min(1.7, e) }; if (!Z.kennt.brunnen && offen) hin(q, y, 2.4, 'rgSehen', () => this.sieht('brunnen')); else if (F.kanal && Z.brunnen > 0.3) hin(q, y, 2.2, 'rgSehen', () => this.S.spiel.sage(t('rgSchachtNass'), 5200)); else hin(q, y, 2.2, 'rgHinab', () => this.inHoehle('schacht')); }
     if (O.hoehle) hin({ x: O.hoehle.x, z: O.hoehle.z }, Math.max(this.h(O.hoehle.x, O.hoehle.z), 1.4) + 1.2, 3.4, 'rgHinein', () => this.inHoehle('tor')); if (offen) { if (O.quelle && d(O.quelle) < 8) this.sieht('quelle'); if (!Z.kennt.bach && this.p.bach) for (let i = 8; i < this.p.bach.length; i += 3) { const b = this.p.bach[i]; if (Math.hypot(b[0] - P.x, b[1] - P.z) < 2.4) { this.sieht('bach'); break; } } if (P.y < this.sea - 1.2 && this.fahne) { const w = Math.hypot(this.fahne.x - P.x, this.fahne.z - P.z); if (w < this.fahne.r * 0.95 && P.y < this.sea - 2.2) this.sieht('riff'); if (this.kippe && Math.hypot(this.kippe.x - P.x, this.kippe.z - P.z) < 16) this.sieht('fahne'); } }
   }
   rede(q) {
