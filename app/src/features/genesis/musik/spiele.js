@@ -73,6 +73,11 @@ export class Ablauf {
   get nur() { return this._nur; } set nur(R) { if (R === this._nur) return; this._nur = R; this.B?.nur(R); }
   /** Was gerade gilt: Grundton und Töne des Akkords (0…11), für Zeichen, die dazu passen sollen */
   get akkord() { const t = this.t; return this.P?.akkorde.find((A) => t >= A.t && t < A.e) || null; }
+  /** Die Töne (0…11), die fast das ganze Stück über zur Leiter gehören, auch wenn es sich unterwegs einmal färbt: für Melodien, die daneben erklingen */
+  get leiter() {
+    const A = this.P?.akkorde; if (!A?.length) return null; if (this._fuer === A) return this._leiter; const Z = new Array(12).fill(0), ab = (this.B?.wende?.x ?? 0) - 0.05; let g = 0; for (const q of A) if (q.t >= ab) { g += q.e - q.t; for (const x of q.S) Z[x] += q.e - q.t; }
+    const L = [...Z.keys()].sort((a, b) => Z[b] - Z[a]); this._fuer = A; return (this._leiter = L.filter((x, i) => i < 5 || Z[x] > 0.8 * g).sort((a, b) => a - b));
+  }
   _blick() {
     if (this.zu) return; const B = this.B, bis = this.t + VORAUS, holt = !this.geht; if (holt && this.spaeter.length && !(this._b = ((this._b || 0) + 1) % 2)) this.bank.ton(...this.spaeter.shift()); B.kurven(bis); let n = 0; while (this.j < B.n && B.F[this.j * FELD] < bis && n < HOECHSTENS) { if (!B.note(this.j) && holt) this.bank.ton(this.P.spuren[B.F[this.j * FELD + 4]].i, B.F[this.j * FELD + 2]); this.j++; n++; }
     if (this.j >= B.n && this.t > this.dauer + 5) { this._ab(); return; } this.uhr = setTimeout(() => this._blick(), n >= HOECHSTENS ? 24 : TAKT);

@@ -96,12 +96,13 @@ Vor dem Schreck fällt alles weg, auch das Herz schlägt leiser. Der Schlag ist 
 
 | gemessen am Ausgang (LUFS) | Musik allein |
 |---|---|
-| Ruhe | rund −31 |
-| Angst | −23 |
-| große Angst | −20 |
+| Ruhe | −31 (mit Luft und Tropfen −26) |
+| Ahnung | −27 |
+| Angst | −22 |
+| große Angst | −18 |
+| Jagd | −16 (mit Herzschlag −15) |
 | Stille vor dem Schlag (alles zusammen, dBFS, in der App) | −46 bis −48 |
 | Schlag (lauteste 400 ms, alles zusammen) | −10 bis −11, Spitze unter −2 dBFS |
-| Jagd | −15 |
 
 ## Von außen
 
@@ -112,11 +113,15 @@ await S.wunsch({ stimmung, dauer })   // ruhig | froh | traurig | episch | gehei
 await S.zeichen(art, { v, neben })    // fund | geschafft | neu | portal | gefahr → Dauer in Sekunden, 0: ging nicht. neben: wie laut die Musik daneben bleibt
 S.szene(genre); S.treibe({ nur, eile, hoch }); S.szene(null)      // Musik ohne Pausen für Rennen und Spiele
 S.spielton({ art, stufe, x, y, z, v })                            // glocke | zunge | saite | pfeife | tropfen; Stufe 0 … 15 der Weltleiter → erklingt er?
-S.akkord                                                          // { grund, toene, S } des laufenden Akkords oder null
+S.akkord; S.leiter                                                // { grund, toene, S } des laufenden Akkords; Töne, die das ganze Stück über passen; oder null
 ```
 
 Alles gilt auch unter der Erde: `wunsch` geht dort an `unten/ton.js` (Unheimliches hebt die Spannung, Stille nimmt die Musik heraus, alles andere spielt ein
 Stück), `zeichen` klingt im Raum der Tiefe. `spielton` schweigt dort. Ist der Ton aus oder der Kontext angehalten, geschieht nichts, und nichts wirft.
+
+**Rätsel, Funde, Geschichten** rufen die Glocke (`musik/glocke.js`): `akkord(Hertz, Halbtöne)` rückt von selbst in die Tonart der laufenden Musik,
+`stufe(Hertz, i)` zählt Stufen einer Leiter, die zu ihr passt, `ton(Hertz)` spielt genau die verlangte Höhe. Gemessen an allen Akkorden aller
+mitgelieferten Stücke: Von den Tönen der Rätsel lagen 48 % außerhalb der Tonart, als Stufen sind es 3 %; von den Akkorden 34 %, jetzt 2 %.
 
 ## Grenzen des Geräts
 
