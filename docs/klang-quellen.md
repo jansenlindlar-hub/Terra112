@@ -66,7 +66,7 @@ nicht-kommerzielle Zwecke gedacht waren. Einzelheiten und Auswege: `app/assets/l
 | Schritte, Flüstern, Weinen, Herz, Wasser und Luft in der Tiefe; Baustellen (Türen, Atem, Klopfen, Holz, Metall und der Schreck sind Aufnahmen) | `musik/geraeusche.js`, `musik/bauklang.js`, `unten/ton.js` |
 | Auftakt: Funke, Thema, Tor, Landung | `assets/library/auftakt/auftakt-*.mp3`, Partitur in `tools/auftakt/auftakt.mjs` |
 | Wasser am Ufer der Welt GENESIS | Klangprogramme aus `src/evolve/`, gespielt von `features/genesis/sound.js` |
-| Wind, Staub und Rutschen in den Spielen (Figuren, Musik und Wagenstimmen sind Aufnahmen); die alte `Glocke`, solange `spiel.js` sie noch benutzt | `features/genesis/spiele/klang.js`, `features/genesis/leuchten.js`, `innen/archiv.js` |
+| Wind, Staub und Rutschen in den Spielen (Figuren, Musik und Wagenstimmen sind Aufnahmen); die Klangprogramme, die man im Archiv abspielen kann | `features/genesis/spiele/klang.js`, `innen/archiv.js` |
 | Reisemusik über echten Landschaften | `features/journeys/music.js` |
 | Wind, Wasser, Schritte, Jetpack, Helm im All, Umgebungsklänge | `src/audio/*.js` |
 
