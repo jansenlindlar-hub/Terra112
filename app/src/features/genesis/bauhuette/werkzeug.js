@@ -10,7 +10,7 @@
 const PI = Math.PI, klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const zufall = (s) => { let x = (s | 0) || 1; return () => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 /** Oberflächen: unter 16 eingescannt (unten/lagen.js), darüber gerechnet (stoffe.js) */
-export const FL = { fels: 0, fels2: 1, wurzel: 2, erde: 3, quader: 4, ziegel: 5, putz: 6, dielen: 7, bretter: 8, holz: 9, fliesen: 10, marmor: 11, stoff: 12, eisen: 13, rost: 14, glut: 20, eis: 21, metall: 22, tuch: 23, laub: 24, farbe: 25, fell: 26, schuppen: 27, haut: 28, feder: 29, fluss: 30, lava: 31, membran: 32, segel: 33 };
+export const FL = { fels: 0, fels2: 1, wurzel: 2, erde: 3, quader: 4, ziegel: 5, putz: 6, dielen: 7, bretter: 8, holz: 9, fliesen: 10, marmor: 11, stoff: 12, eisen: 13, rost: 14, glut: 20, eis: 21, metall: 22, tuch: 23, laub: 24, farbe: 25, fell: 26, schuppen: 27, haut: 28, feder: 29, fluss: 30, lava: 31, membran: 32, segel: 33, galaxie: 34, regenbogen: 35 };
 /** Was man von beiden Seiten sieht */
 export const ZWEISEITIG = new Set([FL.tuch, FL.laub, FL.membran, FL.segel]);
 

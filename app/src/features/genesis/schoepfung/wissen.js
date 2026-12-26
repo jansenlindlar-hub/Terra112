@@ -4,8 +4,9 @@
 import { WESEN, LEUTE } from './wesen_wissen.js';
 import { DINGE } from './dinge_wissen.js';
 import { DINGE2 } from './dinge2_wissen.js';
+import { DINGE3 } from './dinge3_wissen.js';
 import { NATUR, BAUTEN } from './natur_wissen.js';
 
 export const REZEPTE = {};
-for (const [art, T] of [['wesen', WESEN], ['leute', LEUTE], ['ding', DINGE], ['ding', DINGE2], ['natur', NATUR], ['bau', BAUTEN]]) for (const [k, r] of Object.entries(T)) { if (REZEPTE[k]) throw new Error(`zweimal: ${k}`); r.id = k; r.art = art; REZEPTE[k] = r; }
+for (const [art, T] of [['wesen', WESEN], ['leute', LEUTE], ['ding', DINGE], ['ding', DINGE2], ['ding', DINGE3], ['natur', NATUR], ['bau', BAUTEN]]) for (const [k, r] of Object.entries(T)) { if (REZEPTE[k]) throw new Error(`zweimal: ${k}`); r.id = k; r.art = r.leut ? 'leute' : r.tier ? 'wesen' : art; REZEPTE[k] = r; }
 export const ALLE = Object.keys(REZEPTE);
