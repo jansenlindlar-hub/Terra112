@@ -105,6 +105,8 @@ Sie beginnt mit einem Akkord des Stücks, hält sich an dessen Schlag und an sei
 
 **Geräusche mit einem Ort.** `dauer(name, …)` wird in jedem Bild gerufen, solange die Quelle da ist. Gleichmäßiges läuft als Schleife; Hammer, Säge, Tropfen und
 Schaufeln sind einzelne Aufnahmen, die nach Regeln fallen, mit Pausen, wie Menschen sie machen. Höchstens sechs Quellen klingen, die nächsten gewinnen.
+`trinken` hat einen Verlauf: Das Tier zieht drei Sekunden lang und schluckt, nach zwei Sekunden beginnt das Wasser in der Zisterne zu steigen, und ihr Ton
+klettert dreizehn Sekunden lang um knapp zehn Halbtöne. Wer den Ruf unterbricht, fängt von vorn an.
 Gemessen am Ausgang der App (LUFS, 30 s):
 
 | | 3 m | 12 m | 40 m | trägt bis |
@@ -117,6 +119,8 @@ Gemessen am Ausgang der App (LUFS, 30 s):
 | `hafen` | −30 | −37 | −47 | 85 m |
 | `steinbruch` | −27 | −33 | −43 | 170 m |
 | `brunnen_leer` | −25 | −32 | −62 | 45 m |
+| `laufbrunnen` | −29 | −41 | still | 42 m |
+| `trinken` | −23 | −24 | −30 | 120 m |
 | `riff` (nur unter Wasser) | −32 | −37 | −53 | 55 m |
 | `tangfeld` (nur unter Wasser) | −32 | −37 | −63 | 45 m |
 
