@@ -13,7 +13,7 @@ export class Wetter {
   /** Stellt die Uhr der Welt; die Zeit läuft von dort weiter */
   uhr(h) { const sp = this.S.spiel, p = this.S.place; if (p?.welt) { this.fest = h; return; } if (sp.leben) sp.phase = h - (sp.leben.t % 24); }
   /** Der Himmel in einer Farbe ([r, g, b] linear) oder wieder wie er ist (null) */
-  himmel(c) { if (!c) { this.farbe = null; return; } const m = Math.max(...c, 0.02), d = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; this.farbe = c.map((v) => 0.12 + (d < 0.03 ? 0.25 : 1.35) * (v / m) ** 0.7); }
+  himmel(c) { if (!c) { this.farbe = null; return; } const m = Math.max(...c, 0.02), d = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; this.farbe = c.map((v) => 0.12 + (d < 0.03 ? 0.25 : 1.35) * (v / m) ** 0.7); this.dunst = c.map((v) => (d < 0.03 ? 0.03 + v : 0.05 + 0.95 * (v / m) ** 0.62)); }
   /** Eine Stufe dunkler oder heller: von der Stunde aus, die gerade ist */
   stufe(ab) { const p = this.S.place, h = ((this.festeUhr ?? p?.uhr ?? 12) % 24 + 24) % 24; if (ab) this.uhr(h >= 7 && h < 17.5 ? 19.3 : h >= 17.5 && h < 20.4 ? 21.4 : 0.6); else { this.uhr(h < 5 || h >= 20.5 ? 6.7 : h < 9 ? 11.5 : h >= 16.5 ? 14 : 12.5); if (h >= 9 && h < 16.5) this.setze('klar'); } }
   /** Die Zeit anhalten oder weiterlaufen lassen */
@@ -23,7 +23,7 @@ export class Wetter {
   betritt() { this.fest = null; this.steht = null; const z = this.S.place?.snap.zug; this.w = z?.wetter && ART[z.wetter] ? { ...ART[z.wetter], was: z.wetter, welt: 1 } : null; this.bis = 1e12; }
 
   /** Verstellt den Himmel des Ortes (aufgerufen aus place.js · _laune) */
-  luft(S, dt) { if (this.farbe || this.fz > 0.01) { this.fz = (this.fz || 0) + ((this.farbe ? 1 : 0) - (this.fz || 0)) * (1 - Math.exp(-dt * 0.8)); const F = (this.falt = this.farbe || this.falt); for (let i = 0; i < 3; i++) S.tint[i] += (F[i] - S.tint[i]) * this.fz; S.haze += (Math.max(S.haze, 2.4) - S.haze) * this.fz; } const w = this.w, q = 1 - Math.exp(-dt * 0.5); this.zu += ((w ? 1 : 0) - this.zu) * q; if (this.zu < 0.004 || (!w && !this.alt)) return; const W = (this.alt = w || this.alt), k = this.zu; if (W.decke !== undefined && !(W.welt && W.asche)) S.decke += (W.decke - S.decke) * k; if (W.nebel !== undefined) S.nebel += (W.nebel - S.nebel) * k; if (W.sturm || W.regen) S.haze += (Math.max(S.haze, 4) - S.haze) * k * 0.6; }
+  luft(S, dt) { if (this.farbe || this.fz > 0.01) { this.fz = (this.fz || 0) + ((this.farbe ? 1 : 0) - (this.fz || 0)) * (1 - Math.exp(-dt * 0.8)); const F = (this.falt = this.farbe || this.falt); for (let i = 0; i < 3; i++) S.tint[i] += (F[i] - S.tint[i]) * this.fz; S.haze += (Math.max(S.haze, 1.6) - S.haze) * this.fz; const D = this.dunst; S.dunst = [0, 1, 2].map((i) => (S.dunst?.[i] ?? 0.7) + (D[i] - (S.dunst?.[i] ?? 0.7)) * this.fz); S.misch = Math.max(S.misch || 0, 0.9 * this.fz); } const w = this.w, q = 1 - Math.exp(-dt * 0.5); this.zu += ((w ? 1 : 0) - this.zu) * q; if (this.zu < 0.004 || (!w && !this.alt)) return; const W = (this.alt = w || this.alt), k = this.zu; if (W.decke !== undefined && !(W.welt && W.asche)) S.decke += (W.decke - S.decke) * k; if (W.nebel !== undefined) S.nebel += (W.nebel - S.nebel) * k; if (W.sturm || W.regen) S.haze += (Math.max(S.haze, 4) - S.haze) * k * 0.6; }
 
   frame(dt, L) {
     if (this.steht !== null && this.steht !== undefined && this.festeUhr === null) this.uhr(this.steht);

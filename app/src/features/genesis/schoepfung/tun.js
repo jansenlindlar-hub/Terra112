@@ -70,9 +70,9 @@ export const TUN = {
   zurueck(S) { return { text: t(S.nimmZurueck() ? 'schZurueck' : 'schZurueckNix') }; },
   himmel(S, a) { S.himmel(a.fa); return { text: t(a.fa ? 'schHimmel' : 'schHimmelAus') }; },
   /** Der Spieler selbst: größer, kleiner, schneller, leichter, in die Luft */
-  ich(S, a) { if (a.was === 'fliegen') { const p = S.app.player; p.vel.y = 8; p.pos.y += 0.3; p._setMode('glide'); return { text: t('schIch_fliegen') }; } S.koerper(a.was); return { text: t(`schIch_${a.was}`) }; },
+  ich(S, a) { if (a.was === 'fliegen') { const p = S.app.player; p.vel.y = 8; p.pos.y += 0.3; p._setMode('glide'); return { text: t('schIch_fliegen') }; } const R = S.wesen.ritt; if (R?.selbst && ['gross', 'klein', 'normal'].includes(a.was)) { if (a.was === 'normal') { S.wesen.absteigen(); return { text: t('schIch_normal') }; } S.aendere({ w: R.w }, { mal: a.was === 'gross' ? 1.7 : 0.6 }, ''); return { text: t(`schIch_${a.was}`) }; } S.koerper(a.was); return { text: t(`schIch_${a.was}`) }; },
   alles(S, a) { const n = S.alles(a); return { text: n ? fuell('schAlles', n) : t('schAllesNix') }; },
-  versetze(S, a) { const q = S.gemeint(a.wer); if (!q) return { text: t('schKeiner') }; const r = S.versetze(q, a.lage); return { text: t(r ? 'schVersetzt' : 'schVersetztNicht') }; },
+  versetze(S, a) { const q = S.gemeint(a.wer); if (!q) { const d = pruefe(REZEPTE[a.wer] ? { r: a.wer } : HALB[a.wer] ? { b: a.wer } : null); return d ? this.erschaffe(S, { art: 'erschaffe', d, extra: { lage: a.lage } }, '', false) : { text: t('schKeiner') }; } const r = S.versetze(q, a.lage); return { text: t(r ? 'schVersetzt' : 'schVersetztNicht') }; },
   freund(S, a) { const L = a.tier ? ['hund', 'katze', 'fuchs', 'hase', 'eule'] : ['kind', 'mann', 'frau', 'zwerg', 'fuchs', 'roboter', 'hund'], r = setze(S, a.d || { r: eins(L) }); if (!r?.w) return { text: t('schKeiner') }; const w = r.w, n = makeName(1 + Math.floor(Math.random() * 1e8), 2); w.ruf = n[0].toUpperCase() + n.slice(1); w.modus = 'folgt'; w.mut = 1; S.sound?.zeichen?.('neu'); return { text: fuell('schFreund', w.ruf) }; },
   kampf(S, a) { if (S.unten) return { text: t('bhEKein') }; const w = S.kampf.starte(a.d); return w ? null : { text: t('schKeiner') }; },
   /** Eine Maschine, die etwas hergibt oder das Wetter macht: Der Knopf daran wirkt (regeln.js · spende) */
