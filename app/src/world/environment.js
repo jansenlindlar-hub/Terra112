@@ -334,6 +334,8 @@ export class Environment {
       intensity = p.sunI * sunUp * (1 - overcast * 0.78) * (1 - sm.fog * 0.6) * (1 - gloom * 0.6);
       color = p.sun;
     }
+    // Eine eigene Welt bestimmt, wie Sonne und Himmel zueinander stehen (features/genesis/luft.js): kraft vervielfacht die Sonne, fuell das Licht des Himmels
+    if (!useMoon) intensity *= this.own?.kraft ?? 1;
     if (this.own && !useMoon) color.setRGB(color.r * this.own.tint[0], color.g * this.own.tint[1], color.b * this.own.tint[2]);
     this.sunLight.color.copy(color);
     this.sunLight.intensity = intensity;
@@ -359,8 +361,8 @@ export class Environment {
     const ibl = !!this.engine?.tier.ibl;
     // Der Blitz erhellt die Welt von oben, als fiele kurz Tageslicht durch die Wolken.
     const stormLight = (1 - gloom * 0.42) * (1 + flash * (0.5 + st.night * 2.4));
-    this.hemiLight.intensity = p.hemiI * (1 + overcast * 0.12) * (ibl ? lerp(phys ? 0.42 : 1.0, 0.34, day) : 1) * stormLight;
-    if (ibl) this.engine.scene.environmentIntensity = lerp(phys ? 0.6 : 1.0, phys ? 0.9 : 0.62, day) * (1 + overcast * 0.25) * stormLight;
+    this.hemiLight.intensity = p.hemiI * (1 + overcast * 0.12) * (ibl ? lerp(phys ? 0.42 : 1.0, 0.34, day) : 1) * stormLight * (this.own?.fuell ?? 1);
+    if (ibl) this.engine.scene.environmentIntensity = lerp(phys ? 0.6 : 1.0, phys ? 0.9 : 0.62, day) * (1 + overcast * 0.25) * stormLight * (this.own?.fuell ?? 1);
 
     // Dunst
     atmo.uZenithColor.value.copy(p.zenith);
@@ -416,11 +418,11 @@ export class Environment {
     look.bloom = lerp(0.045, 0.13, st.night) + golden * 0.035 + sm.fog * 0.05;
     look.threshold = lerp(1.15, 0.55, st.night);
     look.sat = (1.07 - overcast * 0.13 + golden * 0.04) * (1 - 0.34 * (this.own?.fahl || 0));
-    look.contrast = 1.05;
+    look.contrast = this.own?.kontrast ?? 1.05;
     // Das Auge (render/post.js): bei Tag gleicht es kräftig aus, nachts kaum – die Nacht soll Nacht bleiben
     look.eyeMax = lerp(2.7, 1.75, st.night); look.local = lerp(0.46, 0.12, st.night);
     // Unheimliche Gegenden bei GENESIS: Es bleibt düster, das Auge gleicht es nicht aus
-    const dunkel = Math.max(0, this.own?.fahl || 0); look.vignette = 0.2 + 0.28 * dunkel; { const q = dunkel * (this.own?.tief ? 1 : 1 - 0.75 * st.night); look.exposure *= 1 - 0.42 * q; look.eyeMax *= 1 - 0.4 * q; } look.local *= 1 - 0.5 * dunkel;
+    const dunkel = Math.max(0, this.own?.fahl || 0); look.vignette = 0.2 + 0.28 * dunkel; { const q = dunkel * (this.own?.tief ? 1 : 1 - 0.75 * st.night); look.exposure *= 1 - 0.42 * q; look.eyeMax *= 1 - 0.4 * q; } look.local *= (1 - 0.5 * dunkel) * (this.own?.lokal ?? 1);
     if (this.own?.sat !== undefined) { const O = this.own; look.sat *= O.sat; look.exposure *= O.hell; look.bloom += O.bluete; look.vignette += O.rand; look.drall = O.drall; look.welle = O.welle; } else look.drall = look.welle = 0;
     look.tint.setRGB(1 + golden * 0.05 - st.night * 0.05, 1 - st.night * 0.015, 1 - golden * 0.07 + st.night * 0.07);
     look.shadowTint.setRGB(golden * 0.008, 0.003 + st.night * 0.002, 0.008 + golden * 0.006 + st.night * 0.008);

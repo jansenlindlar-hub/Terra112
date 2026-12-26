@@ -355,6 +355,13 @@ void main() {
   gl_FragColor = vec4(mix(o, l, uReset > 0.5 ? 1.0 : uRate), 0.0, 0.0, 1.0);
 }`;
 const LOC_W = 18, LOC_H = 32;
+/**
+ * Kontrollansicht (Adresse mit ?roh=1): alles aus, was das Bild erst nach dem Zeichnen schöner macht – Überstrahlen, Lichtstrahlen, örtliche Anpassung,
+ * Farbblick, Vignette, Korn, Farbsäume. Es bleiben die Belichtung des Auges und die Filmkurve, ohne die ein HDR-Bild nicht auf den Schirm passt. So zeigt sich,
+ * ob Material und Licht für sich tragen. Eine Tiefenunschärfe gibt es in TERRA nicht
+ */
+export const ROH = new URLSearchParams(globalThis.location?.search || '').get('roh') === '1';
+const nackt = (l) => ({ exposure: l.exposure, eye: l.eye, eyeMax: l.eyeMax, key: l.key, threshold: 99, bloom: 0, local: 0, sat: 1, contrast: 1, vignette: 0, grain: 0 });
 
 /** Filmkurve, linear → linear. Ein eigener Baustein, weil GENESIS (src/evolve) ihn neu schreiben darf. */
 export const GENE_TONE_SEED = /* glsl */ `
@@ -632,7 +639,7 @@ export class PostFX {
       source = this.hisA.texture; ao = this.white;
     }
 
-    const look = p.look;
+    const look = ROH ? nackt(p.look) : p.look;
     // Auge: Belichtung aus der mittleren Helligkeit
     const eyeK = world ? look.eye ?? 0.5 : 0;
     if (eyeK > 0) {
@@ -675,7 +682,7 @@ export class PostFX {
       m.rays.uniforms.uSun.value.set(p.sun.x, p.sun.y);
       m.rays.uniforms.uAspect.value = this.w / this.h;
       this._draw(m.rays, this.rayT);
-      rays = this.rayT.texture; rayStrength = p.sun.strength;
+      rays = this.rayT.texture; rayStrength = ROH ? 0 : p.sun.strength;
     }
 
     const u = m.comp.uniforms;
@@ -686,7 +693,7 @@ export class PostFX {
     u.uDrall.value = look.drall || 0; u.uWelle.value = look.welle || 0; u.uUhr.value = (performance.now() / 1000) % 1000;
     u.uSat.value = look.sat ?? 1.05; u.uContrast.value = look.contrast ?? 1.04;
     u.uVignette.value = look.vignette ?? 0.22; u.uGrain.value = look.grain ?? 0.018;
-    u.uFringe.value = o.fringe ? 0.012 : 0;
+    u.uFringe.value = o.fringe && !ROH ? 0.012 : 0;
     u.uTime.value = p.time || 0;
     if (look.tint) u.uTint.value.copy(look.tint); else u.uTint.value.setRGB(1, 1, 1);
     if (look.shadowTint) u.uShadowTint.value.copy(look.shadowTint); else u.uShadowTint.value.setRGB(0, 0, 0);

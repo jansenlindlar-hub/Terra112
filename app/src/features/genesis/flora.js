@@ -17,7 +17,8 @@ import { Siedlung } from './siedlung.js';
 import { Rasen } from './rasen.js';
 import { einstimmen } from './farbklang.js';
 import { gewand, lage, rauschen } from './stoff.js';
-import { allee, haine, pflanze } from './haine.js';
+import { allee, gestruepp, haine, pflanze } from './haine.js';
+import { LAUB_FARBE, LAUB_VERTEX, laubTiefe, laubbild } from './laub.js';
 import { KLEID, KLEID_PARS, OHNE } from './kleid.js';
 
 // Größenklassen: Feldgröße, Sichtweite, volles Netz bis, einfaches Netz bis (Meter)
@@ -27,7 +28,7 @@ const CLASS = [
   { min: 0.35, cell: 32, far: 150, full: 9, lod: 34 },
   { min: 0, cell: 16, far: 52, full: 4.6, lod: 12.5 },
 ];
-const COLS = 8, ROWS = 24, TILE = 128, ARTEN = 104, REC = 8, MAX_FULL = 20, MAX_LOD = 200;
+const COLS = 8, ROWS = 24, TILE = 128, ARTEN = 106, REC = 8, MAX_FULL = 20, MAX_LOD = 200;
 const RF = 900, RWEIT = 4300, RMASS = 165;                                                    // Riesen am Himmel: Feld [m], Sicht [m], größtes Maß [m]
 const hash = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 
@@ -80,7 +81,7 @@ export class Flora {
     this.seed = seed | 0; this.kinds = []; this.cells = CLASS.map(() => new Map()); this.shared = { uTime: { value: 0 }, uWind: { value: 1 }, uSea: { value: level } };
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this._d = new THREE.Vector3(); this._clock = 0; this._at = new THREE.Vector3(1e9, 0, 0); this._dir = new THREE.Vector3();
     this.fein = 1; this.stats = { full: 0, lod: 0, cards: 0, tris: 0 }; this.todo = []; this.extra = []; this.gaeste = []; this.frei = frei; this.dorf = new Siedlung({ h, level, seed, laune, frei }); if (frei) { this.rasen = new Rasen({ scene, engine, h, flora: this }); this.cells.push(this.rasen); }      // Gras gibt es nur in der Welt von GENESIS; wer die Felder leert, leert auch das Gras
-    this.heim = heim; this._ort = new THREE.Vector3(); this._himmelNeu();
+    if (this.rasen) { this.laub = laubbild(engine.renderer); this.laubTiefe = laubTiefe(this.laub.texture); } this.heim = heim; this._ort = new THREE.Vector3(); this._himmelNeu();
     this._atlas(); this._cards();
   }
 
@@ -93,12 +94,13 @@ export class Flora {
     this.shot = new THREE.Scene(); this.lens = new THREE.OrthographicCamera(-1, 1, 1, 0, -50, 50); this.fresh = true;
     // Aufnahme: Farbe (als Wurzel gespeichert, damit dunkle Töne nicht stufen) mit etwas eigener Verschattung
     this.film = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'attribute vec3 color; varying vec3 vC; varying vec3 vN; void main(){ vC = color; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 vC; varying vec3 vN; void main(){ float u = normalize(vN + 1e-5).y; gl_FragColor = vec4(sqrt(clamp(vC * (0.72 + 0.28 * abs(u)), 0.0, 1.0)), 1.0); }' });
+    if (this.laub) this.filmLaub = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { tLaub: { value: this.laub.texture } }, vertexShader: `${LAUB_VERTEX}attribute vec3 color; varying vec3 vC; varying vec3 vN; void main(){ vC = color; vN = normal; vLaub = aUv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: 'uniform sampler2D tLaub; varying vec2 vLaub; varying vec3 vC; varying vec3 vN; void main(){ float u = normalize(vN + 1e-5).y, h = 1.0; if (vLaub.x > -0.5) { vec4 l = texture2D(tLaub, vLaub); if (l.a < 0.38) discard; h = l.r * 1.4; } gl_FragColor = vec4(sqrt(clamp(vC * h * (0.72 + 0.28 * abs(u)), 0.0, 1.0)), 1.0); }' });
   }
 
   _picture(k) {
     const r = this.engine.renderer, t = r.getRenderTarget(), auto = r.autoClear, S = k.size, x = (k.tile % COLS) * TILE, y = Math.floor(k.tile / COLS) * TILE;
     this.lens.left = -S / 2; this.lens.right = S / 2; this.lens.top = S; this.lens.bottom = 0; this.lens.near = -S * 2; this.lens.far = S * 2; this.lens.updateProjectionMatrix(); this.lens.rotation.set(0, 0.6, 0); this.lens.updateMatrixWorld();
-    const m = new THREE.Mesh(k.full.geometry, this.film); m.frustumCulled = false; this.shot.add(m);
+    const m = new THREE.Mesh(k.full.geometry, k.a.hain ? this.filmLaub : this.film); m.frustumCulled = false; this.shot.add(m);
     const c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(), pad = 3, sh = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; r.autoClear = false; r.setClearColor(0x000000, 0);
     if (this.fresh) { this.fresh = false; this.rt.viewport.set(0, 0, this.rt.width, this.rt.height); this.rt.scissorTest = false; r.setRenderTarget(this.rt); r.clear(true, true, true); }
     this.rt.scissorTest = true; this.rt.scissor.set(x, y, TILE, TILE); this.rt.viewport.set(x + pad, y + pad, TILE - pad * 2, TILE - pad * 2); r.setRenderTarget(this.rt); r.clear(true, true, true); r.render(this.shot, this.lens);
@@ -164,10 +166,10 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
       const g = new THREE.BufferGeometry(); let { position: p, color: c } = m; if (this.rasen && lage.klang && !a.ort_ && !a.hain) c = einstimmen(c, lage.klang, { zieh: a.dom === 'mensch' || a.geist ? 0.3 : 0.62, stimmung: a.stimmung || 0, glut: a.glow || 0, haus, himmel: a.ort === 'himmel' || a.ort === 'luft' });
       // Ein Haus bekommt ein Fundament (die Füße der Wände reichen in den Hang) und in der Deckkraft den Vermerk, was leuchtet
       if (haus) { p = p.slice(); if (!a.ort_) for (let i = 1; i < p.length; i += 3) if (p[i] < 0.02) p[i] = -3; const n = p.length / 3, q = new Uint8Array(n * 4); let hell = 0; for (let i = 0; i < n; i++) hell += m.lampe?.[i] || 0; const kraft = Math.round(127 * Math.min(1, (0.1 * n) / (hell + 1))); for (let i = 0; i < n; i++) { q[i * 4] = c[i * 3]; q[i * 4 + 1] = c[i * 3 + 1]; q[i * 4 + 2] = c[i * 3 + 2]; q[i * 4 + 3] = m.lampe?.[i] ? 255 - kraft : 255; } c = q; }
-      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, c.length / (p.length / 3), true)); g.setIndex(new THREE.BufferAttribute(haus ? m.index : richte(m.index, p, m.normal), 1)); return g;
+      g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, c.length / (p.length / 3), true)); if (m.uv) g.setAttribute('aUv', new THREE.BufferAttribute(m.uv, 2)); g.setIndex(new THREE.BufferAttribute(haus ? m.index : richte(m.index, p, m.normal), 1)); return g;
     };
-    const mat = gewand(base({ vertexColors: true, side: haus ? THREE.FrontSide : THREE.DoubleSide, roughness: a.art === 'pflanze' ? 0.72 : 0.85 }), { key: haus ? 'gen-haus' : 'gen-kind', uniforms: { ...this.shared, uKind: kind, uForm: form, uStoff: { value: a.stoff || 0 }, uKlA: { value: a.klA || OHNE }, uKlB: { value: a.klB || OHNE } }, vertexPars: WIND_PARS, vertexBegin: MESH_BEGIN, fragmentPars: `uniform vec4 uKind;\nuniform vec4 uForm;\nvarying vec4 vLok;\n${KLEID_PARS}`, fragmentColor: (haus ? LAMPE : GLOW) + KLEID, ...(a.hain ? { key: 'gen-hain', fragmentNormal: 'normal = normalize(vNormal);\n' } : {}) });      // Laub ist von beiden Seiten gleich hell
-    const inst = (g, n) => { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = true; m.nah = -1; m.onBeforeShadow = NUR_NAH; m.onAfterShadow = WIEDER; m.castShadow = a.ort_ ? a.schatten : a.ort !== 'himmel' && height > (this.rasen ? 0.8 : 0.3); this.group.add(m); return m; };
+    const mat = gewand(base({ vertexColors: true, side: haus ? THREE.FrontSide : THREE.DoubleSide, roughness: a.art === 'pflanze' ? 0.72 : 0.85, ...(a.hain ? { alphaTest: 0.42 } : {}) }), { key: haus ? 'gen-haus' : 'gen-kind', uniforms: { ...this.shared, uKind: kind, uForm: form, uStoff: { value: a.stoff || 0 }, uKlA: { value: a.klA || OHNE }, uKlB: { value: a.klB || OHNE }, ...(a.hain ? { tLaub: { value: this.laub.texture } } : {}) }, vertexPars: WIND_PARS, vertexBegin: MESH_BEGIN, fragmentPars: `uniform vec4 uKind;\nuniform vec4 uForm;\nvarying vec4 vLok;\n${KLEID_PARS}`, fragmentColor: (haus ? LAMPE : GLOW) + KLEID, ...(a.hain ? { key: 'gen-hain', fragmentNormal: 'normal = normalize(vNormal);\n', vertexPars: WIND_PARS + LAUB_VERTEX, vertexMain: 'vLaub = aUv;\n', fragmentPars: `uniform vec4 uKind;\nuniform vec4 uForm;\nvarying vec4 vLok;\nuniform sampler2D tLaub;\nvarying vec2 vLaub;\n${KLEID_PARS}`, fragmentColor: GLOW + LAUB_FARBE } : {}) });      // Laub ist von beiden Seiten gleich hell
+    const inst = (g, n) => { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = true; m.nah = -1; m.onBeforeShadow = NUR_NAH; m.onAfterShadow = WIEDER; m.castShadow = a.ort_ ? a.schatten : a.ort !== 'himmel' && height > (this.rasen ? 0.8 : 0.3); if (a.hain) m.customDepthMaterial = this.laubTiefe; this.group.add(m); return m; };
     const k = { id: a.id, sig: a.quelltext + a.dichte + a.name, a, tile, cls, height, radius, size, kind, glow: Math.min(1, a.glow || 0), full: inst(geo(a.mesh), MAX_FULL), lod: inst(geo(a.lod), MAX_LOD), dichte: a.dichte, gang: a.gang || null, geb: !!this.rasen && a.dom === 'gebilde' && !!a.gang, himmel: !!this.rasen && a.ort === 'himmel', mal: Math.min(1, RMASS / Math.max(height, radius * 2)), haus, geist: a.geist || 0, solid: haus || a.gang ? 0 : a.art !== 'pflanze' ? radius * 0.85 : height > 3 ? Math.min(0.5, radius * 0.12 + 0.08) : 0, tris: [a.mesh.index.length / 3, a.lod.index.length / 3], seed: hash(a.id.length, a.id.charCodeAt(0), a.id.charCodeAt(a.id.length - 1)) };
     this._picture(k); if (a.ort_) { this.kinds.push(k); return k; } this.kinds.push(k); this.cells[cls].clear(); this._himmelNeu(); this._siedeln();
     return k;
@@ -199,6 +201,7 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
       const B = [0, 1, 2, 3, 4].map((i) => this.kinds.findIndex((k) => k.a.hain === i + 1)), nimm = (x, y, z, g, dreh, art, rang) => { if (B[art] >= 0 && !this.schneise?.(x, z, 4.5 * g)) out.push(x, y, z, g, dreh, B[art], rang, 0); }; let s = hash(cx, cz, 77); const x0 = cx * C.cell, z0 = cz * C.cell;
       if (B.some((i) => i >= 0)) { pflanze({ x0, z0, w: C.cell, h, level: this.level, frei: (x, z, r) => !this.frei || this.frei(x, z, r * 0.45), zu: (x, z, r) => this.dorf.zu(x, z, r, true), r: () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; } }, nimm); for (const o of lage.orte?.alle || []) if (Math.abs(o.x - x0 - C.cell / 2) < o.R + 240 && Math.abs(o.z - z0 - C.cell / 2) < o.R + 240) allee(o, h, this.level, (x, y, z, ...a) => { if (x >= x0 && x < x0 + C.cell && z >= z0 && z < z0 + C.cell && !this.dorf.zu(x, z, 2)) nimm(x, y, z, ...a); }); }
     }
+    if (cls === 1 && this.rasen) { const B = [6, 7].map((i) => this.kinds.findIndex((k) => k.a.hain === i)); let s = hash(cx, cz, 191); if (B[0] >= 0 && B[1] >= 0) gestruepp({ x0: cx * C.cell, z0: cz * C.cell, w: C.cell, h, level: this.level, frei: (x, z, r) => !this.frei || this.frei(x, z, r * 0.4), zu: (x, z, r) => this.dorf.zu(x, z, r, true), r: () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; } }, (x, y, z, g, dreh, art, rang) => { if (!this.schneise?.(x, z, 2 * g)) out.push(x, y, z, g, dreh, B[art], rang, 0); }); }
     // Spalier: Wer übers Meer hereinkommt, sieht zwei Reihen Bäume den Hang hinauf zum Tor führen (auftakt.js)
     if (cls === 0 && this.rasen && this.heim?.an !== undefined) { const T = this.heim, ux = Math.sin(T.an), uz = -Math.cos(T.an), x0 = cx * C.cell, z0 = cz * C.cell, B = [1, 0, 2].map((i) => this.kinds.findIndex((k) => k.a.hain === i + 1)); for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const w = (hash(i, e, 907) % 1000) / 1000, d = 44 + i * 13 + 5 * w, l = e * (18 + 6 * w + 0.8 * i), x = T.x + ux * d - uz * l, z = T.z + uz * d + ux * l; if (x < x0 || x >= x0 + C.cell || z < z0 || z >= z0 + C.cell) continue; const y = h(x, z), g = 0.62 + 0.3 * w, j = B[(i + (e > 0 ? 1 : 0)) % 3]; if (j >= 0 && y - this.level > 2.5 && Math.hypot(h(x + 2, z) - y, h(x, z + 2) - y) < 2.1 && !this.schneise?.(x, z, 4 * g) && !this.dorf.zu(x, z, 2) && this.frei?.(x, z, 1) !== false) out.push(x, y - 0.25, z, g, w * 6.28, j, 0, 0); } }
     if (cls === 0) for (const H of this.dorf.feld(cx, cz)) out.push(H.x, H.y, H.z, H.g, H.dreh, this.kinds.indexOf(H.k), 0, 0);
@@ -371,5 +374,5 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
     const soll = (this.engine.level === 'high' ? 480e3 : this.engine.level === 'low' ? 170e3 : 300e3) * (this.rasen ? 0.72 : 1); this.fein = Math.min(1, Math.max(0.35, this.fein * (S.tris > soll ? 0.93 : S.tris < soll * 0.8 ? 1.03 : 1)));
   }
 
-  dispose() { this.rasen?.dispose(); for (const D of this.extra) this._drop(D.k); this.extra = []; for (const k of this.kinds) this._drop(k); this.kinds = []; for (const c of this.cells) c.clear(); this.cards.geometry.dispose(); this.cards.material.dispose(); this.rt.dispose(); this.film.dispose(); this.scene.remove(this.group); }
+  dispose() { this.rasen?.dispose(); for (const D of this.extra) this._drop(D.k); this.extra = []; for (const k of this.kinds) this._drop(k); this.kinds = []; for (const c of this.cells) c.clear(); this.cards.geometry.dispose(); this.cards.material.dispose(); this.rt.dispose(); this.film.dispose(); this.filmLaub?.dispose(); this.laub?.dispose(); this.laubTiefe?.dispose(); this.scene.remove(this.group); }
 }
