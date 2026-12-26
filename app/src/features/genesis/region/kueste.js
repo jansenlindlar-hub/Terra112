@@ -4,7 +4,10 @@
 // einrichten() setzt nur, was noch fehlt. Was der Spieler verändert oder abreißt, bleibt verändert: Jedes Stück merkt sich in b.a.art, wer es ist.
 
 import { getLanguage } from '../../../ui/i18n.js';
+import { glatt } from './aufnahme.js';
 
+/** Ausschnitt, Gestein und was schon steht: mehr weiß der Regionsplan (plan.js) nicht, alles andere liest er aus dem Gelände */
+export const REGION = { x0: -660, z0: -760, x1: 780, z1: 320, m: 14, saat: 4711, an: { x: -4, z: -28 }, boje: { x: 26, z: 26 }, gestein: (x, z) => Math.max(glatt(-95, -170, x), glatt(-560, -640, z)), fest: [{ id: 'burg', x: -20, z: -72, r: 24, tor: { x: -20, z: -44 } }, { id: 'steg', x: 26, z: 18, r: 14, tor: { x: 26, z: 6 } }, { id: 'kroete', x: 72, z: 6, r: 20 }] };
 /** Nummer der Region unter den erschaffenen Welten; 0 vergibt welten.js nie */
 export const KUESTE = 'w0';
 export const kuestenWelt = () => ({ i: KUESTE, a: ['kueste'], s: 4711, n: { de: 'Kalkküste', en: 'Limestone Coast' }, d: [], neu: 0, b: 0, fest: 1, an: { x: -4, z: -28, be: 0.35 }, heim: [37, -31] });

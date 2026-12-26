@@ -24,13 +24,14 @@ import { Triebwerk } from './triebwerk.js';
 import { erklaere, nenne } from './erfinder.js';
 import { REZEPTE } from './wissen.js';
 import { schacht } from '../unten/schacht.js';
+import { Region } from '../region/index.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), WOERTER_HOECHST = 120, l = () => (getLanguage() === 'de' ? 'de' : 'en');
 
 export class Schoepfung {
   constructor(spiel) {
     this.spiel = spiel; this.app = spiel.app; this.bauh = spiel.bauh; this.glieder = glieder; this.fuell = fuell; this.letzt = null; this.geht = false; this.gelernt = []; this.see = []; this.weg0 = null;
-    this.wesen = new Wesen(this); this.portale = new Portale(this); this.welten = new Welten(this); this.wetter = new Wetter(this); this.regeln = new Regeln(this); this.geist = new Geist(this); this.trieb = new Triebwerk(this); this.bauer = null;
+    this.wesen = new Wesen(this); this.portale = new Portale(this); this.welten = new Welten(this); this.wetter = new Wetter(this); this.regeln = new Regeln(this); this.geist = new Geist(this); this.trieb = new Triebwerk(this); this.region = new Region(this); this.bauer = null;
   }
   get unten() { return this.spiel.tiefe?.unten || null; }
   /** Der Boden unter allem: die Welt oben oder die Tiefe */
@@ -39,11 +40,11 @@ export class Schoepfung {
   get sound() { return this.spiel.gen.sound; }
 
   // ──────────────────────────────────────────────────────────────── Merken ──
-  zustand() { return { v: 1, wesen: this.wesen.zustand(), welten: this.welten.zustand(), woerter: this.gelernt.map((w) => ({ n: w.n, d: w.d, selbst: w.selbst })), see: this.see, heim: this.weg0, geist: this.geist?.zustand(), bauer: this.bauer?.zustand() }; }
+  zustand() { return { v: 1, wesen: this.wesen.zustand(), welten: this.welten.zustand(), woerter: this.gelernt.map((w) => ({ n: w.n, d: w.d, selbst: w.selbst })), see: this.see, heim: this.weg0, geist: this.geist?.zustand(), bauer: this.bauer?.zustand(), region: this.region.zustand() }; }
   lies(j) {
     for (const w of this.gelernt) WOERTER.delete(w.n); this.gelernt = []; this.see = []; const o = j && typeof j === 'object' ? j : {}, z = (x, a, b, s = 0) => { const v = Number(x); return Number.isFinite(v) ? klemm(v, a, b) : s; };
     for (const w of (Array.isArray(o.woerter) ? o.woerter : []).slice(-WOERTER_HOECHST)) if (typeof w?.n === 'string' && /^[\p{L}\d -]{2,28}$/u.test(w.n)) this.lerne(w.n, pruefe(w.d), !!w.selbst); this.welten.lies(o.welten); this.wesen.lies(o.wesen); for (const g of (Array.isArray(o.see) ? o.see : []).slice(-40)) this.see.push({ x: z(g.x, -1e6, 1e6), z: z(g.z, -1e6, 1e6), r: z(g.r, 1.2, 160, 8), tief: z(g.tief, 0.3, 40, 3), art: g.art === 'see' ? 'see' : 'teich', w: /^(o|w\d{1,5})$/.test(g.w) ? g.w : 'o' });
-    this.weg0 = Array.isArray(o.heim) && o.heim.length === 2 && o.heim.every(Number.isFinite) ? { x: o.heim[0], z: o.heim[1] } : o.heim && Number.isFinite(o.heim.x) ? { x: z(o.heim.x, -1e6, 1e6), z: z(o.heim.z, -1e6, 1e6) } : null; this.geist?.lies(o.geist); this.bauer?.lies(o.bauer);
+    this.weg0 = Array.isArray(o.heim) && o.heim.length === 2 && o.heim.every(Number.isFinite) ? { x: o.heim[0], z: o.heim[1] } : o.heim && Number.isFinite(o.heim.x) ? { x: z(o.heim.x, -1e6, 1e6), z: z(o.heim.z, -1e6, 1e6) } : null; this.geist?.lies(o.geist); this.region.lies(o.region); this.bauer?.lies(o.bauer);
   }
 
   // ───────────────────────────────────────────────────────── Kommen und Gehen ──
@@ -53,10 +54,10 @@ export class Schoepfung {
     if (W) { W.b++; const P = this.app.player.pos, be = this.app.rig.bearing, x = W.heim ? W.heim[0] : P.x - Math.sin(be) * 9, z = W.heim ? W.heim[1] : P.z + Math.cos(be) * 9; if (!this.bauh.s.L.some((b) => b.w === W.i && b.ziel?.art === 'heim')) this.portale.baue({ art: 'heim' }, { W: this.platzAn({ r: 'portal' }, x, z, Math.atan2(P.x - x, P.z - z)), v: 9 }); this.portale.sperre = 6; if (W.neu) { W.neu = 0; this._belebe(W); } } else this.portale.sperre = 6; void von; }
   /** Wo man in der ersten Welt durch das Tor ging */
   heimweg() { return this.weg0 ? { x: this.weg0.x, z: this.weg0.z } : null; }
-  raus() { if (!this.unten && !this.place?.welt && this.app.state === 'world') { const P = this.app.player.pos; this.weg0 = { x: Math.round(P.x), z: Math.round(P.z) }; } this.wesen.absteigen(); for (const w of this.wesen.L) this.wesen._raus(w); this.portale.raeume(); this.regeln.ende(); }
-  verlasse() { this.wesen.verlasse(); this.portale.raeume(); this.regeln.ende(); }
+  raus() { if (!this.unten && !this.place?.welt && this.app.state === 'world') { const P = this.app.player.pos; this.weg0 = { x: Math.round(P.x), z: Math.round(P.z) }; } this.wesen.absteigen(); for (const w of this.wesen.L) this.wesen._raus(w); this.portale.raeume(); this.regeln.ende(); this.region.raus(); }
+  verlasse() { this.region.raus(); this.wesen.verlasse(); this.portale.raeume(); this.regeln.ende(); }
 
-  frame(dt, L, nah) { if (!this.place) return; this.wesen.frame(dt, L, nah); this.portale.frame(dt, L, nah); this.regeln.frame(dt, L, nah); this.trieb.frame(dt, L, nah); if (!this.unten) { this.wetter.frame(dt, L); this.bauer?.frame(dt, L, nah); } this.geist?.frame?.(dt); }
+  frame(dt, L, nah) { if (!this.place) return; this.wesen.frame(dt, L, nah); this.portale.frame(dt, L, nah); this.regeln.frame(dt, L, nah); this.trieb.frame(dt, L, nah); if (!this.unten) { this.wetter.frame(dt, L); this.region.frame(dt, L, nah); this.bauer?.frame(dt, L, nah); } this.geist?.frame?.(dt); }
 
   // ─────────────────────────────────────────────────────────────── Zuhören ──
   /** Ein Satz des Spielers. @returns {string|null} was daraus wurde; null: Die Bauhütte soll ihn selbst lesen */
@@ -112,7 +113,7 @@ export class Schoepfung {
   platzAn(d, x, z, dreh = null) { const p = this.place, R = halb(d) + 0.6, H = []; for (let k = 0; k < 9; k++) { const a = k * 0.785, r = k ? R * 0.8 : 0; H.push(p.h(x + Math.sin(a) * r, z + Math.cos(a) * r)); } const lo = Math.min(...H), hi = Math.max(...H), m = H.reduce((s, v) => s + v, 0) / 9, sea = p.snap?.land?.sea || 0; return { x, z, y: this.unten ? p.netz?.boden?.(x, z) ?? m : Math.max(R > 6.5 ? m + 0.3 * (hi - m) : m - 0.3 * Math.min(2.4, hi - lo), sea + 0.3), d: dreh ?? this.zumSpieler(x, z), R, B: R > 6.5 ? Math.max(8, R * 0.45, (hi - lo) * 1.1) : 1.5 }; }
   /** Ein Teich oder See auf Wunsch: echtes Wasser, in das man hineingehen kann (place.js · gewaesser) */
   gewaesser(d) { const p = this.spiel.place; if (!p || this.unten || !('gewaesser' in p)) return null; const r = klemm(8 * (d.gr || 1), 4, 90), W = this.bauh._platz({ was: 'plan', d: { r: 'fels', gr: r / 1.9 }, gross: 1, hoch: 1 }); if (!W) return null; const g = { x: Math.round(W.x), z: Math.round(W.z), r, tief: klemm(1.6 + r * 0.22, 1.8, 16), art: r > 26 ? 'see' : 'teich', w: this.welt }; this.see.push(g); while (this.see.length > 40) this.see.shift(); this._seen(); const q = p.wasser(g.x, g.z); this.letzt = null; return { ...g, spiegel: q?.spiegel ?? W.y }; }
-  _seen() { const p = this.spiel.place; if (p && 'gewaesser' in p) p.gewaesser = this.see.filter((g) => g.w === (p.welt || 'o')).map((g) => ({ x: g.x, z: g.z, r: g.r, tief: g.tief, art: g.art })); }
+  _seen() { const p = this.spiel.place; if (p && 'gewaesser' in p) p.gewaesser = [...this.see.filter((g) => g.w === (p.welt || 'o')).map((g) => ({ x: g.x, z: g.z, r: g.r, tief: g.tief, art: g.art })), ...this.region.seen()]; }
   _tiefesWasser() { const p = this.spiel.place, P = this.app.player.pos; if (!p?.wasser) return null; let b = null, bs = 1e9; for (let i = 0; i < 900; i++) { const r = 20 + 3000 * (i / 900) ** 1.4, a = i * 2.399963, x = P.x + Math.sin(a) * r, z = P.z + Math.cos(a) * r, w = p.wasser(x, z); if (!w) continue; const t = w.spiegel - w.grund; if (t < 9) continue; const s = r - 12 * Math.min(30, t); if (s < bs) { bs = s; b = { x, z, y: w.spiegel, grund: w.grund }; } if (b && r > 900) break; } return b; }
   /** Unter das Meer: an die nächste tiefe Stelle, und gleich hinein */
   async insMeer() { const w = this._tiefesWasser(); if (!w) return; await this.portale._hin(w.x, w.z, this.app.rig.bearing); const p = this.app.player; p.pos.y = w.y - 2.5; p.abtauchen?.(true) ?? p.tauche?.(true); }

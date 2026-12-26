@@ -26,6 +26,7 @@ import { BEWUCHS_GLSL, GRUNDFARBE_GLSL } from './meer/grund.js';
 import { BOE_GLSL, gewand, lage, rauschen } from './stoff.js';
 import { oklch } from '../../evolve/color.js';
 import { farbklang } from './farbklang.js';
+import { SPUR_FARBE, SPUR_PARS, spurMaske, spurU } from './spuren.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), glatt = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
@@ -40,6 +41,7 @@ export function stimmeBoden(snap) {
 const MASKE = /* glsl */ `
 uniform vec3 uKl[10]; uniform vec3 uBodM, uBodA; uniform vec4 uMutU, uMutS; uniform vec2 uMut4; uniform float uAmp, uRasen; uniform vec3 uHeim;          // uHeim: wo man ankommt, 1/Umkreis (0 = nirgends)
 float gwA, gwB, gwC3, gwFels, gwSand, gwErde, gwBluet, gwTon, gwWelch;
+${SPUR_PARS}
 void gwMaske(vec2 p, float h, float s, float t) {
   gwA = terraNoise(p * 0.0043 + 3.1); gwB = terraNoise(p * 0.019 + 11.7); gwC3 = terraNoise(p * 0.083 + 5.3);
   // Rings um die Ankunft gibt es keinen nackten Fels: Dort ziehen sich Blumenbänder den Hang entlang, wie mit dem Pinsel gemalt
@@ -56,13 +58,14 @@ void gwMaske(vec2 p, float h, float s, float t) {
   gwWelch = smoothstep(0.4, 0.6, terraNoise(p * 0.0083 + 23.0) + t * 0.16);
 #endif
   if (hm > 0.0) { float z = h * 0.13 + gwA * 5.0 + gwB * 1.5, b = fract(z); gwBluet = mix(gwBluet, w * smoothstep(0.02, 0.2, b) * smoothstep(0.7, 0.5, b) * smoothstep(3.0, 6.0, h) * (1.0 - smoothstep(1.5, 2.2, s)), hm); gwWelch = mix(gwWelch, step(0.5, fract(z * 0.5)), hm); }
+  gwSpuren(p);
 }
 `;
 /** Zwilling von gwMaske. t: Schwankung seiner Bodenfarbe (−1…1), out: { fels, sand, erde, bluet, ton, welch } */
 export function maske(x, z, h, s, t, out) {
   const a = rauschen(x * 0.0043 + 3.1, z * 0.0043 + 3.1), b = rauschen(x * 0.019 + 11.7, z * 0.019 + 11.7), c = rauschen(x * 0.083 + 5.3, z * 0.083 + 5.3), E = lage.heim, hm = E ? 1 - glatt(0.5, 1, Math.hypot(x - E[0], z - E[1]) * E[2] + (b - 0.5) * 0.3) : 0, F = glatt(0.56, 0.82, s + (c - 0.5) * 0.34 + (b - 0.5) * 0.24) * (1 - hm * (1 - glatt(1.7, 2.6, s))), S = (1 - F) * (1 - glatt(1.4, 4.2, h + (b - 0.5) * 3.2 + (c - 0.5) * 1.3)), w = (1 - F) * (1 - S);
   out.fels = F; out.sand = S; out.erde = w * glatt(0.5, 0.7, s + (c - 0.5) * 0.4) * 0.7 * (1 - hm); out.ton = (a - 0.5) * 1.1 + (b - 0.5) * 0.75 + (c - 0.5) * 0.3 + t * 0.22; out.bluet = w * glatt(0.555, 0.665, b * 0.6 + a * 0.4 + t * 0.07 + (c - 0.5) * 0.16) * glatt(3.6, 8, h) * (1 - glatt(0.36, 0.6, s)); out.welch = glatt(0.4, 0.6, rauschen(x * 0.0083 + 23, z * 0.0083 + 23) + t * 0.16); out.b = b; out.c = c;
-  if (hm > 0) { const q = h * 0.13 + a * 5 + b * 1.5, f = q - Math.floor(q), i = q * 0.5 - Math.floor(q * 0.5) >= 0.5 ? 1 : 0; out.bluet += (w * glatt(0.02, 0.2, f) * (1 - glatt(0.5, 0.7, f)) * glatt(3, 6, h) * (1 - glatt(1.5, 2.2, s)) - out.bluet) * hm; out.welch += (i - out.welch) * hm; } return out;
+  if (hm > 0) { const q = h * 0.13 + a * 5 + b * 1.5, f = q - Math.floor(q), i = q * 0.5 - Math.floor(q * 0.5) >= 0.5 ? 1 : 0; out.bluet += (w * glatt(0.02, 0.2, f) * (1 - glatt(0.5, 0.7, f)) * glatt(3, 6, h) * (1 - glatt(1.5, 2.2, s)) - out.bluet) * hm; out.welch += (i - out.welch) * hm; } return lage.spur ? spurMaske(lage.spur, x, z, out) : out;
 }
 /** Wie sehr eine Gegend unheimlich (x) oder sinnlich (y) ist, mit weichen Übergängen zwischen den Lebensräumen */
 const MUT = /* glsl */ `
@@ -119,7 +122,7 @@ const FARBE = (sea, lib, orte) => /* glsl */ `
 vec3 gwP = vTerraWPos, gwN = normalize(vTerraN), dX = dFdx(gwP), dY = dFdy(gwP); vec2 gp = gwP.xz;
 float gwS = length(gwN.xz) / max(gwN.y, 0.08), gwH = gwP.y - ${sea.toFixed(2)}, gwF = clamp(0.78 - gwH / 620.0 - gwS * 0.35, 0.0, 1.0), gwD = length(gwP - cameraPosition), gwPx = max(length(dX.xz), length(dY.xz)), gwKorn = 1.0, gwHohl = 0.5; vec3 gwC = vec3(0.0);
 if (gwH < -0.9) {${MEER(lib)}} else {
-vec3 roh = vRoh * vRoh; float gwT = clamp(dot(vRoh - uBodM, uBodA), -1.0, 1.0); gwMaske(gp, gwH, gwS, gwT); vec2 gwM = gwMut(gwH, gwS, gwF);
+vec3 roh = vRoh * vRoh; float gwT = clamp(dot(vRoh - uBodM, uBodA), -1.0, 1.0); gwSpX = dX.xz; gwSpY = dY.xz; gwMaske(gp, gwH, gwS, gwT); vec2 gwM = gwMut(gwH, gwS, gwF);
 // Wiese: tief und saftig in den Mulden, hell und trocken auf den Kuppen
 float gwKu = vKarte.z - vKarte.y;
 gwC = mix(mix(uKl[0], uKl[1], clamp(0.58 + gwTon * 0.9, 0.0, 1.0)), uKl[2], 0.7 * smoothstep(0.2, 1.0, gwTon * 0.8 + 0.5 * gwKu + 0.35 * smoothstep(30.0, 170.0, gwH)));
@@ -140,7 +143,8 @@ gwC *= 1.0 + 0.13 * gwT; gwC = mix(gwC, roh * dot(gwC, vec3(0.3333)) / max(dot(r
 gwC = mix(gwC, uKl[8] * (0.8 + 0.5 * gwC3), gwErde);
 if (gwFels > 0.004) { float y = gwP.y * 0.42 + gwB * 3.1 + gwA * 6.0, b = terraNoise(vec2(y, gwA * 5.0)), f = terraNoise(vec2(y * 4.3, gwC3 * 3.0)); vec3 st = mix(uKl[6], uKl[5], clamp(0.18 + 0.78 * b + 0.42 * (f - 0.4), 0.0, 1.15)); st *= 1.0 - 0.45 * smoothstep(0.09, 0.0, abs(f - 0.5)) * (1.0 - smoothstep(0.3, 1.2, gwPx)); st = mix(st, gwC, 0.6 * smoothstep(0.62, 0.86, gwN.y + (gwC3 - 0.5) * 0.3)); gwC = mix(gwC, st, gwFels); }
 vec3 gwSd = uKl[7] * (0.9 + 0.16 * gwC3); gwSd = mix(gwSd, mix(uKl[8], uKl[4], 0.35 * smoothstep(0.55, 0.75, gwB)), 0.72 * smoothstep(-3.0, -26.0, gwH)); gwC = mix(gwC, gwSd, gwSand);
-tRough = mix(0.95, 0.85, gwFels); gwSpec = mix(mix(0.32, 0.75, gwFels), 0.6, gwSand); gwDurch = 0.85 * gwWi;
+tRough = mix(0.95, 0.85, gwFels);
+${SPUR_FARBE} gwSpec = mix(mix(0.32, 0.75, gwFels), 0.6, gwSand); gwDurch = 0.85 * gwWi;
 ${lib ? /* glsl */ `if (uGroundLib > 0.01 && gwD < 620.0) {
   float grob = smoothstep(11.0, 46.0, gwD), k = uGroundLib * (1.0 - smoothstep(320.0, 620.0, gwD));
   if (gwFels > 0.03) gwWand(gwFels, gwP, gwN, dX, dY, grob);
@@ -181,5 +185,5 @@ export function bodenStoff({ key, glsl, sea, orte, uniforms = {}, vertexPars = '
   // Sein Bodenprogramm rechnet in den Ecken des Geländes, nicht in jedem Bildpunkt: Es darf beliebig fein schwanken, und was feiner ist als
   // ein Bildpunkt, wäre nur Griesel. So wird daraus ein ruhiges Muster, das beim Gehen stehen bleibt – und billiger ist es auch
   const ROH = `{ vec3 n = normalize(vTerraN); float s = length(n.xz) / max(n.y, 0.08), h = vTerraWPos.y - ${sea.toFixed(2)}; vRoh = sqrt(gBoden(vTerraWPos, n, h, clamp(0.78 - h / 620.0 - s * 0.35, 0.0, 1.0))); }\n`;
-  return gewand(base({ roughness: 0.95 }), { key: `gw-boden-${key}-${lib ? 1 : 0}-${O ? 1 : 0}`, uniforms: { ...bodenU, ...uniforms, ...(orte?.uniforms || {}), ...(lib ? groundLib.uniforms : {}) }, vertexPars: `${vertexPars}varying vec3 vRoh;\n${glsl}\n`, vertexNormal, vertexBegin, vertexMain: ROH, fragmentPars: `${lib ? '' : '#define GW_KARG\n'}uniform vec2 uGenFar;\nvarying vec3 vRoh;\n${BOE_GLSL}${O ? ORT_PARS : ''}${lib ? KORN : ''}${MASKE}${MUT}${NASS_GLSL}${SCHAUM_GLSL}${TIEFE_GLSL}${BEWUCHS_GLSL}${GRUNDFARBE_GLSL}\n`, fragmentMap: FARBE(sea, lib, O), fragmentFinal: 'tEdge = smoothstep(uGenFar.x, uGenFar.y, length(vTerraWPos.xz - cameraPosition.xz));\n' });
+  return gewand(base({ roughness: 0.95 }), { key: `gw-boden-${key}-${lib ? 1 : 0}-${O ? 1 : 0}`, uniforms: { ...bodenU, ...spurU, ...uniforms, ...(orte?.uniforms || {}), ...(lib ? groundLib.uniforms : {}) }, vertexPars: `${vertexPars}varying vec3 vRoh;\n${glsl}\n`, vertexNormal, vertexBegin, vertexMain: ROH, fragmentPars: `${lib ? '' : '#define GW_KARG\n'}uniform vec2 uGenFar;\nvarying vec3 vRoh;\n${BOE_GLSL}${O ? ORT_PARS : ''}${lib ? KORN : ''}${MASKE}${MUT}${NASS_GLSL}${SCHAUM_GLSL}${TIEFE_GLSL}${BEWUCHS_GLSL}${GRUNDFARBE_GLSL}\n`, fragmentMap: FARBE(sea, lib, O), fragmentFinal: 'tEdge = smoothstep(uGenFar.x, uGenFar.y, length(vTerraWPos.xz - cameraPosition.xz));\n' });
 }

@@ -18,6 +18,7 @@ import { seegrund } from './meer/grund.js';
 import { Meer } from './meer/index.js';
 import { Meeresorte } from './meer/orte.js';
 import { requestGroundLibrary, updateGroundLibrary } from '../../render/materials/ground-library.js';
+import { lage } from './stoff.js';
 import { t, getLanguage } from '../../ui/i18n.js';
 
 const NONE = -Infinity;
@@ -31,7 +32,7 @@ export class OwnPlace {
     this.terrain = new Terrain({ scene: engine.scene, far: engine.level === 'low' ? 5200 : 9000, orte: O, klar: engine.level !== 'low' }); this.luft = new Luft(); this.teilchen = new Teilchen(engine);
     this.meer = new Meer({ engine, scene: engine.scene, h, roh: (x, z) => seen.hoehe(x, z, trocken(x, z)), sea, frei: (x, z, r) => O.frei(x, z, r) && seen.frei(x, z, 0.5) && (!this.baugrund || this.baugrund.frei(x, z, 0)) });
     this.meer.nachOrt = (L) => { for (const o of L) { const r = Meeresorte.sockel(o.art) * 1.7; if (r) { this.terrain.neuIm(o.x, o.z, r, false); this.flora.leereIm(o.x, o.z, r); this._platz = true; } } };
-    this.flora = new Flora({ scene: engine.scene, engine, h, seed: snap.seed, laune: (x, z) => this.snap.stimmung?.[this.zone(x, z)] || 0, frei: (x, z, r, rand) => O.frei(x, z, r, rand) && seen.frei(x, z, rand ? 16 : 0.3) && (!this.baugrund || this.baugrund.frei(x, z, rand ? 26 : 0)) });
+    this.flora = new Flora({ scene: engine.scene, engine, h, seed: snap.seed, laune: (x, z) => this.snap.stimmung?.[this.zone(x, z)] || 0, frei: (x, z, r, rand) => O.frei(x, z, r, rand) && (!lage.spur || r < 0.2 || lage.spur.frei(x, z, r)) && seen.frei(x, z, rand ? 16 : 0.3) && (!this.baugrund || this.baugrund.frei(x, z, rand ? 26 : 0)) });
     const spiegel = (x, z) => seen.bei(x, z)?.spiegel ?? (this.snap.land.sea || 0), flora = this.flora, D = flora.dorf;
     this.collision = {
       ground: (x, z) => Math.max(h(x, z), spiegel(x, z)), hasDetail: () => true, isWater: (x, z) => h(x, z) < spiegel(x, z), deckAt: (x, z, max) => D.dach(x, z, max), roofAt: (x, z, max) => D.dach(x, z, max + STUFE - 0.55), insideBuilding: (x, z, y) => D.massiv(x, z, y),
