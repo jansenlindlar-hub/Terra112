@@ -16,7 +16,7 @@ import { Netz, aufgabe } from './netz.js';
 import { Erfahrung } from './erfahrung.js';
 import { START } from './erfahrung_start.js';
 
-const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), WERKE = 60, PROTOKOLL = 40, PROBEN = 28, PROBE_MS = 1.5;
+const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), WERKE = 200, PROTOKOLL = 40, PROBEN = 28, PROBE_MS = 1.5;
 
 export class Geist {
   constructor(S) { this.S = S; this.L = []; this.lies(null); }
