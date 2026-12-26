@@ -75,5 +75,5 @@ sherlock meisterdetektiv | mann | mantel:braun kappe:braun pfeife lupe
 `;
 const TAB = new Map(); for (const z of TEXT.split('\n')) { const [w, r, s] = z.split('|').map((x) => x.trim()); if (!s) continue; const tr = s.split(' ').map((x) => { const [k, fa, a, b] = x.split(':'), q = { w: k }; if (fa) q.fa = fa; for (const y of [a, b]) if (['lang', 'kurz'].includes(y)) q.x = y; else if (y) q.st = y; return q; }); for (const k of w.split(' ')) TAB.set(k, { r, tr }); }
 /** „Räubern“, „Schmieds“ → { r, tr, wort }, oder null */
-export function rolle(t) { const R = TAB.get(t) || (/[ns]$/.test(t) && TAB.get(t.slice(0, -1))) || (/(en|es)$/.test(t) && TAB.get(t.slice(0, -2))) || null; return R ? { r: R.r, tr: structuredClone(R.tr), wort: t } : null; }
+export function rolle(t) { const R = TAB.get(t) || (/[ns]$/.test(t) && TAB.get(t.slice(0, -1))) || (/(en|es)$/.test(t) && TAB.get(t.slice(0, -2))) || null; return R ? { r: R.r, tr: structuredClone(R.tr), wort: t === 'robinhood' ? 'Robin Hood' : t } : null; }
 export const ROLLEN = TAB;

@@ -39,6 +39,38 @@ Damit die Regeln trotzdem nicht nur an einem Stil gesehen werden, zeigt `?style=
 `latam` … alle 14 stehen in `app/src/data/build/styles.js`) denselben Kartenausschnitt im Baustil einer anderen
 Weltregion. Das ersetzt keine echten Kacheln aus Tokio oder Lagos, aber es prüft jede Regel in jedem Stil.
 
+## Neu in Fassung 13: Sag es, und es steht in der Welt
+
+**GENESIS erschafft, was man sagt.** Getippt oder gesprochen, in ganzen Sätzen: „Bau mir ein Haus auf Stelzen am See“, „Ein Drache mit drei
+Köpfen, der einen Schatz bewacht“, „Der Ritter soll einen roten Schal tragen“, „Mach ein Portal in eine Welt aus Süßigkeiten“. Es kennt 672
+Dinge, Wesen und Gebäude und setzt sie frei zusammen: auf-, an- und ineinander, aus anderem Stoff, in anderer Farbe und Größe, mit Beinen,
+Flügeln oder Rädern. Menschen und Tiere tragen und halten rund 200 Kleidungsstücke und Dinge. Was es nicht kennt, kann man ihm beibringen („Ein
+Wuschel ist ein kleiner blauer Hund mit Hut“), und was es noch nie gab, erfindet es selbst: Der Erfinder verkettet Wind, Wasser, Licht und
+Bewegung zu Bauwerken, die funktionieren.
+
+**Die Welt baut sich weiter, während man spielt.** GENESIS legt von selbst neue Orte an: 71 Baupläne in 32 Themen, vom Pilzmarkt bis zum
+Drachenlager, dazu Tore in frisch erfundene Welten, Abstiege in die Unterwelt, Riesentiere, die eine Stadt tragen, Rennstrecken und Ringbahnen.
+Bewohner haben Bedürfnisse, und daraus entstehen Aufgaben mit mehreren Lösungen. Orte wachsen, wenn man sich um sie kümmert. Der Schalter
+dafür steht im Menü.
+
+**Die Kalkküste.** Eine Region, die aus Gelände, Wasser und Gestein gerechnet ist: Dorf, Hafenstadt mit Vierteln, Höhle, Siedlung im Meer, eine
+wandernde Schildkröte mit einer Stadt auf dem Rücken, die man betreten kann. Ihre Geschichte beginnt an einem versiegten Brunnen. Man kann
+selbst herausfinden, was geschehen ist; zwei Lösungen verändern Wege, Arbeit und Riff auf Dauer.
+
+**Tauchen, wo Wasser ist.** An jeder Stelle hinein und heraus, auch in Teiche und Seen, die man sich gewünscht hat. Im Meer liegen Riffe, Tang,
+Schwärme, Wracks und Ruinen.
+
+**Licht, Stoff und Himmel.** Kalkstein, Holz, Eisen, Horn und feuchte Haut verhalten sich im Licht verschieden, trocken wie nass. Wiesen aus Halmen,
+Bäume aus Blättern, durchsichtiges Wasser, Wolken mit Volumen. In der Ferne zeichnet TERRA Burgen mit rund 1 400 statt 113 000 Dreiecken.
+
+**Musik und Klang.** Ein aufgenommenes Orchester aus 36 Instrumenten statt gerechneter Töne; die Unterwelt hat eigene Aufnahmen, die sich nach
+dem Geschehen richten.
+
+**Es lernt.** Der Erfinder beginnt jede Suche mit dem, was sich bewährt hat, und wandelt es ab. Bei gleicher Rechenzeit sind seine Entwürfe damit
+rund 19 % besser bewertet als beim Würfeln. Alle Zahlen zum Nachrechnen: `docs/messlatte.md`.
+
+Was gemessen ist und was nicht: `docs/pruefbericht-13.md`.
+
 ## Neu in Fassung 12: eine Welt über der Erde und eine darunter
 
 **Der Auftakt.** Wer TERRA öffnet, sieht zuerst einen Funken. Aus ihm wächst eine Welt, die Musik setzt ein, und man fliegt über
@@ -531,7 +563,8 @@ Eigene Pakete baut `tools/build-pack.py` aus einer MBTiles-Datei im OpenMapTiles
 
 ## Stand der Prüfung
 
-Fassung 11: siehe `docs/pruefbericht-11.md`. Fassung 10: siehe `docs/pruefbericht-10.md`.
+Fassung 13: siehe `docs/pruefbericht-13.md`, dazu `docs/messlatte.md` (was GENESIS kann) und `docs/messung.md` (Last). Fassung 12: `docs/pruefbericht-12.md`,
+Fassung 11: `docs/pruefbericht-11.md`, Fassung 10: `docs/pruefbericht-10.md`.
 
 Fassung 8 geprüft (dieselbe Umgebung: Headless-Chrome mit Software-WebGL, 390 × 844, Touch-Emulation, Zürich-Paket):
 
@@ -660,7 +693,7 @@ keine Worker starten können, rechnet dieselbe Pipeline im Hauptthread.
 
 ## Architektur in einem Absatz
 
-Kein Single-File: rund 150 ES-Module mit rund 23 500 Zeilen in klar getrennten Schichten, verdrahtet an
+Kein Single-File: rund 530 ES-Module mit rund 68 000 Zeilen in klar getrennten Schichten, verdrahtet an
 genau einer Stelle (`src/app.js`). Geodaten werden in Workern zu fertiger Geometrie; das Rendering
 kennt keine Kartendaten, das Gameplay kein three.js-Material, die Oberfläche liest nur. Neues hängt
 sich an drei Stellen ein, ohne den Kern anzufassen: Erweiterungen (`src/features.js`), Ebenen im
@@ -680,4 +713,6 @@ aus dem OpenStreetMap-Wiki (gemeinfrei), Microsoft Rocketbox und EZ-Tree (MIT), 
 (gemeinfrei), Solar System Scope, ESO/S. Brunier und Babylon.js (CC BY 4.0). Daten zum Sonnensturm:
 NASA, NOAA, GFZ Potsdam und Hayakawa et al. 2025 (CC BY 4.0). Die vollständige Liste mit jedem
 einzelnen Eintrag steht in [`docs/CREDITS.md`](docs/CREDITS.md). Luftbild-Ebene: Sentinel-2 cloudless
-von EOX, die Nennung erscheint im Bild, sobald die Ebene eingeschaltet ist.
+von EOX, die Nennung erscheint im Bild, sobald die Ebene eingeschaltet ist. Der Wortschatz von GENESIS
+(`app/assets/library/wortschatz.json`) ist aus OdeNet und wordfreq (CC BY-SA 4.0), WordNet (© Princeton University) und
+CILI (CC BY 4.0) abgeleitet und steht unter CC BY-SA 4.0.

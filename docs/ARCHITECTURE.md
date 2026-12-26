@@ -124,6 +124,50 @@ trägt die Erdkugel unter sich (`world/planet-below.js`), in 60 km Höhe zeigen 
 blenden ineinander (`app._stepTransit`). Der Kosmos rechnet in Metern mit doppelter Genauigkeit um einen
 wandernden Brennpunkt. Dieselbe Erde (`planet/earth.js`) dient dem Orbit-Globus und dem Kosmos.
 
+## Fassung 13: Schöpfung, Region, Erfinder
+
+Die Schöpfung liegt unter `features/genesis/schoepfung/`. Sie benutzt Bauhütte, Atelier, Familienrat und Bibliothek; eine zweite Engine gibt es
+nicht. Jeder Schritt lässt sich im Menü abstellen (`S.s.aus.bauer`: selbst weiterbauen).
+
+```
+Satz ─ verstand.js ─┬─ umgang.js    aufhören, landen, leiser, was ist das, an- und ausziehen
+                    ├─ absicht.js   Orte, Kämpfe, Himmel, Handlungen des Spielers
+                    └─ Leser        „ein roter Drache mit drei Köpfen, der einen Schatz bewacht“
+        ↓ Gedanke (gedanke.js): ein kleiner Baum aus Rezept, Stoff, Farbe, Größe, Teilen, Getragenem
+tun.js ─ Bauhütte (Dinge) · wesen.js (Lebendiges) · portal.js · welten.js · wetter.js · bauer.js (Orte)
+        ↓
+fuegen.js (Netz: nah, mittel, fern) mit Rezepten aus *_wissen.js, sachen_*.js, wesen_mehr.js, huene.js
+```
+
+- **Verstehen.** `worte.js` (Wortlisten), `rollen.js` (Schmied, Räuber, Rotkäppchen: wer man ist, sieht man an dem, was man trägt), `alltag.js`,
+  `wortschatz.js` (11 000 Hauptwörter, `tools/woerter/README.md`). Neue Wendungen kommen als Zeile in `verstand.js · NAMEN2` oder `umgang.js`; danach
+  `node tools/test/saetze.test.mjs --neu` und den Unterschied lesen.
+- **Gedanken** überstehen Speichern, Laden und den Weg in den Rechenfaden (`gedanke.js · pruefe`). Neue Felder: `tr` (getragen und gehalten,
+  `tragen.js`), `v` (Aussehen eines Menschen), `k` (Kopf, Schwanz, Haut eines anderen; Anzahl der Köpfe, Muster, Stockwerke), `siedl` (Siedlung
+  darauf), `erf` (Erfindung). Entwürfe ohne `v: 2` stammen aus 0.12.1 und werden genau wie damals gebaut (`tools/test/entwuerfe_0121.json`).
+- **Erfinder.** `erfinder.js` verkettet Werkteile (`werkteile.js`) rückwärts vom Wunsch bis zu Regen, Wind oder Sonne, sucht eine Anordnung und
+  prüft Gefälle, Wege und Lasten. `erfahrung.js` merkt sich je Wirkung die besten Bauideen; jede Suche fängt damit an und wandelt ab.
+  `geist.js` führt Protokoll, ob etwas übernommen, angepasst oder zum ersten Mal verbunden wurde. `netz.js` ist das kleine Netz zur Vorauswahl: Es
+  wählt nur mit, wenn es im Spiel eine Probe gegen die Suche ohne Netz gewonnen hat. Weil ein Versuch nur rund 25 Mikrosekunden kostet, gelingt ihm
+  das selten; der Gewinn kommt aus Erfahrung und Abwandeln (`docs/messlatte.md`).
+- **Bauer.** `bauer.js` baut in Schritten zwischen den Bildern weiter: Orte, Tore, Abstiege, Ausbau, Ringbahnen, Riesentiere. `vorhaben.js` kennt die
+  Baupläne, `themen.js` macht aus demselben Plan jedes Mal einen anderen Ort; `noete.js` sind Bedürfnisse, aus denen Aufgaben entstehen.
+  Gewählt wird von zwölf Entwürfen der, der sich am meisten von den letzten sechzehn unterscheidet.
+- **Siedlungen.** `traeger.js` findet auf einem beliebigen Ding, was Boden sein kann, `siedeln.js` setzt Häuser, Stege, Zisternen darauf. Drei
+  Völker mit Stoff, Farbe und Flickart (`bausteine.js · VOELKER`); `siedl.nachbar` lässt einen Nachbarort abfärben. `anbord.js` trägt den Spieler mit,
+  wenn sich der Boden bewegt.
+- **Region.** `region/` rechnet die Kalkküste aus dem Gelände: `aufnahme.js` (Rohstoffe, sichere Wege) → `plan.js` (Orte, Berufe, Handel) →
+  `stuecke.js`. `lage.js` ist der Zustand der Karstquelle samt Folgen, `hoehle.js` und `unten/karst.js` die Höhle, `spuren.js` malt Wege, Äcker und
+  Bachbetten in den Boden. Die Zeichen des Einsturzes (Wasserlinie im Brunnen, feuchte Stollenwände, bleiches Riff) stehen in der Welt, bevor
+  jemand davon spricht: `lage.js · ZEICHEN`, `ahnt()`; wer zwei davon gesehen hat, bekommt im ersten Gespräch andere Sätze.
+- **Prüfszene.** `pruefung/`: `?pruefung=kueste` mit `&t=`, `&licht=`, `&ansicht=`; im Spiel über Menü, GENESIS, „Kalkküste“. `messfahrt.js` misst auf dem
+  Gerät selbst, einmal oder eine Viertelstunde lang.
+
+**Fernstufen.** Drei Stufen aus demselben Plan: nah, mittel, fern (`S.fern`). Umgeschaltet wird nach Größe im Bild, hin und zurück mit
+verschiedenen Schwellen. **Einen eigenen, schlankeren Schattierer für die Ferne gibt es bewusst nicht:** Verglichen wurden Bildzeiten mit und ohne die
+nahen Rechenschritte; bei Bauwerken unter 80 Bildpunkten war kein Unterschied zu messen, der die Übersetzungszeit eines weiteren Programms und den
+sichtbaren Wechsel gerechtfertigt hätte. Gespart wird dort an Dreiecken und Zeichenbefehlen.
+
 ## Fassung 12: Orte, Spiel, Unterwelt, Bauhütte
 
 Alles liegt unter `features/genesis/`, die Engine unter `evolve/`. Jeder Teil hat dieselben Anschlüsse: `betritt(place)`, `verlasse()`,

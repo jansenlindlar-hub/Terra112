@@ -986,7 +986,7 @@ Mach einen Weg zum Strand → pfad [was=ufer]
 Pflanze einen Kirschbaum neben das Haus → «Blühender Kirschbaum» [lage={art:ding,was:haus,wo:seite}]
 Ich will in einem Schloss wohnen → «Burg»
 Bau mir ein Dorf am See → «Dorf» [lage={art:ufer}]
-Mach ein Pferderennen → «Startbogen»
+Mach ein Pferderennen → ort [plan=rennstrecke mit=Pferd]
 Lass die Dinosaurier zurückkommen → «Tyrannosaurus»
 Mach eine Armee aus Robotern → «Sechs Roboter» [schar=1]
 Ich will ein Raumschiff fliegen → «UFO»
@@ -1004,3 +1004,31 @@ Mach dass es hier spukt → «Geist»
 Lass Schatten herumlaufen → «Drei Schattengeister» [mz=1]
 Etwas soll mich verfolgen → «Unheimlicher Geist» [folgt=1]
 Bau ein Labyrinth aus Hecken → «Labyrinth aus lauter Hecken»
+Bau einen Weg vom Haus zum Turm → pfad [von=haus was=turm]
+Bau einen Weg zwischen den beiden Häusern → pfad [von=haus was=haus]
+Verbinde die beiden Häuser mit einer Brücke → pfad [von=haus was=haus]
+Verbinde das Haus mit dem Turm → pfad [von=haus was=turm]
+Bau eine Straße von der Burg zum Strand mit Laternen → pfad [von=burg was=ufer licht=1]
+Lass die Blätter fallen → jahr [was=h]
+Bau einen Drachenmarkt → ort [plan=markt thema=drachen]
+Ein Pilzlager → ort [plan=lager thema=pilz]
+Ein Katzendorf → ort [plan=weiler thema=katzen]
+Ein Geisterspielplatz → ort [plan=spielplatz thema=geister]
+Eine Eiskapelle → ort [plan=kapelle thema=eis]
+Es soll bewölkt sein → wetter [was=wolken stark=0]
+Ich will im Weltall sein → reise [ziel={art:welt,wunsch:mond,arten:[mond],dinge:[{r:rakete},{r:raumstation},{r:astronaut},{r:planet}]}]
+Der Drache soll mich verfolgen → befehl [was=folgen wen=drache]
+Ein dreistöckiges Haus → «Haus mit drei Stockwerken»
+Ein Haus auf Stelzen → «Stelzen mit einem Haus obenauf»
+Ein Hai mit Beinen → «Hai mit Beinen»
+Ein Känguru mit Boxhandschuhen → «Känguru mit Handschuhen»
+Eine zweiköpfige Schlange → «Schlange mit zwei Köpfen»
+Ein Ninja mit zwei Schwertern → «Ninja mit zwei Schwertern»
+Rotkäppchen → «Kind mit weißem Kleid, rotem Umhang, roter Mütze und Korb» [wort=Rotkäppchen]
+Robin Hood → «Mann mit grünem Hemd, grüner Kappe, Bogen und Köcher» [wort=Robinhood]
+Ein Schmied → «Mann mit Lederschürze, Hammer und Bart» [wort=Schmied]
+Drei Räuber → «Drei Männer mit Maske, schwarzem Hemd, schwarzer Hose, schwarzer Mütze und Koffer» [wort=Räuber]
+Ein grüner Hund mit gelben Punkten → «Grüner Hund mit gelben Punkten»
+Ein Ritter ohne Kopf → «Ritter ohne Kopf»
+Ein durchsichtiger Fisch → «Glasfisch»
+Eine Kiste voller Gold → «Schatztruhe»

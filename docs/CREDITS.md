@@ -282,3 +282,7 @@ Erzeugt von `tools/assets/index.mjs` aus den Manifesten unter `app/assets/librar
 | Drachenfigur – All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c. | Oliver Laric (Three D Scans) | frei | https://threedscans.com/ |
 | Taschenkrebs – All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c. | Oliver Laric (Three D Scans) | frei | https://threedscans.com/ |
 | Spinnenkrabbe – All scans can be downloaded and used without copyright restrictions (threedscans.com). Bezogen über github.com/gkjohnson/3d-demo-data; verringert mit tools/unten/verringern.c. | Oliver Laric (Three D Scans) | frei | https://threedscans.com/ |
+
+## Wortschatz
+
+`app/assets/library/wortschatz.json` ist aus OdeNet 1.4 (Hochschule Darmstadt, CC BY-SA 4.0), WordNet 3.1 (© Princeton University), CILI (CC BY 4.0) und wordfreq (Robyn Speer, CC BY-SA 4.0) abgeleitet und steht selbst unter CC BY-SA 4.0. Der Wortlaut der Lizenzen liegt daneben: `LIZENZ-wortschatz.txt`.

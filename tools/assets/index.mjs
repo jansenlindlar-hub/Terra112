@@ -22,6 +22,7 @@ for (const name of existsSync(lib) ? readdirSync(lib).sort() : []) {
   for (const it of m.items) md += `| ${it.title}${it.note ? ` – ${it.note}` : ''} | ${it.author} | ${it.license} | ${it.source} |\n`;
   count += m.items.length; bytes += size;
 }
+md += '\n## Wortschatz\n\n`app/assets/library/wortschatz.json` ist aus OdeNet 1.4 (Hochschule Darmstadt, CC BY-SA 4.0), WordNet 3.1 (© Princeton University), CILI (CC BY 4.0) und wordfreq (Robyn Speer, CC BY-SA 4.0) abgeleitet und steht selbst unter CC BY-SA 4.0. Der Wortlaut der Lizenzen liegt daneben: `LIZENZ-wortschatz.txt`.\n';
 writeFileSync(join(lib, 'index.json'), JSON.stringify(areas.map((a) => a.area)));
 writeFileSync(join(root, 'docs/CREDITS.md'), md);
 console.log(`Bibliothek: ${areas.length} Bereiche, ${count} Einträge, ${(bytes / 1048576).toFixed(1)} MB`);
