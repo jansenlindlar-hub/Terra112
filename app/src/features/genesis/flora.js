@@ -11,6 +11,7 @@
 // und dieselbe Pflanze steht noch da – solange GENESIS sie nicht verändert hat.
 
 import * as THREE from '../../../vendor/three.min.js';
+import { BEWUCHS } from '../../core/quality.js';
 import { base } from '../../render/materials/common.js';
 import { STROM_GLSL } from '../../render/stroemung.js';
 import { Siedlung } from './siedlung.js';
@@ -88,7 +89,7 @@ export class Flora {
   /** Eine Welt ohne Gras und Haine: Eis, Lava, Mond (schoepfung/welten.js) */
   kahl() { this.rasen?.dispose(); this.rasen = null; }
 
-  get scale() { const id = this.engine.level; return this.engine.floraReach ?? (id === 'low' ? 0.6 : id === 'high' ? 1.35 : 1); }
+  get scale() { return this.engine.floraReach ?? BEWUCHS[this.engine.level]; }
 
   // ───────────────────────────────────────────────────── Bilder der Arten ──
 

@@ -14,7 +14,7 @@ import { SkyLut } from './atmos/sky-lut.js';
 import { Clouds } from './clouds/clouds.js';
 import { PostFX } from './post.js';
 import { Vorwaermer } from './vorwaermen.js';
-import { TIERS, TOUCH_HIGH, isTouchDevice, detectTier, ResolutionGovernor } from '../core/quality.js';
+import { BEWUCHS, TIERS, TOUCH_HIGH, isTouchDevice, detectTier, ResolutionGovernor } from '../core/quality.js';
 import { bus } from '../core/events.js';
 import { atmo } from './atmosphere.js';
 
@@ -285,13 +285,13 @@ export class Engine {
     fc.updateProjectionMatrix();
     farView.uFarProj.value.copy(fc.projectionMatrix);
 
-    // Zwei Schattenkarten im Wechsel: die enge um die Figur jedes zweite Bild (bewegte Dinge sind nah),
-    // die weite jedes vierte; auf der hohen Stufe beide in jedem Bild.
+    // Zwei Schattenkarten im Wechsel: die enge um die Figur jedes zweite Bild (bewegte Dinge sind nah), die weite jedes vierte; auf der hohen Stufe beide
+    // in jedem Bild. Muss gespart werden (shadowEvery), wartet nur die weite länger: Der Schatten der Figur bleibt bei ihr
     const every = this.shadowEvery || (this.tierId === 'high' ? 1 : 2), dirty = !!this._shadowDirty;
     const nearOn = this.nearLight.castShadow && wantShadow && (p.nearExtent || 0) > 0;
     let farNow = false, nearNow = false;
     if (wantShadow && !nearOn) farNow = dirty || this._frame % every === 0;
-    else if (wantShadow) { farNow = dirty || this._frame % (every * 2) === 0; nearNow = dirty || this._frame % every === (every > 1 ? 1 : 0); }
+    else if (wantShadow) { farNow = dirty || this._frame % (every * 2) === 0; nearNow = dirty || this._frame % Math.min(every, 2) === (every > 1 ? 1 : 0); }
     this.sunLight.shadow.needsUpdate = farNow;
     if (this.nearLight.castShadow) {
       if (nearNow) this._placeShadow(this.nearLight, this.tier.nearShadows, p.nearFocus || p.focus, p.lightDir, p.nearExtent, 750);
@@ -369,11 +369,20 @@ export class Engine {
   /** Höhe des gezeichneten Bildes in Punkten (für Teilchen, die in Bildpunkten rechnen). */
   get renderHeight() { return this.usePost && this.post.ih ? this.post.ih : this.renderer.domElement.height; }
 
-  /** Bildzeit melden; passt die Auflösung an, wenn nötig. */
+  /** Sichtweite des Bewuchses im Verhältnis zur Vorgabe der Stufe (1 = Vorgabe); danach richtet sich auch, was im Meer wächst und schwimmt */
+  get weitblick() { return this.floraReach === undefined ? 1 : this.floraReach / BEWUCHS[this.level]; }
+
+  /** Nimmt Unscheinbares und Fernes zurück, bevor die Auflösung sinkt (core/quality.js · ZUERST). f: 1 nichts … 0 alles, was geht. Nur Schrauben, die nichts neu übersetzen */
+  _entlaste(f) {
+    const T = this.tier, C = T.clouds, voll = f > 0.99, z = this.tierId === 'high' ? 1 : 2; this.shadowEvery = voll ? undefined : z + (f > 0.5 ? 1 : 2); this.floraReach = voll ? undefined : BEWUCHS[this.level] * (0.65 + 0.35 * f); this.treeReach = voll ? undefined : 0.65 + 0.35 * f;
+    if (this.clouds && C) { const o = this.clouds.options; o.steps = Math.round(C.steps * (0.6 + 0.4 * f)); o.light = f > 0.5 ? C.light : Math.max(2, C.light - 1); }
+  }
+
+  /** Bildzeit melden; nimmt zurück oder gibt wieder frei, wenn nötig. */
   tick(dtMs) {
     if (this.steered) return;                 // GENESIS führt die Schrauben selbst (core/knobs.js)
-    const next = this.governor.sample(dtMs);
-    if (next === null) return;
+    const vorher = this.governor.ratio, next = this.governor.sample(dtMs);
+    if (next === null) return; this._entlaste(this.governor.fern); if (next === vorher) return;
     if (this.governor.temporal) { this.post.setScale(next / this.governor.out); return; }   // nur der Ausschnitt ändert sich
     this.renderer.setPixelRatio(next); this.renderer.setSize(this.width, this.height, false);
   }
