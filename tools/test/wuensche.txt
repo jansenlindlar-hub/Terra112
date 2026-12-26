@@ -115,13 +115,13 @@ Schneemann mit Zylinder | r=schneemann an.kopf=hut
 Weihnachtsmann auf einem Rentier | r=hirsch an.ruecken=weihnachtsmann
 Ritter auf einem Drachen | r=drache an.ruecken=ritter
 eine Prinzessin auf einem Einhorn | r=einhorn an.ruecken=prinzessin
-ein Pinguin auf einem Eisberg | r=berg an.oben=pinguin
+ein Pinguin auf einem Eisberg | r=eisberg an.oben=pinguin
 Hai mit Beinen | r=hai
 ein Raumschiff | r=ufo
 eine Rakete | r=rakete
 Riesenrad | r=riesenrad
 Achterbahn | r=achterbahn
-Freizeitpark mit Riesenrad | r=riesenrad
+Freizeitpark mit Riesenrad | ort
 ein Karussell mit Lichtern | r=karussell teil+lichter
 eine Schatztruhe voller Gold | r=truhe
 eine Bibliothek | r=regal
@@ -138,7 +138,7 @@ Leuchtturm | b=leuchtturm
 eine schwarze Pyramide | b=pyramide fa=schwarz
 Obsidianturm | b=turm st=kohle
 Wald | b=wald
-Zauberwald | b=wald glimmt
+Zauberwald | ort
 ein See | r=teich
 Mach einen Wasserfall | r=wasserfall
 eine Höhle | r=hoehle
@@ -163,7 +163,7 @@ Gespenst | r=geist
 Außerirdischer | r=alien
 ein Astronaut auf einem Pferd | r=pferd an.ruecken=astronaut
 ein Ninja mit Schwert | r=ninja
-Samurai | r=ritter
+Samurai | r=samurai
 Mach mir ein Portal zur Unterwelt | portal unterwelt
 ich will ein Portal in die Unterwelt | portal unterwelt
 Erschaffe ein Tor zur Hölle | portal unterwelt
@@ -308,7 +308,7 @@ Kristallbaum | r=baum st=kristall
 Eisdrachenburg | b=burg
 Schmetterlingsbaum | r=baum
 ein Spinnenhaus | r=haus teil+spinnenbeine
-Drachenschiff | r=schiff
+Drachenschiff | r=wikingerschiff
 Uhrenbaum | r=baum aus=uhr
 Musikbaum | *
 ein Schwein mit Flügeln | r=schwein k.fluegel=*
@@ -325,7 +325,7 @@ Totenkopf mit Spinnenbeinen | r=totenkopf teil+spinnenbeine
 ein Fahrrad aus Gold | r=fahrrad st=gold
 UFO | r=ufo
 U-Boot | r=uboot
-ein Spielplatz | r=schaukel
+ein Spielplatz | ort
 Schachbrett | r=schach
 ein Thron aus Schwertern | r=thron aus=schwert
 Schokoladenfabrik | r=fabrik st=schokolade

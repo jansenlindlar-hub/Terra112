@@ -121,7 +121,7 @@ export function createWesen({ plan = KRAKE, kleider = [], gross = 1, scene = 'wo
     /** ruhig, froh, staunt, traurig, spricht; dauer in Sekunden (0: bis auf Weiteres) */
     gefuehl(name, dauer = 0) { B?.gefuehl(name, dauer); },
     /** Größe weich ändern: 0,35 … 2 (1: wie im Bauplan) */
-    gross(x) { grossZ = klemm(Number(x) || 1, 0.35, 2); if (!B?.zeit || remote) { self.masstab = grossZ; messen(); } },
+    gross(x, bis = 2) { grossZ = klemm(Number(x) || 1, 0.35, bis); if (!B?.zeit || remote) { self.masstab = grossZ; messen(); } },
     /** Leuchtkraft der Haut: 0 dunkel, 1 wie im Bauplan, 2 hell. Läuft weich nach; lichtfarbe sagt, womit sie gerade leuchtet (linear) */
     licht(k = 1) { lichtZ = klemm(Number(k) || 0, 0, 2); },
     lichtfarbe: [0, 0, 0],
