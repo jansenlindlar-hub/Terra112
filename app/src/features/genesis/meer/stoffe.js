@@ -7,6 +7,7 @@
 import * as THREE from '../../../../vendor/three.min.js';
 import { base } from '../../../render/materials/common.js';
 import { ATMO_GLSL, SEE_GLSL, atmo } from '../../../render/atmosphere.js';
+import { LEID_GLSL } from '../../../render/leid.js';
 import { STROM_GLSL } from '../../../render/stroemung.js';
 import { gewand } from '../stoff.js';
 
@@ -17,9 +18,16 @@ const TIEFE = 'float ti = clamp((uDive.x > 0.5 ? uDive.y : uSee.x) - vTerraWPos.
 
 // ─────────────────────────────────────────────────────────── Was fest sitzt ──
 
-const RIFF_PARS = `attribute vec4 aW;\nvarying vec3 vO;\nvarying vec4 vW;\nuniform vec4 uTaucher;\n${STROM_GLSL}`;
+const RIFF_PARS = `attribute vec4 aW;\nvarying vec3 vO;\nvarying vec4 vW;\nuniform vec4 uTaucher;\n${STROM_GLSL}${LEID_GLSL}`;
 const RIFF_BEGIN = /* glsl */ `
-vec3 transformed = position; vO = position; vW = aW;
+vec3 transformed = position; vO = position; vW = vec4(aW.xyz, 0.0);          // vW.w: wie krank dieser Stock ist (render/leid.js)
+if (uLeidN > 0.5) {
+#ifdef USE_INSTANCING
+  vec2 st = instanceMatrix[3].xz; vW.w = terraLeid(st, fract(sin(dot(st, vec2(12.9898, 78.233))) * 43758.5453));
+#else
+  vW.w = terraLeid((modelMatrix * vec4(position, 1.0)).xz, 0.5);
+#endif
+}
 #ifdef USE_INSTANCING
 { float m2 = dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), m = sqrt(m2); vO *= m; if (aW.x > 0.004) {
   vec3 w = (instanceMatrix * vec4(position, 1.0)).xyz; vec2 d = terraDuenung(w) * (0.13 * aW.x * m); vec3 v = vec3(d.x, -dot(d, d) * 0.5 / max(position.y * m, 0.15), d.y);
@@ -28,7 +36,7 @@ vec3 transformed = position; vO = position; vW = aW;
   transformed += (transpose(mat3(instanceMatrix)) * v) / m2; } }
 #endif
 `;
-// aW: Weichheit, Licht, Haut (formen.js · HAUT), frei · Deckkraft der Eckenfarbe: wie sehr es leuchtet
+// aW: Weichheit, Licht, Haut (formen.js · HAUT) · Deckkraft der Eckenfarbe: wie sehr es leuchtet
 const RIFF_HAUT = /* glsl */ `
 { float gl = diffuseColor.a, ha = floor(vW.z * 255.0 + 0.5), l = length(vTerraWPos - cameraPosition), nah = 1.0 - smoothstep(9.0, 26.0, l); diffuseColor.a = 1.0; vec3 q = vO; float k = 0.62;
   if (nah > 0.01) {
@@ -39,8 +47,10 @@ const RIFF_HAUT = /* glsl */ `
     else if (ha < 4.5) k = 0.45 + 0.4 * terraNoise(vec2(dot(q.xz, vec2(5.0, 7.0)), q.y * 1.5) * 2.4);
     else k = 0.52 + 0.2 * terraNoise(q.xz * 9.0 + q.y * 7.0);
   }
+  // Krank: Korallen, Schwämme und Anemonen bleichen aus und veralgen; Halme und Tang werden nur braun
+  if (vW.w > 0.002) { diffuseColor.rgb = ha > 3.5 && ha < 4.5 ? mix(diffuseColor.rgb, vec3(0.170, 0.135, 0.045) * (0.6 + 0.8 * k), 0.85 * smoothstep(0.25, 0.95, vW.w)) : terraBleich(diffuseColor.rgb, vW.w, nah > 0.01 ? k : terraNoise(q.xz * 3.0 + q.y * 2.0)); gl *= 1.0 - 0.95 * vW.w; }
   float weich = step(3.5, ha); diffuseColor.rgb *= mix(1.0, 0.45 + 0.9 * k, nah) * mix(0.5, 1.0, vW.y); tSkyVis = mix(0.3, 1.0, vW.y); tRough = 0.82; gwSpec = 0.35; gwDuenn = 0.5 * weich; gwDurch = 0.6 * weich;
-  ${TIEFE} float dk = max(uNight, smoothstep(9.0, 30.0, ti)); totalEmissiveRadiance += diffuseColor.rgb * (gl * (0.12 + 1.5 * dk) * (0.75 + 0.25 * sin(uTime * 0.9 + dot(vTerraWPos.xz, vec2(0.7, 0.9)))) + 0.05 * dk * step(0.5, ha)) * terraEigen(ti); }
+  ${TIEFE} float dk = max(uNight, smoothstep(9.0, 30.0, ti)); totalEmissiveRadiance += diffuseColor.rgb * (gl * (0.12 + 1.5 * dk) * (0.75 + 0.25 * sin(uTime * 0.9 + dot(vTerraWPos.xz, vec2(0.7, 0.9)))) + 0.05 * dk * step(0.5, ha) * (1.0 - vW.w)); }
 `;
 // Halme und Blätter nehmen das Licht von beiden Seiten gleich an: Ihre Normale zeigt immer dorthin, wohin sie gebaut ist
 const RIFF_NORMAL = 'if (vW.z * 255.0 > 3.4) normal = normalize(vNormal);\n';
@@ -65,7 +75,7 @@ const TIER_HAUT = /* glsl */ `
     float au = length((q.yz - vec2(0.018, 0.345)) * vec2(1.0, 1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.01), vec3(0.85), smoothstep(0.016, 0.022, au)), smoothstep(0.034, 0.028, au) * nah);
   } else { float k = terraNoise(q.xz * 13.0 + q.y * 5.0) * 0.6 + terraNoise(q.zx * 41.0) * 0.4; diffuseColor.rgb *= mix(1.0, 0.66 + 0.68 * k, nah); }
   diffuseColor.rgb *= mix(0.62, 1.0, vW.y); tRough = 0.36; gwSpec = 1.0; tSkyVis = 0.7 + 0.3 * vW.y; gwDuenn = 0.4 * (1.0 - vW.y);
-  ${TIEFE} float dk = max(uNight, smoothstep(12.0, 30.0, ti)), linie = vF.z * smoothstep(0.03, 0.012, abs(q.y + 0.012)) * smoothstep(0.25, 0.5, abs(fract(q.z * 9.0) - 0.5)); totalEmissiveRadiance += (diffuseColor.rgb * (0.04 * dk + gl * (0.1 + 1.6 * dk)) + uTon[int(vF.w + 0.01)] * linie * (0.15 + 2.6 * dk)) * terraEigen(ti); }
+  ${TIEFE} float dk = max(uNight, smoothstep(12.0, 30.0, ti)), linie = vF.z * smoothstep(0.03, 0.012, abs(q.y + 0.012)) * smoothstep(0.25, 0.5, abs(fract(q.z * 9.0) - 0.5)); totalEmissiveRadiance += (diffuseColor.rgb * (0.04 * dk + gl * (0.1 + 1.6 * dk)) + uTon[int(vF.w + 0.01)] * linie * (0.15 + 2.6 * dk)); }
 `;
 /** Fische und große Tiere. ton: acht Farben (uniform), gang: siehe oben */
 export const tierStoff = (ton, gang) => gewand(base({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.4 }), { key: 'gw-tier', uniforms: { uGang: { value: new THREE.Vector4(...gang) }, uTon: ton }, vertexPars: TIER_PARS, vertexNormal: TIER_NORMAL, vertexBegin: TIER_BEGIN, fragmentPars: 'uniform vec3 uTon[8];\nvarying vec4 vW, vF;\nvarying vec3 vO;\n', fragmentColor: TIER_HAUT });
@@ -85,7 +95,7 @@ void main() {
 void main() {
   vec3 d = vP - cameraPosition; float l = length(d); vec3 v = d / l; float r = 1.0 - abs(dot(v, normalize(vN))), unten = uDive.x > 0.5 ? 1.0 : 0.0, ti = clamp((unten > 0.5 ? uDive.y : uSee.x) - vP.y, 0.0, 60.0), dk = max(uNight, smoothstep(6.0, 24.0, ti)), ri = 0.5 + 0.5 * sin(vQ.z * 8.0);
   float a = mix(0.4 * (1.0 - smoothstep(0.2, 2.2, -vQ.y)), 0.14 + 0.6 * r * r + 0.12 * ri * smoothstep(0.05, 0.35, vQ.y), vQ.x); vec3 c = vC * (uDiveCol * 2.4 + 0.10 * (1.0 - uNight)) + vC * dk * (0.35 + 1.3 * r * r + 0.55 * ri * vQ.x + 0.3 * vQ.w) * terraEigen(ti), T;
-  if (unten > 0.5) { c = terraWater(c, vP) - terraWater(vec3(0.0), vP); a *= exp(-l * 0.03); } else { c = terraTiefe(c, ti, v, T); a *= T.g; }
+  if (unten > 0.5) { c = terraWater(c, vP) - terraWater(vec3(0.0), vP); a *= exp(-l * 0.03); } else { c = terraTiefe(c, ti, v, T); if (uLeidN > 0.5) c = terraFahneOben(c, vP.xz, ti, v); a *= T.g; }
   gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

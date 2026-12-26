@@ -7,6 +7,7 @@
 // ist das Meer überall belebt, ohne dass mehr gerechnet würde.
 
 import * as THREE from '../../../../vendor/three.min.js';
+import { krank } from '../../../render/leid.js';
 import { zug } from '../../../render/stroemung.js';
 import { quallenStoff, tierStoff } from './stoffe.js';
 
@@ -32,7 +33,7 @@ export class Tiere {
   /** @param {object} o { engine, gruppe, h, sea, orte: Meeresorte, ton: uniform mit acht Farben } */
   constructor({ engine, gruppe: G, h, sea, orte, ton }) {
     this.engine = engine; this.G = G; this.h = h; this.sea = sea; this.orte = orte; this.ton = ton; this.t = 0; this.zahl = engine.level === 'low' ? 0.4 : engine.level === 'high' ? 1.1 : 0.9; this.S = []; this.gross = {}; this.qualle = null; this.fische = null; this._r = 7;
-    let n = 0; for (const a of SCHWARM) { const z = Math.round(a.n * this.zahl); this.S.push({ a, n0: n, n1: n + z, x: 0, y: -1e3, z: 0, ux: 1, uz: 0, zx: 0, zy: 0, zz: 0, bis: 0, k: 0, da: false, w: random() * TAU, schreck: 0 }); n += z; } this.n = n;
+    let n = 0; for (const a of SCHWARM) { const z = Math.round(a.n * this.zahl); this.S.push({ a, n0: n, n1: n + z, x: 0, y: -1e3, z: 0, ux: 1, uz: 0, zx: 0, zy: 0, zz: 0, bis: 0, k: 0, da: false, w: random() * TAU, schreck: 0, viel: 1 }); n += z; } this.n = n;
     const f = (k) => new Float32Array(n * k); this.p = f(3); this.v = f(3); this.o = f(3); this.e = f(4); for (let i = 0; i < n; i++) { const a = i * 2.399963, c = 1 - 2 * ((i * 0.618034) % 1), s = sqrt(1 - c * c), q = 0.35 + 0.65 * ((i * 0.754877) % 1) ** 0.5; this.o.set([cos(a) * s * q, c * q, sin(a) * s * q], i * 3); this.e.set([(i * 0.5698) % 1, (i * 0.3247) % 1, i * 1.7, 1], i * 4); }
   }
   /** Ein Netz ist fertig (werk.js) */
@@ -59,7 +60,7 @@ export class Tiere {
     for (const s of this.S) {
       const a = s.a, d = hypot(s.x - cx, s.z - cz); if (s.da && d > sicht + 8) s.weg = true;
       if (!s.da || (s.weg && s.k < 0.02)) { s.weg = false; s.da = false; if ((s.warte = (s.warte ?? random() * 1.5) - dt) > 0) continue; s.warte = 0.7; const q = this._platz(P, blick, s.erst === undefined ? 7 : 14, unten ? 34 : 24, [a.T[0], unten ? a.T[1] : min(a.T[1], 9)]); if (!q) continue; s.erst = 1; s.da = true; s.x = q[0]; s.z = q[1]; s.y = sea - q[2] * (0.35 + 0.45 * random()); s.zx = s.x; s.zy = s.y; s.zz = s.z; s.bis = 0; for (let i = s.n0; i < s.n1; i++) { p[i * 3] = s.x + o[i * 3] * a.weit[0]; p[i * 3 + 1] = s.y + o[i * 3 + 1] * a.weit[1]; p[i * 3 + 2] = s.z + o[i * 3 + 2] * a.weit[2]; v[i * 3] = v[i * 3 + 1] = v[i * 3 + 2] = 0.01; } }
-      s.k += ((s.weg ? 0 : 1) - s.k) * (1 - Math.exp(-dts * 1.6));
+      s.k += ((s.weg ? 0 : 1) - s.k) * (1 - Math.exp(-dts * 1.6)); { const v = 1 - 0.88 * krank(s.x, s.z); s.viel = abs(v - s.viel) < 0.004 ? v : s.viel + (v - s.viel) * (1 - Math.exp(-dts * 0.5)); }          // über einem kranken Riff bleiben die Schwärme klein
       // Ziel der Wolke: hier und da verweilen, dann weiter, immer im freien Wasser
       if ((s.bis -= dt) < 0 || hypot(s.zx - s.x, s.zz - s.z) < 1) { s.bis = 4 + 7 * random(); const w = Math.atan2(s.ux, s.uz) + (random() - 0.5) * 2.6, q = 5 + 9 * random(), x = s.x + sin(w) * q, z = s.z + cos(w) * q, T = sea - h(x, z); if (T > a.T[0]) { s.zx = x; s.zz = z; s.zy = sea - klemm(T * (0.3 + 0.55 * random()), 0.7 + a.weit[1], max(0.75, T - 0.7 - a.weit[1] * 0.6)); } else { s.zx = s.x - (x - s.x) * 0.6; s.zz = s.z - (z - s.z) * 0.6; } }
       { const dx = s.zx - s.x, dy = s.zy - s.y, dz = s.zz - s.z, l = hypot(dx, dy, dz) || 1, q = a.v * (0.55 + 0.45 * sin(t * 0.3 + s.w)) * dts * (1 + s.schreck); s.x += dx / l * q; s.y += dy / l * q; s.z += dz / l * q; const m = hypot(dx, dz) || 1, g = 1 - Math.exp(-dts * 1.1); s.ux += (dx / m - s.ux) * g; s.uz += (dz / m - s.uz) * g; } const m = hypot(s.ux, s.uz) || 1, ux = s.ux / m, uz = s.uz / m; s.w += dts * (a.art === 1 ? 0.55 : 0.12); const cw = a.art === 2 ? 1 : cos(s.w), sw = a.art === 2 ? 0 : sin(s.w);
@@ -71,7 +72,7 @@ export class Tiere {
         let dx = p[j] - P.x, dy = p[j + 1] - P.y - 0.4 * H, dz = p[j + 2] - P.z, l = sqrt(dx * dx + dy * dy + dz * dz) + 1e-4; if (l < R) { const q = (1 - l / R) ** 1.5 * (26 + 7 * eile); ax += dx / l * q; ay += dy / l * q * 0.6; az += dz / l * q; furcht++; }
         dx = p[j] - cx; dy = p[j + 1] - cy; dz = p[j + 2] - cz; l = sqrt(dx * dx + dy * dy + dz * dz) + 1e-4; if (l < 1.4) { const q = (1.4 - l) * 30; ax += dx / l * q; ay += dy / l * q; az += dz / l * q; }
         v[j] += ax * dts; v[j + 1] += ay * dts; v[j + 2] += az * dts; const sp = sqrt(v[j] ** 2 + v[j + 1] ** 2 + v[j + 2] ** 2) + 1e-5, g = l < R || sp < vm ? 1 : 1 - (1 - vm / sp) * min(1, dts * 6); v[j] *= g; v[j + 1] *= g; v[j + 2] *= g; p[j] += v[j] * dts; p[j + 1] = min(sea - 0.25, max(boden - 0.2, p[j + 1] + v[j + 1] * dts)); p[j + 2] += v[j + 2] * dts;
-        e[k + 3] += dts * (5 + 7.5 * min(sp, 3.2)); A[k] = p[j]; A[k + 1] = p[j + 1]; A[k + 2] = p[j + 2]; A[k + 3] = a.l * (0.78 + 0.44 * e[k]) * s.k; const iv = 1 / (sp + 0.18); B[k] = v[j] * iv + ux * 0.3; B[k + 1] = v[j + 1] * iv * 0.55; B[k + 2] = v[j + 2] * iv + uz * 0.3; B[k + 3] = e[k + 3];
+        e[k + 3] += dts * (5 + 7.5 * min(sp, 3.2)); A[k] = p[j]; A[k + 1] = p[j + 1]; A[k + 2] = p[j + 2]; A[k + 3] = a.l * (0.78 + 0.44 * e[k]) * s.k * (s.viel === 1 ? 1 : klemm((s.viel - (i - s.n0) / (s.n1 - s.n0)) * 12, 0, 1)); const iv = 1 / (sp + 0.18); B[k] = v[j] * iv + ux * 0.3; B[k + 1] = v[j + 1] * iv * 0.55; B[k + 2] = v[j + 2] * iv + uz * 0.3; B[k + 3] = e[k + 3];
       }
       if (furcht > 2) s.schreck = min(1.4, s.schreck + dts * 5); da++;
     }

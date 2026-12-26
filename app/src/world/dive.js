@@ -56,7 +56,7 @@ export class Dive {
           if (l < 14.0) { vec2 c = p * 2.7 + uTime * vec2(-0.41, 0.33); float nc = terraNoise(c); g += (vec2(terraNoise(c + vec2(e, 0.0)), terraNoise(c + vec2(0.0, e))) - nc) * 0.55 * smoothstep(14.0, 4.0, l); }          // dicht unter der Oberfläche sieht man auch ihr Kräuseln
           vec3 n = normalize(vec3(g.x * f, -1.0, g.y * f)); float c = max(dot(-v, n), 0.0);
           // Außerhalb des hellen Kreises spiegelt sie das Wasser darunter: so hell, wie es in die gespiegelte Richtung streut. Flach gesehen ist das dieselbe Farbe wie die Ferne – keine Kante
-          vec3 r = refract(v, n, 1.333); float open = dot(r, r) > 0.01 ? 1.0 : 0.0, ab = 0.5 + 0.5 * reflect(v, n).y; vec3 col = uDiveCol * mix(0.30, 1.75, ab * ab);
+          vec3 r = refract(v, n, 1.333); float open = dot(r, r) > 0.01 ? 1.0 : 0.0, ab = 0.5 + 0.5 * reflect(v, n).y; vec3 col = uDiveCol * mix(0.30, 1.75, ab * ab); if (uLeidN > 0.5) col = terraFahneUnten(col, vP, reflect(v, n), 48.0);
           if (open > 0.5) { r = normalize(r); r.y = max(r.y, 0.02); vec3 sky = uSkyP.y > 0.5 ? terraSkyColor(r) : mix(uFogColor, uZenithColor, sqrt(r.y)); sky += uSunColor * (pow(max(dot(r, uSunDir), 0.0), 220.0) * 14.0 + pow(max(dot(r, uSunDir), 0.0), 12.0) * 0.5) * uSunGlint;
             float k = 1.0 - pow(1.0 - clamp((c - 0.6612) / 0.3388, 0.0, 1.0), 6.0); col = mix(col, sky, k); }
           gl_FragColor = vec4(terraSaum(terraWater(col, vP)), 1.0);${END}` }));

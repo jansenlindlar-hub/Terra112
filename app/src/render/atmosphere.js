@@ -4,6 +4,7 @@
 
 import * as THREE from '../../vendor/three.min.js';
 import { RAYLEIGH, MIE_E, H_R, H_M } from './atmos/model.js';
+import { FAHNE_GLSL, LEID_GLSL, leidU } from './leid.js';
 
 /** 1 × 1 Bildpunkt als Platzhalter, bis (oder falls nie) die echte Tafel da ist. */
 const blank = (r, g, b, a) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t; };
@@ -63,6 +64,7 @@ export const atmo = {
   uNass: { value: new THREE.Vector4(0, 0.4, 0, 0) },       // Nasser Saum am Meer (render/nass.js): Spiegel [m], Wellenhöhe [m], 1 = es gibt ein Meer (gilt für ein Bild)
   uStrom: { value: new THREE.Vector4(0, 0, 1, 0) },        // Strömung unter Wasser (render/stroemung.js): Weg des Zugs x, z [m], Stärke der Dünung, Wasserspiegel [m]
   uStromT: { value: 0 },
+  ...leidU,                                                // krankes Riff und Süßwasserfahne (render/leid.js)
   uMist: { value: new THREE.Vector4(0, 0, 0.1, 0) },       // Bodennebel (features/genesis/luft.js): Dichte an der Sohle [1/m] (0 = aus, so auf der Erde), Höhe der Sohle [m], 1/Höhe der Schicht, Zug
   uAmbSat: { value: 0.36 }, // Sättigung des Streulichts: Der Himmel bleibt blau, das Licht im Schatten wird es nicht
 };
@@ -142,7 +144,7 @@ uniform vec3 uDiveCol, uDiveA, uDiveB;
 uniform vec4 uDiveSun;
 uniform vec4 uLinie;
 uniform vec4 uMist;
-
+${LEID_GLSL}
 float tSkyVis = 1.0;  // offener Himmel über diesem Punkt 0…1 (aus der Lichtkarte): dämpft das Streulicht zwischen Häusern
 float tMirror = 0.0;  // Spiegelkraft dieses Punkts 0…1 (Wasser, Pfützen) – steht danach im Alphakanal
 float tClear = 1.0;   // wie viel von diesem Punkt durch Luft, Dunst und Wolken noch zu sehen ist
@@ -233,9 +235,9 @@ vec3 terraEigen(float t) { return uDive.x > 0.5 ? exp(min(t, 40.0) * uDiveA) : v
 // oben – auf flachen, beschienenen Flächen steht es scharf, an Wänden und unter Überhängen bleibt nur ein Schimmer
 float terraNetz(vec3 wpos, float o) {
   float deep = uDive.y - wpos.y; if (uDive.w < 0.01 || deep > 45.0) return 1.0; vec2 cp = wpos.xz + uDiveSun.xz / max(uDiveSun.y, 0.3) * deep;
-  return max(0.0, 1.0 + uDive.w * exp(-deep * 0.05) * smoothstep(0.0, 1.2, deep) * mix(0.25, 1.0, smoothstep(0.1, 0.65, o)) * (4.4 * terraNet(cp * 0.42, uTime) - 0.6));
+  return max(0.0, 1.0 + uDive.w * exp(-deep * 0.05) * smoothstep(0.0, 1.2, deep) * mix(0.15, 1.0, smoothstep(0.1, 0.65, o)) * (4.4 * terraNet(cp * 0.42, uTime) - 0.6));
 }
-vec3 terraWater(vec3 col, vec3 wpos) {
+${FAHNE_GLSL}vec3 terraWater(vec3 col, vec3 wpos) {
   vec3 d = wpos - cameraPosition; float dist = length(d); vec3 v = d / max(dist, 0.001);
   float deep = max(uDive.y - wpos.y, 0.0);
   col *= exp(-deep * uDiveA);
@@ -252,7 +254,8 @@ vec3 terraWater(vec3 col, vec3 wpos) {
     sc *= 1.0 + uDiveSun.w * (sh * 0.25 - 0.22) * 2.4;
   }
   tClear = 0.0;
-  return (col * t + sc * (1.0 - t)) * uDive.x;                 // das Auge gewöhnt sich an die Dämmerung (world/dive.js)
+  col = col * t + sc * (1.0 - t); if (uLeidN > 0.5) col = terraFahneUnten(col, cameraPosition, v, dist);
+  return col * uDive.x;                 // das Auge gewöhnt sich an die Dämmerung (world/dive.js)
 }
 // Liegt dieser Bildpunkt unter Wasser? Meist gilt das für das ganze Bild. Durchstößt die Kamera den Spiegel, entscheidet jeder Punkt für sich:
 // ob dort, wo sein Sehstrahl die Linse trifft, schon Wasser steht. gLinie ist der Abstand dazu [m], unter Wasser negativ.
@@ -324,10 +327,10 @@ float tNetz = 1.0;    // Lichtnetz der Wellen auf diesem Punkt: Faktor auf das S
 float tSee = 0.0;     // so sehr wirkt dieser Punkt nur noch wie Wasser: Dann liegt er auch im Licht wie eine ruhige Fläche
 `;
 const SEE = /* glsl */ `
-if (terraUnten(vTerraWPos)) tNetz = terraNetz(vTerraWPos, normalize(vTerraN).y);
+if (terraUnten(vTerraWPos)) { tNetz = terraNetz(vTerraWPos, normalize(vTerraN).y); totalEmissiveRadiance *= terraEigen(max(uDive.y - vTerraWPos.y, 0.0)); }
 else if (uSee.y > 0.5 && vTerraWPos.y < uSee.x) {
   vec3 tV = vTerraWPos - cameraPosition, tT; float tL = length(tV), tD = uSee.x - vTerraWPos.y;
-  tNetz = terraLichtnetz(vTerraWPos.xz, tD, tL); diffuseColor.rgb = terraTiefe(diffuseColor.rgb, tD, tV / max(tL, 0.01), tT); tNetz = mix(1.0, tNetz, tT.g); totalEmissiveRadiance *= tT; tSee = 1.0 - tT.g;
+  tV /= max(tL, 0.01); tNetz = terraLichtnetz(vTerraWPos.xz, tD, tL); diffuseColor.rgb = terraTiefe(diffuseColor.rgb, tD, tV, tT); if (uLeidN > 0.5) diffuseColor.rgb = terraFahneOben(diffuseColor.rgb, vTerraWPos.xz, tD, tV); tNetz = mix(1.0, tNetz, tT.g * mix(0.15, 1.0, smoothstep(0.1, 0.65, normalize(vTerraN).y))); totalEmissiveRadiance *= tT; tSee = 1.0 - tT.g;
 }
 `;
 // Dunst liegt nur über dem Wasser: Der Weg durch die Luft endet dort, wo der Blick eintaucht
