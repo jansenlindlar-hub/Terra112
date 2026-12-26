@@ -35,12 +35,12 @@ vec2 gwNN = mix(aN.xy, aN.zw, gwMorph); vec3 objectNormal = vec3(gwNN.x, sqrt(ma
 const HOEHE = 'vec3 transformed = vec3(position.x, mix(position.y, aG.x, gwMorph), position.z);\n';
 
 export class Terrain {
-  /** @param {object|null} orte Darstellung der besonderen Orte (orte.js) */
-  constructor({ scene, far = 9000, orte = null }) {
-    this.orte = orte; this.scene = scene; this.far = far; this.group = new THREE.Group(); scene.add(this.group);
+  /** @param {object|null} orte Darstellung der besonderen Orte (orte.js), klar: Das Meer ist nah durchsichtig */
+  constructor({ scene, far = 9000, orte = null, klar = false }) {
+    this.orte = orte; this.scene = scene; this.far = far; this.klar = klar; this.group = new THREE.Group(); scene.add(this.group);
     this.index = sharedIndex(); this.hoch = new THREE.BufferAttribute(Int8Array.from({ length: (STRIDE * STRIDE + 4 * STRIDE) * 4 }, (_, i) => (i % 4 === 1 ? 127 : 0)), 4, true); this.roots = new Map(); this.queue = []; this.stamp = 0; this.built = 0;
     this.uniforms = { uGenFar: { value: new THREE.Vector2(far * 0.72, far) } };
-    this.water = null; this._h = new Float32Array(W * W); this.visible = 0;
+    this._h = new Float32Array(W * W); this.visible = 0;
   }
 
   /** @param {object} snap Schnappschuss der Welt (evolve/world.js) */
@@ -48,10 +48,9 @@ export class Terrain {
     this.snap = snap; this.h = h; if (this.orte?.karte) this.orte.karte.h = h; const sea = snap.land.sea || 0, g = snap.boden.glsl, l = snap.land.glsl, id = hashText(g + l); stimmeBoden(snap);
     if (id !== this._id) {
       this._id = id; const alt = this.material; this.material = bodenStoff({ key: id, glsl: g, sea, orte: this.orte, uniforms: this.uniforms, vertexPars: UEBERGANG, vertexNormal: NEIGUNG, vertexBegin: HOEHE });
-      if (!this.meer) { this.meer = new Wasser({ scene: this.scene, far: this.far, orte: this.orte }); this.water = this.meer.netz; } this.meer.setze({ key: id, land: l, sea, uniforms: this.uniforms, snap });
+      if (!this.meer) { this.meer = new Wasser({ scene: this.scene, far: this.far, orte: this.orte, klar: this.klar }); } this.meer.setze({ key: id, land: l, sea, uniforms: this.uniforms, snap });
       alt?.dispose(); this.group.traverse((o) => { if (o.isMesh) o.material = this.material; });
     }
-    this.water.position.y = sea;
     if (this._land !== l) { this._land = l; this.rebuild(); }
   }
   /** Nur dieser Kreis hat sich geändert (ein neuer Ort, ein Bauplatz): Kacheln darin neu bauen */
@@ -119,5 +118,5 @@ export class Terrain {
   }
 
   dispose() { { let m = null; this.group.traverse((o) => { if (o.isMesh) m = o; }); if (m) { m.geometry.dispose(); this.group.remove(m); } }          // die letzte nimmt die geteilten Felder mit
-    this._drop([...this.roots.values()]); this.roots.clear(); this.scene.remove(this.group); this.meer?.dispose(); this.meer = this.water = null; this.material?.dispose(); this.index = null; }
+    this._drop([...this.roots.values()]); this.roots.clear(); this.scene.remove(this.group); this.meer?.dispose(); this.meer = null; this.material?.dispose(); this.index = null; }
 }

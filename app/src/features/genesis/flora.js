@@ -141,6 +141,11 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
   _siedeln() { if (!this.todo.some((x) => x.a.dom === 'bauwerk' || x.a.dom === 'mensch') && this.dorf.setKinds(this.kinds)) for (const c of this.cells) c.clear(); }
   /** Neues Land: Die Dörfer suchen sich neue Plätze */
   neuesLand() { this.dorf.neuesLand(); this._himmelNeu(); for (const c of this.cells) c.clear(); }
+  /** Nur in diesem Kreis hat sich der Boden geändert (ein neuer Teich): Was dort steht, sucht sich neue Plätze. Liegt ein Dorf darin, zieht es ganz um */
+  leereIm(x, z, r) {
+    if (this.dorf.zu(x, z, r, true)) { this.dorf.neuesLand(); for (const c of this.cells) c.clear(); return; } this.rasen?.neuIm(x, z, r); this._clock = 0;
+    CLASS.forEach(({ cell }, c) => { for (let i = Math.floor((x - r) / cell); i <= Math.floor((x + r) / cell); i++) for (let j = Math.floor((z - r) / cell); j <= Math.floor((z + r) / cell); j++) this.cells[c].delete(`${i},${j}`); });
+  }
 
   // ── Die Dinge der besonderen Orte (features/genesis/orte.js): feste Plätze, eigene Farben, sonst gezeichnet wie alles andere
   /** @param {object} a Teil mit Netzen auf Größe 1, @param {Float32Array} M je Ding eine Matrix (16), @param {Float32Array} P je Ding x, y, z, Größe @returns {object} zum Wegräumen */

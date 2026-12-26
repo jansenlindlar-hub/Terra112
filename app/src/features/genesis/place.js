@@ -3,6 +3,9 @@
 // Der Rest der App (Figur, Kamera, Ton, Anzeige, Touren) kennt nur eine „Welt“ mit Boden, Kollision, Namen und Kacheln.
 // Dieser Ort bringt all das selbst mit – aus Formeln statt aus Karten. Deshalb kann man darin gehen, fliegen und Touren
 // machen, ohne dass irgendwo sonst etwas umgebaut werden musste.
+//
+// Wasser ist überall dasselbe: Meer, See oder Teich, wasser(x, z) sagt für jede Stelle Spiegel, Grund und Art. Figur, Taucher, Bild und
+// Aufträge fragen nur das. Neue Gewässer legt man in gewaesser ab (meer/gewaesser.js); Land, Bewuchs und Wasserfläche folgen von selbst.
 
 import { Terrain } from './terrain.js';
 import { STUFE } from './siedlung.js';
@@ -10,6 +13,8 @@ import { Flora } from './flora.js';
 import { Orte } from './orte.js';
 import { Luft, Teilchen } from './luft.js';
 import { blickwahl, findeStart } from './ankunft.js';
+import { Gewaesser } from './meer/gewaesser.js';
+import { seegrund } from './meer/grund.js';
 import { requestGroundLibrary, updateGroundLibrary } from '../../render/materials/ground-library.js';
 import { t, getLanguage } from '../../ui/i18n.js';
 
@@ -18,12 +23,14 @@ const NONE = -Infinity;
 export class OwnPlace {
   /** @param {object} o { engine, snap } snap: Schnappschuss aus evolve/world.js */
   constructor({ engine, snap }) {
-    this.engine = engine; this.snap = snap; this.uhr = 10.5; const O = this.orte = new Orte({ engine, land: (x, z) => this.snap.land.js(x, z) }); O.setze(snap.orte || []); this.baugrund = null; const h = (x, z) => { const y = O.hoehe(x, z); return this.baugrund ? this.baugrund.hoehe(x, z, y) : y; }; this.h = h;
-    this.terrain = new Terrain({ scene: engine.scene, far: engine.level === 'low' ? 5200 : 9000, orte: O }); this.luft = new Luft(); this.teilchen = new Teilchen(engine);
-    this.flora = new Flora({ scene: engine.scene, engine, h, seed: snap.seed, laune: (x, z) => this.snap.stimmung?.[this.zone(x, z)] || 0, frei: (x, z, r, rand) => O.frei(x, z, r, rand) && (!this.baugrund || this.baugrund.frei(x, z, rand ? 26 : 0)) });
-    const sea = () => this.snap.land.sea || 0, flora = this.flora, D = flora.dorf;
+    this.engine = engine; this.snap = snap; this.uhr = 10.5; const O = this.orte = new Orte({ engine, land: (x, z) => { const l = this.snap.land; return seegrund(x, z, l.js(x, z), l.sea || 0); } }); O.setze(snap.orte || []); this.baugrund = null;
+    // Das Land in Schichten: Formel, unter Wasser zum Meeresgrund geformt, und Orte, darauf Bauplätze (trocken), darin Teiche und Seen (h)
+    const seen = this._seen = new Gewaesser(), trocken = this.trocken = (x, z) => { const y = O.hoehe(x, z); return this.baugrund ? this.baugrund.hoehe(x, z, y) : y; }, h = this.h = (x, z) => seen.hoehe(x, z, trocken(x, z)); this._wunsch = []; this._gefuellt = 0; this._seeT = 0;
+    this.terrain = new Terrain({ scene: engine.scene, far: engine.level === 'low' ? 5200 : 9000, orte: O, klar: engine.level !== 'low' }); this.luft = new Luft(); this.teilchen = new Teilchen(engine);
+    this.flora = new Flora({ scene: engine.scene, engine, h, seed: snap.seed, laune: (x, z) => this.snap.stimmung?.[this.zone(x, z)] || 0, frei: (x, z, r, rand) => O.frei(x, z, r, rand) && seen.frei(x, z, rand ? 16 : 0.3) && (!this.baugrund || this.baugrund.frei(x, z, rand ? 26 : 0)) });
+    const spiegel = (x, z) => seen.bei(x, z)?.spiegel ?? (this.snap.land.sea || 0), flora = this.flora, D = flora.dorf;
     this.collision = {
-      ground: (x, z) => Math.max(h(x, z), sea()), hasDetail: () => true, isWater: (x, z) => h(x, z) < sea(), deckAt: (x, z, max) => D.dach(x, z, max), roofAt: (x, z, max) => D.dach(x, z, max + STUFE - 0.55), insideBuilding: (x, z, y) => D.massiv(x, z, y),
+      ground: (x, z) => Math.max(h(x, z), spiegel(x, z)), hasDetail: () => true, isWater: (x, z) => h(x, z) < spiegel(x, z), deckAt: (x, z, max) => D.dach(x, z, max), roofAt: (x, z, max) => D.dach(x, z, max + STUFE - 0.55), insideBuilding: (x, z, y) => D.massiv(x, z, y),
       // Häuser halten Klotz für Klotz auf (siedlung.js), Stämme und Steine als Kreis
       pushOut: (p, r, feet = -1e9, head = feet + 1.7) => { const a = flora.pushOut(p, r, feet), c = O.schiebe(p, r, feet), b = D.schieb(p, r, feet, head); return a || b || c; }, resolve: (p, r, feet, head) => { flora.pushOut(p, r, feet); O.schiebe(p, r, feet); return D.schieb(p, r, feet, head ?? feet + 1.7); }, addTile() {}, removeTile() {}, clear() {}, setSolids() {},
     };
@@ -38,6 +45,24 @@ export class OwnPlace {
       nearby: (x, z) => flora.nearby(x, z).map((b) => ({ kind: 'poi', name: b.k.geist ? `${b.k.a.name} · ${t('genKin')}` : b.k.a.name, x: b.x, y: b.y + 0.35 + b.k.height * 0.05, z: b.z, d: b.d })),
     };
     this._start = flora.heim = this._findStart(); this._himmel = { ...this.sky, decke: this.sky.clouds * 0.62, nebel: 0, fahl: 0 }; this._z = -1; this._zt = 0;
+  }
+
+  // ───────────────────────────────────────────────────────────── Wasser ──
+
+  /**
+   * Das Wasser an einer Stelle, gleich welches.
+   * @returns {{ spiegel: number, grund: number, art: string, id?: string }|null} Höhe der Oberfläche und des Bodens darunter [m]; art: 'meer', 'see', 'teich', 'becken', 'brunnen' oder was beim Anlegen stand; null im Trockenen
+   */
+  wasser(x, z) { const G = this._seen.bei(x, z), grund = this.h(x, z), spiegel = G ? G.spiegel : this.snap.land.sea || 0; return grund < spiegel ? { spiegel, grund, art: G ? G.art : 'meer', ...(G && { id: G.id }) } : null; }
+
+  /** Gewässer auf Wunsch: { x, z, r, spiegel?, tief?, art?, id? } (meer/gewaesser.js · fasse). Die Liste ersetzen oder ergänzen genügt */
+  get gewaesser() { return this._wunsch; }
+  set gewaesser(L) { this._wunsch = Array.isArray(L) ? L : []; this._fuelle(); }
+
+  /** Formt Land, Bewuchs und Wasserflächen nach der Liste – nur dort, wo sich etwas geändert hat. @returns {number} so viele Stellen */
+  _fuelle() {
+    this._gefuellt = this._wunsch.length; const anders = this._seen.setze(this._wunsch, this.trocken, this.snap.land.sea || 0); for (const G of anders) { const r = G.r * 1.25 * (1 + G.saum) + 4; this.terrain.neuIm(G.x, G.z, r); this.flora.leereIm(G.x, G.z, r); }
+    if (anders.length) this.terrain.meer?.fasse(this._seen.liste, this.h); return anders.length;
   }
 
   /** Lebensraum einer Stelle: Nummer (evolve/world.js · ZONES) */
@@ -59,7 +84,7 @@ export class OwnPlace {
   enter() { this.apply(this.snap, true); requestGroundLibrary(this.engine.tierId, this.engine.anisotropy); }
 
   /** Neuer Stand: Land, Boden und Arten übernehmen. @param {boolean} calm ohne Wachstumsschau (Ankunft) */
-  apply(snap, calm = false) { const neu = this.snap !== snap && this.snap.land.glsl !== snap.land.glsl, alt = new Set(this.orte.alle); this.snap = snap; const mehr = this.orte.setze(snap.orte || []); this.terrain.setWorld(snap, this.h); if (mehr && !neu) for (const o of this.orte.alle) if (!alt.has(o)) { this.terrain.neuIm(o.x, o.z, o.R * 1.45); for (const c of this.flora.cells) c.clear(); this.flora.dorf.neuesLand(); } if (neu) this.flora.neuesLand(); this.flora.setKinds(snap.arten, calm); }
+  apply(snap, calm = false) { const neu = this.snap !== snap && this.snap.land.glsl !== snap.land.glsl, alt = new Set(this.orte.alle); this.snap = snap; const mehr = this.orte.setze(snap.orte || []); this.terrain.setWorld(snap, this.h); if (neu || mehr) { this._seen.setze([], this.trocken); this._fuelle(); } else this.terrain.meer?.fasse(this._seen.liste, this.h); if (mehr && !neu) for (const o of this.orte.alle) if (!alt.has(o)) { this.terrain.neuIm(o.x, o.z, o.R * 1.45); for (const c of this.flora.cells) c.clear(); this.flora.dorf.neuesLand(); } if (neu) this.flora.neuesLand(); this.flora.setKinds(snap.arten, calm); }
 
   /** Himmel dieser Welt für world/environment.js */
   get sky() { const l = this.snap.luft, w = ((this.uhr - 12.5) / 24) * 6.283185, s = Math.asin(Math.sin(l.sunAlt * 0.0174533) * Math.cos(w)) * 57.29578; return { sunAz: l.sunAz + (w * 57.29578) * 0.9, sunAlt: s, haze: l.haze, tint: l.tint.slice(), clouds: l.clouds }; }
@@ -80,6 +105,7 @@ export class OwnPlace {
   }
 
   update(dt, cam, wind, hurry = false) {
+    if ((this._seeT -= dt) < 0) { this._seeT = 0.5; if (this._wunsch.length !== this._gefuellt) this._fuelle(); }          // wer nur an die Liste anhängt, bekommt sein Wasser auch
     if (this.eilig) { this._laune(0.4, cam.position.x, cam.position.z); updateGroundLibrary(dt); this.terrain.update(cam.position, 9); this.flora.update(dt, cam, null, wind, 9); this.orte.update(dt, cam, this.flora, 9); this.teilchen.update(dt, cam, this.luft, this.h); return; }      // Rückkehr aus der Tiefe: Es ist noch dunkel vor den Augen, jetzt schnell aufbauen
     if (hurry) this._laune(5, this._start.x, this._start.z); else this._laune(dt, cam.position.x, cam.position.z);           // beim Laden schon das Wetter des Ankunftsorts
     updateGroundLibrary(dt);

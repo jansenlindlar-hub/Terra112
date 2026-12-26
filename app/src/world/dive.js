@@ -3,17 +3,26 @@
 // Der Wasser-Shader sitzt in render/atmosphere.js und gilt für alles, was gezeichnet wird. Hier wird entschieden, wann er
 // gilt, wie das Licht in dieser Tiefe aussieht, und was dazugehört: Schwebeteilchen, Luftblasen, der Blick von unten auf
 // die Oberfläche und der gedämpfte Ton.
+//
+// Der Weg hinein hat keinen Schnitt: Steht die Linse halb im Wasser, läuft die Wasserlinie über das Bild – darunter gilt schon das Wasser,
+// darüber noch die Luft (uLinie). Wer taucht, soll auch unter Wasser sehen: In flachen Gewässern bliebe die Kamera sonst über dem Spiegel
+// oder am Ufer stehen. Darum zieht diese Datei sie ins Wasser und richtet sie neu auf die Figur aus; die Kamera selbst (camera-rig.js)
+// weiß davon nichts. Umgekehrt erfährt die Figur von hier, wohin die Kamera blickt (player.neigung): Danach schwimmt sie hinauf und hinab.
 
 import * as THREE from '../../vendor/three.min.js';
 import { atmo, ATMO_GLSL } from '../render/atmosphere.js';
 import { clamp, damp, smoothstep } from '../core/math.js';
 
 const N = 420, B = 90, BOX = 26;
+const LINSE = 0.3, UNTER = 0.36, UEBER_GRUND = 0.3;      // m: So weit vor dem Auge steht die Linse; so tief unter dem Spiegel und so hoch über dem Grund hält sich die Kamera beim Tauchen
 const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';      // ohne Kino-Pipeline (einfache Stufe) rechnet jeder Shader selbst um
 
 export class Dive {
   constructor({ engine, scene }) {
-    this.engine = engine; this.on = false; this.color = new THREE.Color(0.02, 0.16, 0.22); this.k = 0; this._burst = 0; this.sunDir = new THREE.Vector3(0, 1, 0);
+    this.engine = engine; this.on = false; this.color = new THREE.Color(0.02, 0.16, 0.22); this._burst = 0; this.sunDir = new THREE.Vector3(0, 1, 0);
+    this.halb = false;          // die Wasserlinie läuft gerade über das Bild
+    this.halt = 0;              // wie fest die Kamera im Wasser gehalten wird, 0…1
+    this._takt = -1; const v = () => new THREE.Vector3(); this._v = { c: v(), f: v(), d: v(), z: v(), e: v(), q: new THREE.Quaternion() };
     const seed = new Float32Array(N * 3); for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
     // Schwebeteilchen: wie der Regen ein Würfel, der mitwandert, während jedes Teilchen an seinem Ort bleibt
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(seed, 3));
@@ -37,29 +46,56 @@ export class Dive {
       vertexShader: 'varying vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: `varying vec3 vP;\n${ATMO_GLSL}
         void main() {
+          if (uLinie.z > 0.5 && (!terraUnten(vP) || (vP.y > uLinie.x - 0.01 && vP.y < cameraPosition.y))) discard;      // halb im Wasser: über der Linie ist Luft, und von oben sieht man die Unterseite nicht
           vec3 v = normalize(vP - cameraPosition); float l = length(vP - cameraPosition), f = 1.0 - smoothstep(20.0, 160.0, l) * 0.8; vec2 p = vP.xz; float e = 0.5;
           vec2 a = p * 0.32 + uTime * vec2(0.13, 0.09), b = p * 0.95 - uTime * vec2(0.17, 0.11); float na = terraNoise(a), nb = terraNoise(b);
           vec2 g = (vec2(terraNoise(a + vec2(e, 0.0)), terraNoise(a + vec2(0.0, e))) - na) * 0.85 + (vec2(terraNoise(b + vec2(e, 0.0)), terraNoise(b + vec2(0.0, e))) - nb) * 0.5;
           vec3 n = normalize(vec3(g.x * f, -1.0, g.y * f)); float c = max(dot(-v, n), 0.0);
-          vec3 r = refract(v, n, 1.333); float open = dot(r, r) > 0.01 ? 1.0 : 0.0; vec3 col = uDiveCol * 0.55;
+          // Außerhalb des hellen Kreises spiegelt sie das Wasser darunter: so hell, wie es in die gespiegelte Richtung streut. Flach gesehen ist das dieselbe Farbe wie die Ferne – keine Kante
+          vec3 r = refract(v, n, 1.333); float open = dot(r, r) > 0.01 ? 1.0 : 0.0, ab = 0.5 + 0.5 * reflect(v, n).y; vec3 col = uDiveCol * mix(0.30, 1.75, ab * ab);
           if (open > 0.5) { r = normalize(r); r.y = max(r.y, 0.02); vec3 sky = uSkyP.y > 0.5 ? terraSkyColor(r) : mix(uFogColor, uZenithColor, sqrt(r.y)); sky += uSunColor * (pow(max(dot(r, uSunDir), 0.0), 220.0) * 14.0 + pow(max(dot(r, uSunDir), 0.0), 12.0) * 0.5) * uSunGlint;
             float k = 1.0 - pow(1.0 - clamp((c - 0.6612) / 0.3388, 0.0, 1.0), 6.0); col = mix(col, sky, k); }
-          gl_FragColor = vec4(terraWater(col, vP), 1.0);${END}` }));
+          gl_FragColor = vec4(terraSaum(terraWater(col, vP)), 1.0);${END}` }));
     this.roof.visible = false; this.roof.frustumCulled = false; this.roof.renderOrder = 3; scene.add(this.roof);
+  }
+
+  /** Höhe des Wasserspiegels über einer Stelle oder NaN. Eine eigene Welt weiß es selbst (features/genesis/place.js); auf der Erde gilt, was die Welt sagt */
+  _spiegel(world, x, z, sonst) { const o = world.own; if (typeof o?.wasser === 'function') return o.wasser(x, z)?.spiegel ?? NaN; return sonst === undefined ? world.waterLevel(x, z) : sonst; }
+
+  /**
+   * Hält die Kamera im Wasser, solange die Figur taucht. Vom vorgesehenen Platz aus rückt sie auf die Figur zu, bis unter ihr genug Wasser
+   * steht, bleibt unter dem Spiegel und über dem Grund – und schaut danach auf dieselbe Stelle wie vorher. Alles gleitet, nichts springt.
+   */
+  _kamera(dt, cam, player) {
+    this.halt = damp(this.halt, player.under ? 1 : 0, player.under ? 4.5 : 6, dt); if (this.halt < 0.004) return;
+    const w = player.world, { c, f, d, z, e, q } = this._v, H = player.hoehe; c.copy(cam.position); f.set(player.pos.x, player.pos.y + 0.45 * H, player.pos.z); cam.getWorldDirection(d); let S = NaN, G = 0;
+    for (let i = 8; i >= 0; i--) { z.copy(f).lerp(c, i / 8); S = this._spiegel(w, z.x, z.z); G = w.bed(z.x, z.z); if (S - G > 0.45 * H || i === 0) break; }
+    if (!Number.isFinite(S) || !Number.isFinite(G)) return; z.y = Math.min(Math.max(z.y, G + UEBER_GRUND), S - clamp(0.4 * (S - f.y), UNTER, 1.7)); e.copy(c).addScaledVector(d, Math.max(1, f.sub(c).dot(d)));      // e: worauf sie blickt
+    cam.position.lerp(z, this.halt); cam.quaternion.premultiply(q.setFromUnitVectors(d, e.sub(cam.position).normalize()));
+  }
+
+  /** Wo steht die Linse: ganz über, halb im oder ganz unter Wasser? */
+  _linse(cam, level) {
+    const { d, e, z } = this._v, tv = Math.tan((cam.fov * Math.PI) / 360); cam.getWorldDirection(d); e.set(0, 1, 0).applyQuaternion(cam.quaternion); z.set(1, 0, 0).applyQuaternion(cam.quaternion);
+    const mitte = cam.position.y + LINSE * d.y - level, weit = LINSE * tv * (Math.abs(e.y) + Math.abs(z.y) * cam.aspect) + 0.03; this.halb = Math.abs(mitte) < weit; atmo.uLinie.value.set(level || 0, LINSE, this.halb ? 1 : 0, 0); return this.halb ? cam.position.y < level : mitte < 0;
   }
 
   /** Farbe des Wassers hier unten: Himmelslicht, um die Tiefe vermindert. */
   update(dt, { cam, level, player, env, px }) {
-    const under = Number.isFinite(level) && cam.position.y < level - 0.02, D = atmo.uDive.value, low = this.engine.level === 'low';
-    this.on = under; D.x = under ? 1 + Math.min(1.5, Math.max(0, level - cam.position.y - 2) * 0.062) : 0; this.roof.visible = this.dust.visible = under; this.bubbles.visible = under || this._alive > 0;
-    this.k = damp(this.k, under ? 1 : 0, 5, dt);
+    const { d } = this._v; cam.getWorldDirection(d); if (player) {
+      const selbst = player.takt !== this._takt; this._takt = player.takt; player.neigung = -Math.asin(clamp(d.y, -1, 1));
+      if (selbst) this._kamera(dt, cam, player); else { this.halt = 0; player.wasser = undefined; }          // Führt gerade jemand anders (Touren, Spiele), stellt er Figur und Kamera selbst
+      level = player.erd ? NaN : this._spiegel(player.world, cam.position.x, cam.position.z, this.halt > 0.004 ? undefined : level);
+    }
+    const under = Number.isFinite(level) && this._linse(cam, level), nass = under || this.halb, D = atmo.uDive.value, low = this.engine.level === 'low'; if (!Number.isFinite(level)) { this.halb = false; atmo.uLinie.value.z = 0; }
+    this.on = under; D.x = nass ? 1 + Math.min(1.5, Math.max(0, level - cam.position.y - 2) * 0.062) : 0; this.roof.visible = this.dust.visible = nass; this.bubbles.visible = nass || this._alive > 0;
     if (!Number.isFinite(level)) return;
-    D.y = level; const depth = Math.max(0, level - cam.position.y), st = env.state, sun = st.lightDir, day = st.day ?? 1, light = 0.045 + 0.95 * smoothstep(-6, 30, st.sunAlt), fresh = this.fresh ? 1 : 0;
+    D.y = level; const depth = Math.max(0, level - cam.position.y), st = env.state, sun = st.lightDir, light = 0.045 + 0.95 * smoothstep(-6, 30, st.sunAlt), fresh = this.fresh ? 1 : 0;
     // Brechung: Unter Wasser steht die Sonne steiler, als sie am Himmel steht
     const s = Math.hypot(sun.x, sun.z) / 1.333, y = Math.sqrt(Math.max(0.05, 1 - s * s)), h = Math.hypot(sun.x, sun.z) || 1; this.sunDir.set((sun.x / h) * s, y, (sun.z / h) * s);
     const vis = clamp(st.sunAlt / 12, 0, 1) * (atmo.uSunGlint.value ?? 1); D.z = fresh ? 0.032 : 0.008; D.w = vis; atmo.uDiveSun.value.set(this.sunDir.x, this.sunDir.y, this.sunDir.z, low ? 0 : vis * Math.exp(-depth * 0.02));
     atmo.uDiveCol.value.setRGB(0.036 * Math.exp(-depth * 0.11), 0.27 * Math.exp(-depth * 0.034), 0.36 * Math.exp(-depth * 0.026)).multiplyScalar(light * 0.8); if (fresh) atmo.uDiveCol.value.multiply(FRESH);
-    this.color.copy(atmo.uDiveCol.value).multiplyScalar(0.665 * Math.max(1, D.x)); void day;          // so hell ist das Streulicht waagrecht (render/atmosphere.js)
+    this.color.copy(atmo.uDiveCol.value).multiplyScalar(0.665 * Math.max(1, D.x));          // so hell ist das Streulicht waagrecht (render/atmosphere.js)
     this.u.uCam.value.copy(cam.position); this.u.uPx.value = px; this.u.uLevel.value = level; this.roof.position.set(cam.position.x, level, cam.position.z);
     this._bubbles(dt, player, level);
   }

@@ -1,5 +1,8 @@
 // HUD in der Welt: Ort, Ortszeit, Sonnenstand, Wetter, Straßenname,
 // Höhenleiste, Handlungen. Liest nur – alle Wirkung geht über die App.
+//
+// Der große Knopf trägt den Namen dessen, was er hier tut (gameplay/player.js): springen, landen – und überall, wo Wasser unter oder vor
+// einem liegt, tauchen. Damit man das findet, ohne es gesagt zu bekommen, tritt er dann auch aus der ruhigen Anzeige hervor.
 
 import { t, formatCoords, extendStrings, getLanguage } from './i18n.js';
 import { toast, setSkyTint } from './feedback.js';
@@ -12,20 +15,22 @@ const $ = (id) => document.getElementById(id);
 // Geflogen wird mit dem Jetpack: die Texte dazu (überschreiben die aus der Zeit des Segels)
 extendStrings({
   de: {
-    openWing: 'Jetpack', landNow: 'Landen', keepFlying: 'Weiter\u00adfliegen', surface: 'Auf\u00adtauchen',
+    openWing: 'Jetpack', landNow: 'Landen', keepFlying: 'Weiter\u00adfliegen', surface: 'Auf\u00adtauchen', dive: 'Tauchen', liftOff: 'Abheben',
     hintRail: 'Die Höhenleiste rechts nach oben schieben: Das Jetpack hebt ab.',
     hintOrbit: 'Ganz oben auf der Leiste wartet der Orbit.',
-    hintWater: 'Über Wasser trägt dich das Jetpack.',
+    hintDive: 'Hier ist Wasser: „Tauchen“ bringt dich hinab. Du kannst auch einfach hineinlaufen.',
+    hintUnder: 'Unter Wasser schwimmst du dorthin, wohin du schaust. „Auftauchen“ bringt dich hinauf, ans Ufer gehst du zu Fuß.',
     hintFly: 'Loslassen heißt schweben. Stick: fliegen. Am Anschlag zündet der Nachbrenner.',
     hintMoveDesktop: 'W A S D: gehen. Ziehen: umsehen. Leertaste: springen, in der Luft das Jetpack zünden. E und Q: steigen und sinken.',
     statsGlide: 'im Flug', speedUnit: 'km/h',
     hintEye: 'Ganz heranzoomen und weiterziehen: Du siehst mit den Augen deiner Figur.',
   },
   en: {
-    openWing: 'Jetpack', landNow: 'Land', keepFlying: 'Keep flying', surface: 'Surface',
+    openWing: 'Jetpack', landNow: 'Land', keepFlying: 'Keep flying', surface: 'Surface', dive: 'Dive', liftOff: 'Lift off',
     hintRail: 'Slide the altitude rail on the right upward: the jetpack lifts off.',
     hintOrbit: 'The top of the rail leads back to orbit.',
-    hintWater: 'Over water, the jetpack carries you.',
+    hintDive: 'There is water here: “Dive” takes you down. You can also just walk in.',
+    hintUnder: 'Under water you swim where you look. “Surface” takes you up, and you walk out at any shore.',
     hintFly: 'Let go to hover. Stick to fly. Push it all the way for the afterburner.',
     hintMoveDesktop: 'W A S D to walk. Drag to look. Space to jump, and to fire the jetpack in mid-air. E and Q to rise and sink.',
     statsGlide: 'in flight', speedUnit: 'km/h',
@@ -65,7 +70,10 @@ export class Hud {
       toast(t('lanternPlaced'));
     });
 
+    const stil = document.createElement('style'); stil.textContent = '#hud .jump.is-tauch { opacity: 1; border-color: #7fe3e6; color: #d9fbfb; background: color-mix(in srgb, #0b7f95 58%, rgba(8, 30, 44, 0.62)); box-shadow: 0 0 0 5px rgba(127, 227, 230, 0.12); }'; document.head.append(stil);
     bus.on('player:mode', (mode) => this._modeChanged(mode));
+    bus.on('player:dive', (down) => { if (down) this._gleich('hintUnder', 2200); });
+    bus.on('player:platsch', () => { if (!app.player.under) app.sound.splash(true); });
     bus.on('weather', () => { this._slow = 1; });
   }
 
@@ -93,9 +101,12 @@ export class Hud {
   /** Hinweise der Reihe nach, jeder nur beim ersten Mal. */
   queueHint(key, delay = 0) {
     if (document.body.dataset.auftakt) return;      // während des Auftakts wird nichts erklärt
-    if (this.app.settings.hints?.[key]) return;
+    if (this.app.settings.hints?.[key] || this._hints.some((h) => h.key === key)) return;
     this._hints.push({ key, at: performance.now() + delay });
   }
+
+  /** Ein Hinweis, der jetzt passt und nicht warten soll, bis die anderen an der Reihe waren */
+  _gleich(key, delay = 0) { const n = this._hints.length; this.queueHint(key, delay); if (this._hints.length > n) this._hints.unshift(this._hints.pop()); }
 
   _showHint(key) {
     const el = $('hint');
@@ -112,7 +123,6 @@ export class Hud {
 
   _modeChanged(mode) {
     this._mode = null;
-    if (mode === 'glide' && this.app.player.overWater) this.queueHint('hintWater', 800);
     if (mode === 'glide') { this.queueHint('hintFly', 2500); this.queueHint('hintOrbit', 16000); }
     if (mode === 'walk') this.queueHint('hintEye', 24000);
   }
@@ -125,8 +135,8 @@ export class Hud {
     const frac = Math.min(1, Math.log10(1 + player.agl) / Math.log10(1 + ORBIT_ALTITUDE));
     $('alt-mark').style.bottom = `${(frac * 100).toFixed(1)}%`;
     $('btn-jump').classList.toggle('is-landing', player.landing);
-    const label = player.under ? 'surface' : player.mode === 'walk' ? 'jump' : player.mode === 'air' ? 'openWing' : player.landing ? 'keepFlying' : 'landNow';
-    if (this._mode !== label) { this._mode = label; $('jump-label').textContent = t(label); }
+    const label = player.under ? 'surface' : player.tauchbar ? 'dive' : player.mode === 'walk' ? 'jump' : player.mode === 'swim' ? 'liftOff' : player.mode === 'air' ? 'openWing' : player.landing ? 'keepFlying' : 'landNow';
+    if (this._mode !== label) { this._mode = label; $('jump-label').textContent = t(label); $('btn-jump').classList.toggle('is-tauch', label === 'dive'); if (label === 'dive') this._gleich('hintDive', 500); }
     this.root.classList.toggle('is-boost', !!player.boost);
 
     if (this._hints.length && performance.now() > this._hints[0].at && performance.now() > (this._hintUntil || 0)) this._showHint(this._hints.shift().key);

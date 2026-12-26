@@ -3,12 +3,13 @@
 // Das Land ist eine Formel, und eine Formel weiß nichts von ihren Nachbarn. Berge, die am Abend lange Schatten werfen, Senken,
 // in denen Nebel steht, flaches Wasser vor einer Insel: All das braucht den Blick auf das Ganze. Zwei Felder genügen dafür:
 //   fern  128 × 128 zu 48 m (gut 6 km): daraus Bergschatten und Mulden, als kleines Bild für alle Stoffe der Oberwelt
-//   nah   192 × 192 zu 6 m (gut 1,1 km): die wirkliche Tiefe unter dem Wasser, mit Inseln, Teichen und Bauplätzen
+//   nah   192 × 192 zu 6 m (gut 1,1 km): die wirkliche Tiefe unter dem Wasser, mit Inseln, Teichen und Bauplätzen, und was am Grund wächst
 //
 // Beide wandern mit: Eine Zelle liegt immer am selben Platz im Feld (Rest beim Teilen), neu gerechnet werden nur die Reihen,
 // die dazukommen. Im Gehen sind das ein paar hundert Höhen in der Sekunde.
 
 import * as THREE from '../../../vendor/three.min.js';
+import { leben } from './meer/grund.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), glatt = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, rest = (a, n) => ((a % n) + n) % n;
 const F = new Float32Array(1), U = new Uint32Array(F.buffer);
@@ -18,7 +19,7 @@ const halb = (v) => { F[0] = v; const x = U[0], s = (x >>> 16) & 0x8000, e = ((x
 const FERN = 128, FZ = 48, NAH = 192, NZ = 6;
 /** Für alle Stoffe der Oberwelt dieselben Bilder. uKarte: 1 / Breite, Mitte x, z, Stärke (0: keine Karte, z. B. auf der Erde) */
 export const karteU = { tKarte: { value: null }, uKarte: { value: new THREE.Vector4(1 / (FERN * FZ), 0, 0, 0) }, tTiefe: { value: null }, uTiefe: { value: new THREE.Vector4(1 / (NAH * NZ), 0, 0, 0) } };
-/** GLSL dazu. gKarte: x Sonne (0 im Schatten eines Bergs … 1 frei), y Mulde 0…1, z Kuppe 0…1 · gTiefe: Höhe des Grunds in Metern; ersatz gilt außerhalb des Felds */
+/** GLSL dazu. gKarte: x Sonne (0 im Schatten eines Bergs … 1 frei), y Mulde 0…1, z Kuppe 0…1 · gGrund: x Höhe des Grunds in Metern, y Riff, z Wiese, w Sandrinne (je 0…1); gDa: wie sehr das Feld hier gilt */
 export const KARTE_GLSL = /* glsl */ `
 uniform sampler2D tKarte; uniform vec4 uKarte;
 vec3 gKarte(vec2 p) {
@@ -30,12 +31,13 @@ vec3 gKarte(vec2 p) {
 `;
 export const TIEFE_GLSL = /* glsl */ `
 uniform sampler2D tTiefe; uniform vec4 uTiefe;
-float gTiefe(vec2 p, float ersatz) { vec2 d = abs(p - uTiefe.yz) * uTiefe.x; float k = (1.0 - smoothstep(0.41, 0.47, max(d.x, d.y))) * uTiefe.w; return k < 0.004 ? ersatz : mix(ersatz, textureLod(tTiefe, p * uTiefe.x, 0.0).r, k); }
+float gDa(vec2 p) { vec2 d = abs(p - uTiefe.yz) * uTiefe.x; return (1.0 - smoothstep(0.41, 0.47, max(d.x, d.y))) * uTiefe.w; }
+vec4 gGrund(vec2 p) { return textureLod(tTiefe, p * uTiefe.x, 0.0); }
 `;
 
-/** Ein mitwanderndes Feld von Höhen */
+/** Ein mitwanderndes Feld von Höhen. merke(Platz im Feld, x, z, Höhe): was sich daraus noch ergibt */
 class Feld {
-  constructor(n, z) { this.n = n; this.z = z; this.H = new Float32Array(n * n); this.i = this.j = null; this.offen = []; }
+  constructor(n, z, merke = null) { this.n = n; this.z = z; this.merke = merke; this.H = new Float32Array(n * n); this.i = this.j = null; this.offen = []; }
   /** @returns {boolean} kam etwas dazu? */
   folge(x, z) {
     const { n } = this, i = Math.round(x / this.z), j = Math.round(z / this.z); if (this.i === i && this.j === j) return false; const di = this.i === null ? n : i - this.i, dj = this.j === null ? n : j - this.j; this.i = i; this.j = j;
@@ -47,7 +49,8 @@ class Feld {
   welt(k, m) { const o = m - this.n / 2; return o + rest(k - o, this.n); }
   /** Rechnet offene Reihen nach. @returns {boolean} ist alles da? */
   rechne(h, ms) {
-    const { n, z, H } = this, end = performance.now() + ms; while (this.offen.length) { const [a, k] = this.offen.shift(); if (a === 0) { const x = (this.welt(k, this.i) + 0.5) * z; for (let j = 0; j < n; j++) H[j * n + k] = h(x, (this.welt(j, this.j) + 0.5) * z); } else { const y = (this.welt(k, this.j) + 0.5) * z; for (let i = 0; i < n; i++) H[k * n + i] = h((this.welt(i, this.i) + 0.5) * z, y); } if (performance.now() > end) break; }
+    const { n, z, H, merke } = this, end = performance.now() + ms, zelle = (i, j, x, y) => { const e = j * n + i, q = (H[e] = h(x, y)); merke?.(e, x, y, q); };
+    while (this.offen.length) { const [a, k] = this.offen.shift(); if (a === 0) { const x = (this.welt(k, this.i) + 0.5) * z; for (let j = 0; j < n; j++) zelle(k, j, x, (this.welt(j, this.j) + 0.5) * z); } else { const y = (this.welt(k, this.j) + 0.5) * z; for (let i = 0; i < n; i++) zelle(i, k, (this.welt(i, this.i) + 0.5) * z, y); } if (performance.now() > end) break; }
     return !this.offen.length;
   }
   neu() { this.i = this.j = null; this.offen = []; }
@@ -56,9 +59,10 @@ class Feld {
 export class Karte {
   /** @param {function} h (x, z) → Höhe mit allem, was darauf liegt */
   constructor(h) {
-    this.h = h; this.fern = new Feld(FERN, FZ); this.nah = new Feld(NAH, NZ); this.D = new Uint8Array(FERN * FERN * 4); this.T = new Uint16Array(NAH * NAH);
+    this.D = new Uint8Array(FERN * FERN * 4); const T = new Uint16Array(NAH * NAH * 4), L = {};
+    this.h = h; this.fern = new Feld(FERN, FZ); this.nah = new Feld(NAH, NZ, (e, x, z, y) => { e *= 4; T[e] = halb(y); if (y < -0.7) { leben(x, z, -y, 0, L); T[e + 1] = halb(L.riff); T[e + 2] = halb(Math.max(L.gras, L.tang)); T[e + 3] = halb(L.rinne); } else T[e + 1] = T[e + 2] = T[e + 3] = 0; });
     const t = (this.bild = new THREE.DataTexture(this.D, FERN, FERN, THREE.RGBAFormat)); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = false;
-    const q = (this.tief = new THREE.DataTexture(this.T, NAH, NAH, THREE.RedFormat, THREE.HalfFloatType)); q.minFilter = q.magFilter = THREE.LinearFilter; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.generateMipmaps = false;
+    const q = (this.tief = new THREE.DataTexture(T, NAH, NAH, THREE.RGBAFormat, THREE.HalfFloatType)); q.minFilter = q.magFilter = THREE.LinearFilter; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.generateMipmaps = false;
     karteU.tKarte.value = t; karteU.tTiefe.value = q; karteU.uKarte.value.w = karteU.uTiefe.value.w = 0; this.L = [0, 1, 0]; this.zeile = -1; this.warte = 0; this.reif = false;
   }
   /** Hier hat sich der Boden geändert. Selten genug, dass alles neu gerechnet werden darf; das alte Bild bleibt stehen, bis das neue da ist */
@@ -71,7 +75,7 @@ export class Karte {
     const L = this.L, neu = Math.abs(licht.x - L[0]) + Math.abs(licht.y - L[1]) + Math.abs(licht.z - L[2]) > 0.012; if (this.zeile < 0 || (neu && this.zeile >= FERN)) { if (fern.offen.length) return; this.zeile = 0; }
     if (this.zeile === 0) this.L = [licht.x, licht.y, licht.z]; if (this.zeile < FERN) { const end = performance.now() + ms; do this._licht(this.zeile++); while (this.zeile < FERN && performance.now() < end); if (this.zeile >= FERN) { this.bild.needsUpdate = true; karteU.uKarte.value.set(1 / (FERN * FZ), fern.i * FZ, fern.j * FZ, 1); } }
   }
-  _tiefe() { const { H } = this.nah, T = this.T; for (let i = 0; i < T.length; i++) T[i] = halb(H[i]); this.tief.needsUpdate = true; karteU.uTiefe.value.set(1 / (NAH * NZ), this.nah.i * NZ, this.nah.j * NZ, 1); }
+  _tiefe() { this.tief.needsUpdate = true; karteU.uTiefe.value.set(1 / (NAH * NZ), this.nah.i * NZ, this.nah.j * NZ, 1); }
 
   /** Eine Zeile des Bilds: Wer steht dem Licht im Weg, wo ist es tiefer als ringsum? */
   _licht(j) {

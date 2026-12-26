@@ -309,34 +309,37 @@ export class Engine {
     (this._lastCam || (this._lastCam = new THREE.Vector3())).copy(cam.position);
     if (this.usePost) this.post._resize();
 
+    // Unter Wasser gibt es keinen Himmel: Was nichts trifft, ist Wasser. Solange die Linse halb im Wasser steht, gehört er noch dazu; so
+    // wechselt die Farbe des Grunds erst, wenn sie niemand mehr sieht, und das Bild behält sein Gedächtnis
+    const unten = p.under && atmo.uLinie.value.z < 0.5 ? p.under : null;
+    this.sky.group.visible = !unten;
     // Wolken mit Volumen zuerst: Himmel und Land lesen ihr fertiges Bild
-    const cs = p.under ? null : this.cloudState;
-    // Unter Wasser gibt es keinen Himmel: Was nichts trifft, ist Wasser
-    if (this._under !== !!p.under) { this._under = !!p.under; this.sky.group.visible = !p.under; this.cut(); }
+    const cs = unten ? null : this.cloudState;
     if (this.clouds) {
       const buf = r.getDrawingBufferSize(this._buf || (this._buf = new THREE.Vector2()));
       const on = !!cs && this.clouds.render({ ...cs, camera: cam, width: this.post.iw, height: this.post.ih, outW: buf.x, outH: buf.y, dt: p.dt || 0.016, time: p.time || 0 });
       this.sky.setVolumeClouds(this.clouds.mesh, this.clouds.enabled && this.clouds.ready && (on || !!cs));
-      if (p.under) atmo.uCloudView.value.w = 0;
+      if (unten) atmo.uCloudView.value.w = 0;
     }
 
     if (this.usePost) {
       const target = this.post.begin(cam, farView.uFarProj.value);
       atmo.uDither.value.set(this.post.frame % 64, this.post.temporal ? 1 : 0);
       r.setRenderTarget(target);
-      if (p.under) r.setClearColor(p.under, 1);        // erst jetzt: three rechnet die Farbe für das gerade gesetzte Ziel um
+      if (unten) r.setClearColor(unten, 1);        // erst jetzt: three rechnet die Farbe für das gerade gesetzte Ziel um
       r.clear(true, true, true);
       r.render(this.scene, cam);
-      if (p.under) r.setClearColor(0x000000, 1);
+      if (unten) r.setClearColor(0x000000, 1);
       this.post.end(cam);
       this.post.render({ world: true, camera: cam, look: p.look || DEFAULT_LOOK, sun: this._sunOnScreen(p.sunDir, p.rays || 0), time: p.time || 0, dt: p.dt || 0.016, fade: p.fade || 0, fadeColor: p.fadeColor, mover: p.mover || null, groundY: atmo.uFogBase.value, wave: Math.min(1.6, 0.45 + 0.5 * atmo.uWind.value) });
     } else {
       r.setRenderTarget(null);
-      if (p.under) r.setClearColor(p.under, 1);
+      if (unten) r.setClearColor(unten, 1);
       r.clear(true, true, true);
       r.render(this.scene, cam);
-      if (p.under) r.setClearColor(0x000000, 1);
+      if (unten) r.setClearColor(0x000000, 1);
     }
+    atmo.uSee.value.y = 0;          // klares Wasser gilt für dieses eine Bild; wer es hat, meldet es im nächsten neu (features/genesis/wasser.js)
   }
 
   /** Zeichnet eine eigenständige Szene (Globus, Kosmos) – mit Nachbearbeitung, aber ohne Verdeckung. */

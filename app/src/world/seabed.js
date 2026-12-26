@@ -1,8 +1,10 @@
 // Der Grund der Gewässer der Erde – und was dort lebt.
 //
 // Im Meer kommt die Tiefe aus dem Höhenmodell (es enthält den vermessenen Meeresboden, grob aufgelöst). Für Seen und Flüsse
-// gibt es keine freie Karte ihres Grundes; dort wächst die Tiefe mit dem Abstand zum Ufer. Beides trifft sich am Ufer bei null.
-// Gebaut wird nur ein Stück um den Taucher herum: Weiter sieht man unter Wasser ohnehin nicht.
+// gibt es keine freie Karte ihres Grundes; dort wächst die Tiefe mit dem Abstand zum Ufer – errechnet, nicht gemessen. Beides trifft
+// sich am Ufer: Dort steht man knöcheltief, nach wenigen Metern trägt das Wasser, auch in einem schmalen Kanal.
+// Gemerkt wird je Gitterpunkt nur der Abstand zum Ufer, im Wasser positiv, an Land negativ; dazwischen wird gemittelt. So liegt die
+// Uferlinie auch zwischen zwei Punkten richtig. Nah am Ufer gilt ein feineres Gitter, sonst hätte ein Kanal keine Mitte. Gebaut wird nur ein Stück um den Taucher herum: Weiter sieht man unter Wasser nicht.
 //
 // Das Leben am Grund stammt von GENESIS (src/evolve): Es sind seine Meeresarten, erfunden und nicht von dieser Welt.
 
@@ -13,43 +15,50 @@ import { groundLib, LAYER } from '../render/materials/ground-library.js';
 import { GROUND_LIB_GLSL } from '../render/materials/ground.js';
 import { hash2 } from '../core/math.js';
 
-const NODE = 8, REACH = [5, 10, 16, 24, 36, 52, 76, 110, 160, 230, 330, 470, 660], N = 88, CELL = 4;
+const NODE = 8, FEIN = 3, REACH = [2.5, 5, 8, 12, 17, 24, 36, 52, 76, 110, 160, 230, 330, 470, 660], N = 88, CELL = 4, SEE = 46;      // SEE: tiefer wird kein Binnengewässer [m]
 const noise = (x, z) => { const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (hash2(i, j) * (1 - u) + hash2(i + 1, j) * u) * (1 - v) + (hash2(i, j + 1) * (1 - u) + hash2(i + 1, j + 1) * u) * v; };
 const fbm = (x, z) => (noise(x, z) * 0.57 + noise(x * 2.03 + 11, z * 2.03) * 0.29 + noise(x * 4.1, z * 4.1 + 5) * 0.14);
-const shoreDepth = (d) => 0.7 + 0.15 * d + 0.0006 * d * d;
+/** Tiefe [m] bei d Metern Abstand zum Ufer: erst zügig, dann gemächlich */
+export const uferTiefe = (d) => 0.25 + 0.27 * Math.min(d, 12) + 0.15 * Math.max(0, d - 12) + 0.0006 * d * d;
 
 export class Seabed {
-  constructor({ engine, world, scene }) { this.engine = engine; this.world = world; this.scene = scene; this.nodes = new Map(); this.mesh = null; this.flora = null; this.at = { x: 1e9, z: 0 }; this.idle = 0; this.arten = null; }
+  constructor({ engine, world, scene }) { this.engine = engine; this.world = world; this.scene = scene; this.nodes = new Map(); this.fein = new Map(); this.mesh = null; this.flora = null; this.at = { x: 1e9, z: 0 }; this.idle = 0; this.arten = null; }
 
-  clear() { this.nodes.clear(); this._drop(); }
-  _drop() { if (this.mesh) { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh = null; } this.flora?.dispose(); this.flora = null; this.at.x = 1e9; }
+  clear() { this.nodes.clear(); this.fein.clear(); this._drop(); }
+  _drop() { if (this.mesh) { this.scene.remove(this.mesh); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh = null; } this.flora?.dispose(); this.flora = null; this._bau = null; this.at.x = 1e9; }
 
-  /** Tiefe an einem Gitterpunkt (m, positiv); 0 = kein Wasser */
-  _node(i, j) {
-    const key = i * 65536 + j; let v = this.nodes.get(key); if (v !== undefined) return v;
-    const C = this.world.collision, x = i * NODE, z = j * NODE; if (!C.isWater(x, z)) v = 0;
-    else {
-      let d = REACH[REACH.length - 1]; outer: for (let r = 0; r < REACH.length; r++) for (let a = 0; a < 12; a++) if (!C.isWater(x + Math.cos(a * 0.5236 + r) * REACH[r], z + Math.sin(a * 0.5236 + r) * REACH[r])) { d = r ? (REACH[r] + REACH[r - 1]) / 2 : 3; break outer; }
-      const sea = -(C.seaDepth?.(x, z) ?? NaN), s = shoreDepth(d); v = Number.isNaN(sea) ? Math.min(s, 46) : Math.min(s, Math.max(sea, 3));
-      v += (fbm(x * 0.021 + 7, z * 0.021) - 0.5) * (0.6 + v * 0.34) + (fbm(x * 0.11, z * 0.11 + 3) - 0.5) * 0.7; v = Math.max(0.35, v);
+  /** Abstand zum Ufer an einem Gitterpunkt [m]: positiv im Wasser, an Land negativ (dort nur bis zum dritten Ring gesucht). M: Gitter mit Weite g */
+  _node(M, g, i, j) {
+    const key = i * 65536 + j; let v = M.get(key); if (v !== undefined) return v;
+    const C = this.world.collision, x = i * g, z = j * g, nass = C.isWater(x, z), n = nass ? REACH.length : 3; v = REACH[n - 1];
+    ring: for (let r = 0; r < n; r++) for (let k = 0; k < 12; k++) {
+      const a = k * 0.5236 + r, s = Math.sin(a), c = Math.cos(a); if (C.isWater(x + c * REACH[r], z + s * REACH[r]) === nass) continue;
+      v = REACH[r]; for (const q of [0, 0.13, -0.13, 0.26, -0.26, 0.39, -0.39]) { const sq = Math.sin(a + q), cq = Math.cos(a + q); let lo = 0, hi = v; if (C.isWater(x + cq * hi, z + sq * hi) === nass) continue; for (let e = 0; e < 6; e++) { const m = (lo + hi) / 2; if (C.isWater(x + cq * m, z + sq * m) === nass) lo = m; else hi = m; } v = hi; }          // Zwölf Richtungen sind grob: Daneben kann das Ufer noch näher sein
+      break ring;
     }
-    if (this.nodes.size > 24000) this.nodes.clear(); this.nodes.set(key, v); return v;
+    if (M.size > 30000) M.clear(); M.set(key, (v = nass ? v : -v)); return v;
+  }
+  _mitte(M, g, x, z) { const u = x / g, w = z / g, i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j; return (this._node(M, g, i, j) * (1 - a) + this._node(M, g, i + 1, j) * a) * (1 - b) + (this._node(M, g, i, j + 1) * (1 - a) + this._node(M, g, i + 1, j + 1) * a) * b; }
+
+  /** Wassertiefe an einer nassen Stelle [m] */
+  tiefe(x, z) {
+    let d = this._mitte(this.nodes, NODE, x, z); if (d < 14) { const k = Math.max(0, (d - 9) / 5); d = d * k + this._mitte(this.fein, FEIN, x, z) * (1 - k); } d = Math.max(0, d);
+    const s = uferTiefe(d), meer = this.world.collision.seaDepth?.(x, z) ?? NaN, v = Math.min(s, Number.isNaN(meer) ? SEE : Math.max(-meer, 3));
+    return Math.max(0.2, v + Math.min(1, d / 6) * ((fbm(x * 0.021 + 7, z * 0.021) - 0.5) * (0.6 + v * 0.34) + (fbm(x * 0.11, z * 0.11 + 3) - 0.5) * 0.7));
   }
 
   /** Höhe des Grundes (m über Meer) – NaN an Land */
-  bed(x, z) {
-    if (!this.world.collision.isWater(x, z)) return NaN; const u = x / NODE, w = z / NODE, i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j;
-    return this.world.ground(x, z) - ((this._node(i, j) * (1 - a) + this._node(i + 1, j) * a) * (1 - b) + (this._node(i, j + 1) * (1 - a) + this._node(i + 1, j + 1) * a) * b);
-  }
+  bed(x, z) { return this.world.collision.isWater(x, z) ? this.world.ground(x, z) - this.tiefe(x, z) : NaN; }
 
-  _build(cx, cz) {
-    const x0 = Math.round(cx / CELL) * CELL - (N / 2) * CELL, z0 = Math.round(cz / CELL) * CELL - (N / 2) * CELL, S = N + 1, P = new Float32Array(S * S * 3), Q = new Float32Array(S * S * 3), H = new Float32Array(S * S), W = this.world, level = this.level;
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const b = this.bed(x0 + i * CELL, z0 + j * CELL); H[j * S + i] = Number.isNaN(b) ? Math.min(W.ground(x0 + i * CELL, z0 + j * CELL), level + 0.5) : b; }
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const k = j * S + i, l = H[j * S + Math.max(0, i - 1)], r = H[j * S + Math.min(N, i + 1)], u = H[Math.max(0, j - 1) * S + i], d = H[Math.min(N, j + 1) * S + i], nx = (l - r) / (2 * CELL), nz = (u - d) / (2 * CELL), q = 1 / Math.hypot(nx, 1, nz); P[k * 3] = i * CELL; P[k * 3 + 1] = H[k]; P[k * 3 + 2] = j * CELL; Q[k * 3] = nx * q; Q[k * 3 + 1] = q; Q[k * 3 + 2] = nz * q; }
+  /** Baut den Grund um (cx, cz) in Portionen: Zeile um Zeile, höchstens ms Millisekunden je Bild. Bis er fertig ist, bleibt der alte liegen. @returns {boolean} fertig? */
+  _build(cx, cz, ms) {
+    const S = N + 1, W = this.world, level = this.level; let B = this._bau; if (!B) B = this._bau = { cx, cz, x0: Math.round(cx / CELL) * CELL - (N / 2) * CELL, z0: Math.round(cz / CELL) * CELL - (N / 2) * CELL, H: new Float32Array(S * S), j: 0 }; const { x0, z0, H } = B, end = performance.now() + ms;
+    for (; B.j < S; B.j++) { if (performance.now() > end) return false; for (let i = 0; i < S; i++) { const x = x0 + i * CELL, z = z0 + B.j * CELL, b = this.bed(x, z); H[B.j * S + i] = Number.isNaN(b) ? Math.min(W.ground(x, z), level + 0.5) : b; } }
+    const P = new Float32Array(S * S * 3), Q = new Float32Array(S * S * 3); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const k = j * S + i, l = H[j * S + Math.max(0, i - 1)], r = H[j * S + Math.min(N, i + 1)], u = H[Math.max(0, j - 1) * S + i], d = H[Math.min(N, j + 1) * S + i], nx = (l - r) / (2 * CELL), nz = (u - d) / (2 * CELL), q = 1 / Math.hypot(nx, 1, nz); P[k * 3] = i * CELL; P[k * 3 + 1] = H[k]; P[k * 3 + 2] = j * CELL; Q[k * 3] = nx * q; Q[k * 3 + 1] = q; Q[k * 3 + 2] = nz * q; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 3));
     if (!this._idx) { const I = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * S + i; I.push(a, a + S, a + 1, a + 1, a + S, a + S + 1); } this._idx = new THREE.BufferAttribute(new Uint16Array(I), 1); } g.setIndex(this._idx);
     if (!this.mesh) { this.mesh = new THREE.Mesh(g, this._material()); this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.scene.add(this.mesh); } else { this.mesh.geometry.dispose(); this.mesh.geometry = g; }
-    this.mesh.position.set(x0, 0, z0); this.at = { x: cx, z: cz };
+    this.mesh.position.set(x0, 0, z0); this.at = { x: B.cx, z: B.cz }; this._bau = null; return true;
   }
 
   _material() {
@@ -73,9 +82,9 @@ diffuseColor.rgb *= sc;`,
     const near = under || player.under || (player.overWater && player.agl < 14);
     if (!near) { if (this.mesh && (this.idle += dt) > 20) this._drop(); if (this.mesh) this.mesh.visible = false; if (this.flora) this.flora.group.visible = false; return; }
     this.idle = 0; const x = player.pos.x, z = player.pos.z, level = this.world.ground(x, z); if (this.level === undefined || Math.abs(level - this.level) > 1.5) { this.level = level; this._drop(); }
-    if (!this.mesh || Math.hypot(x - this.at.x, z - this.at.z) > 44) this._build(x, z);
-    this.mesh.visible = under;
+    if (this._bau || !this.mesh || Math.hypot(x - this.at.x, z - this.at.z) > 44) this._build(x, z, 3);
+    const nass = under || cam.position.y < this.level + 0.5; if (this.mesh) this.mesh.visible = nass;          // auch, während die Linse noch halb im Wasser steht
     if (!this.flora && this.arten?.length) { const B = (px, pz) => { const b = this.bed(px, pz); return Number.isNaN(b) ? this.level : b; }; this.flora = new this.Flora({ scene: this.scene, engine: this.engine, h: B, level: this.level }); this.flora.setKinds(this.arten, true); }
-    if (this.flora) { this.flora.group.visible = under; this.flora.update(dt, cam, player, 0.6, 1.4); }
+    if (this.flora) { this.flora.group.visible = nass; this.flora.update(dt, cam, player, 0.6, 1.4); }
   }
 }
