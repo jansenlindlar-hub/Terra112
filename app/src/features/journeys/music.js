@@ -13,6 +13,7 @@
 //
 // Kein Heilversprechen: Das ist ruhige Musik, keine Therapie.
 
+import { bus } from '../../core/events.js';
 import { planetTone } from './planets.js';
 
 export { planetTone };
@@ -29,8 +30,8 @@ export class JourneyMusic {
   /** Schwelle einer Tour (Anfang, Wolkendecke, Umlaufbahn, Ende) */
   gong(vel = 0.3) { if (this.reise?.an) this.reise.schwelle(vel); else if (this.synth?.on) this.synth.gong(vel); }
 
-  start(fade = 6) { this.on = true; this.fade = fade; if (!this.waits) this.waits = this._begin().catch((e) => console.info('[music]', e?.message || e)).finally(() => { this.waits = null; }); }
-  stop(fade = 8) { this.on = false; this.reise?.halt(fade); this.synth?.stop(fade); this._breath(null); }
+  start(fade = 6) { this.on = true; bus.emit('tour:musik', { an: true, zeit: fade }); this.fade = fade; if (!this.waits) this.waits = this._begin().catch((e) => console.info('[music]', e?.message || e)).finally(() => { this.waits = null; }); }
+  stop(fade = 8) { this.on = false; bus.emit('tour:musik', { an: false, zeit: fade }); this.reise?.halt(fade); this.synth?.stop(fade); this._breath(null); }
   /** Orchester oder Rückfall? Gefragt wird bei jedem Beginn */
   async _begin() {
     const Reise = this.bank || (this.bank = await loadBank()), R = (this.reise ||= Reise && new Reise({ ctx: this.c, ziel: this.out, zufall: this.random })); if (R) { R.ort(this.place); R.laut(this.level); if (await R.bereit()) { this.synth?.stop(3); if (this.on) R.start(this.fade); return; } }

@@ -1,6 +1,6 @@
 # Das Orchester von GENESIS
 
-Musik, Zeichen und die Klänge der Spiele kommen aus aufgenommenen Instrumenten. Erfunden wird die Musik weiterhin auf dem Gerät: Ein
+Musik, Zeichen, die Musik der Touren und die Klänge der Spiele kommen aus aufgenommenen Instrumenten. Erfunden wird die Musik weiterhin auf dem Gerät: Ein
 Komponist schreibt Partituren, ein eigenes Ohr wählt aus, die Bühne spielt sie Ton für Ton.
 
 **Stand der Prüfung vorweg:** Alles hier ist gemessen, nichts davon hat jemand gehört, der es geschrieben hat. Aufnahmen, Mischung und
@@ -21,11 +21,13 @@ Komponist ◀─ Ohr             Werkbank ◀─ Aufnahmen ◀─ assets/library
 | `aufnahmen.js` | holt je Instrument eine Datei, packt einzelne Töne aus, gleicht den Vorlauf des Dekodierers aus |
 | `werkbank.js`, `faden.js` | gibt Töne, Räume, Geräusche und Partituren heraus; rechnet nebenher in einem eigenen Faden; hält den Speicher in Grenzen |
 | `instrumente.js`, `farben.js` | Tafel des Orchesters (Umfang, Sitz, Tiefe im Raum) und ein Ersatz, solange eine Aufnahme fehlt. `farben.js` schreibt der Packer |
-| `stile.js`, `erbgut.js` | 23 Klangsprachen; Würfeln, Verändern, Kreuzen, Prüfen; hebt Stücke der ersten Fassung |
+| `stile.js`, `erbgut.js` | 23 Klangsprachen, vier weitere für Reisen; Würfeln, Verändern, Kreuzen, Prüfen; hebt Stücke der ersten Fassung |
 | `satz.js` | macht aus einem Erbgut eine Partitur: Form, Harmonie, Melodie, Stimmführung, Besetzung |
 | `ohr.js`, `komponist.js` | urteilt, wählt, merkt sich, was gefällt |
 | `spiele.js`, `kapelle.js` | Bühne: Regler, Dämpfer, Bindungen, Hall; ein Stück nach dem anderen, weich überblendet |
-| `gesten.js` | die Zeichen (`fund`, `geschafft`, `neu`, `portal`, `gefahr`; an der Küste `wasser_kommt`, `rad_dreht`, `stein_faellt`, `entdeckt`) und das Geläut zum Richtfest |
+| `gesten.js` | die Partituren der Zeichen und das Geläut zum Richtfest |
+| `zeichen.js` | Liste der Zeichen; hält von jedem eine fertige Mischung bereit, die zum laufenden Stück passt |
+| `reise.js`, `reise_start.js`, `landschaft.js` | die Musik der Touren: wann welches Stück, 40 Stücke, und wie das Land sie mitschreibt |
 | `unruhe.js` | die Musik der Unterwelt |
 | `glocke.js` | Töne und Akkorde für Rätsel, Funde, Geschichten |
 | `ortsklang.js` | Geräusche mit einem Ort: Kanal, Quelle, Mühlrad, Werft, Hafen, Steinbruch, Riff … |
@@ -35,7 +37,7 @@ Dazu `features/genesis/sound.js` (wann was spielt), `unten/ton.js` (die Unterwel
 
 ## Die Bibliothek
 
-`assets/library/musik/`: 43 Dateien, 507 Töne und Klänge, 11,8 MB. Quellen und Lizenzen stehen in [klang-quellen.md](klang-quellen.md) und neben den Dateien in
+`assets/library/musik/`: 44 Dateien, 523 Töne und Klänge, 12,3 MB. Quellen und Lizenzen stehen in [klang-quellen.md](klang-quellen.md) und neben den Dateien in
 `LIZENZEN.md`. Jede Datei enthält die Töne eines Instruments hintereinander, jeder ein vollständiger MP3-Strom in 16 bis 44 kHz. Im Manifest steht
 je Ton: `[Tonhöhe, Anfang, Bytes, Dauer, Einsatz, Schleife von, bis, Ausgleich auf −23 LUFS]`.
 
@@ -83,10 +85,62 @@ Klangprogramme aus `evolve` für Stimme, Wesen und Grundton werden nicht mehr ge
 | an einem schlafenden Ort | dieselben Stücke, nur was liegt: Streicher, Bass, zweite Stimme |
 | unterwegs | leiser, nach Tageszeit, Höhe und Meer; dazwischen rund 20 bis 65 s Stille |
 | an echten Orten der Erde | selten und leise ein Stück in der Tonart des Ortes (`audio/ortsmusik.js`) |
+| auf einer Tour | die Reisemusik; die der Welt schweigt so lange |
 | in einem Spiel | ohne Pause; Stimmen kommen dazu, in der letzten Runde schneller und zwei Halbtöne höher, umgeschaltet beim nächsten Akkord |
 | unter der Erde | `unruhe.js`; in sicheren Zimmern ein Lied |
 
 In 40 gerechneten Minuten klang an einem Ort 72 % der Zeit Musik (vorher 47 %), unterwegs 70 % (vorher 27 %), ein Stück im Mittel 103 s (vorher 88 s).
+
+## Zeichen
+
+Ein Zeichen ist eine kleine Partitur von drei bis elf Sekunden, im Voraus gemischt, damit es im richtigen Augenblick da ist. Überall gibt es `fund`, `geschafft`, `neu`,
+`entdeckt`, `portal` und `gefahr`, an der Küste dazu `wasser_kommt`, `rad_dreht` und `stein_faellt`.
+
+**Tönung.** Die Tonart eines Zeichens ist die der Welt, seine Töne richten sich nach dem Stück, das gerade spielt: hell zu Dur, dunkel zu Moll, finster (ohne Terz) zu Leitern mit
+kleiner Sekunde. Beginnt ein Stück in anderer Tönung, werden die Zeichen nebenher neu gemischt. Gemessen an allen 115 Stücken, gewichtet nach Dauer und Stärke:
+
+| Töne außerhalb der Leiter des laufenden Stücks | in der Leiter der Welt (vorher) | in der Tönung des Stücks |
+|---|---|---|
+| `fund` | 19 % | 6 % |
+| `geschafft` | 21 % | 5 % |
+| `neu` | 16 % | 6 % |
+| `entdeckt` | 17 % | 6 % |
+
+**Was oft geschieht**, klingt nicht jedes Mal gleich: `neu` und `entdeckt` haben je drei Fassungen, die einander abwechseln. Sie setzen mit dem nächsten Akkord ein, wenn er
+innerhalb von 2,6 und 1,3 s kommt; das gelingt bei `neu` in 75 %, bei `entdeckt` in 42 % der Fälle. Alles andere kommt sofort. `neu` fällt weg, solange ein anderes Zeichen klingt.
+
+Alle Fassungen liegen in ihren lautesten 400 ms zwischen −18 und −20 LUFS. Eine Mischung dauert auf dem Prüfrechner 0,1 bis 0,2 s, im Hintergrund.
+Fehlten dabei Aufnahmen, wird sie nach 40 s wiederholt.
+
+## Auf Reisen
+
+Eine Tour (`features/journeys/`) hat keine Musik, die darüberliegt: Das Land schreibt mit. Vier Lagen haben eigene Stücke mit Vorspiel, Steigerung und Schluss.
+
+| Lage | Klang |
+|---|---|
+| Land (bis 230 m über Grund) | Holzbläser, Harfe, ein Cello; über Wasser, Häusern, Wald und Wiese singt jeweils jemand anderes |
+| Luft | Hörner, Chor, weite Geigen |
+| Aufstieg | ein einziger langer Anlauf |
+| All | fast nur Liegendes, darüber eine Geige; Grundton ist der Himmelskörper, dem man nahe ist, auf den Hundertstel genau |
+
+Komponiert ist nur das Gerüst: Form, Harmonie, Motive. Alle drei Sekunden schaut `reise.js` neun Sekunden voraus und lässt schreiben, was noch nicht gespielt ist: Steigt der Umriss
+von Dächern und Hügeln, steigt die Melodie, und das Orchester hebt sich ein wenig mit. Kehrt ein Thema wieder, behält es seine Schritte, und das Land rückt es nur als Ganzes, damit
+man es wiedererkennt. Der Ort bestimmt die Tonart, die Sonnenhöhe die Leiter. Ein neuer Abschnitt der Tour bekommt eine Geste ohne Terz (`schwelle`), das Ende einen Schlussakkord (`ankunft`).
+
+| Musik allein, am Ausgang der App | gerechnet (vorher) | Orchester |
+|---|---|---|
+| Lautheit Land / Luft / All | −11,5 / −11,2 / −10,7 LUFS | −18,5 / −18,3 / −17,9 LUFS |
+| Umfang der Lautstärke (LRA) | 1,1 / 0,9 / 0,9 LU | 10,9 / 11,6 / 13,0 LU |
+| Oszillatoren | 9 | 0 |
+| Klänge zugleich, im Mittel / höchstens | 11 / 14 | 15 / 35 |
+
+- **Melodie gegen Umriss:** r = 0,58 über Land, 0,68 in der Luft (0 hieße: kein Zusammenhang). Schritte eines Themas bei der Wiederkehr r = 0,81, zwischen verschiedenen Themen 0,05.
+- **Neben dem Fahrtwind** (Chrome, Tour „Gleiten“ in der Welt von GENESIS): Der Wind allein hat −21 LUFS. Solange Musik spielt, nimmt `audio/soundscape.js` ihn um 7 dB zurück (Ereignis `tour:musik`), so langsam, wie die Musik kommt und geht,
+  denn sonst verschwänden leise Stellen darin. Beides zusammen hatte in der ersten Minute im Mittel −15 LUFS, im Vorspiel −22, auf dem Höhepunkt −13.
+- **Kosten:** Das `update` braucht im Mittel 0,1 bis 0,3 ms; einzelne Aufrufe brauchten auf dem ausgelasteten Prüfrechner bis 22 ms. Ausgepackt liegen 40 bis 46 MB, 16 s nach dem Ende der Tour keines mehr.
+- **Ohne Aufnahmen** (kein Netz beim ersten Mal) spielt der frühere, gerechnete Klang (`journeys/music-synth.js`). Bei jedem Beginn wird neu gefragt.
+
+Neu züchten: `node tools/test/musik.test.mjs --reise [Sekunden je Fach] [Stücke je Fach]`.
 
 ## Die Küste
 
@@ -107,6 +161,9 @@ Sie beginnt mit einem Akkord des Stücks, hält sich an dessen Schlag und an sei
 Schaufeln sind einzelne Aufnahmen, die nach Regeln fallen, mit Pausen, wie Menschen sie machen. Höchstens sechs Quellen klingen, die nächsten gewinnen.
 `trinken` hat einen Verlauf: Das Tier zieht drei Sekunden lang und schluckt, nach zwei Sekunden beginnt das Wasser in der Zisterne zu steigen, und ihr Ton
 klettert dreizehn Sekunden lang um knapp zehn Halbtöne. Wer den Ruf unterbricht, fängt von vorn an.
+`schacht` ist der Zug aus einem Abstieg zur Unterwelt und klingt überall, nicht nur an der Küste: zwei Winde, die einander ablösen und um gut einen Halbton höher und tiefer heulen, Stöße
+alle sechs bis dreizehn Sekunden, selten ein Ächzen. Er hat wenig Hall, damit man hört, woher er kommt: Zwischen 300 und 900 Hz ist er auf der zugewandten Seite 2,5 bis 4 dB lauter.
+In 40 m liegt er zwischen 250 und 500 Hz noch 6 dB über Wind und Vögeln der Welt.
 Gemessen am Ausgang der App (LUFS, 30 s):
 
 | | 3 m | 12 m | 40 m | trägt bis |
@@ -121,6 +178,7 @@ Gemessen am Ausgang der App (LUFS, 30 s):
 | `brunnen_leer` | −25 | −32 | −62 | 45 m |
 | `laufbrunnen` | −29 | −41 | still | 42 m |
 | `trinken` | −23 | −24 | −30 | 120 m |
+| `schacht` | −30 | −31 | −41 | 70 m |
 | `riff` (nur unter Wasser) | −32 | −37 | −53 | 55 m |
 | `tangfeld` (nur unter Wasser) | −32 | −37 | −63 | 45 m |
 
@@ -168,9 +226,9 @@ Vor dem Schreck fällt alles weg, auch das Herz schlägt leiser. Der Schlag ist 
 const S = app.genesis.sound;
 await S.wunsch({ stimmung, dauer })   // ruhig | froh | traurig | episch | geheimnisvoll | grusel | still; dauer in Sekunden, ohne Angabe ein Stück
                                       // → { id, name: { de, en }, genre, dauer } oder null (Stille, unbekannt, von einem neueren Wunsch überholt)
-await S.zeichen(art, { v, neben })    // fund | geschafft | neu | portal | gefahr | wasser_kommt | rad_dreht | stein_faellt | entdeckt → Dauer in Sekunden, 0: ging nicht.
+await S.zeichen(art, { v, neben })    // fund | geschafft | neu | entdeckt | portal | gefahr | wasser_kommt | rad_dreht | stein_faellt → Dauer in Sekunden, 0: ging nicht.
                                       // neben: wie laut die Musik daneben bleibt; bei wasser_kommt hört sie auf
-await S.bereite(art)                  // rechnet ein Zeichen im Voraus. Die der Küste liegen von selbst bereit, sobald dort das erste dauer() klingt
+await S.bereite(art)                  // mischt ein Zeichen im Voraus. Die der Küste liegen von selbst bereit, sobald heimat('kueste') gilt
 await S.wunsch({ volk, dauer })       // kalk | steg | meer; noch einmal gerufen verlängert es nur; volk: null beendet es
 S.heimat(genre)                       // Klangsprache der Gegend, etwa 'kueste'; null: keine. Gilt, bis eine andere Welt kommt
 S.dauer(name, { x, y, z, v })         // in jedem Bild → klingt es? v: beim Wasser die Menge, beim Mühlrad die Drehzahl
@@ -189,20 +247,23 @@ mitgelieferten Stücke: Von den Tönen der Rätsel lagen 48 % außerhalb der Ton
 ## Grenzen des Geräts
 
 - **Speicher:** Ein Stück braucht ausgepackt 18 bis 38 MB (im Mittel 28), jeder Ton in der Abtastrate seiner Datei. Töne bleiben unter 46 MB, Geräusche unter
-  24 MB, beide zusammen unter 60 MB; was am längsten niemand brauchte, wird vergessen. Die fünf Zeichen (rund 6 MB) bleiben liegen, an der Küste noch vier (rund 6 MB); eine andere Welt vergisst sie. Beim Abstieg gibt die Weltmusik ihren Speicher her.
+  24 MB, beide zusammen unter 60 MB; was am längsten niemand brauchte, wird vergessen. Die sechs Zeichen (rund 7 MB) bleiben liegen, an der Küste noch drei (rund 5 MB); eine andere Welt vergisst sie. Beim Abstieg gibt die
+  Weltmusik ihren Speicher her. Welt, Touren und echte Orte teilen sich eine Werkbank, die Grenze gilt für alle zusammen.
 - **Klänge zugleich:** im Mittel 18, höchstens 45 (mit Ausklang), vor dem Umbau 10 und 28. Am Hafen, mit Meer, drei Quellen und einer Weise darüber, im Mittel 36,
   höchstens 62.
 - **Rechenzeit:** Komponieren, Partituren und Ersatztöne laufen im eigenen Faden. Im Hauptprogramm kostet die Musik im
   Mittel unter 0,1 ms je Aufruf; einzelne Aufrufe (ein Akkord mit vielen Einsätzen) brauchten auf dem Prüfrechner bis 12 ms.
-- **Netz:** 11,8 MB, geholt nach Bedarf (ein Stück braucht rund zehn Instrumente, 3 bis 5 MB). Liegen die Dateien im Vorrat der App, geht alles ohne Netz.
+- **Netz:** 12,3 MB, geholt nach Bedarf (ein Stück braucht rund zehn Instrumente, 3 bis 5 MB). Liegen die Dateien im Vorrat der App, geht alles ohne Netz.
 
 ## Prüfen
 
 ```
 node --test tools/test/orchester.test.mjs     Bibliothek, Lader, Satz, alte Stände, Wünsche, Zeichen, Bauwerke, Unterwelt, Spiele
+node --test tools/test/reise.test.mjs         Touren: Lagen, Land und Melodie, unterwegs neu Geschriebenes, Rückfall, Aufräumen
 node --test tools/test/ortsklang.test.mjs     Geräusche der Orte: Wer klingt, wer weicht, was bleibt zurück
 node --test tools/test/musik.test.mjs         Erbgut, Ohr, Komponist, Geräusche, Gesang, Räume, Aufräumen
 node --test tools/test/auftakt.test.mjs       Auftakt: Bild und Musik meinen dieselben Augenblicke
+node --test tools/test/notstimme.test.mjs     das Murmeln, wenn es gar keine Stimme gibt
 ```
 
 `tools/test/tonknoten.mjs` baut die Tonknoten eines Browsers nach und zählt, was gestartet und wieder weggeräumt wird; die Aufnahmen darin sind Stille mit
@@ -213,6 +274,6 @@ den richtigen Längen. Lautheit und Klang wurden mit den echten Klassen in Chrom
 - Kein Mensch hat die Mischung beurteilt, weder am Telefon noch mit Kopfhörern. Auf dem iPhone selbst wurde nichts geprüft.
 - Die Instrumente haben meist eine Lautstärkestufe; lauter heißt heller und stärker, nicht anders gestrichen.
 - Der Chor singt zwei Silben, keine Worte. Die Lieder der Bewohner sind weiter gerechnete Stimmen, nur die Begleitung ist aufgenommen.
-- Reisemusik (`features/journeys/`) ist noch mit gerechneten Instrumenten entstanden, Geschirr am Café und die Glocke der Straßenbahn
-  (`audio/spatial.js`) sind weiter gerechnet.
+- Geschirr am Café und die Glocke der Straßenbahn (`audio/spatial.js`) sind weiter gerechnet.
+- Tauchtouren spielen dieselbe Musik wie der Flug über Land; einen eigenen Klang unter Wasser haben sie nicht.
 - Die Klänge der Orte stammen aus kurzen Aufnahmen (fünf Sekunden). Schleifen werden daraus gewoben; wer lange an derselben Stelle steht, könnte sie erkennen.
