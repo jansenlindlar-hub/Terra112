@@ -6,19 +6,17 @@
 import { getLanguage, t } from '../../../ui/i18n.js';
 import { auftrag } from '../bauhuette/auftrag.js';
 import { HALB, STOFFE as BAUSTOFFE } from './masse.js';
-import { WOERTER, halb, lebt, loese, name as dingName, pruefe } from './gedanke.js';
+import { WOERTER, fahrbar, halb, lebt, name as dingName, pruefe } from './gedanke.js';
 import { REZEPTE } from './wissen.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), fuell = (key, ...a) => a.reduce((s, x, i) => s.replaceAll(`{${i}}`, x), t(key)), eins = (L) => L[Math.floor(Math.random() * L.length)], l = () => (getLanguage() === 'de' ? 'de' : 'en');
 /** Ist das ein gewöhnliches Bauwerk, das die Familie in der Bauhütte ohnehin entwirft? */
 export const einfach = (d) => !!d.b && !d.an && !d.teil && !d.k && !d.aus && !(d.zahl > 1) && !d.schwebt && !d.dreht && !d.brennt && !d.text && (!d.st || BAUSTOFFE.includes(d.st)) && (d.gr || 1) <= 2.2 && (d.gr || 1) >= 0.4;
-/** Fahrzeuge bewegen sich nur mit jemandem am Steuer. @returns {object|null} wie lebt() */
-export function fahrbar(d0) { const d = loese(d0), R = REZEPTE[d.r]; if (!R?.faehrt || d.zahl > 1) return null; const g = d.gr || 1, H = halb({ ...d, an: undefined }), oben = { fahrrad: 1.0, teppich: 0.35, kutsche: 1.7, traktor: 1.7, schiff: 1.6, ballon: 0.9, ufo: 1.4, zug: 2.4, bus: 2.4, rakete: 6 }[d.r] ?? 1.15; return { art: R.fliegt && !(R.wasser && d.r === 'uboot') ? 'fliegt' : 'geht', v: R.faehrt * Math.sqrt(klemm(g, 0.3, 4)), hoch: 0, c: 'treu', reit: oben * g, gross: H > 3.2 ? 1 : 0, wasser: R.wasser ? 1 : 0, fahrzeug: 1, rollt: 1 }; }
 
 /** Setzt einen Gedanken in die Welt: als Wesen, als Fahrzeug, als Teil des Wassers oder als Bauwerk. @returns {{ w?, b?, n }|null} */
 export function setze(S, d, extra = {}, { still = false, wo = null } = {}) {
   const L = lebt(d), F = L ? null : fahrbar(d); if (L || F) {
-    const n = klemm(d.zahl || 1, 1, 24), e = { ...d }; if (n > 1) { delete e.zahl; delete e.form; } const schar = L?.schwarm && n === 1 && !d.gr ? L.schwarm : 1, G = [], von = wo || S.platzFuer(e, L || F); for (let i = 0; i < Math.min(24, n * schar); i++) { const a = i * 2.399963, r = i ? (1.2 + halb(e) * 1.5) * Math.sqrt(i) : 0, w = S.wesen.erschaffe(e, von.x + Math.sin(a) * r, von.z + Math.cos(a) * r, { yaw: S.zumSpieler(von.x, von.z) + (i ? (Math.random() - 0.5) * 1.4 : 0) }); if (F) { w.l = F; w.modus = 'bleibt'; w.t = 1e9; } if (extra.starr) { w.modus = 'bleibt'; w.t = 1e9; } if (extra.tanzt) { w.modus = 'tanzt'; w.t = 1e9; } if (extra.schlaeft) { w.modus = 'bleibt'; w.t = 1e9; } if (extra.lieb) w.mut = 1; if (extra.wild) w.mut = 0.2; if (extra.name) w.ruf = extra.name; G.push(w); } S.letzt = { w: G[0].i }; return { w: G[0], n: G.length };
+    const n = klemm(d.zahl || 1, 1, 24), e = { ...d }; if (n > 1) { delete e.zahl; delete e.form; } const schar = L?.schwarm && n === 1 && !d.gr ? L.schwarm : 1, G = [], von = wo || S.platzFuer(e, L || F); for (let i = 0; i < Math.min(24, n * schar); i++) { const a = i * 2.399963, r = i ? (1.2 + halb(e) * 1.5) * Math.sqrt(i) : 0, w = S.wesen.erschaffe(e, von.x + Math.sin(a) * r, von.z + Math.cos(a) * r, { yaw: S.zumSpieler(von.x, von.z) + (i ? (Math.random() - 0.5) * 1.4 : 0) }); if (extra.starr) { w.modus = 'bleibt'; w.t = 1e9; } if (extra.tanzt) { w.modus = 'tanzt'; w.t = 1e9; } if (extra.schlaeft) { w.modus = 'bleibt'; w.t = 1e9; } if (extra.lieb) w.mut = 1; if (extra.wild) w.mut = 0.2; if (extra.name) w.ruf = extra.name; G.push(w); } S.letzt = { w: G[0].i }; return { w: G[0], n: G.length };
   }
   if (REZEPTE[d.r]?.wasserstelle && d.r === 'teich' && !d.an && !d.st) { const g = S.gewaesser(d); if (g) return { g, n: 1 }; }
   const b = S.bauh.ding({ d, W: wo ? S.platzAn(d, wo.x, wo.z) : null, sel: still ? 1 : 0 }); if (!b) return null; S.letzt = { b: b.i }; S.bauh.letzt = b.i; return { b, n: 1 };
@@ -26,7 +24,7 @@ export function setze(S, d, extra = {}, { still = false, wo = null } = {}) {
 
 export const TUN = {
   erschaffe(S, a, text, viele) {
-    if (einfach(a.d) && !viele) { const A = auftrag(text, false); if (A.art === 'bau') { S.bauh._neu(A); return null; } A.art = 'bau'; A.was = a.d.b; S.bauh._neu({ art: 'bau', was: a.d.b, stoff: a.d.st || null, farbe: a.d.fa || null, gross: a.d.gr, stimmung: a.d.sm === 'grusel' ? 'grusel' : null }); return null; }
+    if (einfach(a.d) && !viele) { const A = auftrag(text, false); if (A.art !== 'bau') Object.assign(A, { art: 'bau', was: a.d.b, stoff: a.d.st || null, farbe: a.d.fa || null, gross: a.d.gr, stimmung: a.d.sm === 'grusel' ? 'grusel' : null }); if (S.bauh._neu(A) === 'bau') S.letzt = { b: S.bauh.letzt }; return null; }
     const r = setze(S, a.d, a.extra || {}); if (!r) return { text: t(S.unten ? 'bhEKein' : 'bhKeinPlatz') }; S.geist?.merke(a.d, 0.5, 'wunsch'); const n = dingName(a.d)[l()], p = r.w || r.b || r.g; S.zeige(p.x, (r.w ? r.w.y + r.w.h * 1.6 : r.b ? r.b.y + Math.min(8, r.b.R + 1) : p.spiegel + 2), p.z); S.sound?.zeichen?.('neu'); return { text: fuell(viele ? 'schDaN' : r.w && !r.w.l.fahrzeug ? eins(['schDaL1', 'schDaL2', 'schDaL3']) : eins(['schDa1', 'schDa2', 'schDa3']), n) };
   },
   portal(S, a) {
@@ -53,4 +51,4 @@ export const TUN = {
   tempo(S, a) { S.bauer?.tempo(a.mal); return { text: fuell('schTempo', t(a.mal > 1 ? 'schTempoS' : 'schTempoL')) }; },
   erfinde(S, a) { const d = S.geist?.erfinde(a.wort, a.eig) || pruefe({ r: 'golem', ...a.eig }); const r = setze(S, d, {}); if (!r) return { text: t('bhKeinPlatz') }; S.lerne(a.wort, d, true); const p = r.w || r.b; S.zeige(p.x, p.y + 5, p.z); return { text: fuell('schErfinde1', a.wort) }; },
 };
-export { HALB, WOERTER, fuell };
+export { HALB, WOERTER, fahrbar, fuell };

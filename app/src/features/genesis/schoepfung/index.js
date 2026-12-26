@@ -43,7 +43,7 @@ export class Schoepfung {
   }
 
   // ───────────────────────────────────────────────────────── Kommen und Gehen ──
-  betritt(place) { const alt = place.nachLuft; place.nachLuft = (S, dt) => { alt?.(S, dt); this.wetter.luft(S, dt); }; this.wetter.betritt(); this._seen(); this.portale.sperre = 3; }
+  betritt(place) { const alt = place.nachLuft; place.nachLuft = (S, dt) => { alt?.(S, dt); this.wetter.luft(S, dt); }; this.wetter.betritt(); this._seen(); this.portale.sperre = 3; setTimeout(() => { if (this.spiel.place === place) { this.bauh._stoffOben(); this.bauh._faden(); } }, 6000); }
   /** Der Schritt durch ein Tor ist geschafft. W: die Welt oder null (daheim) */
   angekommen(W, von) {
     if (W) { W.b++; const P = this.app.player.pos, be = this.app.rig.bearing, x = P.x - Math.sin(be) * 9, z = P.z + Math.cos(be) * 9; if (!this.bauh.s.L.some((b) => b.w === W.i && b.ziel?.art === 'heim')) this.portale.baue({ art: 'heim' }, { W: this.platzAn({ r: 'portal' }, x, z, Math.atan2(P.x - x, P.z - z)), v: 9 }); this.portale.sperre = 6; if (W.neu) { W.neu = 0; this._belebe(W); } } else this.portale.sperre = 6; void von; }
