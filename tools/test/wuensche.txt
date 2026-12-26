@@ -1,0 +1,333 @@
+# Was man zu GENESIS sagen könnte und was daraus werden muss. Ein Satz je Zeile, hinter dem Strich die Erwartung.
+# r= Rezept, b= Bauwerk, st= Stoff, fa= Farbe, sm= Stimmung, gr> gr< Größe, zahl=, teil+, k.kopf=, an.stelle=, aus=, #n Zahl der Taten,
+# x. Eigenschaft daneben, sonst: Art der Tat und ihr Wert
+Bau mir einen Drachen | r=drache
+bau mir ein haus | r=haus
+Baue eine Burg | b=burg
+Ich möchte ein Schloss | b=burg
+Mach mir einen Turm aus Eis | b=turm st=eis
+Erschaffe einen Palast aus Gold | b=palast st=gold
+Ich will einen roten Drachen | r=drache fa=rot
+Kannst du mir bitte ein Einhorn machen? | r=einhorn
+ein Pferd | r=pferd
+Drache | r=drache
+Zaubere eine Katze herbei | r=katze
+Gib mir einen Hund | r=hund
+ich hätte gern einen Elefanten | r=elefant
+Bau mir einen riesigen Drachen | r=drache gr>1.5
+eine winzige Burg | b=burg gr<0.5
+Ein kleines Haus aus Holz | r=haus st=holz gr<0.8
+einen großen blauen Elefanten | r=elefant fa=blau gr>1.2
+ein goldener Löwe | r=loewe st=gold
+einen Löwen aus Stein | r=loewe st=stein
+Ein Kristallpalast | b=palast st=kristall
+Eispalast | b=palast st=eis
+Goldschloss | b=burg st=gold
+Schokoladenhaus | r=haus st=schokolade
+Lebkuchenhaus | r=haus st=lebkuchen
+Holzpferd | r=pferd st=holz
+Lavadrache | r=drache st=lava
+Steinkatze | r=katze st=stein
+Schattenpferd | r=pferd st=schatten
+Regenbogenpferd | r=pferd st=regenbogen
+Galaxiewal | r=wal st=galaxie
+ein Pferd aus Sternen | r=pferd st=galaxie
+ein Haus mit Beinen | r=haus teil+beine
+Haus mit Flügeln und Augen | r=haus teil+fluegel teil+augen
+ein Klavier mit Zähnen | r=klavier teil+maul
+eine Torte auf Rädern | r=torte teil+raeder
+eine Burg auf einer Schildkröte | r=schildkroete an.ruecken=burg
+Eine Burg auf dem Rücken einer Schildkröte | r=schildkroete an.ruecken=burg
+Schildkröte mit einer Burg auf dem Rücken | r=schildkroete an.ruecken=burg
+ein Dinosaurier mit einer Krone auf dem Kopf | r=dinosaurier an.kopf=krone
+Ein Elefant mit Flügeln | r=elefant k.fluegel=*
+Pferd mit Flügeln | r=pferd k.fluegel=*
+Löwe mit Adlerkopf | r=loewe k.kopf=adler
+Löwe mit dem Kopf eines Adlers | r=loewe k.kopf=adler
+eine Katze mit Drachenflügeln | r=katze k.fluegel=drache
+einen Wolf mit Hirschkopf | r=wolf k.kopf=hirsch
+ein Mensch mit Pferdekopf | r=mann k.kopf=pferd
+Ritter mit Katzenkopf | r=ritter k.kopf=katze
+Kuh mit Einhornkopf und Drachenflügeln | r=kuh k.kopf=einhorn k.fluegel=drache
+Kreuze einen Löwen mit einem Adler | r=loewe k.kopf=adler
+verschmelze Pferd und Drache | r=pferd k.kopf=drache
+Mische einen Hund mit einer Katze | r=hund k.kopf=katze
+Kombiniere ein Haus mit einer Spinne | r=haus teil+beine
+Löwenadler | r=loewe k.kopf=adler
+Katzenhund | r=hund k.kopf=katze
+ein Drache aus Büchern | r=drache aus=buch
+ein Haus aus Pizza | r=haus aus=pizza
+Baum aus Schwertern | r=baum aus=schwert
+Bücherturm | b=turm aus=buch
+Herz aus Rosen | r=herz aus=blume
+ein Turm aus Katzen | r=katze zahl=7
+drei Hunde | r=hund zahl=3
+fünf goldene Pferde | r=pferd zahl=5 st=gold
+eine Herde Elefanten | r=elefant
+eine Armee aus Skeletten | r=skelett zahl>3
+Ein Kreis aus Steinsäulen | r=obelisk
+ein Rudel Wölfe | r=wolf
+zwei Drachen und eine Burg | #2
+Baue mir ein Schloss und einen Garten daneben | #2
+ein Haus, einen Baum und einen Hund | #3
+ein fliegendes Haus | r=haus teil+fluegel
+ein laufendes Haus | r=haus teil+beine
+eine schwebende Burg | b=burg schwebt
+ein brennender Baum | r=baum brennt
+leuchtende Pilze | r=pilz leuchtet
+ein leuchtendes Pferd | r=pferd leuchtet
+Feuerpferd | r=pferd brennt
+Geisterschiff | r=schiff sm=grusel
+Piratenschiff | r=schiff
+Spukschloss | b=burg sm=grusel
+ein gruseliger Clown | r=clown sm=grusel
+ein unheimliches altes Haus | r=haus sm=grusel
+Horrorpuppe | r=puppe sm=grusel
+Zombiehund | r=hund sm=grusel
+Riesenspinne | r=spinne gr>1.5
+Minidrache | r=drache gr<0.7
+Babyelefant | r=elefant gr<0.7
+ein Clown mit einem roten Ballon | r=clown an.hand=luftballon
+Hexe mit Besen | r=hexe
+Zauberer mit Zauberstab | r=zauberer
+Bär mit Hut | r=baer an.kopf=hut
+eine Katze mit Hut und Schwert | r=katze an.kopf=hut
+ein Roboter, der tanzt | r=roboter x.tanzt
+Ein Haus, das läuft | r=haus teil+beine
+Ein Drache, der Feuer speit | r=drache brennt
+Ein Auto, das fliegen kann | r=auto teil+fluegel
+eine Statue von einem Löwen | r=loewe x.starr
+Drachenstatue aus Gold | r=drache st=gold x.starr
+Denkmal für eine Katze | r=katze x.starr
+ein Haus wie ein Schuh | r=schuh teil+tuer
+ein Haus in Form eines Pilzes | r=pilz teil+tuer
+ein Haus, das wie ein Kürbis aussieht | r=kuerbis teil+tuer
+ein Pilz mit Tür und Fenstern | r=pilz teil+tuer
+ein Schiff in den Wolken | r=wolke an.oben=schiff
+Schloss auf einer Wolke | r=wolke an.oben=burg
+Wolkenschloss | b=burg an.unten=wolke
+eine schwebende Insel mit einem Wasserfall | r=insel an.oben=wasserfall
+Insel mit Palmen | r=insel an.oben=palme
+ein Vulkan umgeben von Schneemännern | r=vulkan an.um=schneemann
+ein Baum voller Lichter | r=baum teil+lichter
+Weihnachtsbaum | r=weihnachtsbaum
+Schneemann mit Zylinder | r=schneemann an.kopf=hut
+Weihnachtsmann auf einem Rentier | r=hirsch an.ruecken=weihnachtsmann
+Ritter auf einem Drachen | r=drache an.ruecken=ritter
+eine Prinzessin auf einem Einhorn | r=einhorn an.ruecken=prinzessin
+ein Pinguin auf einem Eisberg | r=berg an.oben=pinguin
+Hai mit Beinen | r=hai
+ein Raumschiff | r=ufo
+eine Rakete | r=rakete
+Riesenrad | r=riesenrad
+Achterbahn | r=achterbahn
+Freizeitpark mit Riesenrad | r=riesenrad
+ein Karussell mit Lichtern | r=karussell teil+lichter
+eine Schatztruhe voller Gold | r=truhe
+eine Bibliothek | r=regal
+Baumhaus | r=baumhaus
+eine Pagode | r=pagode
+Hochhaus | r=hochhaus
+eine Stadt | r=stadt
+ein Dorf | b=dorf
+Friedhof | b=friedhof
+eine Brücke | b=bruecke
+ein Labyrinth | b=labyrinth
+eine Kathedrale aus Glas | b=kirche st=glas
+Leuchtturm | b=leuchtturm
+eine schwarze Pyramide | b=pyramide fa=schwarz
+Obsidianturm | b=turm st=kohle
+Wald | b=wald
+Zauberwald | b=wald glimmt
+ein See | r=teich
+Mach einen Wasserfall | r=wasserfall
+eine Höhle | r=hoehle
+Lagerfeuer | r=lagerfeuer
+Regenbogen | r=regenbogen
+ein Berg | r=berg
+eine Palme am Strand | r=palme
+ein 50 Meter hoher Turm | b=turm gr>2
+eine 3 Meter große Katze | r=katze gr>2
+ein Hund so groß wie ein Haus | r=hund
+Tyrannosaurus Rex | r=dinosaurier
+ein T-Rex mit Hut | r=dinosaurier an.kopf=hut
+Werwolf | r=werwolf
+Minotaurus | r=minotaurus
+Meerjungfrau | r=meerjungfrau
+Kraken | r=krake
+Phönix | r=phoenix
+Zentaur | r=zentaur
+eine Hydra | r=hydra
+ein Vampir mit Umhang | r=vampir
+Gespenst | r=geist
+Außerirdischer | r=alien
+ein Astronaut auf einem Pferd | r=pferd an.ruecken=astronaut
+ein Ninja mit Schwert | r=ninja
+Samurai | r=ritter
+Mach mir ein Portal zur Unterwelt | portal unterwelt
+ich will ein Portal in die Unterwelt | portal unterwelt
+Erschaffe ein Tor zur Hölle | portal unterwelt
+Portal zur Hölle | portal unterwelt
+öffne ein Portal in eine andere Welt | portal welt
+Baue ein Portal in eine Eiswelt | portal welt eis
+Portal zum Mond | portal welt mond
+Portal zum Meer | portal meer
+ein Portal nach Paris | portal erde
+Portal nach New York | portal erde
+Treppe in die Unterwelt | portal unterwelt
+Mach einen Eingang zur Unterwelt | portal unterwelt
+Bring mich in die Unterwelt | reise unterwelt
+Bring mich in eine andere Welt | reise welt
+teleportiere mich zum Mond | reise welt mond
+Ich will ans Meer | reise meer
+Bring mich nach Hause | reise heim
+Erschaffe eine neue Welt | welt
+Mach mir eine Welt aus Eis | welt eis
+Ich will eine Horrorwelt | welt horror
+Wüstenwelt | welt wueste
+eine Welt voller Pilze | welt pilz
+Süßigkeitenwelt | welt suess
+eine Unterwasserwelt | *
+ein neuer Ort | ort
+Mach neue Orte | ort
+Lass es schneien | wetter schnee
+Es soll regnen | wetter regen
+Mach ein Gewitter | wetter gewitter
+Nebel | wetter nebel
+Lass die Sonne scheinen | *
+Polarlichter | wetter nordlicht
+Es soll Nacht werden | zeit nacht
+Mach Tag | zeit tag
+Sonnenuntergang bitte | zeit abend
+Mach es dunkel | zeit nacht
+Gib mir ein Rätsel | aufgabe raetsel
+Ich will eine Quest | aufgabe quest
+Neue Mission bitte | aufgabe quest
+gib mir ein Abenteuer | aufgabe quest
+ein Minispiel | aufgabe spiel
+Schatzsuche | aufgabe schatz
+Gib mir ein schweres Rätsel | aufgabe raetsel
+eine gruselige Aufgabe | aufgabe quest
+Spiel ruhige Musik | musik ruhig
+gruselige Musik | musik grusel
+epische Musik | musik episch
+Musik aus | musik still
+Ich will auf dem Drachen reiten | reiten drache
+reite das Pferd | reiten pferd
+Folge mir | befehl folgen
+Komm her | befehl folgen
+Bleib hier | befehl bleiben
+Tanz | befehl tanzen
+Mach ihn größer | aendere mal
+größer | aendere mal
+Mach das Haus kleiner | aendere mal
+Färbe ihn blau | aendere fa=blau
+Mach den Drachen rot | aendere fa=rot
+Mach es aus Gold | aendere st=gold
+Gib ihm Flügel | aendere teil+fluegel
+Gib dem Haus Augen | aendere teil+augen
+Setz ihm einen Hut auf | aendere an.kopf=hut
+Setz dem Drachen eine Krone auf | aendere an.kopf=krone
+Gib ihm ein Schwert in die Hand | aendere an.hand=schwert
+Bau dem Haus Beine an | aendere teil+beine
+Es soll fliegen | aendere teil+fluegel
+Er soll brennen | aendere brennt
+Mach es gruseliger | aendere sm=grusel
+Lass das Haus schweben | aendere schwebt
+Verwandle das Haus in einen Drachen | verwandle r=drache
+Verwandle ihn in Stein | aendere st=stein
+Nenn ihn Bruno | nenne Bruno
+Er heißt Fridolin | nenne Fridolin
+Weg damit | weg
+Entferne den Drachen | weg drache
+Lösche das Haus | weg haus
+Ein Flumpf ist ein blauer Elefant mit Flügeln | wort r=elefant fa=blau
+Ein Zirbel ist ein Haus mit Beinen | wort r=haus teil+beine
+Was kannst du? | frage kannst
+Wer bist du? | frage wer
+Was machst du gerade? | frage tust
+Wo ist der Eingang zur Unterwelt? | wo unterwelt
+Wo ist die Burg? | wo burg
+Das ist wunderschön! | lob
+super gemacht, danke | lob
+gefällt mir nicht | tadel
+Das ist langweilig | tadel
+Bau mir einen Drahcen | r=drache
+bau eine burgg | b=burg
+ein Einhron | r=einhorn
+Elefannt mit Flügeln | r=elefant k.fluegel=*
+Krokodiel | r=krokodil
+Schmeterling | r=schmetterling
+Build me a dragon | r=drache
+a red dragon | r=drache fa=rot
+a giant golden cat | r=katze gr>1.5
+a house with legs | r=haus teil+beine
+make a castle made of ice | b=burg st=eis
+a castle on a turtle | r=schildkroete an.ruecken=burg
+a lion with the head of an eagle | r=loewe k.kopf=adler
+a cake on wheels | r=torte teil+raeder
+three wolves | r=wolf zahl=3
+a flying piano | r=klavier teil+fluegel
+a haunted house | r=haus sm=grusel
+a portal to the underworld | portal unterwelt
+open a portal to another world | portal welt
+take me to the moon | reise welt mond
+let it snow | wetter schnee
+make it night | zeit nacht
+give me a riddle | aufgabe raetsel
+make it bigger | aendere mal
+paint it blue | aendere fa=blau
+give him a hat | aendere an.kopf=hut
+a robot that breathes fire | r=roboter brennt
+a mushroom house | r=haus
+crystal dragon | r=drache st=kristall
+ghost ship | r=schiff sm=grusel
+an elephant with butterfly wings | r=elefant k.fluegel=*
+a statue of a horse made of marble | r=pferd st=marmor x.starr
+a tower of cats | *
+a wizard riding a dragon | r=drache an.ruecken=zauberer
+Ich möchte einen riesigen goldenen Drachen, der Feuer speit und auf einem Berg sitzt | r=berg an.oben=drache
+Baue ein Baumhaus in einem riesigen Baum mit Lichtern | r=baum an.innen=baumhaus
+eine Burg aus Schokolade mit Türmen aus Eistüten | b=burg st=schokolade
+ein Wal, der am Himmel schwimmt | r=wal
+Mach ein Haus aus Glas auf einer schwebenden Insel | r=insel an.oben=haus
+ein Skelett, das auf einem Klavier spielt | *
+eine Brücke aus Regenbogen | b=bruecke
+ein Garten mit Brunnen | b=garten
+ein Turm mit einem Auge oben drauf | b=turm
+eine Kutsche aus einem Kürbis | r=kutsche aus=kuerbis
+Kürbiskutsche | r=kutsche aus=kuerbis
+ein Hase mit einer Karotte | r=hase
+ein trauriger Roboter im Regen | r=roboter
+ein Tempel für Katzen | b=tempel
+Katzentempel | b=tempel an.oben=katze
+ein Friedhof mit Zombies | b=friedhof
+Monsterauto | r=auto teil+maul
+Regenbogeneinhorn | r=einhorn st=regenbogen
+Kristallbaum | r=baum st=kristall
+Eisdrachenburg | b=burg
+Schmetterlingsbaum | r=baum
+ein Spinnenhaus | r=haus teil+spinnenbeine
+Drachenschiff | r=schiff
+Uhrenbaum | r=baum aus=uhr
+Musikbaum | *
+ein Schwein mit Flügeln | r=schwein k.fluegel=*
+fliegende Schweine | r=schwein k.fluegel=*
+Vogelscheuche mit Kürbis | r=vogelscheuche
+ein Haus für Zwerge | r=haus
+ein Schloss für eine Prinzessin | b=burg
+ein Turm, der sich dreht | b=turm dreht
+Riesenblume | r=blume
+ein Schwert im Stein | r=schwert
+eine Hand, die aus dem Boden kommt | r=hand
+ein Auge, das mich beobachtet | r=auge
+Totenkopf mit Spinnenbeinen | r=totenkopf teil+spinnenbeine
+ein Fahrrad aus Gold | r=fahrrad st=gold
+UFO | r=ufo
+U-Boot | r=uboot
+ein Spielplatz | r=schaukel
+Schachbrett | r=schach
+ein Thron aus Schwertern | r=thron aus=schwert
+Schokoladenfabrik | r=fabrik st=schokolade
+ein Bett in den Wolken | r=wolke an.oben=bett
+eine Tür im Nirgendwo | r=tuer
