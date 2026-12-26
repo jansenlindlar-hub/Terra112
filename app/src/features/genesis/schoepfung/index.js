@@ -57,7 +57,9 @@ export class Schoepfung {
   raus() { if (!this.unten && !this.place?.welt && this.app.state === 'world') { const P = this.app.player.pos; this.weg0 = { x: Math.round(P.x), z: Math.round(P.z) }; } this.wesen.absteigen(); for (const w of this.wesen.L) this.wesen._raus(w); this.portale.raeume(); this.regeln.ende(); this.region.raus(); }
   verlasse() { this.region.raus(); this.wesen.verlasse(); this.portale.raeume(); this.regeln.ende(); }
 
-  frame(dt, L, nah) { if (!this.place) return; this.wesen.frame(dt, L, nah); this.portale.frame(dt, L, nah); this.regeln.frame(dt, L, nah); this.trieb.frame(dt, L, nah); if (!this.unten) { this.wetter.frame(dt, L); this.region.frame(dt, L, nah); this.bauer?.frame(dt, L, nah); } this.geist?.frame?.(dt); }
+  /** Zurück dorthin, wo man aufgehört hat – einmal nach dem Start, sobald die Ankunft vorbei ist */
+  _heimkehr(dt) { const sp = this.spiel, { app, gen } = sp; if (app.guide?.active || app.state !== 'world' || gen.pruefung || sp.auftakt?.active) return; if ((this._warteT = (this._warteT || 0) + dt) < 0.8) return; this._zurueck = true; const d = sp.s.dort, W = d && !this.place.welt ? this.welten.finde(d[0]) : null; if (W) this.welten.hinein(W, { wo: { x: d[1], z: d[2], be: d[3] }, still: true }); }
+  frame(dt, L, nah) { if (!this.place) return; if (!this._zurueck) this._heimkehr(dt); this.wesen.frame(dt, L, nah); this.portale.frame(dt, L, nah); this.regeln.frame(dt, L, nah); this.trieb.frame(dt, L, nah); if (!this.unten) { this.wetter.frame(dt, L); this.region.frame(dt, L, nah); this.bauer?.frame(dt, L, nah); } this.geist?.frame?.(dt); }
 
   // ─────────────────────────────────────────────────────────────── Zuhören ──
   /** Ein Satz des Spielers. @returns {string|null} was daraus wurde; null: Die Bauhütte soll ihn selbst lesen */
