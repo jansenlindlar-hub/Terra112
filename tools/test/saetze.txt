@@ -1,0 +1,719 @@
+# Sätze aus sechs Proben, wie jemand mit GENESIS reden könnte, und was daraus wird (lesbar gemacht mit tools/woerter/lesbar.mjs).
+# Jede Zeile wurde angesehen und für richtig oder brauchbar befunden. Ändert sich eine, ist das kein Fehler an sich, aber jemand muss hinsehen:
+#   node tools/test/saetze.test.mjs --neu   schreibt die Datei neu, dann den Unterschied durchlesen
+Mach mir ne Burg am Meer → «Burg» [lage={art:ufer}]
+ich will auf nem Drachen reiten → reiten [was=drache]
+bau eine Achterbahn → «Achterbahn»
+mach es dunkler → zeit [was=dunkler]
+lass es regnen → wetter [was=regen stark=0]
+bau ein Schiff mit dem ich fahren kann → «Segelschiff»
+erschaffe einen Vulkan der ausbricht → «Vulkan»
+mach einen Fluss → bach [breit=1]
+mach mir einen Bach durch das Dorf → bach [breit=0]
+ich hätte gern einen Wald mit Rehen → «Wald» [bei=Drei Rehe]
+setz eine Eule auf den Turm → «Eule» [lage={art:ding,was:turm,wo:oben}]
+bau eine Brücke über das Wasser → «Brücke»
+mach ein Labyrinth aus Hecken → «Labyrinth aus lauter Hecken»
+ich brauche eine Leiter → «Leiter»
+stell mir einen Kühlschrank hin → «Kühlschrank»
+bau eine Tankstelle → «Tankstelle»
+erschaffe ein U-Boot → «U-Boot»
+mach eine Seilbahn auf den Berg → «Seilbahn» [lage={art:berg}]
+bau ein Krankenhaus → «Krankenhaus»
+ich will einen Hubschrauber → «Hubschrauber»
+bau mir eine Rutsche → «Rutsche»
+mach eine Schaukel an den Baum → «Schaukel» [lage={art:ding,was:baum,wo:seite}]
+lass Schmetterlinge fliegen → «Schmetterling» [mz=1]
+erschaffe eine Armee aus Rittern → «Sechs Ritter» [schar=1]
+mach einen riesigen Kraken im Meer → «Riesiger Krake» [lage={art:wasser}]
+bau eine Unterwasserstadt → «Fünf Häuser unter Wasser» [lage={art:grund}]
+ich will unter Wasser wohnen → «Haus unter Wasser» [lage={art:grund}]
+mach ein Haus auf dem Mond → «Mond mit einem Haus obenauf»
+bau ein fliegendes Schloss → «Burg mit Flügeln»
+bau eine Stadt in den Wolken → «Wolke mit einer Stadt obenauf»
+mach mir einen Freund → freund [tier=0]
+erschaffe einen Hund der mir folgt → «Hund» [folgt=1]
+bau ein Gefängnis → «Gefängnis»
+mach einen Friedhof mit Geistern → «Friedhof» [bei=Drei Geister]
+erschaffe einen Zombie → «Zombie»
+mach es Nacht und lass Geister kommen → zeit [was=nacht] ; «Drei Geister» [mz=1]
+bau einen Swimmingpool → «Schwimmbad»
+mach mir einen Garten mit Rosen → «Garten mit Rosen ringsum»
+pflanz einen Apfelbaum → «Apfelbaum»
+bau einen Zoo → ort [plan=zoo]
+mach einen Freizeitpark → ort [plan=freizeitpark]
+bau ein Fußballstadion → «Stadion»
+mach mir ein Auto → «Auto»
+ich will ein Motorrad → «Motorrad»
+bau einen Bahnhof mit Zug → «Bahnhof mit einer Dampflok daneben»
+mach ein Piratenschiff → «Segelschiff mit einem Piraten obenauf»
+bau eine Kirche mit goldenem Dach → «Kirche mit goldenem Dach»
+mach einen Brunnen aus Gold → «Goldener Brunnen»
+erschaffe einen Riesen → «Riese»
+mach mir einen Schatz → «Schatztruhe»
+bau eine Schatzkammer → «Goldhaufen»
+mach eine Höhle mit Kristallen → «Höhle mit Kristallen ringsum»
+mach ein Portal in die Zukunft → portal [ziel={art:welt,wunsch:neon,arten:[neon],dinge:[{r:roboter},{r:ufo},{r:hochhaus}]}]
+mach ein Portal nach Paris → portal [ziel={art:erde,name:paris}]
+bring mich zum Mond → reise [ziel={art:welt,wunsch:mond,arten:[mond],dinge:[]}]
+ich will ins All → reise [ziel={art:welt,wunsch:mond,arten:[mond],dinge:[{r:rakete},{r:raumstation},{r:astronaut},{r:planet}]}]
+bau eine Rakete → «Rakete»
+bau ein Raumschiff → «UFO»
+mach einen Regenbogen → «Regenbogen»
+lass es schneien → wetter [was=schnee stark=0]
+mach einen Schneemann → «Schneemann»
+bau ein Iglu → «Iglu»
+mach mir ein Lagerfeuer mit Leuten → «Lagerfeuer» [bei=Drei Männer]
+bau eine Bühne mit Musik → «Bühne»
+spiel gruselige Musik → musik [was=grusel]
+mach die Musik ruhiger → musik [was=ruhig]
+bau ein Riesenrad → «Riesenrad»
+mach mir eine Quest → aufgabe [was=quest schwer=0]
+gib mir ein Rätsel → aufgabe [was=raetsel schwer=0]
+bau ein Rätsel ein → aufgabe [was=raetsel schwer=0]
+mach ein neues Minispiel → aufgabe [was=spiel schwer=0]
+bau eine Rennstrecke → ort [plan=rennstrecke]
+mach ein Wettrennen → aufgabe [was=lauf schwer=0]
+erschaffe einen Boss → kampf
+ich will kämpfen → kampf
+bau eine Arena → «Arena»
+mach einen Wasserfall → «Wasserfall»
+mach einen See mit Fischen → «Teich» [bei=Drei Fische]
+bau einen Steg → «Holzsteg»
+mach ein Boot → «Ruderboot»
+bau ein Haus mit Garten und Pool → «Haus mit einem Garten davor und mit einem Schwimmbad daneben»
+mach mir ein Baumhaus → «Baumhaus»
+bau eine Windmühle → «Mühle»
+bau einen Leuchtturm → «Leuchtturm»
+mach eine Straße mit Laternen → «Straße mit Laternen ringsum»
+bau eine Mauer um das Dorf → «Mauer» [lage={art:ding,was:dorf,wo:um}]
+mach einen Turm so hoch wie der Himmel → «Riesiger Turm» [meter=66]
+mach ihn größer → aendere [M={mal:1.45}]
+mach es rot → aendere [M={fa:rot}]
+mach das weg → weg
+lösch alles → weg [alles=1]
+bau noch eins → nochmal [zahl=1]
+dreh es um → aendere [M={dreh:1}]
+setz es auf den Berg → versetze [lage={art:berg}]
+mach Flügel dran → aendere [M={teil:[fluegel]}]
+kombiniere einen Löwen mit einem Adler → «Löwe mit Adlerkopf und mit Flügeln»
+mach aus einem Haus und einem Schiff was neues → «Haus mit einem Segelschiff obenauf»
+erfinde etwas was es noch nicht gibt → erfindung
+überrasch mich → erfindung
+baue mir ein Haus das laufen kann → «Haus mit Beinen»
+mach eine Maschine die Regen macht → automat [wirkt=regen]
+bau eine Uhr so groß wie ein Haus → «Winziger Uhrturm» [meter=6.13]
+mach eine Kuh die fliegt → «Kuh mit Flügeln»
+bau ein Schloss aus Süßigkeiten → «Zuckerburg»
+mach einen Baum aus Licht → «Lichtbaum»
+bau einen Roboter der tanzt → «Roboter» [tanzt=1]
+mach mir eine Katze mit Hut → «Katze mit einem Zylinderhut auf dem Kopf»
+bau eine Pyramide mit Sphinx davor → «Pyramide mit einer Sphinx davor»
+mach zwanzig Schafe → «20 Schafe»
+stell drei Bäume neben das Haus → «Drei Bäume» [lage={art:ding,was:haus,wo:seite}]
+mach einen Kreis aus Steinen → «Kreis aus neun Felsen»
+bau einen Tempel für die Toten → «Tempel»
+mach eine Welt aus Eis → welt [wunsch=eis arten=[eis]]
+mach eine Horrorwelt → welt [wunsch=horror]
+erschaffe eine Welt voller Dinosaurier → welt [dinge=Tyrannosaurus]
+ich will in eine Welt wo alles riesig ist → reise [ziel={art:welt,wunsch:riesen,arten:[riesen],dinge:[]}]
+mach mir ein Portal zur Unterwelt → portal [ziel={art:unterwelt}]
+zeig mir den Eingang zur Unterwelt → wo [was=unterwelt]
+wo ist das nächste Dorf → wo [was=dorf wort=dorf]
+bring mich zurück → reise [ziel={art:heim}]
+was kannst du alles → frage [was=kannst]
+mach schneller → tempo [mal=1.6]
+bau ein Dorf mit Menschen die da wohnen → «Dorf» [bei=Drei Männer]
+bau einen Hafen mit Schiffen → ort [plan=hafen mit=Segelschiff]
+mach eine Insel → «Schwebende Insel»
+mach einen Berg → «Berg»
+grab ein Loch → «Tiefes Loch»
+mach mir ein Schwert → «Schwert im Stein»
+ich will ein Gewehr → «Wasserpistole»
+mach einen Thron → «Thron»
+bau ein Museum über Dinosaurier → «Museum mit einem Tyrannosaurus davor»
+bau ein Restaurant → «Gasthaus»
+mach eine Disco → ort [plan=fest]
+bau eine Schule → «Schule»
+mach ein Karussell mit Drachen → «Karussell» [bei=Drei Drachen]
+mach einen Geist der im Haus spukt → «Geist» [lage={art:ding,was:haus,wo:seite}]
+bau eine Falltür → «Tür im Nirgendwo» [unklar=fall name=falltuer]
+mach einen Tunnel → «Tunnel»
+mach einen Aussichtsturm → «Eisenturm»
+bau ein Observatorium → «Sternwarte»
+mach Nordlichter → wetter [was=nordlicht stark=0]
+lass Sterne regnen → wetter [was=sternschnuppen stark=0]
+mach einen Sonnenuntergang → zeit [was=abend]
+mach Nebel → wetter [was=nebel stark=0]
+lass alles leuchten → alles [M={leuchtet:1} wen=alles]
+Ich will einen Hund als Begleiter der mich beschützt → freund «Hund» [tier=0]
+Baue mir bitte ein schönes Haus direkt am Wasser → «Haus» [lage={art:ufer}]
+Kannst du mir eine Brücke über den Fluss bauen → «Brücke»
+Mach mal ein paar Kühe auf die Wiese → «Drei Kühe» [lage={art:wiese}]
+Erschaffe eine riesige Statue von mir → «Riesiger Marmorsuperheld» [starr=1]
+Ich möchte in einem Schloss wohnen → «Burg»
+Bau eine Stadt mit vielen Häusern und Menschen → «Stadt mit Häusern ringsum» [bei=Drei Männer]
+Mach dass es Nacht wird → zeit [was=nacht]
+Es soll regnen und donnern → wetter [was=gewitter stark=0]
+Ich will mit einem Delfin schwimmen → «Delfin»
+Bau mir einen Bauernhof mit Tieren → ort [plan=hof]
+Gib mir ein schnelles Auto → «Auto»
+Ich brauche ein Versteck → «Bunker»
+Setz einen Schneemann vor das Haus → «Schneemann» [lage={art:ding,was:haus,wo:vorn}]
+Baue einen Turm der bis in die Wolken reicht → «Turm» [meter=60]
+Mach den Drachen kleiner → aendere [M={mal:0.68} wer=drache]
+Lass den Drachen tanzen → aendere [M={tanzt:1} wer=drache]
+Verwandle das Haus in ein Schloss → verwandle «Burg» [wer=haus]
+Ein Einhorn mit Regenbogenmähne → «Einhorn mit einem Regenbogen auf dem Rücken»
+Pflanze hundert Bäume → «60 Bäume»
+Mach eine Blumenwiese → «Tulpen»
+Ich will eine Schatzinsel → «Schwebende Insel mit einer Schatztruhe obenauf»
+Bau ein Spukhaus → «Hexenhaus»
+Mach mir eine Gitarre → «Gitarre»
+Bau ein Kino mit Popcorn → «Kino mit einem Popcorn daneben»
+Erschaffe ein Wesen das halb Fisch halb Vogel ist → «Fisch mit Flügeln»
+Ein Elefant so klein wie eine Maus → «Winziger Elefant» [meter=0.15]
+Eine Maus so groß wie ein Elefant → «Riesige Maus» [meter=3.22]
+Mach die Sonne aus → zeit [was=nacht]
+Ich will Winter → wetter [was=schnee stark=0]
+Lass den Mond größer werden → aendere [M={mal:1.45} wer=mond]
+Mach den Himmel lila → himmel [fa=lila]
+Bau eine Treppe in den Himmel → «Himmelstreppe»
+Mach einen Teich mit Enten → «Teich» [bei=Drei Enten]
+Bau eine Hängebrücke → «Brücke» [unklar=haenge name=haengebruecke]
+Erschaffe einen Wald voller Pilze → «Wald mit Pilzen ringsum»
+Ein Hochhaus aus Glas → «Glaswolkenkratzer»
+Bau ein Flugzeug mit dem ich fliegen kann → «Flugzeug»
+Ich will auf einem Pferd reiten → reiten [was=pferd]
+Stell einen Tisch mit vier Stühlen hin → «Tafel mit Stühlen ringsum»
+Mach ein Feuer → «Lagerfeuer»
+Bau mir eine Sauna → «Haus»
+Mach einen Spielplatz für Kinder → ort [plan=spielplatz mit=Kind]
+Ich hätte gern eine Eisdiele → «Café»
+Bau einen Aufzug → «Baukran» [wort=Aufzug]
+Mach eine Maschine die Süßigkeiten verteilt → automat [gibt=Lutscher]
+Bau eine Schneemaschine → automat [wirkt=schnee]
+Lass es Geld regnen → regnet «Goldhaufen»
+Lass Katzen vom Himmel fallen → regnet «Katze»
+Mach alles aus Gold → alles [M={st:gold} wen=alles]
+Alle Tiere sollen zu mir kommen → alles [M={} tu=kommen wen=tiere]
+Schieb das Haus weiter nach links → versetze [wer=haus lage={art:dreh,a:-0.7}]
+Stell den Turm auf den Hügel → versetze [wer=turm lage={art:berg}]
+Bring das Schiff ins Wasser → versetze [wer=schiff lage={art:wasser}]
+Mach es wieder rückgängig → zurueck
+Noch drei davon → nochmal [zahl=3]
+Das gleiche nochmal in blau → nochmal [zahl=1 fa=blau]
+Mach das Haus doppelt so groß → aendere [M={mal:2} wer=haus]
+Mach ihn so groß wie einen Berg → aendere [M={meter:66}]
+Gib dem Pferd Flügel → aendere [M={k:{fluegel:1}} wer=pferd]
+Setz der Katze eine Krone auf → aendere [M={an:[{wo:kopf,d:{r:krone}}]} wer=katze]
+Ich will fliegen können → ich [was=fliegen]
+Mach mich riesig → ich [was=gross]
+Mach mich unsichtbar → ich [was=unsichtbar]
+Ich will schneller laufen → ich [was=schnell]
+Schalte die Schwerkraft aus → ich [was=leicht]
+Bau eine Welt aus Schokolade → welt [wunsch=suess arten=[suess] dinge=Schokolade]
+Mach eine Welt in der es immer Nacht ist → welt [wunsch=nacht arten=[nacht]]
+Erschaffe eine Welt mit Drachen und Rittern → welt [dinge=Drache+Ritter]
+Bring mich ins Mittelalter → reise [ziel={art:welt,wunsch:herbst,arten:[herbst],dinge:[{b:burg},{r:ritter},{r:pferd},{r:koenig},{r:mann}]}]
+Öffne ein Portal nach Japan → portal [ziel={art:welt,wunsch:pilz,arten:[pilz],dinge:[{r:torii},{r:samurai},{r:pagode},{r:kirschbaum}]}]
+Portal in eine Traumwelt → portal [ziel={art:welt,wunsch:nacht}]
+Ich will unter das Meer → reise [ziel={art:meer}]
+Zeig mir den Weg zum Schloss → wo [was=burg wort=schloss]
+Bau eine Geisterstadt → ort [plan=geisterstadt]
+Mach mir einen Weihnachtsmarkt → ort [plan=weihnacht]
+Bau einen Flughafen mit Flugzeugen → «Flughafen mit Flugzeugen ringsum»
+Mach ein Fußballfeld → «Stadion»
+Bau einen Campingplatz am See → ort [plan=camping mit=Teich]
+Mach eine Party → ort [plan=fest]
+Bau eine Rennbahn mit Autos → ort [plan=rennstrecke mit=Auto]
+Erschaffe einen Gegner den ich besiegen kann → kampf
+Ich will gegen einen Drachen kämpfen → kampf «Drache»
+Gib mir eine Aufgabe → aufgabe [was=quest schwer=0]
+Mach ein schweres Rätsel → aufgabe [was=raetsel schwer=1]
+Spiel fröhliche Musik → musik [was=froh]
+Mach die Musik aus → musik [was=still]
+Bau einen Roboter der singt → «Roboter» [singt=1]
+Ein Baum auf dem Kekse wachsen → «Baum mit drei Keksen obenauf»
+Eine Kuh die auf einem Fahrrad fährt → «Fahrrad mit einer Kuh obenauf» [fahrt=1]
+Ein Hai mit Laserkanone → «Hai mit einer Wasserpistole auf dem Rücken»
+Ein Pinguin mit Sonnenbrille und Hut → «Pinguin mit einer Brille auf dem Kopf und mit einem Zylinderhut auf dem Kopf»
+Eine fliegende Pizza → «Pizza mit Flügeln»
+Ein sprechender Baum → «Baum» [spricht=1]
+Eine Burg aus Lego → «Burg aus lauter Bausteinen»
+Ein Drache aus Eis der Schnee spuckt → «Schneedrache»
+Bau ein Haus auf einem Baum → «Baum mit einem Haus obenauf»
+Ein Dorf auf dem Rücken eines Wals → «Riesiger Wal mit einem Dorf auf dem Rücken»
+Mach eine Insel die am Himmel schwebt → «Schwebende Insel»
+Bau eine Pyramide mitten in den See → «Pyramide» [lage={art:wasser}]
+Ein Tor aus Feuer → «Brennendes Lavator»
+Bau eine Statue aus Marmor von einem Löwen → «Marmorlöwe» [starr=1]
+Ein unterirdisches Labyrinth → «Labyrinth»
+Bau ein Verlies → «Käfig»
+Mach eine dunkle Höhle mit Fledermäusen → «Höhle» [bei=Drei Fledermäuse]
+Ein verlassenes Krankenhaus → «Unheimliches Krankenhaus überwachsen»
+Bau einen Friedhof im Nebel → «Friedhof» ; wetter [was=nebel stark=0]
+Mach es gruseliger → aendere [M={sm:grusel}]
+Mach einen Brunnen aus dem Limonade kommt → automat [gibt=Wasserglas traeger=springbrunnen]
+Bau eine Bibliothek → «Bibliothek»
+Mach eine Werkstatt → «Werkhalle»
+Bau ein Labor mit einem verrückten Wissenschaftler → «Labortisch mit einer Lehrerin daneben»
+Erschaffe eine Prinzessin in einem Turm → «Turm mit einer Prinzessin darin»
+Bau einen Zug der durch die Landschaft fährt → «Dampflok» [fahrt=1]
+Bau eine Eisenbahn → «Dampflok»
+Mach eine Kutsche mit Pferden → «Kutsche» [bei=Drei Pferde]
+Erschaffe ein Ufo mit Aliens → «UFO» [bei=Drei Aliens]
+Bau eine Raumstation → «Raumstation»
+Mach einen Meteoritenschauer → wetter [was=sternschnuppen stark=0]
+Bau einen Satelliten → «Satellit»
+Lass ein Erdbeben kommen → beben
+Mach einen Tornado → «Wirbelsturm»
+Mach einen Sandsturm → wetter [was=sturm stark=0]
+Bau eine Oase in der Wüste → «Oase»
+Mach Palmen an den Strand → «Drei Palmen» [mz=1 lage={art:ufer}]
+Bau ein Riesenrad aus Neon → «Neonriesenrad»
+Ein Karussell mit Einhörnern → «Karussell» [bei=Drei Einhörner]
+Bau einen Wasserpark → ort [plan=freibad]
+Mach einen Fluss mit einer Mühle → bach [breit=1] ; «Wassermühle» [lage={art:ufer}]
+Bau eine Sternwarte auf dem Berg → «Sternwarte» [lage={art:berg}]
+Mach eine Laterne neben mich → «Laterne» [lage={art:mir,wo:seite}]
+Mach mir Licht → «Laterne»
+Bau einen Tresor → «Schatztruhe»
+Stell eine Bank unter den Baum → «Parkbank» [lage={art:ding,was:baum,wo:seite}]
+Mach ein Picknick im Park → «Garten mit einer Picknickdecke darin»
+Ein Wohnmobil → «Wohnwagen»
+Bau eine Kegelbahn → «Bowlingbahn»
+Mach ein Trampolin → «Trampolin»
+Eine Kanone die Konfetti schießt → «Kanone»
+Bau eine Kathedrale → «Kirche»
+Mach eine Moschee → «Moschee»
+Bau den Eiffelturm → «Eisenturm»
+Bau die Freiheitsstatue → «Fackelträgerin»
+Mach ein Kolosseum → «Arena»
+Bau die chinesische Mauer → «Mauer»
+Mach Stonehenge → «Steinkreis»
+Bau eine Pagode mit Kirschbäumen → «Pagode mit Blühende Kirschbäumen ringsum»
+Ein Samurai vor einem Tempel → «Samurai mit einem Tempel dahinter»
+Mach mir einen Porsche → «Auto»
+Ich will einen Golden Retriever → «Gelber Hund»
+Bau ein Gewächshaus voller Pflanzen → «Gewächshaus»
+Bau eine Vogelscheuche ins Feld → «Vogelscheuche» [lage={art:wiese}]
+Mach was Verrücktes → einfall
+bau mal ne hütte im wald → «Haus» [lage={art:wald}]
+mach dass überall blumen wachsen → «14 Blumen»
+ich hab lust auf ein abenteuer → aufgabe [was=quest schwer=0]
+gib mir was zu tun → aufgabe [was=quest]
+ein dorf für zwerge → «Dorf»
+bau nen riesigen roboter auf dem man reiten kann → «Riesiger Roboter» [reit=1]
+mach mir ein haus mit einem roten dach und einem schornstein → «Haus mit rotem Dach»
+ich möchte ein pferd haben → «Pferd»
+Bau eine Burg mit vier Türmen → «Burg»
+Mach einen Wassergraben um die Burg → «Burg mit Teichen ringsum»
+Stell Fackeln vor die Burg → «Drei Wegleuchten mit einer Burg dahinter» [mz=1]
+Erschaffe einen König der auf einem Thron sitzt → «Thron mit einem König obenauf»
+Mach eine Armee aus Skeletten → «Sechs Skelette» [schar=1]
+Ich will eine Eule als Haustier → freund «Eule» [tier=1]
+Bau mir ein Boot und setz mich rein → «Ruderboot»
+Lass Delfine springen → «Drei Delfine» [mz=1]
+Bau eine Unterwasserstation → «Haus unter Wasser» [lage={art:grund}]
+Mach ein Aquarium mit Haien → «Aquarium mit drei Haien darin»
+Zaubere einen Regenbogen über das Tal → «Regenbogen»
+Bau eine Wetterstation → «Funkturm»
+Mach einen Vulkanausbruch → «Vulkan» ; beben
+Baue eine Skyline → «Stadt»
+Ein Haus wie ein Pilz → «Riesenpilz mit Tür und Fenstern» [starr=1]
+Ein Auto in Form einer Banane → «Banane auf Rädern»
+Ein Schloss das auf einer Wolke schwebt → «Wolke mit einer Burg obenauf»
+Bau ein Bett für den Drachen → «Himmelbett»
+Mach den Hund größer und grün → aendere [M={mal:1.45,fa:gruen} wer=hund]
+Färbe den Turm schwarz → aendere [M={fa:schwarz} wer=turm]
+Mach das Haus gruselig → aendere [M={sm:grusel} wer=haus]
+Das Haus soll brennen → aendere [M={brennt:1} wer=haus]
+Nimm dem Drachen die Flügel weg → aendere [M={ohne:fluegel} wer=drache]
+Entferne den Baum → weg [was=baum]
+Mach alles kaputt → weg [alles=1]
+Alle Menschen sollen tanzen → alles [M={} tu=tanzen wen=leute]
+Mach die Tiere kleiner → alles [M={mal:0.6} wen=tiere]
+Ruf meinen Hund → befehl [was=folgen wen=hund]
+Bleib stehen → befehl [was=bleiben]
+Komm her → befehl [was=folgen]
+Bau einen Weg zum Meer → wo [was=meer]
+Mach eine Straße bis zum Turm → «Straße» [lage={art:ding,was:turm,wo:seite}]
+Bau einen Zaun um den Garten → «Garten mit Zäunen ringsum»
+Mach ein Gemüsebeet mit Karotten und Tomaten → «Garten mit Karotten ringsum und mit Tomaten ringsum»
+Pflanze einen Wald aus Bambus → «Holzwald»
+Ein See aus Lava → «Lavateich»
+Ein Fluss aus Schokolade → bach [breit=1]
+Mach eine Wüste → welt [wunsch=wueste arten=[wueste]]
+Bau eine Eislaufbahn → «Eisteich»
+Bau eine Minigolfanlage → «Minigolf»
+Mach eine Kletterwand → «Klettergerüst»
+Mach mir eine Taschenlampe → «Taschenlampe»
+Ich brauche ein Zelt → «Zelt»
+Gib mir einen Rucksack → «Rucksack»
+Koch mir eine Suppe → «Suppenteller»
+Mir ist kalt → «Lagerfeuer» [lage={art:mir,wo:vorn}] ; wetter [was=klar stark=0]
+Es ist zu hell → zeit [was=dunkler]
+Ich sehe nichts → zeit [was=heller]
+Mach es wärmer → «Lagerfeuer» [lage={art:mir,wo:vorn}] ; wetter [was=klar stark=0]
+Mach Frühling → wetter [was=klar stark=0] ; zeit [was=morgen]
+Mach einen Sternenhimmel → «Galaxie»
+Lass zwei Monde aufgehen → «Zwei Monde»
+Mach die Zeit schneller → tempo [mal=1.6]
+Halte die Zeit an → zeit [was=halt]
+Bau eine Zeitmaschine → «Maschine» [unklar=zeit name=zeitmaschine]
+Bau einen Teleporter → portal [ziel={art:welt,wunsch:}]
+Bau eine geheime Tür → «Tür im Nirgendwo»
+Bau ein Labyrinth mit einem Minotaurus → «Labyrinth mit einem Minotaurus daneben»
+Bau eine Schatztruhe mit Gold → «Goldene Schatztruhe»
+Versteck einen Schatz → aufgabe [was=schatz]
+Mach eine Schatzsuche → aufgabe [was=schatz schwer=0]
+Erschaffe einen Dieb der etwas stiehlt → «Detektiv»
+Bau eine Falle → «Tiefes Loch»
+Mach eine Horrorgeschichte → geschichte [sm=grusel]
+Erschreck mich → schreck
+Erzähl mir eine Geschichte → geschichte
+Ein Puppenhaus mit echten Puppen → «Haus mit einer Puppe davor und mit Puppen ringsum»
+Ein Clown mit roten Augen → «Clown»
+Eine Hexe auf einem Besen → «Besen mit einer Hexe obenauf»
+Ein Geisterschiff im Nebel → «Unheimliches Segelschiff» ; wetter [was=nebel stark=0]
+Ein Zombie im Anzug → «Zombie»
+Eine verfluchte Kirche → «Unheimliche Kirche»
+Bau ein Atomkraftwerk → «Kraftwerk»
+Bau eine Pommesbude → «Eiswagen»
+Mach einen Supermarkt → «Laden»
+Bau eine Autowerkstatt → «Werkhalle mit einem Auto davor»
+Mach eine Bushaltestelle → «Bushaltestelle»
+Bau eine Polizeistation → «Polizeiwache»
+Ein Feuerwehrauto mit Leiter → «Feuerwehrauto mit einer Leiter davor»
+Ein Krankenwagen mit Blaulicht → «Krankenwagen»
+Bau eine Bohrinsel im Meer → «Baukran» [lage={art:wasser}]
+Ein Leuchtturm auf einer Klippe → «Leuchtturm» [lage={art:berg}]
+Eine Insel mit einem Vulkan → «Schwebende Insel mit einem Vulkan obenauf»
+Ein Berg mit Schnee → «Schneeberg»
+Bau eine Skischanze → «Skaterampe»
+Mach einen Eisbären auf einer Eisscholle → «Eisberg mit einem Eisbären obenauf»
+Pinguine die Schlittschuh laufen → «Drei Pinguine mit Beinen» [mz=1]
+Eine Schildkröte mit einem Garten auf dem Panzer → «Schildkröte mit einem Garten auf dem Rücken»
+Ein Elefant im Porzellanladen → «Laden mit einem Elefanten darin» [unklar=porzellan name=porzellanladen]
+Eine Giraffe mit Schal → «Giraffe mit einem Schal und Mütze auf dem Kopf»
+Ein Krokodil im Teich → «Krokodil» [lage={art:wasser}]
+Ein Löwe im Käfig → «Käfig mit einem Löwen darin»
+Eine Katze die Klavier spielt → «Katze» ; «Klavier»
+Ein Affe auf einer Palme → «Palme mit einem Affen obenauf»
+Ein Papagei der spricht → «Papagei» [spricht=1]
+Ein Bär der Honig isst → «Bär» ; «Honigglas»
+Ein Fuchs mit neun Schwänzen → «Fuchs mit Schwanz»
+Ein dreiköpfiger Hund → «Höllenhund»
+Ein Wal der durch die Luft fliegt → «Schwebender Wal»
+Eine Riesenspinne → «Riesige Spinne»
+Eine leuchtende Qualle → «Leuchtende Qualle»
+Ein goldener Käfer → «Goldener Käfer»
+Ich will das hier überall Einhörner rumlaufen → «14 Einhörner»
+Mach mir mal ein richtig gruseliges Haus mit Geistern drin → «Unheimliches Haus» [bei=Drei Geister]
+Bau eine Brücke aus Regenbogen → «Brücke aus lauter Regenbögen»
+Kannst du auch einen Dinosaurier machen → «Tyrannosaurus»
+Ich möchte einen Garten mit Springbrunnen und Bänken → «Garten mit einem Springbrunnen daneben und mit Parkbanken ringsum»
+Bau ein großes Schiff mit Kanonen → «Segelschiff mit Kanonen ringsum»
+Erschaffe einen Kraken der ein Schiff angreift → «Krake» ; «Segelschiff»
+Mach ein Dorf im Wald → «Dorf» [lage={art:wald}]
+Baue eine Stadt am Meer → «Stadt» [lage={art:ufer}]
+Ich will ein Haus mit Pool → «Haus mit einem Schwimmbad daneben»
+Bau ein Hotel am Strand → «Hotel» [lage={art:ufer}]
+Mach einen Wasserfall der leuchtet → «Leuchtender Wasserfall»
+Bau eine Höhle in der ein Drache schläft → «Höhle mit einem Drachen darin»
+Setz mich auf den Drachen → reiten [was=drache]
+Gib dem Mann einen Hut → aendere [M={an:[{wo:kopf,d:{r:hut}}]} wer=mann]
+Lass den Roboter fliegen → aendere [M={teil:[fluegel]} wer=roboter]
+Mach die Burg aus Eis → «Eisburg»
+Kannst du den Turm höher machen → aendere [M={mal:1.45} wer=turm]
+Mach die Katze zu einem Tiger → «Tiger»
+Stell noch einen Baum daneben → «Baum» [lage={art:letzt,wo:seite}]
+Stell die Lampe hinter mich → versetze [wer=lampe lage={art:mir,wo:hinten}]
+Mach das Feuer größer → aendere [M={mal:1.45} wer=lagerfeuer]
+Lösch das Feuer → weg [was=lagerfeuer]
+Bau fünf Häuser in einer Reihe → «Fünf Häuser»
+Mach einen Kreis aus Fackeln → «Kreis aus neun Wegleuchten»
+Bau eine Allee mit Bäumen → «Straße mit Bäumen ringsum»
+Ein Turm aus Büchern → «Turm aus sieben Büchern»
+Ein Berg aus Pizza → «Berg aus lauter Pizzas»
+Eine Armee von Ameisen → «Sechs Ameisen» [schar=1]
+Ein Schneemann mit Zylinder und Schal → «Schneemann mit einem Zylinderhut auf dem Kopf und mit einem Schal und Mütze auf dem Kopf»
+Ein Pferd mit goldenen Hufen → «Pferd»
+Ein Schwert das leuchtet → «Leuchtendes Schwert im Stein»
+Ein Schild aus Holz → «Holzwappenschild»
+Ein Zauberer mit blauem Umhang → «Zauberer mit einem blauen Umhang auf dem Rücken»
+Ein Ritter auf einem Pferd → «Pferd mit einem Ritter auf dem Rücken»
+Ein Mädchen mit einem Luftballon → «Kind mit einem Luftballon in der Hand»
+Ein alter Mann mit langem Bart → «Großvater»
+Ein Baby in einer Wiege → «Wiege mit einem Baby darin»
+Eine Familie → «Mann» ; «Frau» ; «Zwei Kinder»
+Eine Oma auf einer Bank → «Parkbank mit einer Großmutter obenauf»
+Ein Koch in einer Küche → «Koch»
+Ein Lehrer in der Schule → «Schule mit einer Lehrerin darin»
+Ein Polizist mit Hund → «Polizist» [bei=Hund]
+Ein Bauer auf einem Traktor → «Traktor mit einem Bauer obenauf»
+Drei kleine Schweinchen → «Drei Schweine»
+Sieben Zwerge → «Sieben Zwerge»
+Ein Wolf im Schafspelz → «Wolf»
+Ein Frosch mit Krone → «Frosch mit einer Krone auf dem Kopf»
+Eine Schlange die Feuer spuckt → «Brennende Schlange» [feuer=1]
+Ein Tiger mit Flügeln und Hörnern → «Tiger mit Flügeln und mit Horn»
+Ein Schaf aus Wolken → «Schaf aus lauter Wolken»
+Ein Hund der wie ein Hotdog aussieht → «Hotdog mit Beinen und mit Augen»
+Ein Hai auf Rädern → «Hai auf Rädern»
+Ein Haus das kopfüber steht → «Haus»
+Ein schwebender Garten → «Schwebender Garten»
+Eine tanzende Banane → «Banane» [tanzt=1]
+Eine singende Blume → «Riesenblume» [singt=1]
+Ein weinender Clown → «Clown»
+Ein Regenschirm so groß wie ein Zirkuszelt → «Riesiger Regenschirm» [meter=10.1]
+Ein Schachbrett mit riesigen Figuren → «Schachbrett»
+Eine Uhr ohne Zeiger → «Uhrturm»
+Ein Spiegel der in eine andere Welt führt → portal [ziel={art:welt,wunsch:ding:spiegel}]
+Eine Tür die nirgendwohin führt → «Tür im Nirgendwo»
+Ein Bett auf einem Fluss → «Floß mit einem Himmelbett obenauf»
+Ein Klavier im Wald → «Klavier» [lage={art:wald}]
+Ein Kronleuchter an einem Baum → «Baum mit einem Kronleuchter daneben»
+Eine Badewanne voller Gold → «Goldene Badewanne»
+Ein Kühlschrank mit Beinen → «Kühlschrank mit Beinen»
+Ein Toaster der Brot auswirft → automat [gibt=Brot traeger=toaster]
+Ein Handy so groß wie ein Haus → «Riesiges Handy» [meter=6.13]
+Ein Fernseher am Strand → «Fernseher» [lage={art:ufer}]
+Ein Sofa auf einer Wolke → «Wolke mit einem Sofa obenauf»
+Eine Rakete die zum Mars fliegt → «Rakete mit einem Planet daneben» [fahrt=1]
+Ein Raumschiff aus Star Wars → «UFO»
+Bau das Brandenburger Tor → «Triumphbogen»
+Bau den Kölner Dom → «Kirche»
+Bau die Titanic → «Kreuzfahrtschiff»
+Bau den schiefen Turm von Pisa → «Turm»
+Mach Neuschwanstein → «Burg»
+Bau einen Vergnügungspark mit Achterbahn → ort [plan=freizeitpark mit=Achterbahn]
+Mach eine Kirmes mit Riesenrad → ort [plan=jahrmarkt mit=Riesenrad]
+Bau einen Flohmarkt → ort [plan=markt]
+Ich will ein Konzert → ort [plan=fest]
+Mach ein Lagerfeuer am Strand mit Musik → «Lagerfeuer» [lage={art:ufer}]
+Bau eine Wohnung mit Küche und Bad → «Haus»
+Mach mir ein Schlafzimmer → ort [plan=schlafzimmer]
+Bau eine Küche → ort [plan=kueche]
+Bau eine Garage mit einem Auto → «Scheune mit einem Auto daneben»
+Mach eine Straße mit Autos → «Straße mit Autos ringsum»
+Bau eine Autobahn → «Straße»
+Mach einen Stau → «Sechs Autos»
+Bau eine Kreuzung mit Ampel → «Ampel»
+Mach einen Bauernmarkt → ort [plan=markt]
+Pflanze Sonnenblumen → «Drei Sonnenblumen» [mz=1]
+Mach mir einen Kirschbaum → «Blühender Kirschbaum»
+Lass Gras wachsen → «14 Blumen»
+Mach den Boden aus Lava → welt [wunsch=lava arten=[lava]]
+Färbe die Bäume blau → natur [was=pflanzen fa=blau]
+Mach die Welt bunter → «14 Blumen» ; «Regenbogen» ; wetter [was=klar stark=0]
+Mach alles kleiner → alles [M={mal:0.6} wen=alles]
+Ich will der König sein → gestalt «König»
+Ich will ein Drache sein → gestalt «Drache»
+Verwandle mich in einen Vogel → gestalt «Papagei»
+Kannst du mir einen Papagei bauen der auf meiner Schulter sitzt → «Papagei» [schulter=1]
+Ich hätte gerne ein Baumhaus mit Strickleiter → «Baumhaus mit einer Leiter davor»
+Bau mir ein Haus am See mit einem Steg → «Haus mit einem Holzsteg davor» [lage={art:ufer}]
+Mach einen Teich mit Seerosen und Fröschen → «Teich mit Seerosen ringsum» [bei=Drei Frösche]
+Setz einen Leuchtturm auf die Insel → aendere [M={an:[{wo:kopf,d:{b:leuchtturm}}]} wer=insel]
+Ich brauche eine Leiter nach oben → «Leiter»
+Bau eine Seilbahn auf den Berg → «Seilbahn» [lage={art:berg}]
+Mach eine Hängebrücke über die Schlucht → «Tiefes Loch mit einer schwebenden Brücke obenauf»
+Baue einen Tunnel durch den Berg → «Tunnel» ; «Berg»
+Ich will eine Rutsche vom Berg ins Wasser → «Rutsche mit einem Berg daneben» [lage={art:wasser}]
+Mach mir einen Aussichtsturm mit Fernrohr → «Eisenturm mit einem Teleskop daneben»
+Bau ein altes Schiffswrack → «Unheimliches Segelschiff überwachsen» [wort=Schiffswrack]
+Lass ein Schiff vorbeifahren → «Segelschiff» [fahrt=1]
+Bau einen Hafen mit Fischerbooten → ort [plan=hafen mit=Ruderboot]
+Eine Meerjungfrau auf einem Felsen → «Felsen mit einer Meerjungfrau obenauf»
+Ein Oktopus mit Zylinderhut → «Krake mit einem Zylinderhut auf dem Kopf»
+Ein Hund mit Sonnenbrille → «Hund mit einer Brille auf dem Kopf»
+Eine Katze mit Umhang → «Katze mit einem Umhang auf dem Rücken»
+Ein Pinguin mit Schal auf einem Schlitten → «Schlitten mit einem Pinguin mit einem Schal und Mütze auf dem Kopf obenauf»
+Ein Rentier mit roter Nase → «Hirsch»
+Ein Weihnachtsmann mit Schlitten → «Weihnachtsmann mit einem Schlitten daneben»
+Eine Schneekugel mit einem Haus drin → «Schneekugel mit einem Haus darin»
+Ein Lebkuchenhaus mit Zuckerguss → «Lebkuchenhaus»
+Ein Osterhase mit bunten Eiern → «Hase mit Eiern ringsum»
+Ein Kürbis mit Gesicht → «Kürbis mit Augen»
+Eine Vogelscheuche auf einem Feld → «Kornfeld mit einer Vogelscheuche obenauf»
+Ein Traktor im Maisfeld → «Kornfeld mit einem Traktor darin»
+Eine Mühle am Bach → «Wassermühle» [lage={art:ufer}]
+Ein Bienenstock mit Bienen → «Bienenstock» [bei=Drei Bienen]
+Eine Wiese voller Schmetterlinge → «14 Schmetterlinge»
+Ein Feld mit Sonnenblumen → «Kornfeld mit Sonnenblumen ringsum»
+Ein Weinberg → «Kornfeld mit Rebstocken ringsum»
+Ein Gewächshaus voller Tomaten → «Gewächshaus mit Tomaten ringsum»
+Ein Brunnen aus Marmor → «Marmorbrunnen»
+Eine Statue von mir → «Marmorsuperheld» [starr=1]
+Ein Denkmal für meinen Hund → «Marmorhund» [starr=1]
+Eine Bühne mit Scheinwerfern → «Bühne mit Scheinwerfern ringsum»
+Eine Band die Musik macht → «Drei Musikerinnen»
+Ein DJ mit Lichtshow → «Musikerin»
+Eine Disco mit Discokugel → ort [plan=fest mit=Diskokugel]
+Ein Kino unter freiem Himmel → «Kino»
+Eine Bibliothek mit tausend Büchern → «Bibliothek mit Büchern ringsum»
+Ein Museum mit einem Dinosaurierskelett → «Museum mit einem Knochentyrannosaurus daneben»
+Ein Labor mit einem verrückten Professor → «Labortisch mit einer Lehrerin daneben»
+Ein Roboter der Pflanzen gießt → «Roboter»
+Eine Maschine die Regenbögen macht → automat [gibt=Regenbogen]
+Eine Maschine die Geld druckt → automat [gibt=Goldhaufen]
+Ein Drucker der Häuser druckt → automat [gibt=Haus traeger=drucker]
+Ein fliegendes Auto → «Auto mit Flügeln»
+Ein Auto mit Flügeln und Raketenantrieb → «Auto mit Flügeln und mit Düsen»
+Ein Motorrad aus Feuer → «Brennendes Lavamotorrad»
+Ein Panzer aus Schokolade → «Schokoladenpanzer»
+Ein U-Boot in Form eines Hais → «Metallhai»
+Ein Zug der im Kreis fährt → «Dampflok» [fahrt=1]
+Ein Bahnhof mit Zug → «Bahnhof mit einer Dampflok daneben»
+Ein Flughafen mit Flugzeugen → «Flughafen mit Flugzeugen ringsum»
+Ein Heißluftballon in Herzform → «Riesiges schwebendes Herz»
+Ein Schloss aus Zuckerwatte → «Burg aus lauter Lutschern»
+Eine Pyramide aus Glas → «Glaspyramide»
+Ein Turm der bis in die Wolken reicht → «Turm» [meter=60]
+Eine Treppe in den Himmel → «Himmelstreppe»
+Ein Tor aus Licht → «Lichttor»
+Ein Kreis aus Steinen die leuchten → «Kreis aus neun leuchtenden Felsen»
+Ein Altar mit Kerzen → «Runenstein mit Kerzen ringsum»
+Eine Geisterbahn → «Unheimliches Haus» [bei=Drei Geister]
+Ein Haus in dem es spukt → «Unheimliches Haus» [bei=Drei Geister]
+Eine Hand die aus dem Grab kommt → «Grab mit einer Hand obenauf»
+Eine Puppe mit leeren Augen → «Puppe mit Augen»
+Ein Mann ohne Gesicht → «Mann» [ohne=[{teil:augen,zahl:0,gr:1,fa:null,st:null}]]
+Ein Schatten der mich verfolgt → «Schattengeist» [folgt=1]
+Ein Monster unter dem Bett → «Himmelbett mit einem Monster darunter»
+Ein Vampir in einem Sarg → «Sarg mit einem Vampir darin»
+Ein Werwolf der den Mond anheult → «Werwolf» ; «Mond»
+Eine Hexe die einen Trank braut → «Hexe» ; «Zaubertrank»
+Ein Kobold mit einem Goldtopf → «Kobold mit einem goldenen Kochtopf daneben»
+Ein Elf im Wald → «Elf» [lage={art:wald}]
+Ein Phönix der aus der Asche steigt → «Phönix»
+Ein Drache der seinen Schatz bewacht → «Drache» ; «Schatztruhe»
+Ein Ritter der gegen einen Drachen kämpft → duell «Ritter» [d2=Drache]
+Zwei Roboter die kämpfen → duell «Roboter» [d2=Roboter]
+Lass einen Asteroiden einschlagen → «Komet»
+Mach ein Feuerwerk → «Feuerwerk»
+Mach eine Sonnenfinsternis → finsternis
+Ich möchte den Sonnenuntergang sehen → zeit [was=abend]
+Mach es neblig → wetter [was=nebel stark=0]
+Mach leise Musik an → musik [was=ruhig]
+Spiel was Trauriges → musik [was=traurig]
+Dreh das Haus um → aendere [M={dreh:1} wer=haus]
+Mach das Dach blau → aendere [M={dach:blau} dach=1]
+Setz dem Schneemann einen Hut auf → aendere [M={an:[{wo:kopf,d:{r:hut}}]} wer=schneemann]
+Häng Lichterketten an den Baum → aendere [M={teil:[lichter]} wer=baum]
+Reiß den Turm ab → weg [was=turm]
+Mach alles wieder normal → himmel ; ich [was=normal] ; natur [was=alles] ; wetter [was=klar stark=0] ; zeit [was=lauf]
+Bring mich nach oben → hoch
+Bring mich zum Leuchtturm → reise [ziel={art:ding,was:leuchtturm}]
+Zeig mir den Weg zum Dorf → wo [was=dorf wort=dorf]
+Was kannst du alles → frage [was=kannst]
+Wie heißt du → frage [was=wer]
+Was hast du heute gebaut → frage [was=gebaut]
+Mach mir bitte einen Hafen → ort [plan=hafen]
+Bau ein Schloss am Wasser mit Zugbrücke → «Burg mit einer Brücke obenauf» [lage={art:ufer}]
+Ich will eine Kuh auf der Weide sehen → «Kuh» [lage={art:wiese}]
+Kannst du Schafe machen → «Drei Schafe» [mz=1]
+Bau einen Bauernhof mit Tieren → ort [plan=hof]
+Ein Schwein das im Schlamm liegt → «Schwein»
+Ein Huhn das goldene Eier legt → automat [gibt=Goldenes Ei traeger=huhn]
+Bau eine riesige Statue von einem Löwen → «Riesiger Marmorlöwe» [starr=1]
+Eine Kirche mit Glocke → «Kirche mit einer Glocke daneben»
+Ein Haus mit drei Stockwerken → «Haus»
+Ein Wolkenkratzer aus Glas → «Glaswolkenkratzer»
+Ein Iglu mit einem Eisbär davor → «Iglu mit einem Eisbären davor»
+Eine Oase in der Wüste → «Oase»
+Ein Kaktus mit Sombrero → «Kaktus mit einem Zylinderhut auf dem Kopf»
+Ein Cowboy auf einem Pferd → «Pferd mit einem Cowboy auf dem Rücken»
+Indianerzelte → «Zelt» [wort=Indianerzelte]
+Eine Kutsche mit zwei Pferden → «Kutsche» [bei=Zwei Pferde]
+Ein Karussell mit Einhörnern statt Pferden → «Karussell» [bei=Drei Einhörner]
+Ein Riesenrad das leuchtet → «Leuchtendes Riesenrad»
+Zuckerwattestand → «Zuckermarktstand»
+Eine Achterbahn durch den Wald → «Achterbahn» ; «Wald»
+Ein Zauberer der einen Hasen aus dem Hut zaubert → «Zauberer» ; «Hase aus lauter Hüten»
+Ein fliegender Teppich → «Fliegender Teppich»
+Eine Wunderlampe mit einem Flaschengeist → «Dschinn» [bei=Dschinn]
+Ein Drachenei → «Drachenei»
+Ein Nest mit Dracheneiern → «Drachenei mit Dracheneien ringsum»
+Eine Höhle mit Fledermäusen → «Höhle» [bei=Drei Fledermäuse]
+Eine Kristallhöhle → «Kristallhöhle»
+Ein Wasserfall im Dschungel → «Wasserfall»
+Ein Vulkan der Lava spuckt → «Brennender Lavavulkan»
+Eine Insel mit Palmen → «Schwebende Insel mit drei Palmen obenauf»
+Ein Strand mit Liegestühlen und Sonnenschirmen → ort [plan=strandbad mit=Liegestuhl+Sonnenschirm]
+Eine Sandburg → «Sandburg»
+Eine Flaschenpost → «Schatzkarte»
+Eine Schatzinsel mit einem Schatz → «Schwebende Insel mit einer Schatztruhe obenauf und mit einer Schatztruhe obenauf»
+Ein Roboter-Dinosaurier → «Metalltyrannosaurus»
+Ein Alien mit drei Augen → «Alien»
+Eine Raumstation → «Raumstation»
+Ein Astronaut auf dem Mond → «Mond mit einem Astronauten obenauf»
+Ein schwarzes Loch → «Schwarzes Loch»
+Ein Satellit → «Satellit»
+Eine Sternschnuppe → «Stern»
+Lass die Sonne untergehen → zeit [was=abend]
+Mach mal Gewitter → wetter [was=gewitter stark=0]
+Lass es blitzen und donnern → wetter [was=gewitter stark=0]
+Ich will Schnee → wetter [was=schnee stark=0]
+Mach einen Regenbogen → «Regenbogen»
+Bau eine Brücke über den Fluss → «Brücke»
+Bau eine Mauer um das Dorf → «Mauer» [lage={art:ding,was:dorf,wo:um}]
+Pflanze einen Apfelbaum → «Apfelbaum»
+Pflanze zehn Bäume → «Zehn Bäume»
+Lass überall Blumen wachsen → «14 Blumen»
+Bau mir einen Pool mit Sprungbrett → «Schwimmbad mit einem Schwimmbad daneben»
+Bau ein Fußballstadion → «Stadion»
+Bau ein Schwimmbad → «Schwimmbad»
+Bau eine Rakete → «Rakete»
+Lass die Rakete starten → aendere [M={teil:[raeder]} wer=rakete]
+Stell einen Tisch und vier Stühle hin → «Tafel» ; «Vier Stühle»
+Bau eine Bar am Strand → «Gasthaus» [lage={art:ufer}]
+Mach einen Kürbis zu einer Kutsche → «Kürbis auf Rädern und mit Tür und Fenstern»
+Verwandle den Stein in Gold → «Goldhaufen»
+Mach aus dem Frosch einen Prinzen → «Mann»
+Gib dem Pferd ein Horn → aendere [M={k:{horn:1}} wer=pferd]
+Mach den Drachen freundlich → aendere [M={lieb:1} wer=drache]
+Mach dem Hund ein Haus → «Hundehütte» [lage={art:ding,was:hund,wo:seite}]
+Bau was Tolles → einfall
+Überrasch mich → erfindung
+Bau irgendwas → einfall
+Zeig mir was du drauf hast → einfall
+Baue das größte Haus der Welt → «Riesiges Haus»
+Ein Haus so klein wie eine Maus → «Winziges Haus» [meter=0.15]
+Eine Maus so groß wie ein Haus → «Riesige Maus» [meter=6.13]
+Ein Turm zehn Meter hoch → «Winziger Turm» [meter=10]
+Ein Haus in Weiß mit blauen Fenstern → «Weißes Haus mit Tür und Fenstern»
+Ein rosa Schloss für eine Prinzessin → «Rosafarbene Burg»
+Ein schwarzes Schloss für einen bösen König → «Schwarze Burg»
+Eine Prinzessin in einem Turm → «Turm mit einer Prinzessin darin»
+Ein Drache der Eis spuckt → «Eisdrache»
+Ein Phönix aus Eis → «Eisphönix»
+Ein Wolf der leuchtet → «Leuchtender Wolf»
+Ein unsichtbarer Mann → «Mann»
+Ein Geist der Klavier spielt → «Geist» ; «Klavier»
+Ein Skelett das tanzt → «Skelett» [tanzt=1]
+Eine Zombie-Armee → «Sechs Zombies» [schar=1]
+Bau einen Friedhof bei Nacht → «Friedhof» ; zeit [was=nacht]
+Bau ein Spukschloss auf einem Hügel → «Berg mit einer unheimlichen Burg obenauf»
+Eine Kürbislaterne → «Laterne aus lauter Kürbissen»
+Ein Labyrinth aus Hecken → «Labyrinth aus lauter Hecken»
+Ein Rätsel für mich → aufgabe [was=raetsel schwer=0]
+Gib mir eine Mission → aufgabe [was=quest schwer=0]
+Ich will etwas suchen → aufgabe [was=schatz]
+Ich will Abenteuer → aufgabe [was=quest schwer=0]
+Verstecke etwas für mich → aufgabe [was=schatz]
+Hallo → frage [was=gruss]
+Danke → lob
+Das ist hässlich → tadel
+Das gefällt mir → lob
+Mach das Wasser golden → natur [was=wasser fa=gold]
+Mach das Meer schwarz → natur [was=wasser fa=schwarz]
+Mach die Bäume golden → natur [was=pflanzen fa=gold]
+Ich will blaues Gras → natur [was=boden fa=blau]
+Ich möchte rotes Wasser → natur [was=wasser fa=rot]
+Mach das Gras lila → natur [was=boden fa=lila]
+Mach das Wasser wieder normal → natur [was=wasser]
+Turn the trees pink → natur [was=pflanzen fa=rosa]
+Mach die Blumen blau → alles [M={fa:blau} wen={r:blume}]
