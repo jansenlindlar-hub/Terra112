@@ -13,12 +13,12 @@ import { umfang } from './instrumente.js';
 const mod = (a, n) => ((a % n) + n) % n, klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
 
 /**
- * puls: Wunschdauer eines Pulses (s); takt: Pulse je Takt; stille: Pause bis zur nächsten Weise (s); W: Weisen [[Stufe, Pulse]…];
+ * laut: Faktor, damit jede Weise knapp unter der Musik liegt; puls: Wunschdauer eines Pulses (s); takt: Pulse je Takt; stille: Pause bis zur nächsten Weise (s); W: Weisen [[Stufe, Pulse]…];
  * spiele(P, o): legt Noten aufs Blatt. P(Instrument, Stufe oder Name, Puls, Dauer in Pulsen, Stärke, Zusätze); o: { W: Weise, r: Zufall, n: Pulse der Weise, nr }
  */
 export const VOELKER = {
   kalk: {
-    puls: 0.2, stille: [11, 24], takt: 7, W: [[[4, 2], [3, 2], [2, 1], [3, 1], [1, 1], [2, 2], [1, 2], [0, 3]], [[0, 2], [2, 2], [3, 3], [4, 2], [3, 1], [2, 1], [3, 3], [2, 2], [1, 2], [0, 3]], [[5, 3], [4, 2], [3, 2], [4, 2], [2, 2], [0, 3]], [[2, 2], [3, 2], [4, 3], [5, 2], [4, 1], [3, 1], [2, 3], [3, 1], [2, 1], [1, 2], [0, 3]]],
+    laut: 0.6, puls: 0.2, stille: [11, 24], takt: 7, W: [[[4, 2], [3, 2], [2, 1], [3, 1], [1, 1], [2, 2], [1, 2], [0, 3]], [[0, 2], [2, 2], [3, 3], [4, 2], [3, 1], [2, 1], [3, 3], [2, 2], [1, 2], [0, 3]], [[5, 3], [4, 2], [3, 2], [4, 2], [2, 2], [0, 3]], [[2, 2], [3, 2], [4, 3], [5, 2], [4, 1], [3, 1], [2, 3], [3, 1], [2, 1], [1, 2], [0, 3]]],
     spiele(P, { W, r, n }) {
       let p = 0; W.forEach(([s, d], i) => { const letzt = i === W.length - 1, v = 0.62 + (p % 7 === 0 ? 0.14 : 0) - 0.05 * r(); if (d > 1 && r() < 0.42) P('zither', s + 1, p - 0.32, 1.4, 0.34, { pan: -0.22 }); P('zither', s, p, letzt ? 9 : d + 3, v, { pan: -0.22 }); if (d > 2 && !letzt && r() < 0.5) P('zither', s, p + d - 1, 2.4, 0.3, { pan: -0.18 }); p += d; });
       // Bordun aus Grundton und Quinte, die Trommel zählt zwei, zwei, drei
@@ -27,7 +27,7 @@ export const VOELKER = {
     },
   },
   steg: {
-    puls: 0.165, stille: [12, 26], takt: 12, W: [[[0, 3], [2, 3], [1, 3], [-1, 3], [0, 3], [2, 3], [3, 3], [2, 3]], [[0, 3], [1, 3], [2, 3], [4, 3], [3, 3], [1, 3], [2, 3], [0, 3]], [[2, 3], [0, 3], [1, 3], [-1, 3], [2, 3], [0, 3], [3, 3], [1, 3]]],
+    laut: 0.72, puls: 0.165, stille: [12, 26], takt: 12, W: [[[0, 3], [2, 3], [1, 3], [-1, 3], [0, 3], [2, 3], [3, 3], [2, 3]], [[0, 3], [1, 3], [2, 3], [4, 3], [3, 3], [1, 3], [2, 3], [0, 3]], [[2, 3], [0, 3], [1, 3], [-1, 3], [2, 3], [0, 3], [3, 3], [1, 3]]],
     spiele(P, { W, r, n }) {
       // Unten geht es im Dreischritt, oben antworten die kurzen Zungen in die Lücken; keine Hand schlägt, während die andere schlägt
       const H = [[1, 5], [2, 4], [4, 7], [5, 5], [7, 6], [8, 4], [10, 5]], dreh = Math.floor(r() * 3); let p = 0; for (const [s, d] of W) { P('zunge', s, p, 5, 0.6 + (p % 12 === 0 ? 0.1 : 0), { pan: 0.18 }); P('marimba', s - 5, p, 3, 0.26, { pan: 0.1 }); p += d; }
@@ -36,7 +36,7 @@ export const VOELKER = {
     },
   },
   meer: {
-    puls: 0.62, stille: [16, 34], takt: 4, W: [[[3, 5], [4, 4], [2, 6]], [[2, 4], [3, 4], [5, 7]], [[4, 6], [3, 3], [1, 6]], [[1, 4], [4, 7]]],
+    laut: 1.1, puls: 0.62, stille: [16, 34], takt: 4, W: [[[3, 5], [4, 4], [2, 6]], [[2, 4], [3, 4], [5, 7]], [[4, 6], [3, 3], [1, 6]], [[1, 4], [4, 7]]],
     spiele(P, { W, r, n }) {
       // Aus der Tiefe steigt der Grundton auf, das Glas gleitet von unten in jeden Ton und lässt ihn stehen, während der nächste kommt
       P('baesse', { ton: 0, okt: -2 }, 0, n * 0.9, 0.6, { ein: 2.4, gleit: [-5, 3.4], pan: 0.1 }); P('celli', { ton: 7, okt: -2 }, 2, n * 0.7, 0.34, { ein: 2.2, gleit: [-2, 2.2], pan: 0.2 }); P('choru', { ton: 0, okt: -1 }, 3, n * 0.6, 0.2, { ein: 2, pan: -0.2 }); let p = 1.4; W.forEach(([s, d], i) => { P('glas', s + 5, p, d + 2.4, 0.5, { ein: 1.1, gleit: [i ? -2 : -3, 1.5], pan: i % 2 ? 0.3 : -0.3 }); if (i && r() < 0.6) P('glas', s + 7, p + 1.2, d, 0.24, { ein: 1.4, gleit: [-1, 1.6], pan: i % 2 ? -0.35 : 0.35 }); p += d; });
@@ -56,7 +56,7 @@ export class Volksfarbe {
    * @returns {Array} [[Instrument, Tonhöhe oder Name, Beginn (s; ein Vorschlag kommt kurz vor 0), Dauer (s), Stärke, Zusätze]…]
    */
   static weise(volk, { nr = 0, r = Math.random, puls, L, g }) {
-    const V = VOELKER[volk], W = V.W[nr % V.W.length], n = W.reduce((s, x) => s + x[1], 0), i0 = Math.max(0, L.indexOf(g)), k = L.length, A = [], stufe = (s) => { const i = i0 + s; return 60 + (g > 6 ? g - 12 : g) + mod(L[mod(i, k)] - g, 12) + 12 * Math.floor(s / k); }; const P = (i, s, p, d, v, o = {}) => { let m = s; if (typeof s !== 'string') { const [u, w] = umfang(i); m = typeof s === 'object' ? 60 + (g > 6 ? g - 12 : g) + s.ton + 12 * s.okt : stufe(s); while (m > w) m -= 12; while (m < u) m += 12; } A.push([i, m, p * puls, d * puls, v, o]); }; V.spiele(P, { W, r, n, nr }); return A.sort((a, b) => a[2] - b[2]);
+    const V = VOELKER[volk], W = V.W[nr % V.W.length], n = W.reduce((s, x) => s + x[1], 0), i0 = Math.max(0, L.indexOf(g)), k = L.length, A = [], stufe = (s) => { const i = i0 + s; return 60 + (g > 6 ? g - 12 : g) + mod(L[mod(i, k)] - g, 12) + 12 * Math.floor(s / k); }; const P = (i, s, p, d, v, o = {}) => { let m = s; if (typeof s !== 'string') { const [u, w] = umfang(i); m = typeof s === 'object' ? 60 + (g > 6 ? g - 12 : g) + s.ton + 12 * s.okt : stufe(s); while (m > w) m -= 12; while (m < u) m += 12; } A.push([i, m, p * puls, d * puls, v * V.laut, o]); }; V.spiele(P, { W, r, n, nr }); return A.sort((a, b) => a[2] - b[2]);
   }
 
   /** Alle Viertelsekunden. t: Uhr (s), frei: Ist gerade Platz für eine Weise? */
