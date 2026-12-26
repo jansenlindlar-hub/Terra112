@@ -1,13 +1,13 @@
 // Die Lieder der Bewohner. Jeder hat genau eines, und er hat es schon immer: Es folgt aus seiner Person, nicht aus dem Tag.
 // Gesungen wird ohne Worte – ein Summen, ein La, ein Mo –, mit einer Kehle, die nur ihm gehört: Länge des Rachens, Hauch,
-// Zittern, wie er in den Ton hineingleitet. Manche zupfen leise etwas dazu.
+// Zittern, wie er in den Ton hineingleitet. Manche zupfen leise etwas dazu: Harfe oder Laute sind Aufnahmen und kommen erst beim Abspielen
+// dazu (werkbank.js: _begleitet); hier entstehen dafür nur die Noten.
 
-import { TAU, biquad, db, enden, gauss, glatt, klemm, lautest, mal, misch, rauschen, rng, same, siebe, spitze } from './dsp.js';
+import { TAU, biquad, db, enden, gauss, glatt, klemm, lautest, mal, rauschen, rng, same, siebe, spitze } from './dsp.js';
 import { VOKAL } from './instrumente.js';
 import { wuerfle } from './erbgut.js';
-import { STILE, TAKTE } from './stile.js';
+import { TAKTE } from './stile.js';
 import { noten } from './satz.js';
-import { Vorrat, spieleTon, staerke } from './rechne.js';
 
 /** Silben: Mitlaut, Selbstlaut. Im Englischen offener, im Deutschen dunkler */
 export const SILBEN = { de: [['l', 'a'], ['n', 'a'], ['m', 'o'], ['l', 'u'], ['h', 'o'], ['d', 'a'], ['l', 'e']], en: [['l', 'a'], ['d', 'a'], ['', 'o'], ['n', 'a'], ['l', 'i'], ['h', 'a'], ['m', 'e']] };
@@ -16,9 +16,15 @@ export const SILBEN = { de: [['l', 'a'], ['n', 'a'], ['m', 'o'], ['l', 'u'], ['h
  * @param {object} o { skala, grund: 0…11 der Welt }
  */
 export function lied(p, { skala = null, grund = 0 } = {}) {
-  const r = rng(same('lied', p.a | 0, p.i | 0)), z = p.z || [], art = (z[4] ?? r()) > 0.62 ? 'nacht' : (z[0] ?? r()) > 0.66 ? 'fest' : r() < 0.4 ? 'ruine' : r() < 0.5 ? 'samt' : 'eden', g = wuerfle(r, { genre: art, skala, grund }), T = TAKTE[g.k]; g.t = Math.round(klemm(g.t, 60, 112)); const bs = (T.l * 60) / g.t, n = klemm(Math.round(17 / (3 * bs)), 2, 6), mitte = p.klein ? 74 : p.g ? 53 : 66; g.f = [['V', Math.max(1, Math.round(2.4 / bs)), 0.5], ['A', n, 0.55], ['B', n, 0.68], ['A', n, 0.6], ['N', 2, 0.4]]; g.dr = {}; g.ku = 0; g.sw = 0; g.ph = n; g.ei = 0; g.ru = 0.4;
-  g.st = [{ r: 'mel', i: 'solostimme', p: { h: 0.5, w: 0.4, v: 0.2, x: 0.7 }, a: 'frei', o: mitte + Math.round((r() - 0.5) * 5), l: 0, b: 0, n: 0.4, e: 0, vn: 0 }]; if (r() < 0.62) { const i = { nacht: 'harfe', fest: 'laute', ruine: 'laute', samt: 'klavier', eden: 'harfe' }[art]; g.st.push({ r: 'arp', i, p: { h: 0.35, w: 0.6, v: 0.2, x: 0.5 }, a: r() < 0.5 ? 'gebrochen' : 'sparsam', ra: 0.5, mu: T.l === 3 ? [0, 2, 3, 2, 4, 2] : [0, 2, 3, 2, 4, 2, 3, 2], o: 58, l: -15, b: 0, n: 0.3, e: 0, vn: 1 }); } g.art = art; return g;
+  const r = rng(same('lied', p.a | 0, p.i | 0)), z = p.z || [], art = (z[4] ?? r()) > 0.62 ? 'nacht' : (z[0] ?? r()) > 0.66 ? 'fest' : r() < 0.4 ? 'ruine' : r() < 0.5 ? 'samt' : 'eden', g = wuerfle(r, { genre: art, skala, grund }), T = TAKTE[g.k]; g.t = Math.round(klemm(g.t, 60, 112)); const bs = (T.l * 60) / g.t, n = klemm(Math.round(17 / (3 * bs)), 2, 6), mitte = p.klein ? 74 : p.g ? 53 : 66; g.f = [['V', Math.max(1, Math.round(2.4 / bs)), 0.5], ['A', n, 0.55], ['B', n, 0.68], ['A', n, 0.6], ['N', 2, 0.4]]; g.dr = {}; g.ku = 0; g.sw = 0; g.ph = n; g.ru = 0.4;
+  g.o = mitte + Math.round((r() - 0.5) * 5); g.st = [singstimme(g.o)]; if (r() < 0.62) g.st.push(begleitung({ nacht: 'harfe', fest: 'laute', ruine: 'laute', samt: 'klavier', eden: 'harfe' }[art], r() < 0.6 ? 'gebrochen' : 'rollen', T)); g.art = art; return g;
 }
+/** Die Stimme, die gesungen wird: nur ihre Noten zählen. Kein Instrument setzt ihr Grenzen */
+export const singstimme = (o) => ({ r: 'mel', i: 'streicher', a: 'lied', o, l: 0, b: 0, n: 0.4, h: 0.6, wo: 65535 });
+/** Was dazu gezupft wird */
+export const begleitung = (i, a, T) => ({ r: 'arp', i, a, ra: 0.5, mu: T.l === 3 ? [0, 2, 3, 2, 4, 2] : [0, 2, 3, 2, 4, 2, 3, 2], o: 58, l: -4, b: 0, n: 0.3, h: 0.6, wo: 65535 });
+/** Die Noten der Singstimme und, getrennt davon, die Begleitung als eigene Partitur */
+export function trenne(P) { const wie = P.spuren.map((s) => s.rolle === 'mel'), M = P.N.filter((q) => wie[q[4]]).map((q) => q.slice(0, 5)), nr = [], S = P.spuren.filter((s, i) => { if (wie[i]) return false; nr[i] = nr.filter((x) => x !== undefined).length; return true; }), K = P.N.map((q, k) => k).filter((k) => !wie[P.N[k][4]]); return { M, P: K.length ? { dauer: P.dauer, spuren: S, N: K.map((k) => P.N[k].map((x, j) => (j === 4 ? nr[x] : x))), enden: K.map((k) => P.enden[k]) } : null }; }
 /** Wie diese Kehle klingt */
 export function kehlkopf(p) { const r = rng(same('kehle', p.a | 0)); return { lang: (p.klein ? 1.28 : p.g ? 0.98 : 1.14) * (0.95 + 0.1 * r()), hauch: 0.03 + 0.09 * r(), vib: 4.7 + 1.1 * r(), tief: 0.012 + 0.012 * r(), hell: 1.05 + 0.35 * r(), gleit: 0.05 + 0.09 * r(), summt: r() < 0.34 }; }
 
@@ -37,12 +43,10 @@ export function singt(M, W, K, r, sr, n) {
   siebe(o, biquad('hoch', 90, 0.7, sr)); siebe(o, biquad('hochregal', 1700, 0.7, sr, 5)); mal(o, db(-20 - lautest([o], sr)));
   return o;
 }
-/** Singt ein Lied. o: { p: Person, skala, grund, sprache: 'de' | 'en' } @returns {{ d: Float32Array, sr: number, silben: number[] }} silben: wann der Mund aufgeht (s) */
+/** Singt ein Lied. o: { p: Person, skala, grund, sprache: 'de' | 'en' } @returns {{ d: Float32Array, sr: number, silben: number[], P: object|null, pg: number }} silben: wann der Mund aufgeht (s); P: die Begleitung, um pg dB gedämpft */
 export function singe({ p, skala = null, grund = 0, sprache = 'de' }) {
-  const sr = 24000, g = lied(p, { skala, grund }), P = noten(g), K = kehlkopf(p), r = rng(same('singt', p.a | 0)), n = Math.ceil((P.dauer + 2.4) * sr), M = P.N.filter((q) => P.spuren[q[4]].rolle === 'mel').map((q) => q.slice()), S = SILBEN[sprache === 'en' ? 'en' : 'de'], eigen = [0, 1, 2].map(() => S[Math.floor(r() * S.length)]);
+  const sr = 24000, g = lied(p, { skala, grund }), P = noten(g), { M, P: B } = trenne(P), K = kehlkopf(p), r = rng(same('singt', p.a | 0)), n = Math.ceil((P.dauer + 2.4) * sr), S = SILBEN[sprache === 'en' ? 'en' : 'de'], eigen = [0, 1, 2].map(() => S[Math.floor(r() * S.length)]);
   for (let i = 0; i < M.length - 1; i++) { const e = M[i][0] + M[i][1], z = M[i + 1][0]; if (z - e < 0.16) M[i][1] = z - M[i][0]; }        // gebunden, wo keine Pause steht
   const silben = [], W = M.map((q, i) => { const neu = i === 0 || q[0] - (M[i - 1][0] + M[i - 1][1]) > 0.1, s = K.summt ? ['m', 'm'] : eigen[(i * 2 + (q[1] > 1.2 ? 1 : 0)) % 3]; if (neu || r() < 0.7) silben.push(q[0]); return { neu, s, bind: !neu && r() < 0.35 }; }); const o = singt(M, W, K, r, sr, n);
-  if (g.st.length > 1) { const Bg = [new Float32Array(n), new Float32Array(n)], L = new Vorrat(60); P.N.forEach(([a, d, m, v, s], k) => { const sp = P.spuren[s]; if (sp.rolle === 'mel') return; spieleTon(Bg, sr, L.hol(sp.i, sp.p, m), null, m, a, d, staerke(v, 0), 0, P.enden[k]); }); const l = lautest([Bg[0]], sr); if (l > -80) { const k = db(-31 - l); for (let i = 0; i < n; i++) o[i] += Bg[0][i] * k; } }
-  enden(o, sr, 0.01, 0.4); const s = spitze(o); if (s > 0.85) mal(o, 0.85 / s); return { d: o, sr, silben, g };
+  enden(o, sr, 0.01, 0.4); const s = spitze(o); if (s > 0.85) mal(o, 0.85 / s); return { d: o, sr, silben, g, P: B, pg: -8 };
 }
-export { STILE, misch };

@@ -62,8 +62,8 @@ export class Werkbank {
   /** Die Partitur eines Erbguts, Noten als Zahlenfeld (spiele.js: FELD) */
   noten(g) { return this.tu({ tu: 'noten', g }); }
   zuechte(o) { return this.tu({ tu: 'zuechte', ...o }, 'zucht'); }
-  /** Eine kurze Geste (gesten.js) als Partitur */
-  geste(o) { return this.tu({ tu: 'geste', ...o }); }
+  /** Eine kurze Geste (gesten.js), fertig gemischt. Bleibt liegen, bis der Platz gebraucht wird. o: { art, grund, skala, was } @returns {Promise<AudioBuffer|null>} */
+  geste(o) { return this._holG(`g|geste ${o.art} ${o.was || ''} ${o.grund} ${o.skala}|0`, async () => { const P = await this.tu({ tu: 'geste', ...o }); return P && mischung(this, P, { raum: P.raum, nass: P.nass, sr: 24000, nach: 2.2 }); }); }
   /** Ein gemeinsames Lied (gemeinsam.js: chor). Dauert länger, darum nur mit eigenem Faden. @returns {Promise<{ b, dauer, silben, schlaege }|null>} */
   async chor(o) { return this.ohne ? null : this._begleitet(await this.tu({ tu: 'chor', ...o }, 'zucht')); }
   /** Das Lied einer Person (lied.js) */
