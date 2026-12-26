@@ -9,7 +9,7 @@ import { getLanguage } from '../../../ui/i18n.js';
 export const KUESTE = 'w0';
 export const kuestenWelt = () => ({ i: KUESTE, a: ['kueste'], s: 4711, n: { de: 'Kalkküste', en: 'Limestone Coast' }, d: [], neu: 0, b: 0, fest: 1, an: { x: -4, z: -28, be: 0.35 }, heim: [37, -31] });
 /** Entwurf der Burg am Strand: Startzahl 97 wie in der Geometrieprobe des Auftrags */
-export const BURG = { was: 'burg', s: 97, gross: 0.86, hoch: 1, schlank: 1, ecken: 5, tuerme: 0, spitz: 1, dach: 1, schmuck: 0.8, fahnen: 1, garten: 0, brunnen: 1, statue: 0, licht: 0.8, eigen: 0.5, stoff: null, farbe: null, stimmung: null };
+export const BURG = { was: 'burg', v: 2, s: 97, gross: 0.86, hoch: 1, schlank: 1, ecken: 5, tuerme: 0, spitz: 1, dach: 1, schmuck: 0.8, fahnen: 1, garten: 0, brunnen: 1, statue: 0, licht: 0.8, eigen: 0.5, stoff: null, farbe: null, stimmung: null };
 /** Was fest zur Küste gehört: Kennung, Ding, Ort, Drehung. y: null heißt auf den Boden */
 export const FEST = [
   { a: 'steg', d: { r: 'steg' }, x: 26, z: 18, dreh: 0 },
