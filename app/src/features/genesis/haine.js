@@ -23,6 +23,8 @@ export const wald = (x, z, h, s) => glatt(0.56, 0.665, rauschen(x * 0.0036 + 41.
 
 // ───────────────────────────────────────────────────────────────── Wuchs ──
 
+/** Hin und her zwischen 0,06 und 0,94: legt ein Bild ohne Naht über eine Fläche */
+const zick = (q) => 0.06 + 0.88 * Math.abs((((q % 2) + 2) % 2) - 1);
 /** Sammelt ein Netz: Rohre (Holz) und Zweige. b: die vier Zahlen für den Blattstoff (evolve/domains/blatt.js), 0 heißt Holz */
 class Netz {
   constructor() { this.p = []; this.n = []; this.c = []; this.b = []; this.i = []; }
@@ -43,7 +45,7 @@ class Netz {
     const a = P(0, -1, f0), m = P(0, 0, f0), e = P(0, 1, f0), g = P(1, 1, f1), o = P(1, 0, f1), h = P(1, -1, f1); this.i.push(a, m, o, a, o, h, m, e, g, m, g, o);
   }
   /** Der dunkle Kern einer Laubwolke: hält das Licht auf, damit man nicht hindurchsieht. Auch er besteht aus Zweigen (Kachel k): Von unten sähe man sonst einen Klumpen */
-  kern(x, y, z, a, b, f0, f1, fein, k = -1) { const N = fein ? 10 : 5, M = fein ? 5 : 2, R = [], zick = (q) => { const t = Math.abs(((q % 2) + 2) % 2 - 1); return 0.06 + 0.88 * t; }; for (let j = 0; j <= M; j++) { const v = (j / M) * Math.PI, L = []; for (let i = 0; i < N; i++) { const u = (i / N) * TAU + j * 0.4, q = 1 + 0.12 * Math.sin(u * 3 + j * 2 + x), d = [Math.cos(u) * Math.sin(v), Math.cos(v), Math.sin(u) * Math.sin(v)], t = klemm(d[1] * 0.5 + 0.42, 0, 1), f = [0, 1, 2].map((k) => misch(f0[k] * 0.62, f1[k] * 0.5, t * t)); L.push(this.ecke(x + d[0] * a * q, y + d[1] * b * q, z + d[2] * a * q, d[0], d[1] + 0.25, d[2], f, zick(j), zick(i) * 2 - 1, k, 0, !fein)); } R.push(L); } for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const k = (i + 1) % N; this.i.push(R[j][i], R[j][k], R[j + 1][i], R[j][k], R[j + 1][k], R[j + 1][i]); } }
+  kern(x, y, z, a, b, f0, f1, fein, k = -1) { const N = fein ? 10 : 5, M = fein ? 5 : 2, R = []; for (let j = 0; j <= M; j++) { const v = (j / M) * Math.PI, L = []; for (let i = 0; i < N; i++) { const u = (i / N) * TAU + j * 0.4, q = 1 + 0.12 * Math.sin(u * 3 + j * 2 + x), d = [Math.cos(u) * Math.sin(v), Math.cos(v), Math.sin(u) * Math.sin(v)], t = klemm(d[1] * 0.5 + 0.42, 0, 1), f = [0, 1, 2].map((k) => misch(f0[k] * 0.62, f1[k] * 0.5, t * t)); L.push(this.ecke(x + d[0] * a * q, y + d[1] * b * q, z + d[2] * a * q, d[0], d[1] + 0.25, d[2], f, zick(j), zick(i) * 2 - 1, k, 0, !fein)); } R.push(L); } for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const k = (i + 1) % N; this.i.push(R[j][i], R[j][k], R[j + 1][i], R[j][k], R[j + 1][k], R[j + 1][i]); } }
   fertig() { let hoch = 0, rad = 0; for (let i = 0; i < this.p.length; i += 3) { hoch = Math.max(hoch, this.p[i + 1]); rad = Math.max(rad, Math.hypot(this.p[i], this.p[i + 2])); } return { position: Float32Array.from(this.p), normal: Float32Array.from(this.n), color: Uint8Array.from(this.c, (x) => Math.round(klemm(x, 0, 1) * 255)), blatt: Uint8Array.from(this.b), index: Uint32Array.from(this.i), height: hoch, radius: rad }; }
 }
 
@@ -61,26 +63,48 @@ function geruest(art, r) {
 
 /** Welche Zweige zu welcher Gestalt passen (Kacheln in laub.js); die Startzahl wählt */
 const KACHEL = { schirm: [1, 7], wolke: [0, 6], flamme: [2, 2, 4], weide: [4], strauch: [0, 1] };
+/** Quer zu einer Richtung t, um v gedreht */
+const quer = (t, v) => { const c = Math.cos(v), e = Math.sin(v), h = Math.abs(t[1]) < 0.92 ? [t[2], 0, -t[0]] : [1, 0, 0], hl = Math.hypot(...h) || 1, i = h.map((q) => q / hl), j = [t[1] * i[2] - t[2] * i[1], t[2] * i[0] - t[0] * i[2], t[0] * i[1] - t[1] * i[0]]; return [0, 1, 2].map((q) => i[q] * c + j[q] * e); };
+/**
+ * Die Zweige an einer Stelle [X, Y, Z] der Laubwolke; d: Richtung nach außen, auf: wie sehr sie nach oben streben, gr: Größe, C: Farbe, k: Kachel. Nah sind es zwei, die aus der Wolke herauswachsen, jeder
+ * um seine Achse anders gedreht; mal sieht man die Fläche, mal die Kante. Innen beginnen sie im Dunkeln, an der Spitze stehen sie im Licht. Fern ist es eine große Tafel; die liegt auf der Wolke wie eine
+ * Schindel, damit wenige davon von jeder Seite dicht sind
+ */
+function zweige(N, r, X, Y, Z, d, auf, gr, grenze, breit, C, k, fein) {
+  const no = [d[0] * 0.9, d[1] * 0.8 + 0.4, d[2] * 0.9]; for (let e = 0, m = fein ? 2 : 1; e < m; e++) {
+    const v = r() * TAU + e * 2.1, l = Math.min(gr * (1.15 + 0.6 * r()), grenze), b = l * breit, c = Math.cos(v), s = Math.sin(v);
+    if (fein) { const t = [d[0] * 0.8 + c * 0.62, d[1] * 0.62 + auf + (r() - 0.5) * 0.7, d[2] * 0.8 + s * 0.62], tl = Math.hypot(...t) || 1, u = t.map((g) => g / tl); N.zweig(X - u[0] * l * 0.66, Y - u[1] * l * 0.66, Z - u[2] * l * 0.66, no, u, quer(u, r() * TAU), l, b, C.map((g) => g * 0.72), C.map((g) => g * 1.3), k, true); continue; }
+    const t0 = [c, (r() - 0.66) * 1.1, s], p = t0[0] * d[0] + t0[1] * d[1] + t0[2] * d[2], t = t0.map((g, i) => g - d[i] * p * 0.75), tl = Math.hypot(...t) || 1, u = t.map((g) => g / tl), q = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]], ql = Math.hypot(...q) || 1; N.zweig(X - u[0] * l * 0.45, Y - u[1] * l * 0.45, Z - u[2] * l * 0.45, no, u, q.map((g) => g / ql), l, b, C.map((g) => g * 0.92), C.map((g) => g * 1.12), k);
+  }
+}
 
 /** Kleidet ein Gerüst ein. fein: nah (rund 2500 Dreiecke) oder fern (rund 300) */
 function kleide(G, f, fein, saat) {
-  const N = new Netz(), r = rng(saat), { A, W, H, art } = G; A.forEach((P, i) => N.rohr(fein ? P : [P[0], P[Math.floor(P.length / 2)], P[P.length - 1]], fein ? (i ? 4 : 7) : i ? 3 : 4, f.holz, i ? f.ast : f.ast)); let V = 0; for (const w of W) V += (w[3] * w[3] * w[4]) ** (2 / 3); const alle = art === 'strauch' ? (fein ? 90 : 30) : fein ? 250 : 74, gr = Math.sqrt(V / alle) * (fein ? 2.5 : 2.9), kachel = KACHEL[art][saat % KACHEL[art].length];
-  const quer = (t, v) => { const c = Math.cos(v), e = Math.sin(v), h = Math.abs(t[1]) < 0.92 ? [t[2], 0, -t[0]] : [1, 0, 0], hl = Math.hypot(...h) || 1, i = h.map((q) => q / hl), j = [t[1] * i[2] - t[2] * i[1], t[2] * i[0] - t[0] * i[2], t[0] * i[1] - t[1] * i[0]]; return [0, 1, 2].map((q) => i[q] * c + j[q] * e); };        // quer zum Zweig, um v gedreht
-  // Zweige wachsen aus der Wolke heraus, jeder um seine Achse anders gedreht; mal sieht man die Fläche, mal die Kante. Innen beginnen sie im Dunkeln, an der Spitze stehen sie im Licht
-  const auf = { schirm: 0.3, wolke: 0.05, flamme: -0.12, weide: -0.1, strauch: 0.25 }[art];
+  const N = new Netz(), r = rng(saat), { A, W, H, art } = G; A.forEach((P, i) => N.rohr(fein ? P : [P[0], P[Math.floor(P.length / 2)], P[P.length - 1]], fein ? (i ? 4 : 7) : i ? 3 : 4, f.holz, i ? f.ast : f.ast)); let V = 0; for (const w of W) V += (w[3] * w[3] * w[4]) ** (2 / 3); const alle = art === 'strauch' ? (fein ? 90 : 30) : fein ? 250 : 74, gr = Math.sqrt(V / alle) * (fein ? 2.5 : 2.9), kachel = KACHEL[art][saat % KACHEL[art].length], auf = { schirm: 0.3, wolke: 0.05, flamme: -0.12, weide: -0.1, strauch: 0.25 }[art];
   for (const [x, y, z, a, b] of W) {
     N.kern(x, y, z, a * (fein ? 0.62 : 0.78), b * (fein ? 0.62 : 0.78), f.tief, f.hell, fein, kachel); const n = Math.max(6, Math.round((alle * (a * a * b) ** (2 / 3)) / V)); for (let k = 0; k < n; k++) {
-      const cy = 1 - (2 * (k + 0.5)) / n, s = Math.sqrt(Math.max(0, 1 - cy * cy)), w = k * 2.399963 + saat, d = [Math.cos(w) * s, cy, Math.sin(w) * s], q = 0.72 + 0.28 * r(), X = x + d[0] * a * q, Y = y + d[1] * b * q, Z = z + d[2] * a * q, no = [d[0] * 0.9, d[1] * 0.8 + 0.4, d[2] * 0.9];
-      const licht = klemm(0.28 + 0.62 * (cy * 0.5 + 0.5) + 0.35 * ((Y / H) - 0.6) + (r() - 0.5) * 0.16, 0, 1), F = [0, 1, 2].map((i) => misch(f.tief[i], f.hell[i], licht)), T = f.tupf && r() < f.tupf.wie * 1.5 ? [0, 1, 2].map((i) => misch(F[i], f.tupf.f[i], 0.85)) : null, C = T || F, K = T ? 3 : kachel;       // was blüht, trägt Dolden (Kachel 3)
-      for (let e = 0, m = fein ? 2 : 1; e < m; e++) {
-        const v = r() * TAU + e * 2.1, l = Math.min(gr * (1.15 + 0.6 * r()), fein ? 9 : a * (art === 'strauch' ? 1.45 : 1.9)), b0 = l * (0.42 + 0.3 * f.breit);
-        if (fein) { const t0 = [d[0] * 0.8 + Math.cos(v) * 0.62, d[1] * 0.62 + auf + (r() - 0.5) * 0.7, d[2] * 0.8 + Math.sin(v) * 0.62], tl = Math.hypot(...t0) || 1, u = t0.map((g) => g / tl); N.zweig(X - u[0] * l * 0.66, Y - u[1] * l * 0.66, Z - u[2] * l * 0.66, no, u, quer(u, r() * TAU), l, b0, C.map((g) => g * 0.72), C.map((g) => g * 1.3), K, true); continue; }
-        // Fern sind es wenige große Tafeln; die liegen auf der Wolke wie Schindeln, damit sie auch von jeder Seite dicht ist
-        const t0 = [Math.cos(v), (r() - 0.66) * 1.1, Math.sin(v)], p = t0[0] * d[0] + t0[1] * d[1] + t0[2] * d[2], t = t0.map((g, i) => g - d[i] * p * 0.75), tl = Math.hypot(...t) || 1, u = t.map((g) => g / tl), q0 = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]], ql = Math.hypot(...q0) || 1; N.zweig(X - u[0] * l * 0.45, Y - u[1] * l * 0.45, Z - u[2] * l * 0.45, no, u, q0.map((g) => g / ql), l, b0, C.map((g) => g * 0.92), C.map((g) => g * 1.12), K);
-      }
+      const cy = 1 - (2 * (k + 0.5)) / n, s = Math.sqrt(Math.max(0, 1 - cy * cy)), w = k * 2.399963 + saat, d = [Math.cos(w) * s, cy, Math.sin(w) * s], q = 0.72 + 0.28 * r(), Y = y + d[1] * b * q;
+      const licht = klemm(0.28 + 0.62 * (cy * 0.5 + 0.5) + 0.35 * ((Y / H) - 0.6) + (r() - 0.5) * 0.16, 0, 1), F = [0, 1, 2].map((i) => misch(f.tief[i], f.hell[i], licht)), T = f.tupf && r() < f.tupf.wie * 1.5 ? [0, 1, 2].map((i) => misch(F[i], f.tupf.f[i], 0.85)) : null;       // was blüht, trägt Dolden (Kachel 3)
+      zweige(N, r, x + d[0] * a * q, Y, z + d[2] * a * q, d, auf, gr, fein ? 9 : a * (art === 'strauch' ? 1.45 : 1.9), 0.42 + 0.3 * f.breit, T || F, T ? 3 : kachel, fein);
     }
   }
   if (art === 'weide') { const n = fein ? 80 : 26, ziel = (v, e) => [Math.cos(v + e) * 0.25, -0.95, Math.sin(v + e) * 0.25]; for (let k = 0; k < n; k++) { const [x, y, z, a] = W[k % (W.length - 1)], v = k * 2.399963, q = a * (0.5 + 0.6 * r()), X = x + Math.cos(v) * q, Z = z + Math.sin(v) * q, lang = H * (0.22 + 0.26 * r()), m = fein ? 4 : 2, dreh = (r() - 0.5) * 1.5; for (let e = 0; e < m; e++) { const t = (e + 0.5) / m, F = [0, 1, 2].map((i) => misch(f.hell[i], f.tief[i], t * 0.6)), u = ziel(v, e), w = v + 1.5708 + dreh, ul = Math.hypot(...u); N.zweig(X + Math.cos(v) * (t - 0.5 / m) * 0.5, y - lang * (t - 0.5 / m), Z + Math.sin(v) * (t - 0.5 / m) * 0.5, [Math.cos(v), 0.25, Math.sin(v)], u.map((g) => g / ul), [Math.cos(w), 0, Math.sin(w)], (lang / m) * 1.7, gr * 0.42, F, F.map((g) => g * 1.12), 4, false, !fein); } } }
+  return N.fertig();
+}
+
+/** Nummer des Laubs unter den Oberflächen der Bauhütte (FL.laub in bauhuette/werkzeug.js) */
+export const LAUBSTOFF = 24;
+/**
+ * Belaubt ein fremdes Netz. Bäume, die eine erschaffene Welt aus Bauplänen streut (schoepfung/welten.js), haben Kronen aus glatten Kugeln; ihr Laub zeichnet sonst der Stoff der Bauhütte, den gestreute Arten
+ * nicht tragen. Hier wachsen aus genau diesen Flächen Zweige, in ihrer Farbe; die Flächen selbst rücken nach innen und werden der dunkle Kern.
+ * @param {object} m Netz mit stoff: vier Zahlen je Ecke, die erste modulo 64 ist die Oberfläche @returns {object|null} Netz mit Angaben für den Blattstoff; null, wenn daran kein Laub ist
+ */
+export function belaube(m, fein, saat = 7) {
+  const { position: p, normal: n, color: c, index: I, stoff } = m; if (!stoff) return null; const N = new Netz(), r = rng(saat), T = [], A = []; let F = 0, lo = 1e9, hi = -1e9, rad = 0; const ist = (v) => stoff[v * 4] % 64 === LAUBSTOFF, P = (v) => [p[v * 3], p[v * 3 + 1], p[v * 3 + 2]];
+  for (let k = 0; k < I.length; k += 3) { if (!ist(I[k])) continue; const [a, b, d] = [P(I[k]), P(I[k + 1]), P(I[k + 2])], u = b.map((x, i) => x - a[i]), v = d.map((x, i) => x - a[i]); F += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; T.push(k); A.push(F); for (const q of [a, b, d]) { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); rad = Math.max(rad, Math.hypot(q[0], q[2])); } } if (!T.length || F <= 0) return null;
+  const alle = fein ? 250 : 70, gr = Math.sqrt(F / alle) * (fein ? 0.86 : 0.95), schlank = hi - lo > rad * 3.2, kachel = schlank ? 2 : [0, 6, 1][saat % 3], neu = new Map(), ecke = (v) => { let e = neu.get(v); if (e === undefined) { const l = ist(v), t = l ? gr * 0.7 : 0, h = l ? 0.4 : 1, [x, y, z] = P(v), w = Math.atan2(z, x) * rad; neu.set(v, (e = N.ecke(x - n[v * 3] * t, y - n[v * 3 + 1] * t, z - n[v * 3 + 2] * t, n[v * 3], n[v * 3 + 1], n[v * 3 + 2], [0, 1, 2].map((i) => (c[v * 3 + i] / 255) * h), l ? zick(y / gr / 1.5) : 0, l ? zick(w / gr / 1.5) * 2 - 1 : 0, l ? kachel : -1, 0, !fein))); } return e; };
+  for (const v of I) N.i.push(ecke(v));
+  let k = 0; for (let j = 0; j < alle; j++) { const ziel = ((j + r()) / alle) * F; while (A[k] < ziel && k < T.length - 1) k++; let a = r(), b = r(); if (a + b > 1) { a = 1 - a; b = 1 - b; } const V = [I[T[k]], I[T[k] + 1], I[T[k] + 2]], w = [1 - a - b, a, b], von = (f, i) => w[0] * f[V[0] * 3 + i] + w[1] * f[V[1] * 3 + i] + w[2] * f[V[2] * 3 + i], d = [0, 1, 2].map((i) => von(n, i)), dl = Math.hypot(...d) || 1, e = d.map((x) => x / dl), hell = (0.82 + 0.3 * e[1] + 0.24 * (r() - 0.5)) / 255; zweige(N, r, von(p, 0) - e[0] * gr * 0.12, von(p, 1) - e[1] * gr * 0.12, von(p, 2) - e[2] * gr * 0.12, e, schlank ? -0.12 : 0.05, gr, fein ? 9 : rad * 0.8, 0.54, [0, 1, 2].map((i) => von(c, i) * hell), kachel, fein); }
   return N.fertig();
 }
 

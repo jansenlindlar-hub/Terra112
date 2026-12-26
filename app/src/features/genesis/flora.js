@@ -18,7 +18,7 @@ import { Siedlung } from './siedlung.js';
 import { Rasen } from './rasen.js';
 import { einstimmen } from './farbklang.js';
 import { gewand, lage, rauschen } from './stoff.js';
-import { allee, gestruepp, haine, pflanze } from './haine.js';
+import { allee, belaube, gestruepp, haine, pflanze } from './haine.js';
 import { LAUB_FARBE, LAUB_MAIN, LAUB_NORMAL, LAUB_VERTEX, laubPars, laubTiefe, laubbild } from './laub.js';
 import { KLEID, KLEID_PARS, OHNE } from './kleid.js';
 import { lichtung, wachsen } from './meer/lichtung.js';
@@ -174,7 +174,7 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
 
   /** Eine Art fertig machen: Netze, Bild, Material. Rund zehn Millisekunden – deshalb höchstens eine je Bild. */
   _grow({ a, tile, calm }) {
-    const height = a.height, radius = a.radius, haus = a.dom === 'bauwerk', cls = haus || a.ort_ ? 0 : CLASS.findIndex((c) => height >= c.min), size = Math.max(radius * 2, height) * 1.05, Z = a.zeig || a, netz = [Z.mesh, Z.lod], laub = !!netz[0].blatt?.some((x, i) => i % 4 === 2 && x > 63), form = { value: new THREE.Vector4(radius, a.dom === 'form' ? 1 : 0, a.ort === 'himmel' || a.himmel ? 1 : a.ort === 'luft' ? 0.7 : 0, a.mass || 1) }, kind = { value: new THREE.Vector4(height, a.art === 'pflanze' || a.ort_ ? a.wind ?? 0.4 : 0, Math.min(1, a.glow || 0), calm ? 1 : 0.02) };
+    const height = a.height, radius = a.radius, haus = a.dom === 'bauwerk', cls = haus || a.ort_ ? 0 : CLASS.findIndex((c) => height >= c.min), size = Math.max(radius * 2, height) * 1.05, Z = a.zeig || a, netz = [Z.mesh, Z.lod].map((m, i) => (m.stoff && belaube(m, !i, tile + 7)) || m), laub = !!netz[0].blatt?.some((x, i) => i % 4 === 2 && x > 63), form = { value: new THREE.Vector4(radius, a.dom === 'form' ? 1 : 0, a.ort === 'himmel' || a.himmel ? 1 : a.ort === 'luft' ? 0.7 : 0, a.mass || 1) }, kind = { value: new THREE.Vector4(height, a.art === 'pflanze' || a.ort_ ? a.wind ?? 0.4 : 0, Math.min(1, a.glow || 0), calm ? 1 : 0.02) };
     const geo = (m) => {
       const g = new THREE.BufferGeometry(); let { position: p, color: c } = m; if (this.rasen && lage.klang && !a.ort_ && !a.hain && !a.farbecht) c = einstimmen(c, lage.klang, { zieh: a.dom === 'mensch' || a.geist ? 0.3 : 0.62, stimmung: a.stimmung || 0, glut: a.glow || 0, haus, himmel: a.ort === 'himmel' || a.ort === 'luft' });
       // Ein Haus bekommt ein Fundament (die Füße der Wände reichen in den Hang) und in der Deckkraft den Vermerk, was leuchtet
