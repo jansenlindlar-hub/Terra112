@@ -42,7 +42,7 @@ Weltregion. Das ersetzt keine echten Kacheln aus Tokio oder Lagos, aber es prüf
 ## Neu in Fassung 13: Sag es, und es steht in der Welt
 
 **GENESIS erschafft, was man sagt.** Getippt oder gesprochen, in ganzen Sätzen: „Bau mir ein Haus auf Stelzen am See“, „Ein Drache mit drei
-Köpfen, der einen Schatz bewacht“, „Der Ritter soll einen roten Schal tragen“, „Mach ein Portal in eine Welt aus Süßigkeiten“. Es kennt 672
+Köpfen, der einen Schatz bewacht“, „Der Ritter soll einen roten Schal tragen“, „Mach ein Portal in eine Welt aus Süßigkeiten“. Es kennt 676
 Dinge, Wesen und Gebäude und setzt sie frei zusammen: auf-, an- und ineinander, aus anderem Stoff, in anderer Farbe und Größe, mit Beinen,
 Flügeln oder Rädern. Menschen und Tiere tragen und halten rund 200 Kleidungsstücke und Dinge. Was es nicht kennt, kann man ihm beibringen („Ein
 Wuschel ist ein kleiner blauer Hund mit Hut“), und was es noch nie gab, erfindet es selbst: „Erfinde etwas, das mit Wind Wasser den Hügel hinauf
@@ -68,7 +68,7 @@ Bäume aus Blättern, durchsichtiges Wasser, Wolken mit Volumen. In der Ferne ze
 dem Geschehen richten.
 
 **Es lernt.** Der Erfinder beginnt jede Suche mit dem, was sich bewährt hat, und wandelt es ab. Bei gleicher Rechenzeit sind seine Entwürfe damit
-rund 19 % besser bewertet als beim Würfeln. Alle Zahlen zum Nachrechnen: `docs/messlatte.md`.
+rund 20 % besser bewertet als beim Würfeln. Alle Zahlen zum Nachrechnen: `docs/messlatte.md`.
 
 Was gemessen ist und was nicht: `docs/pruefbericht-13.md`.
 

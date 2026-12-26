@@ -1,5 +1,5 @@
 // Automatisch erzeugt von tools/make-shell.mjs – nicht von Hand ändern.
-self.TERRA_BUILD = '61ab39692a';
+self.TERRA_BUILD = '17afa498b7';
 self.TERRA_FILES = [
  "./",
  "assets/data/land-50m.json",
@@ -448,6 +448,7 @@ self.TERRA_FILES = [
  "src/features/genesis/schoepfung/worte.js",
  "src/features/genesis/schoepfung/wortschatz.js",
  "src/features/genesis/schoepfung/wunderbauten.js",
+ "src/features/genesis/schoepfung/wunschlesen.js",
  "src/features/genesis/schwarm.js",
  "src/features/genesis/siedlung.js",
  "src/features/genesis/sound.js",

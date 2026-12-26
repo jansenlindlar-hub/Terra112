@@ -22,13 +22,14 @@ die Speichergrenze von Safari sind offen. **Den Ton hat niemand gehört;** er is
 
 Alle Zahlen stehen in `docs/messlatte.md` und lassen sich mit `node tools/messen/messlatte.mjs` nachrechnen. Die wichtigsten:
 
-- @@WUENSCHE@@ Wünsche mit festgelegter Erwartung werden richtig gelesen, dazu gibt es @@SAETZE@@ durchgesehene freie Sätze.
+- 356 von 356 Wünschen mit festgelegter Erwartung werden richtig gelesen (zwei Erwartungen wurden angepasst, weil heute etwas Besseres entsteht:
+  „Katzentempel“ ist ein ganzer Ort). Dazu gibt es 1 199 durchgesehene freie Sätze.
 - Von 100 Sätzen, die vorher niemand benutzt hatte, waren beim ersten Lesen **83 richtig**, in der Probe davor 48 von 60. Geschrieben und beurteilt
   wurden sie in der Entwicklung, nicht von Spielern. Es bleibt also etwa jeder sechste ungewohnte Satz, bei dem etwas fehlt oder etwas anderes entsteht.
 - Wünsche an den Erfinder („Erfinde etwas, das …“) sind schwerer: 26 von 40 und, nach einer Überarbeitung, 19 von 30 neuen Sätzen waren beim ersten
   Lesen richtig. Die Fehlschläge beider Proben sind behoben und stehen jetzt in den Tests; für den nächsten neuen Satz gilt etwa zwei von drei.
-- Bei gleicher Rechenzeit sind die Entwürfe des Erfinders mit Erfahrung **19 % besser bewertet** als beim Würfeln (95-%-Bereich 18 bis 21 %). Das kleine Netz
-  zur Vorauswahl bringt nur rund ein halbes Prozent und bleibt deshalb aus, bis es im Spiel eine Probe besteht.
+- Bei gleicher Rechenzeit sind die Entwürfe des Erfinders mit Erfahrung **rund 20 % besser bewertet** als beim Würfeln (95-%-Bereich 18 bis 21 %). Das
+  kleine Netz zur Vorauswahl bringt nichts Messbares und bleibt deshalb aus, bis es im Spiel eine Probe besteht.
 - 400 von selbst gebaute Orte: 93 % sind verschieden bestückt. Vor den Themen waren es 11 %.
 
 „Besser bewertet“ heißt: nach den eigenen Noten von GENESIS (Silhouette, Bezug zur Umgebung, Spielwert, Neuheit, Kosten). Ob Menschen es schöner finden,

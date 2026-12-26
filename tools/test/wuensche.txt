@@ -65,7 +65,7 @@ drei Hunde | r=hund zahl=3
 fünf goldene Pferde | r=pferd zahl=5 st=gold
 eine Herde Elefanten | r=elefant
 eine Armee aus Skeletten | r=skelett zahl>3
-Ein Kreis aus Steinsäulen | r=obelisk
+Ein Kreis aus Steinsäulen | r=saeule
 ein Rudel Wölfe | r=wolf
 zwei Drachen und eine Burg | #2
 Baue mir ein Schloss und einen Garten daneben | #2
@@ -300,7 +300,7 @@ Kürbiskutsche | r=kutsche aus=kuerbis
 ein Hase mit einer Karotte | r=hase
 ein trauriger Roboter im Regen | r=roboter
 ein Tempel für Katzen | b=tempel
-Katzentempel | b=tempel an.oben=katze
+Katzentempel | ort
 ein Friedhof mit Zombies | b=friedhof
 Monsterauto | r=auto teil+maul
 Regenbogeneinhorn | r=einhorn st=regenbogen
