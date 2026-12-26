@@ -7,7 +7,7 @@
 // Läuft im Rechenfaden. y nach oben, z nach vorn, Meter; Quader und Walzen stehen auf ihrem Fuß, Kugeln und Ringe haben ihre
 // Mitte dort, wo man sie hinsetzt.
 
-import { FL, ZWEISEITIG } from '../bauhuette/werkzeug.js';
+import { FL, GLIEDER, ZWEISEITIG } from '../bauhuette/werkzeug.js';
 import { Former, FARBEN, STOFFE, UMRISS, auf, farbe, lage } from './formen.js';
 import { zeichne } from './fuegen.js';
 import { REZEPTE } from './wissen.js';
@@ -31,6 +31,12 @@ export class Stift extends Former {
   // ───────────────────────────────────────────────────────────────── Körper ──
 
   q(x, y, z, w, h, t, s, o = {}) { if (o.unsichtbar) { this.mit(lage(this.T, [x, y, z], o.d), () => this._stoss(w, h, t, 0, {})); return this; } if (this.winzig(Math.max(w, h, t))) return this; const [f, l, g] = this._t(s); this.mit(lage(this.T, [x, y, z], o.d), () => { this.mit(lage(this.T, [0, h / 2, 0]), () => this.quader(w, h, t, f, l, { oben: o.oben, obenZ: o.obenZ, g: o.g ?? g })); this._stoss(w, h, t, 0, o); }); return this; }
+  /** Nur die Vorderseite eines Steins, der ringsum in der Mauer steckt: 4 Ecken statt 24. d: Drehung um die Senkrechte, t: Abstand der Fläche von der Mitte */
+  stirn(x, y, z, w, h, t, s, d = 0, gl = null) { if (this.winzig(Math.max(w, h))) return this; const [f, l, g] = this._t(s); this.mit(lage(this.T, [x, y, z], [0, d, 0]), () => { this._neu(0, h / 2, 0); this._flach([[-w / 2, 0, t], [w / 2, 0, t], [w / 2, h, t], [-w / 2, h, t]], f, l, gl ?? g); }); return this; }
+  /** Eine Leiste auf einer Wand: vorn und an den beiden langen Seiten, hinten nicht. Maße und Fuß wie q */
+  leiste(x, y, z, w, h, t, s) { if (this.winzig(Math.max(w, h))) return this; const [f, l, g] = this._t(s); this.mit(lage(this.T, [x, y, z]), () => { this._neu(0, h / 2, 0); const a = w / 2, b = t / 2; this._flach([[-a, 0, b], [a, 0, b], [a, h, b], [-a, h, b]], f, l, g); if (h >= w) { this._flach([[a, 0, b], [a, 0, -b], [a, h, -b], [a, h, b]], f, l, g); this._flach([[-a, 0, -b], [-a, 0, b], [-a, h, b], [-a, h, -b]], f, l, g); } else { this._flach([[-a, h, b], [a, h, b], [a, h, -b], [-a, h, -b]], f, l, g); this._flach([[-a, 0, -b], [a, 0, -b], [a, 0, b], [-a, 0, b]], f, l, g); } }); return this; }
+  /** Eine Schindel: Oberseite und Stirn */
+  schindel(x, y, z, w, t, dick, s) { if (this.winzig(Math.max(w, t))) return this; const [f, l, g] = this._t(s, 0.16); this.mit(lage(this.T, [x, y, z]), () => { this._neu(0, 0, 0); const a = w / 2, b = t / 2; this._flach([[-a, dick, b], [a, dick, b], [a, dick, -b], [-a, dick, -b]], f, l, g); this._flach([[-a, 0, b], [a, 0, b], [a, dick, b], [-a, dick, b]], f, l, g); }); return this; }
   w(x, y, z, r0, r1, h, s, o = {}) { if (this.winzig(Math.max(r0, r1, h * 0.5) * 2)) return this; const [f, l, g] = this._t(s); this.mit(lage(this.T, [x, y, z], o.d), () => { this.mit(lage(this.T, [0, h / 2, 0]), () => this.walze(r0, r1, h, f, l, { n: o.n || 0, deckel: o.deckel !== false, g: this._hell(o.g ?? g), dreh: o.dreh || 0 })); this._stoss(0, h, 0, Math.max(r0, r1 * 0.8), o); }); return this; }
   k(x, y, z, r, s, o = {}) { const [a, b, c] = Array.isArray(r) ? r : [r, r, r]; if (this.winzig(Math.max(a, b, c) * 2)) return this; const [f, l, g] = this._t(s); this.mit(lage(this.T, [x, y, z], o.d), () => { this.kugel(a, b, c, f, l, { von: o.von, bis: o.bis, g: this._hell(o.g ?? g), wild: o.wild }); if (!o.d) this.mit(lage(this.T, [0, -b, 0]), () => this._stoss(0, b * 2, 0, Math.min(a, c) * 0.86, o)); }); return this; }
   o(x, y, z, R, r, s, o = {}) { if (this.winzig(R * 2)) return this; const [f, l, g] = this._t(s); this.mit(lage(this.T, [x, y, z], o.d), () => this.ring(R, r, f, l, { bogen: o.bogen, ab: o.ab, g: this._hell(o.g ?? g) })); return this; }
@@ -49,11 +55,11 @@ export class Stift extends Former {
 
   /**
    * Alles in f liegt in dieser Lage. o: { d: Drehung [x, y, z] in Grad, s: Größe, glied }
-   * glied: { art, um: Drehpunkt, achse, tempo, weite, welle } – dreht · schwingt · schwebt · laeuft (Beine und Arme, jedes um seine
+   * glied: { art, um: Drehpunkt, achse, tempo, weite, welle } – dreht · schwingt · haengt (jedes Stück an seinem Punkt) · schwebt · laeuft (Beine und Arme, jedes um seine
    * Hüfte) · flattert (Flügelpaar, um: [Schulter, Höhe]) · wellt (seitlich) · wogt (auf und ab), beides ab um nach hinten · rollt
    */
   gr(x, y, z, o, f) {
-    const T = this.T, alt = this.glied; this.T = lage(T, [x, y, z], o.d, o.s ?? 1); if (o.glied && !alt && this.nr < 3) { const q = o.glied, k = (this.glied = ++this.nr), R = this.T.R, s = this.T.s, a = q.achse || (q.art === 'wellt' || q.art === 'wogt' ? [0, 0, -1] : q.gegen ? [0, -1, 0] : [0, 1, 0]), l = Math.hypot(...a) || 1, w = q.art === 'dreht' || !q.art ? 1 : q.weite ?? 0.35, A = [0, 1, 2].map((i) => ((R[i * 3] * a[0] + R[i * 3 + 1] * a[1] + R[i * 3 + 2] * a[2]) / l) * w * (q.art === 'schwebt' ? s : 1)), n = ['dreht', 'schwingt', 'schwebt', 'laeuft', 'flattert', 'wellt', 'wogt', 'rollt'].indexOf(q.art || 'dreht'), P = auf(this.T, ...(q.um || [0, 0, 0])); this.gelenk = n === 3 ? P[1] : null; if (n === 3) { P[0] = 0; if (q.hz !== undefined) this.hz = auf(this.T, 0, 0, q.hz)[2]; } if (n === 4) { P[0] = Math.abs((q.um?.[0] || 0) * s); P[2] = (q.welle ?? 0.35) / s; } if (n === 5 || n === 6) P[0] = (q.welle ?? 1) / s; if (n === 7) P[0] = 0; this.K.punkte.push(['glied', k, ...P, Math.max(0, n), ...A, q.tempo ?? 0.6]); }
+    const T = this.T, alt = this.glied; this.T = lage(T, [x, y, z], o.d, o.s ?? 1); if (o.glied && !alt && this.nr < GLIEDER) { const q = o.glied, k = (this.glied = ++this.nr), R = this.T.R, s = this.T.s, a = q.achse || (q.art === 'wellt' || q.art === 'wogt' ? [0, 0, -1] : q.gegen ? [0, -1, 0] : [0, 1, 0]), l = Math.hypot(...a) || 1, w = q.art === 'dreht' || !q.art ? 1 : q.weite ?? 0.35, A = [0, 1, 2].map((i) => ((R[i * 3] * a[0] + R[i * 3 + 1] * a[1] + R[i * 3 + 2] * a[2]) / l) * w * (q.art === 'schwebt' ? s : 1)), n = ['dreht', 'schwingt', 'schwebt', 'laeuft', 'flattert', 'wellt', 'wogt', 'rollt', 'haengt'].indexOf(q.art || 'dreht'), P = auf(this.T, ...(q.um || [0, 0, 0])); this.gelenk = n === 3 ? P[1] : null; if (n === 3) { P[0] = 0; if (q.hz !== undefined) this.hz = auf(this.T, 0, 0, q.hz)[2]; } if (n === 4) { P[0] = Math.abs((q.um?.[0] || 0) * s); P[2] = (q.welle ?? 0.35) / s; } if (n === 5 || n === 6) P[0] = (q.welle ?? 1) / s; if (n === 7 || n === 8) P[0] = 0; this.K.punkte.push(['glied', k, ...P, Math.max(0, n), ...A, q.tempo ?? 0.6]); }
     f(this); this.T = T; this.glied = alt; if (!alt) this.hz = this.gelenk = null; this.K.dreht = 64 * alt; return this;
   }
   /** Gleich noch einmal in ein bestehendes Glied (linkes und rechtes Bein gehören zusammen) */

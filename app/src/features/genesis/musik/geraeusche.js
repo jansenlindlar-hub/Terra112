@@ -137,7 +137,7 @@ export const GERAEUSCHE = {
  */
 export const ECHT = {
   atem: [['schauer', 'atem5', 0.94], ['schauer', 'atem6', 0.9], ['schauer', 'atem1'], ['schauer', 'atem3', 0.92], ['schauer', 'atem7']], knarz: [['schauer', 'stoehn1', 0.62], ['schauer', 'kratz1', 0.8], ['schauer', 'stoehn2', 0.58], ['schauer', 'kratz2', 0.72]], holz: [['schauer', 'knarz4'], ['schauer', 'knarz5', 0.8], ['schauer', 'knarz7', 0.84]],
-  tuer: [['schauer', 'knarz1'], ['schauer', 'knarz2'], ['schauer', 'knarz3'], ['schauer', 'knarz6', 0.9]], aechzen: [['schauer', 'reibe1', 0.8], ['schauer', 'reibe3', 0.9], ['schauer', 'gongkratz', 0.7]], klopf: [['schauer', 'klopf1', 0.86], ['schauer', 'klopf2', 0.8], ['schauer', 'klopf3', 0.78]], herz: [['trommel', 'herz'], ['trommel', 'herz', 1.16]],
+  tuer: [['schauer', 'knarz1'], ['schauer', 'knarz2'], ['schauer', 'knarz3'], ['schauer', 'knarz6', 0.9]], aechzen: [['schauer', 'reibe1', 0.8], ['schauer', 'reibe3', 0.9], ['schauer', 'gongkratz', 0.7]], klopf: [['schauer', 'klopf1', 0.86], ['schauer', 'klopf2', 0.8], ['schauer', 'klopf3', 0.78]],
 };
 /** Rechnet eine Fassung eines Geräuschs. @returns {{ D: Float32Array[], sr: number }} */
 export function geraeusch(name, v = 0) {

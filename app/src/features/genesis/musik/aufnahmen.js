@@ -12,7 +12,7 @@
 
 const GEDULD = 9000, WIEDER = 30000, ZUGLEICH = 3, GEPACKT = 7e6, VORLAUF = 0.07;            // ms Wartezeit, ms bis zum nächsten Versuch, Dekodierer nebeneinander, Bytes gepackter Dateien, s
 const VORLAEUFE = [0, 529, 576, 1105, 1681];                                                    // so viele Abtastwerte bleiben je nach Dekodierer vorn stehen (529 vom Entpacken, 576 vom Packen)
-const FREI = 5.5;                                                                            // weiter als so viele Halbtöne wird keine Aufnahme umgestimmt
+const FREI = 5.5;                                                                            // weiter als so viele Halbtöne wird keine Aufnahme umgestimmt, es sei denn, das Verzeichnis erlaubt mehr (Wassertropfen)
 
 /** Holt das Verzeichnis (ohne Kennung) oder die gepackten Töne eines Instruments aus der Bibliothek der App */
 async function holen(id = null) {
@@ -28,7 +28,7 @@ export class Aufnahmen {
   /** Liest das Verzeichnis, einmal. @returns {Promise<boolean>} gibt es die Bibliothek? */
   bereit() {
     if (this.da) return Promise.resolve(true); if (this.laedt) return this.laedt; if (!this._kann() || performance.now() < (this.nein || 0)) return Promise.resolve(false);
-    this.laedt = frist(Promise.resolve().then(() => this.hole(null)), GEDULD).then((m) => { for (const e of m?.items || []) if (Array.isArray(e.meta?.toene) && e.files?.audio) this.I.set(e.id, { id: e.id, sr: e.meta.sr, k: e.meta.k, toene: e.meta.toene, namen: e.meta.namen || null }); this.da = this.I.size > 0; if (!this.da) this.nein = performance.now() + WIEDER; return this.da; }, () => { this.nein = performance.now() + WIEDER; return false; }).finally(() => { this.laedt = null; });
+    this.laedt = frist(Promise.resolve().then(() => this.hole(null)), GEDULD).then((m) => { for (const e of m?.items || []) if (Array.isArray(e.meta?.toene) && e.files?.audio) this.I.set(e.id, { id: e.id, sr: e.meta.sr, k: e.meta.k, toene: e.meta.toene, namen: e.meta.namen || null, frei: e.meta.frei || FREI }); this.da = this.I.size > 0; if (!this.da) this.nein = performance.now() + WIEDER; return this.da; }, () => { this.nein = performance.now() + WIEDER; return false; }).finally(() => { this.laedt = null; });
     return this.laedt;
   }
   _kann() { return typeof this.c?.decodeAudioData === 'function' || typeof OfflineAudioContext !== 'undefined'; }
@@ -39,7 +39,7 @@ export class Aufnahmen {
    */
   wo(name, m, nr = 0) {
     const I = this.I.get(name); if (!I) return null; if (I.namen) { const j = I.namen.indexOf(m); return j < 0 ? null : { k: `${name}|${j}`, I, j }; }
-    let b = 99; for (const t of I.toene) b = Math.min(b, Math.abs(t[0] - m)); if (b > FREI) return null; const L = []; I.toene.forEach((t, j) => { if (Math.abs(t[0] - m) <= b + 0.4) L.push(j); }); const j = L[Math.abs(Math.round(nr)) % L.length]; return { k: `${name}|${j}`, I, j };
+    let b = 99; for (const t of I.toene) b = Math.min(b, Math.abs(t[0] - m)); if (b > I.frei) return null; const L = []; I.toene.forEach((t, j) => { if (Math.abs(t[0] - m) <= b + 0.4) L.push(j); }); const j = L[Math.abs(Math.round(nr)) % L.length]; return { k: `${name}|${j}`, I, j };
   }
   /** Liegt die Datei dieses Instruments schon da? */
   liegt(name) { return this.roh.has(name); }

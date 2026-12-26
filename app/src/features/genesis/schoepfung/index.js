@@ -18,6 +18,10 @@ import { Portale } from './portal.js';
 import { Welten, zugVon } from './welten.js';
 import { Wetter } from './wetter.js';
 import { Regeln } from './regeln.js';
+import { Geist } from './geist.js';
+import { WT } from './werkteile.js';
+import { Triebwerk } from './triebwerk.js';
+import { erklaere, nenne } from './erfinder.js';
 import { REZEPTE } from './wissen.js';
 import { schacht } from '../unten/schacht.js';
 
@@ -26,7 +30,7 @@ const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), WOERTER_HOECHST = 120, l
 export class Schoepfung {
   constructor(spiel) {
     this.spiel = spiel; this.app = spiel.app; this.bauh = spiel.bauh; this.glieder = glieder; this.fuell = fuell; this.letzt = null; this.geht = false; this.gelernt = []; this.see = []; this.weg0 = null;
-    this.wesen = new Wesen(this); this.portale = new Portale(this); this.welten = new Welten(this); this.wetter = new Wetter(this); this.regeln = new Regeln(this); this.geist = null; this.bauer = null;
+    this.wesen = new Wesen(this); this.portale = new Portale(this); this.welten = new Welten(this); this.wetter = new Wetter(this); this.regeln = new Regeln(this); this.geist = new Geist(this); this.trieb = new Triebwerk(this); this.bauer = null;
   }
   get unten() { return this.spiel.tiefe?.unten || null; }
   /** Der Boden unter allem: die Welt oben oder die Tiefe */
@@ -43,16 +47,16 @@ export class Schoepfung {
   }
 
   // ───────────────────────────────────────────────────────── Kommen und Gehen ──
-  betritt(place) { const alt = place.nachLuft; place.nachLuft = (S, dt) => { alt?.(S, dt); this.wetter.luft(S, dt); }; this.wetter.betritt(); this._seen(); this.portale.sperre = 3; setTimeout(() => { if (this.spiel.place === place) { this.bauh._stoffOben(); this.bauh._faden(); } }, 6000); }
+  betritt(place) { const alt = place.nachLuft; place.nachLuft = (S, dt) => { alt?.(S, dt); this.wetter.luft(S, dt); }; this.wetter.betritt(); this._seen(); this.wesen.bord.betritt(place); this.portale.sperre = 3; setTimeout(() => { if (this.spiel.place === place) { this.bauh._stoffOben(); this.bauh._faden(); } }, 6000); }
   /** Der Schritt durch ein Tor ist geschafft. W: die Welt oder null (daheim) */
   angekommen(W, von) {
-    if (W) { W.b++; const P = this.app.player.pos, be = this.app.rig.bearing, x = P.x - Math.sin(be) * 9, z = P.z + Math.cos(be) * 9; if (!this.bauh.s.L.some((b) => b.w === W.i && b.ziel?.art === 'heim')) this.portale.baue({ art: 'heim' }, { W: this.platzAn({ r: 'portal' }, x, z, Math.atan2(P.x - x, P.z - z)), v: 9 }); this.portale.sperre = 6; if (W.neu) { W.neu = 0; this._belebe(W); } } else this.portale.sperre = 6; void von; }
+    if (W) { W.b++; const P = this.app.player.pos, be = this.app.rig.bearing, x = W.heim ? W.heim[0] : P.x - Math.sin(be) * 9, z = W.heim ? W.heim[1] : P.z + Math.cos(be) * 9; if (!this.bauh.s.L.some((b) => b.w === W.i && b.ziel?.art === 'heim')) this.portale.baue({ art: 'heim' }, { W: this.platzAn({ r: 'portal' }, x, z, Math.atan2(P.x - x, P.z - z)), v: 9 }); this.portale.sperre = 6; if (W.neu) { W.neu = 0; this._belebe(W); } } else this.portale.sperre = 6; void von; }
   /** Wo man in der ersten Welt durch das Tor ging */
   heimweg() { return this.weg0 ? { x: this.weg0.x, z: this.weg0.z } : null; }
   raus() { if (!this.unten && !this.place?.welt && this.app.state === 'world') { const P = this.app.player.pos; this.weg0 = { x: Math.round(P.x), z: Math.round(P.z) }; } this.wesen.absteigen(); for (const w of this.wesen.L) this.wesen._raus(w); this.portale.raeume(); this.regeln.ende(); }
   verlasse() { this.wesen.verlasse(); this.portale.raeume(); this.regeln.ende(); }
 
-  frame(dt, L, nah) { if (!this.place) return; this.wesen.frame(dt, L, nah); this.portale.frame(dt, L, nah); this.regeln.frame(dt, L, nah); if (!this.unten) { this.wetter.frame(dt, L); this.bauer?.frame(dt, L, nah); } this.geist?.frame?.(dt); }
+  frame(dt, L, nah) { if (!this.place) return; this.wesen.frame(dt, L, nah); this.portale.frame(dt, L, nah); this.regeln.frame(dt, L, nah); this.trieb.frame(dt, L, nah); if (!this.unten) { this.wetter.frame(dt, L); this.bauer?.frame(dt, L, nah); } this.geist?.frame?.(dt); }
 
   // ─────────────────────────────────────────────────────────────── Zuhören ──
   /** Ein Satz des Spielers. @returns {string|null} was daraus wurde; null: Die Bauhütte soll ihn selbst lesen */
@@ -61,6 +65,16 @@ export class Schoepfung {
     const viele = T.filter((a) => a.art === 'erschaffe').length > 1, A = []; let tat = ''; for (const a of T.slice(0, 6)) { if (a.d) { a.d = pruefe(a.d); if (!a.d) continue; } tat ||= a.art; try { const r = TUN[a.art](this, a, text, viele); if (r?.text) A.push(r.text); if (r === 'alt') return null; } catch (e) { console.error('[genesis] Schöpfung', a.art, e); } }
     if (A.length) this.bauh._sagt(A.slice(0, 2).join(' ')); else if (!tat) { this.bauh.oeffne(t('schUnklar')); return 'unklar'; } sp.sichere(true); return tat;
   }
+
+  /**
+   * Etwas, das es noch nicht gab: erst nachdenken (nebenbei, geist.js), dann bauen. a: { tut, von, form, teil }
+   * still: ohne Ansage; wo: fester Ort; gib(Ergebnis von setze() oder null, plan)
+   */
+  erfindung(a, { still = false, wo = null, gib = null } = {}) {
+    const W = { ...(a.tut?.length ? { tut: a.tut } : this.geist.einfall()), von: a.von || [], form: a.form || null, mit: a.mit || [] }; this.geist.gruebeln(W, (plan) => { const sag = (x) => { if (!still && x) this.bauh._sagt(x); }; if (!plan || !this.place) { sag(t('schErfNix')); gib?.(null, null); return; } const h = this.geist.gebaut(plan), d = pruefe({ r: 'erfindung', erf: plan, ...(a.teil ? { teil: a.teil } : {}) }), r = setze(this, d, {}, { still, wo }); if (!r) { sag(t(this.unten ? 'bhEKein' : 'bhKeinPlatz')); gib?.(null, plan); return; } const p = r.w || r.b, n = nenne(plan)[l()]; if (!still) { this.zeige(p.x, p.y + Math.min(14, plan.H * 0.7), p.z); this.sound?.zeichen?.('neu'); sag(`${n}. ${t(h.art === 'erstmals' ? 'schErfNeu' : h.art === 'angepasst' ? 'schErfAngepasst' : 'schErfAlt')} ${erklaere(plan, l())}`); } this.spiel.sichere(true); gib?.(r, plan); });
+  }
+  /** „Bau es anders“ an der Tafel: gleiche Aufgabe, andere Idee, gleicher Platz */
+  erfindeNeu(e) { const q = e.b ? { b: e.b } : { w: e.w }, tut = e.p.n.flatMap((n) => WERKTEIL(n)).slice(0, 2); this.geist.gruebeln({ tut, von: [], form: null }, (plan) => { if (!plan || !this.place) { this.bauh._sagt(t('schErfNix')); return; } this.geist.gebaut(plan); this.ersetze(q, { ...this.gedanke(q), erf: plan }); this.bauh._sagt(`${nenne(plan)[l()]}. ${erklaere(plan, l())}`); this.spiel.sichere(true); }); }
 
   // ──────────────────────────────────────────────────────── Finden und Ändern ──
   /** Wovon ist die Rede? wer: Rezept, Bauwerk oder Wort; null: das zuletzt Geschaffene oder das Nächste. @returns {{ w } | { b } | null} */
@@ -118,4 +132,6 @@ export class Schoepfung {
     const S = this.spiel, g = w.l.c === 'unheimlich', L = g ? ['schGrusel1', 'schGrusel2', 'schGrusel3'] : ['schGerede1', 'schGerede2', 'schGerede3', 'schGerede4', 'schGerede5', 'schGerede6'], x = w.rede?.[l()] || t(L[(w.i + (w.sagte = (w.sagte ?? -1) + 1)) % L.length]), n = this.wesen.ruf(w); S.karte(n, x, [[t('schFolge'), () => { S._redeZu(); this.wesen.befehl('folgen', w.ruf?.toLowerCase() || w.d.r); }], [t('schWarte'), () => { S._redeZu(); w.modus = 'bleibt'; w.t = 1e9; }], [t('schTanze'), () => { S._redeZu(); w.modus = 'tanzt'; w.t = 8; }], [t('schTschuess'), () => { S._redeZu(); if (w.modus === 'bleibt') w.modus = 'streift'; }]], g); S.redet.wesen = w; S.redet.p = { x: w.x, z: w.z }; if (S.stimme.an) try { S.stimme.sprich(x, S.stimme.profil({ a: w.i * 37 + 11, g: REZEPTE[w.d.r]?.g === 'f' ? 1 : 0, s: w.i % 5 }, getLanguage(), { k: g ? 1 : 0 }), { wo: () => [w.x, w.y + 1.5, w.z], hall: g ? 0.5 : 0.18, wer: `w${w.i}`, v: 1 }); } catch { /* dann eben nur geschrieben */ }
   }
 }
+/** Wofür ein Teil da ist, ohne das Nebenbei */
+const WERKTEIL = (n) => (WT[n].art === 'ziel' && !['kammer', 'aussicht'].includes(n) ? WT[n].gibt.filter((f) => f !== 'wasser').slice(0, 1) : []);
 export { einfach, loese };

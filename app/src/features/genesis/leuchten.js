@@ -29,16 +29,3 @@ export class Leuchten {
   }
   dispose() { for (const o of [this.punkte, this.kristalle, this.strahlen]) { this.engine.scene.remove(o); o.geometry.dispose(); o.material.dispose(); } }
 }
-
-/** Glocken und Akkorde, gerechnet statt geladen */
-export class Glocke {
-  constructor(scape) { this.s = scape; }
-  /** Ein Ton. f: Frequenz, v: Lautstärke, l: Länge in Sekunden, hell 0…1 */
-  ton(f, v = 0.2, l = 2.2, hell = 0.5, in_ = 0) {
-    const c = this.s?.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime + in_, g = c.createGain(), o = c.createOscillator(), m = c.createOscillator(), mg = c.createGain(); o.frequency.value = f; m.frequency.value = f * 2.76; mg.gain.setValueAtTime(f * (0.6 + 2.4 * hell), t); mg.gain.exponentialRampToValueAtTime(f * 0.02, t + l * 0.5); m.connect(mg); mg.connect(o.frequency); o.connect(g);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0004, t + l); g.connect(this.s.master); if (this.s.reverb?.input) { const w = c.createGain(); w.gain.value = 0.7; g.connect(w); w.connect(this.s.reverb.input); } o.start(t); m.start(t); o.stop(t + l + 0.05); m.stop(t + l + 0.05);
-  }
-  akkord(grund, L, v = 0.14, l = 4.5) { L.forEach((h, i) => this.ton(grund * 2 ** (h / 12), v, l, 0.35, i * 0.11)); }
-  /** Ein tiefes Summen, das man lauter und leiser machen kann. @returns {function} (Stärke 0…1) */
-  summ(f) { const c = this.s?.ctx; if (!c) return () => {}; const g = c.createGain(), o = c.createOscillator(), p = c.createOscillator(); g.gain.value = 0; o.type = 'triangle'; o.frequency.value = f; p.frequency.value = f * 1.5; o.connect(g); p.connect(g); g.connect(this.s.master); o.start(); p.start(); let an = true; return (v) => { if (!an) return; if (v === null) { an = false; g.gain.setTargetAtTime(0, c.currentTime, 0.4); o.stop(c.currentTime + 3); p.stop(c.currentTime + 3); return; } g.gain.setTargetAtTime(0.075 * v, c.currentTime, 0.15); }; }
-}

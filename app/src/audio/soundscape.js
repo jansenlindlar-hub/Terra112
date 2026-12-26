@@ -2,7 +2,7 @@
 // audio/ambience.js), Hall nach Umgebung (audio/reverb.js) und Richtungshören über die Kopfform (HRTF).
 // Fehlt die Klangbibliothek oder kann der Browser etwas nicht, bleibt der erzeugte Klang wie bisher.
 // Wind nach Höhe und Tempo, Regen nach Wetter, Schritte, das Triebwerk des Jetpacks (jet.js) –
-// und leise Glocken, deren Tonart sich aus den Koordinaten ergibt: Jeder Ort klingt ein wenig anders.
+// und dann und wann ein Stück Musik, dessen Tonart sich aus den Koordinaten ergibt (ortsmusik.js): Jeder Ort klingt ein wenig anders.
 // Klänge, die an Dingen der Welt hängen (Wasser am Ufer, Geschirr am Café, Tram, Reifen), liegen in spatial.js.
 // Schritte klingen nach dem Untergrund: Pflaster, Asphalt, Kies, Gras, Waldboden, Erde, Sand, Fels – nass anders als trocken.
 
@@ -14,17 +14,13 @@ import { SpatialSound } from './spatial.js';
 import { SoundLibrary } from './library.js';
 import { ReverbBus, probeSurroundings } from './reverb.js';
 import { Ambience, placeListener } from './ambience.js';
-
-// Pentatonische Skalen (Halbtöne über dem Grundton)
-const SCALES = [[0, 2, 4, 7, 9], [0, 3, 5, 7, 10], [0, 2, 5, 7, 9], [0, 2, 4, 7, 11]];
+import { Ortsmusik } from './ortsmusik.js';
 
 export class Soundscape {
   constructor() {
     this.enabled = true;
     this.ctx = null;
-    this.root = 146.8;
-    this.scale = SCALES[0];
-    this._next = 0;
+    this.grund = 9;        // Tonart des Ortes, 0…11 (0: C)
     this._t = 0;
     this._thrust = 0;      // Schub des Jetpacks (Ereignis 'player:jet')
     this.jet = null;
@@ -71,15 +67,6 @@ export class Soundscape {
     this._stepSend.connect(this.reverb.input);
     this._probeT = 0; this.env = null;
 
-    // Hallraum: Verzögerung mit Rückkopplung
-    this.delay = c.createDelay(1.2);
-    this.delay.delayTime.value = 0.42;
-    const fb = c.createGain(); fb.gain.value = 0.46;
-    const damp = c.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 2100;
-    this.delay.connect(damp); damp.connect(fb); fb.connect(this.delay);
-    const wet = c.createGain(); wet.gain.value = 0.5;
-    damp.connect(wet); wet.connect(this.master);
-
     // Rauschen für Wind, Regen, Schritte
     const len = c.sampleRate * 2;
     this.noise = c.createBuffer(1, len, c.sampleRate);
@@ -100,6 +87,7 @@ export class Soundscape {
     this.helmet = new HelmetSound(c, this.master, this.noise);
     this.spatial = new SpatialSound(c, this.master, this.noise, { reverb: this.reverb, lib: this.lib });
     this.ambience = new Ambience(c, this.master, this.reverb, this.lib, this.noise);
+    this.musik = new Ortsmusik(this); this.musik.ort(this.grund);
     if (this._bound) this.spatial.bind(...this._bound);
 
     document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) this.ctx.suspend(); else if (this.enabled) this.ctx.resume(); });
@@ -149,24 +137,12 @@ export class Soundscape {
   }
 
   /** Tonart des Ortes aus seinen Koordinaten. */
-  setPlace(lat, lon) {
-    const h = hash2(Math.round(lat * 20), Math.round(lon * 20));
-    this.root = 110 * 2 ** (Math.floor(h * 12) / 12);
-    this.scale = SCALES[Math.floor(hash2(Math.round(lon * 20), Math.round(lat * 20)) * SCALES.length)];
-    this._next = this._t + 2.5;
-  }
+  setPlace(lat, lon) { this.grund = (9 + Math.floor(hash2(Math.round(lat * 20), Math.round(lon * 20)) * 12)) % 12; this.musik?.ort(this.grund); }
 
-  _bell(freq, gain) {
-    const c = this.ctx, now = c.currentTime;
-    const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = freq;
-    const o2 = c.createOscillator(); o2.type = 'sine'; o2.frequency.value = freq * 2.01;
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(gain, now + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 4.2);
-    const g2 = c.createGain(); g2.gain.value = 0.22;
-    o.connect(g); o2.connect(g2); g2.connect(g);
-    g.connect(this.master); g.connect(this.delay);
-    o.start(now); o2.start(now); o.stop(now + 4.4); o2.stop(now + 4.4);
+  /** Ein Stück Rauschen durch ein Filter: Art, Frequenz, Güte, Pegel, Dauer, Versatz, Anstieg (s). Es hallt von den Wänden zurück */
+  _tupf(type, freq, q, gain, dur, at = 0, attack = 0.008, nach = 0) {
+    const c = this.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime + at; src.buffer = this.noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t0); if (nach) f.frequency.exponentialRampToValueAtTime(nach, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + attack); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur); src.connect(f); f.connect(g); g.connect(this.master); g.connect(this._stepSend); src.start(t0, Math.random() * 1.5, dur + 0.03);
   }
 
   /**
@@ -177,17 +153,7 @@ export class Soundscape {
   step(speed, surface = 'stone', wet = 0) {
     if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return; if (this.wesen) { this.lastStep = surface; return; }       // Wesen melden jeden Fuß selbst
 
-    const c = this.ctx, now = c.currentTime, loud = 0.05 + Math.min(0.05, speed * 0.006), r = Math.random;
-    // ein Stück Rauschen durch ein Filter: [Art, Frequenz, Güte, Pegel, Dauer, Versatz, Anstieg]
-    const burst = (type, freq, q, gain, dur, at = 0, attack = 0.008) => {
-      const src = c.createBufferSource(); src.buffer = this.noise;
-      const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-      const g = c.createGain(), t0 = now + at; g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + attack);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      src.connect(f); f.connect(g); g.connect(this.master); g.connect(this._stepSend);   // der Tritt hallt von den Wänden zurück
-      src.start(t0, r() * 1.5, dur + 0.03);
-    };
+    const loud = 0.05 + Math.min(0.05, speed * 0.006), r = Math.random, burst = (...a) => this._tupf(...a);
     this.lastStep = surface;
     switch (surface) {
       case 'asphalt': burst('bandpass', 700 + r() * 250, 1, loud * 0.8, 0.085); break;
@@ -213,27 +179,21 @@ export class Soundscape {
     this.jet.ignite(this.noise, this.master);
   }
 
-  /** Ein Schwimmstoß durch Luft oder Wasser: ein weicher Atemzug, darunter ein kaum hörbarer Ton, der absinkt. k: Stärke 0…1 */
+  /** Ein Schwimmstoß durch Luft oder Wasser: ein weicher Atemzug, der absinkt. k: Stärke 0…1 */
   stoss(k = 0.6) {
     if (!this.wesen || !this.ctx || !this.enabled || this.ctx.state !== 'running') return; const c = this.ctx, n = c.currentTime, tief = Math.min(1.6, Math.sqrt(1.6 / this.wesen)), v = (0.026 + 0.05 * k) * (this._t - (this._stossT ?? -9) < 0.5 ? 0.5 : 1); this._stossT = this._t; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noise; s.playbackRate.value = 0.7; f.type = 'lowpass'; f.Q.value = 0.7;
     f.frequency.setValueAtTime(190 * tief, n); f.frequency.linearRampToValueAtTime((420 + 380 * k) * tief, n + 0.22); f.frequency.exponentialRampToValueAtTime(150 * tief, n + 1.0); g.gain.setValueAtTime(0.0001, n); g.gain.linearRampToValueAtTime(v, n + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, n + 1.15); s.connect(f); f.connect(g); g.connect(this.master); g.connect(this._stepSend); s.start(n, Math.random()); s.stop(n + 1.2);
-    const o = c.createOscillator(), h = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150 * tief, n); o.frequency.exponentialRampToValueAtTime(92 * tief, n + 0.9); h.gain.setValueAtTime(0.0001, n); h.gain.linearRampToValueAtTime(v * 0.55, n + 0.16); h.gain.exponentialRampToValueAtTime(0.0001, n + 1.0); o.connect(h); h.connect(this.master); o.start(n); o.stop(n + 1.1);
   }
-  /** Ein weicher Fuß setzt auf: ein kleines Tupfen, bei Saugnäpfen mit einem Hauch von Schmatzen */
+  /** Ein weicher Fuß setzt auf: ein dumpfes Tupfen ohne Tonhöhe, bei Saugnäpfen mit einem Hauch von Schmatzen */
   tritt(k = 0.3) {
-    if (!this.wesen || !this.ctx || !this.enabled || this.ctx.state !== 'running') return; const c = this.ctx, n = c.currentTime; if (n - (this._trittT || 0) < 0.07) return; this._trittT = n; const v = 0.02 + 0.05 * Math.min(1, k), o = c.createOscillator(), g = c.createGain(), f0 = (150 + 60 * Math.random()) * Math.min(1.5, Math.sqrt(1.4 / this.wesen)); o.type = 'sine'; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(f0 * 0.55, n + 0.09); g.gain.setValueAtTime(0.0001, n); g.gain.exponentialRampToValueAtTime(v, n + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, n + 0.13); o.connect(g); g.connect(this.master); g.connect(this._stepSend); o.start(n); o.stop(n + 0.15);
-    const s = c.createBufferSource(), f = c.createBiquadFilter(), h = c.createGain(); s.buffer = this.noise; f.type = 'bandpass'; f.frequency.value = 900 + 500 * Math.random(); f.Q.value = 1.4; h.gain.setValueAtTime(0.0001, n); h.gain.exponentialRampToValueAtTime(v * 0.32, n + 0.01); h.gain.exponentialRampToValueAtTime(0.0001, n + 0.07); s.connect(f); f.connect(h); h.connect(this.master); s.start(n, Math.random()); s.stop(n + 0.09);
+    if (!this.wesen || !this.ctx || !this.enabled || this.ctx.state !== 'running') return; const n = this.ctx.currentTime; if (n - (this._trittT || 0) < 0.07) return; this._trittT = n; const v = 0.02 + 0.05 * Math.min(1, k), r = Math.random, gross = Math.min(1.5, Math.sqrt(1.4 / this.wesen));
+    this._tupf('lowpass', (230 + 120 * r()) * gross, 0.4, v * 1.5, 0.1 + 0.05 * r(), 0, 0.014, 120 * gross); this._tupf('bandpass', 900 + 500 * r(), 1.4, v * 0.32, 0.07);
   }
 
   /** Dumpfer Stoß beim Aufsetzen. */
   thump() {
     if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
-    const c = this.ctx, now = c.currentTime;
-    const o = c.createOscillator(); o.type = 'sine';
-    o.frequency.setValueAtTime(95, now); o.frequency.exponentialRampToValueAtTime(42, now + 0.16);
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.2, now + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
-    o.connect(g); g.connect(this.master); g.connect(this._stepSend); o.start(now); o.stop(now + 0.3);
+    this._tupf('lowpass', 190, 0.7, 0.42, 0.26, 0, 0.012, 55);
     if (!this.wesen) this.step(3);
   }
 
@@ -302,7 +262,7 @@ export class Soundscape {
       this._probeT = 0.6;
       if (tief) { this.env = null; this.reverb.set(tief[0], tief[1]); } else try { this.env = probeSurroundings(world, s, s.agl || 0); this.reverb.set(this.env.kind, this.env.wet); } catch { this.env = null; }
     }
-    if (tief) { this.wind.g.gain.setTargetAtTime(0, now, 0.4); this.rain.g.gain.setTargetAtTime(0, now, 0.4); this.ambience?.update(dt, { ...s, active: 0 }, null); this.jet?.set(0, 0); this.spatial?.update(dt, { ...s, active: 0 }); return;
+    if (tief) { this.wind.g.gain.setTargetAtTime(0, now, 0.4); this.rain.g.gain.setTargetAtTime(0, now, 0.4); this.ambience?.update(dt, { ...s, active: 0 }, null); this.jet?.set(0, 0); this.spatial?.update(dt, { ...s, active: 0 }); this.musik?.update(dt, null); return;
     }
     // Mit Aufnahmen trägt das erzeugte Rauschen nur noch den Fahrtwind am Ohr und einen Rest Regen aus der Nähe
     const beds = this.ambience?.hasBeds ? 1 : 0;
@@ -314,13 +274,6 @@ export class Soundscape {
     this.jet?.set(active && !this.wesen ? this._thrust : 0, height);
     this.spatial?.update(dt, s);
 
-    if (active && !this.hush && this._t >= this._next) {     // hush: eine Tour bringt ihre eigene Musik mit
-      const calm = s.night > 0.5 ? 1.5 : 1;
-      this._next = this._t + (3.2 + Math.random() * 5.5) * calm;
-      const deg = this.scale[Math.floor(Math.random() * this.scale.length)];
-      const octave = Math.random() < (s.night > 0.5 ? 0.25 : 0.55) ? 2 : 1;
-      this._bell(this.root * octave * 2 ** (deg / 12), 0.05 * (1 - height * 0.5));
-      if (Math.random() < 0.3) setTimeout(() => { if (this.ctx?.state === 'running') this._bell(this.root * 2 ** ((deg + 7) / 12), 0.03); }, 380);
-    }
+    this.musik?.update(dt, active && !this.hush ? s : null);     // hush: Eine Tour oder die Welt von GENESIS bringt ihre eigene Musik mit
   }
 }

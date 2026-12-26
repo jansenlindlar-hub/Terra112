@@ -4,6 +4,7 @@
 // (regeln.js), faehrt: es kann sich als Ganzes bewegen, f(S, g) }. S ist der Stift (plan.js): q Quader und w Walze stehen auf
 // ihrem Fuß, k Kugel, o Ring, r Rohr, dr gedrehter Körper, pl Platte, h Tuch, t Schrift. S.oben: Höhe, auf der etwas stehen kann.
 
+import { laubwerk } from './verfahren.js';
 import { UMRISS } from './formen.js';
 import { nach } from './formen.js';
 
@@ -12,7 +13,7 @@ const D = (de, en, g, w, h, f, o = {}) => ({ de, en, g, w, h, f, ...o });
 const rad = (S, x, y, z, r, b, s = 'holz', o = {}) => S.gr(x, y, z, { d: [0, o.quer ? 0 : 90, 0], glied: o.glied }, () => { S.o(0, 0, 0, r, r * 0.1, o.reifen || 'eisen', { d: [90, 0, 0] }); S.w(0, 0, -b / 2, r * 0.2, r * 0.2, b, s, { d: [90, 0, 0] }); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; S.r([[0, 0, 0], [Math.cos(a) * r * 0.96, Math.sin(a) * r * 0.96, 0]], r * 0.045, r * 0.04, s, { weich: false }); } });
 const reifen = (S, x, y, z, r, b) => { S.w(x - b / 2, y, z, r, r, b, 'kohle', { d: [0, 0, -90], frei: 1 }); for (const e of [-1, 1]) S.w(x + e * b * 0.5 - (e > 0 ? 0 : 0.02), y, z, r * 0.58, r * 0.55, 0.03, 'silber', { d: [0, 0, -90], frei: 1 }); };
 const lampe = (S, x, y, z, r = 0.1, f = 'glut:#ffd890') => S.k(x, y, z, r, f);
-const laubkrone = (S, x, y, z, r, s, n = 9) => { for (let i = 0; i < n; i++) { const a = i * 2.4, q = Math.sqrt((i + 0.4) / n), b = r * (0.62 - 0.22 * q) * S.z(0.85, 1.15); S.k(x + Math.sin(a) * q * r * 0.8, y + (0.5 - q) * r * 0.55 + S.z(-0.12, 0.2) * r, z + Math.cos(a) * q * r * 0.8, [b * 1.12, b * 0.86, b * 1.12], s, { wild: 0.09, frei: 1 }); } };
+const laubkrone = (S, x, y, z, r, s, n = 9) => { const K = []; for (let i = 0; i < n; i++) { const a = i * 2.4, q = Math.sqrt((i + 0.4) / n), b = r * (0.62 - 0.22 * q) * S.z(0.85, 1.15); K.push([x + Math.sin(a) * q * r * 0.8, y + (0.5 - q) * r * 0.55 + S.z(-0.12, 0.2) * r, z + Math.cos(a) * q * r * 0.8, b * 1.12]); } laubwerk(S, K, s); };
 const stamm = (S, h, r, s = 'rinde', aeste = 5) => { S.l([[0, -0.3, 0], [0, h * 0.06, 0], [h * 0.02, h * 0.4, h * 0.015], [-h * 0.01, h * 0.75, 0], [0, h, 0]], [[r * 1.7, r * 1.7], [r * 1.1, r * 1.1], [r * 0.82, r * 0.82], [r * 0.6, r * 0.6], [r * 0.3, r * 0.3]], s); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; S.r([[Math.sin(a) * r * 0.5, h * 0.09, Math.cos(a) * r * 0.5], [Math.sin(a) * r * 1.6, h * 0.02, Math.cos(a) * r * 1.6], [Math.sin(a) * r * 2.6, -0.15, Math.cos(a) * r * 2.6]], r * 0.36, r * 0.1, s); } for (let i = 0; i < aeste; i++) { const a = i * 2.4, y = h * (0.58 + 0.08 * i), l = h * (0.34 - 0.03 * i); S.r([[0, y, 0], [Math.sin(a) * l * 0.5, y + l * 0.35, Math.cos(a) * l * 0.5], [Math.sin(a) * l, y + l * 0.55, Math.cos(a) * l]], r * 0.34, r * 0.08, s); } S._stoss(0, h, 0, r, {}); };
 const fels = (S, x, y, z, r, s = 'fels', o = {}) => S.k(x, y, z, r, s, { wild: 0.1, ...o });
 /** Haus als Grundform: Wände mit Tür und Fenstern, Dach, Schild. Für Schule, Bäckerei, Hotel, Hexenhaus … */

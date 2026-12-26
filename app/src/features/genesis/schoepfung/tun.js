@@ -27,6 +27,8 @@ export const TUN = {
     if (einfach(a.d) && !viele) { const A = auftrag(text, false); if (A.art !== 'bau') Object.assign(A, { art: 'bau', was: a.d.b, stoff: a.d.st || null, farbe: a.d.fa || null, gross: a.d.gr, stimmung: a.d.sm === 'grusel' ? 'grusel' : null }); if (S.bauh._neu(A) === 'bau') S.letzt = { b: S.bauh.letzt }; return null; }
     const r = setze(S, a.d, a.extra || {}); if (!r) return { text: t(S.unten ? 'bhEKein' : 'bhKeinPlatz') }; S.geist?.merke(a.d, 0.5, 'wunsch'); const n = dingName(a.d)[l()], p = r.w || r.b || r.g; S.zeige(p.x, (r.w ? r.w.y + r.w.h * 1.6 : r.b ? r.b.y + Math.min(8, r.b.R + 1) : p.spiegel + 2), p.z); S.sound?.zeichen?.('neu'); return { text: fuell(viele ? 'schDaN' : r.w && !r.w.l.fahrzeug ? eins(['schDaL1', 'schDaL2', 'schDaL3']) : eins(['schDa1', 'schDa2', 'schDa3']), n) };
   },
+  /** Beschrieben ist nur, was es können soll. Den Rest denkt sich GENESIS aus */
+  erfindung(S, a) { S.erfindung(a); return { text: t('schErfDenkt') }; },
   portal(S, a) {
     let z = a.ziel, W = null; if (z.art === 'welt') { W = S.welten.erfinde(S.weltWunsch(z)); z = { art: 'welt', i: W.i }; } if (z.art === 'ding') { const q = S.finde(z.was); z = q?.b ? { art: 'ding', i: q.b.i } : { art: 'ort' }; } if (S.unten && z.art === 'heim') z = { art: 'oben' }; const n = klemm(a.zahl || 1, 1, 5); let b = null; for (let i = 0; i < n; i++) b = S.portale.baue(i && z.art === 'welt' ? { art: 'welt', i: S.welten.erfinde({}).i } : z, { fa: a.fa }) || b; if (!b) return { text: t(S.unten ? 'bhEKein' : 'bhKeinPlatz') }; S.letzt = { b: b.i }; S.zeige(b.x, b.y + 5, b.z); return { text: fuell(W ? 'schWeltDa' : 'schTor1', W ? W.n[l()] : S.portale.name(z)) };
   },

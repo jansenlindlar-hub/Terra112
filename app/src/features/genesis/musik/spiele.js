@@ -4,7 +4,8 @@
 // Gesungen klingt eine Melodie, wenn ihre Töne nicht einzeln angesetzt werden. Gebundene Töne beginnen darum mitten im Klang der Aufnahme,
 // rutschen ein kleines Stück aus dem vorigen herüber und lösen ihn in einer Zehntelsekunde ab.
 //
-// Ablauf spielt in Echtzeit und plant immer nur gut eine Sekunde voraus. mischung() rechnet dieselbe Partitur mit denselben Knoten in einen
+// Ablauf spielt in Echtzeit und plant immer nur gut eine Sekunde voraus. Tempo und Lage lassen sich mittendrin ändern (treibe): Das geschieht
+// beim nächsten Wechsel des Akkords, und was dann noch klingt, gleitet mit. mischung() rechnet dieselbe Partitur mit denselben Knoten in einen
 // Puffer: für kurze Zeichen, für das Geläut am Bau, für Hörproben. Nie klingen mehr Töne zugleich, als der Satz erlaubt (satz.js: STIMMEN).
 
 import { klemm, staerke } from './dsp.js';
@@ -37,20 +38,34 @@ export class Buehne {
     if (bind && F[o + 7]) { q.playbackRate.setValueAtTime(r * 2 ** (-klemm(F[o + 7], -5, 5) * 0.24 / 12), t); q.playbackRate.linearRampToValueAtTime(r, t + BINDEN * 1.1); }
     if (halt) { q.loop = true; q.loopStart = G.a; q.loopEnd = G.e; } let e = t0 + (halt || daempft(s.i) ? d : 60), nach = 60; const an = bind ? BINDEN : halt ? Math.min(s.an || 0.012, d * 0.5) : 0.003; x.setValueAtTime(0, t); if (halt && d > 0.7) { x.linearRampToValueAtTime(l * (bind ? 0.86 : 0.8), t + an); if (d > an * 2.6) x.linearRampToValueAtTime(l, t0 + d * 0.45); x.linearRampToValueAtTime(l * (mk & NACH ? 0.84 : 0.72), t0 + d); } else x.linearRampToValueAtTime(l, t + an);
     if (this.start + ende < e - 0.01) { e = Math.max(t + 0.02, this.start + ende); x.setTargetAtTime(0, e, 0.03); nach = 0.2; } else if (e < t0 + 59) { const zk = mk & NACH ? BINDEN * 0.42 : los; x.setTargetAtTime(0, e, zk); nach = zk * 6; }
-    q.connect(h); h.connect(S.a); q.start(t, G.von + (bind ? Math.min(0.28, G.a * 0.4) : 0)); q.stop(Math.min(e + nach, t + (halt ? 1e4 : (G.b.duration - G.von) / r + 0.05))); this.lebt.set(q, h); q.onended = () => { this.lebt.delete(q); q.disconnect(); h.disconnect(); }; return true;
+    q.connect(h); h.connect(S.a); q.start(t, G.von + (bind ? Math.min(0.28, G.a * 0.4) : 0)); q.stop(Math.min(e + nach, t + (halt ? 1e4 : (G.b.duration - G.von) / r + 0.05))); const n = { h, r, a, bis: Math.min(e - this.start, a + (halt ? 1e4 : (G.b.duration - G.von) / r)), tonal: !namen(s.i) }; this.lebt.set(q, n); this._mit(q, n); q.onended = () => { this.lebt.delete(q); q.disconnect(); h.disconnect(); }; return true;
   }
-  ab() { for (const [q, h] of this.lebt) { q.onended = null; try { q.stop(); } catch { /* lief nie */ } q.disconnect(); h.disconnect(); } this.lebt.clear(); for (const x of this.k) try { x.disconnect(); } catch { /* schon weg */ } }
+  /**
+   * Ab Sekunde x0 läuft alles um den Faktor q schneller und h Halbtöne höher. k: die erste noch nicht geplante Note
+   * Noten, die über x0 hinaus klingen, rutschen mit; Regler laufen auf ihre nächsten Punkte in der neuen Zeit zu
+   */
+  treibe(k, x0, q, h) {
+    const F = this.F, z = (x) => (x > x0 ? x0 + (x - x0) / q : x), P = this.P; for (; k < this.n; k++) { const o = k * FELD, a = F[o], e = a + F[o + 1]; F[o] = z(a); F[o + 1] = z(e) - F[o]; F[o + 5] = z(F[o + 5]); if (h && a > x0 - 0.05 && !namen(P.spuren[F[o + 4]].i)) F[o + 2] += h; }
+    for (const s of this.S) { const alt = s.K; s.K = alt.map(([x, f], i) => (i < s.j ? [x, f] : [Math.max(z(x), (alt[s.j - 1]?.[0] ?? 0) + 0.02 * (i - s.j + 1)), f])); }
+    P.dauer = z(P.dauer); P.akkorde = P.akkorde.map((A) => { const hoch = h && A.t > x0 - 0.05 ? (x) => (((x + h) % 12) + 12) % 12 : null; return { ...A, t: z(A.t), e: z(A.e), ...(hoch && { grund: hoch(A.grund), toene: A.toene.map(hoch), S: A.S.map(hoch) }) }; });
+    if (h) { this.wende = { x: x0, f: (this.wende?.x === x0 ? this.wende.f : 1) * 2 ** (h / 12) }; for (const [s, n] of this.lebt) this._mit(s, n); }
+  }
+  /** Klingt ein Ton über den Wechsel der Lage hinaus, gleitet er mit */
+  _mit(q, { r, bis, tonal, a }) { const W = this.wende; if (!W || !tonal || a > W.x - 0.05 || bis < W.x + 0.03) return; const t = this.start + W.x; q.playbackRate.setValueAtTime(r, t); q.playbackRate.linearRampToValueAtTime(r * W.f, t + 0.09); }
+  ab() { for (const [q, { h }] of this.lebt) { q.onended = null; try { q.stop(); } catch { /* lief nie */ } q.disconnect(); h.disconnect(); } this.lebt.clear(); for (const x of this.k) try { x.disconnect(); } catch { /* schon weg */ } }
 }
 
+/** Tempo höchstens ein Drittel, Lage höchstens eine halbe Oktave verschoben: Weiter weg klänge jede Aufnahme fremd */
+const antrieb = (o) => ({ eile: klemm(Number(o?.eile) || 1, 0.7, 1.3), hoch: klemm(Math.round(o?.hoch) || 0, -6, 6) });
 export class Ablauf {
-  /** @param {object} g Erbgut (erbgut.js) @param {object} o { bank, ab: Sekunde, leise: Lautstärke 0…1, ein: Einblenden (s), wann: frühestens (Uhr des Kontexts), nur: Set der Rollen, die mitspielen, oder null } */
-  constructor(ctx, ziel, g, { bank, ab = 0, leise = 1, ein = 1.6, wann = 0, nur = null }) {
-    this.c = ctx; this.g = g; this.bank = bank; this.v = leise; this.zu = false; this.start = null; this.ab = ab; this._nur = nur; this.aus = ctx.createGain(); this.aus.gain.value = 0; this.aus.connect(ziel); this.fertig = new Promise((r) => { this._fertig = r; }); this.bereit = this._bereite(ein, wann).catch((e) => { console.info('[musik]', e?.message || e); this.halt(0.1); });
+  /** @param {object} g Erbgut (erbgut.js) @param {object} o { bank, ab: Sekunde, leise: Lautstärke 0…1, ein: Einblenden (s), wann: frühestens (Uhr des Kontexts), nur: Set der Rollen, die mitspielen, oder null, trieb: { eile, hoch } wie bei treibe } */
+  constructor(ctx, ziel, g, { bank, ab = 0, leise = 1, ein = 1.6, wann = 0, nur = null, trieb = null }) {
+    this.trieb = antrieb(trieb); this.eile_ = 1; this.hoch_ = 0; this.c = ctx; this.g = g; this.bank = bank; this.v = leise; this.zu = false; this.start = null; this.ab = ab; this._nur = nur; this.aus = ctx.createGain(); this.aus.gain.value = 0; this.aus.connect(ziel); this.fertig = new Promise((r) => { this._fertig = r; }); this.bereit = this._bereite(ein, wann).catch((e) => { console.info('[musik]', e?.message || e); this.halt(0.1); });
   }
   async _bereite(ein, wann) {
-    const c = this.c, g = this.g, [P, ir] = await Promise.all([this.bank.noten(g), this.bank.raum(g.ra?.[0] || 'saal')]); if (this.zu || !P) return; this.P = P; this.j = 0; const B = (this.B = new Buehne(c, this.aus, P, { bank: this.bank, nass: g.ra?.[1] ?? 0.25, eq: g.eq, pg: g.pg ?? 0, nur: this._nur })); if (ir) B.hall.buffer = ir;
+    const c = this.c, g = this.g, [P, ir] = await Promise.all([this.bank.noten(g), this.bank.raum(g.ra?.[0] || 'saal')]); if (this.zu || !P) return; this.P = P; this.j = 0; const B = (this.B = new Buehne(c, this.aus, P, { bank: this.bank, nass: g.ra?.[1] ?? 0.25, eq: g.eq, pg: g.pg ?? 0, nur: this._nur })); if (ir) B.hall.buffer = ir; { const { eile, hoch } = this.trieb; if (eile !== 1 || hoch) B.treibe(0, this.ab, (this.eile_ = eile), (this.hoch_ = hoch)); }
     const nah = B.toene(this.ab - 8, this.ab + 14), da = new Set(nah.map(String)); this.spaeter = B.toene(this.ab + 14).filter((q) => !da.has(String(q))); await this.bank.toene(nah); if (this.zu) { B.ab(); return; }
-    while (this.j < B.n && P.F[this.j * FELD] < this.ab) this.j++; const t = c.currentTime, los = Math.max(t + 0.12, wann); B.beginne(los, this.ab); this.start = B.start; this.aus.gain.setValueAtTime(0, t); this.aus.gain.setValueAtTime(0, los); this.aus.gain.linearRampToValueAtTime(this.v, los + ein); this.laeuft = true; this._blick();
+    while (this.j < B.n && P.F[this.j * FELD] < this.ab) this.j++; const t = c.currentTime, los = Math.max(t + 0.12, wann); B.beginne(los, this.ab); this.start = B.start; this.aus.gain.setValueAtTime(0, t); this.aus.gain.setValueAtTime(0, los); this.aus.gain.linearRampToValueAtTime(this.v, los + ein); this.laeuft = true; this._blick(); this.treibe(this.trieb);
   }
   /** Wo im Stück sind wir (s)? */
   get t() { return this.start === null ? 0 : this.c.currentTime - this.start; }
@@ -59,11 +74,16 @@ export class Ablauf {
   /** Was gerade gilt: Grundton und Töne des Akkords (0…11), für Zeichen, die dazu passen sollen */
   get akkord() { const t = this.t; return this.P?.akkorde.find((A) => t >= A.t && t < A.e) || null; }
   _blick() {
-    if (this.zu) return; const B = this.B, bis = this.t + VORAUS; if (this.spaeter.length && !(this._b = ((this._b || 0) + 1) % 2)) this.bank.ton(...this.spaeter.shift()); B.kurven(bis); let n = 0; while (this.j < B.n && B.F[this.j * FELD] < bis && n < HOECHSTENS) { if (!B.note(this.j)) this.bank.ton(this.P.spuren[B.F[this.j * FELD + 4]].i, B.F[this.j * FELD + 2]); this.j++; n++; }
+    if (this.zu) return; const B = this.B, bis = this.t + VORAUS, holt = !this.geht; if (holt && this.spaeter.length && !(this._b = ((this._b || 0) + 1) % 2)) this.bank.ton(...this.spaeter.shift()); B.kurven(bis); let n = 0; while (this.j < B.n && B.F[this.j * FELD] < bis && n < HOECHSTENS) { if (!B.note(this.j) && holt) this.bank.ton(this.P.spuren[B.F[this.j * FELD + 4]].i, B.F[this.j * FELD + 2]); this.j++; n++; }
     if (this.j >= B.n && this.t > this.dauer + 5) { this._ab(); return; } this.uhr = setTimeout(() => this._blick(), n >= HOECHSTENS ? 24 : TAKT);
   }
   /** Lautstärke weich ändern */
   laut(v, zeit = 1.2) { this.v = v; if (this.zu || !this.laeuft || this.geht) return; const x = this.aus.gain, t = this.c.currentTime; x.cancelScheduledValues(t); x.setValueAtTime(x.value, t); x.linearRampToValueAtTime(v, t + zeit); }
+  /** Schneller oder langsamer, höher oder tiefer, immer gegen das Stück gerechnet, wie es geschrieben ist. eile: Faktor aufs Tempo, hoch: Halbtöne. Gilt ab dem nächsten Akkord */
+  async treibe(o) {
+    const T = (this.trieb = antrieb(o)), q = T.eile / this.eile_, h = T.hoch - this.hoch_; if (this.zu || !this.laeuft || (Math.abs(q - 1) < 0.005 && !h)) return; const B = this.B; if (h) await this.bank.toene(B.toene(this.t, this.t + 12).map(([i, m]) => [i, namen(i) ? m : m + h]), 2500); if (this.zu || this.trieb !== T) return;
+    const x = this.t + VORAUS + 0.15, x0 = this.P.akkorde.find((A) => A.t >= x)?.t ?? null; if (x0 === null) return; this.eile_ = T.eile; this.hoch_ = T.hoch; B.treibe(this.j, x0, q, h); if (h) this.spaeter = B.toene(this.t + 10);
+  }
   /** Ausblenden und aufräumen */
   halt(zeit = 2.5) { if (this.zu) return this.fertig; const x = this.aus.gain, t = this.c.currentTime; x.cancelScheduledValues(t); x.setValueAtTime(x.value, t); x.linearRampToValueAtTime(0, t + zeit); this.geht = true; clearTimeout(this.haltUhr); this.haltUhr = setTimeout(() => this._ab(), zeit * 1000 + 60); return this.fertig; }
   _ab() { if (this.zu) return; this.zu = true; clearTimeout(this.uhr); clearTimeout(this.haltUhr); this.B?.ab(); try { this.aus.disconnect(); } catch { /* schon weg */ } this._fertig(true); }
