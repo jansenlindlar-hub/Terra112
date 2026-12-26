@@ -277,7 +277,7 @@ export class Engine {
     this._updateShadow(p.focus, p.lightDir, p.shadowExtent ?? 260);
     const wantShadow = this.tier.shadows > 0 && (p.shadowStrength ?? 1) > 0.02;
 
-    cam.near = Math.max(0.35, Math.min((p.agl || 0) * 0.01, 12));
+    cam.near = atmo.uDive.value.x > 0 ? 0.2 : Math.max(0.35, Math.min((p.agl || 0) * 0.01, 12));          // beim Tauchen hängt der Spiegel nur 36 cm über dem Auge (world/dive.js): Am oberen Bildrand schnitte ihn sonst die nahe Ebene weg
     cam.far = p.far || 400000;   // aus großer Höhe reicht der Blick bis zum Horizont der Erdkugel
     cam.updateProjectionMatrix();
     const fc = this._farCam;

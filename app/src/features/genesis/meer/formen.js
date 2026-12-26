@@ -103,11 +103,11 @@ const WUCHS = {
   lampen(N, r, f, g) { N.haut = HAUT.weich; const n = g ? 9 : 5; for (let k = 0; k < n; k++) { const w = k * GOLD + r(), q = 0.3 * sqrt(k / n), H = 0.35 + 0.75 * r(), x = cos(w) * q, z = sin(w) * q, bx = x + cos(w) * 0.22 * H, bz = z + sin(w) * 0.22 * H, R = 0.045 + 0.05 * r(); N.glut = 0.08; N.rohr([[x, -0.04, z, 0.018], [misch(x, bx, 0.3), H * 0.6, misch(z, bz, 0.3), 0.013], [bx, H, bz, 0.01]], 3, () => hell(f.a, 0.5), { we: (t) => 0.8 * t * H }); N.glut = 1; const S = g ? 6 : 4; let vor = null; for (let j = 0; j < 4; j++) { const a = j / 3 * PI, L = []; for (let i = 0; i < S; i++) { const b = i / S * TAU, n3 = [sin(a) * cos(b), -cos(a), sin(a) * sin(b)]; L.push(N.ecke(bx + n3[0] * R, H + R * 0.8 + n3[1] * R * 1.25, bz + n3[2] * R, n3, farbe(f.a, f.b, j / 3), 1, 0.8 * H)); } if (vor) for (let i = 0; i < S; i++) { const e = (i + 1) % S; N.i.push(vor[i], vor[e], L[i], vor[e], L[e], L[i]); } vor = L; } } N.glut = 0; },
 };
 
-/** Ein Stein: Kugel aus Ringen, verbeult, unten flach. hoehe, breite in Metern. @returns {function} Punkt und Normale zu einer Richtung */
-function stein(N, r, { R, H, fein, farben, kruste = 1 }) {
+/** Ein Stein: Kugel aus Ringen, verbeult, unten flach. R, H: Breite und Höhe in Metern, voll 0…1: wie viel davon verkrustet ist. @returns {function} Punkt und Normale zu einer Richtung */
+function stein(N, r, { R, H, fein, farben, kruste = 1, voll = 0 }) {
   const w = [r() * 9, r() * 9, r() * 9, r() * 9], d = (x, y, z) => 1 + 0.24 * sin(x * 2.1 + w[0]) * sin(z * 2.4 + w[1]) + 0.16 * sin(y * 3.7 + x * 2.9 + w[2]) + 0.13 * abs(sin(z * 5.1 + y * 4.3 + 1.2 * sin(x * 3.3) + w[3])) - 0.06 + (fein ? 0.07 * sin(x * 9 + w[1]) * sin(z * 10.3 + y * 7) : 0), ort = (n) => { const q = d(n[0], n[1], n[2]); return [n[0] * R * q, max(-0.35 * H, n[1] * H * q * (n[1] < 0 ? 0.4 : 1)), n[2] * R * q]; };
   const S = fein ? 22 : 9, M = fein ? 9 : 4, nrm = (n) => { const e = 0.06, t1 = norm(abs(n[1]) > 0.9 ? kreuz(n, [1, 0, 0]) : kreuz(n, [0, 1, 0])), t2 = kreuz(n, t1), A = ort(norm([n[0] + t1[0] * e, n[1] + t1[1] * e, n[2] + t1[2] * e])), B = ort(norm([n[0] - t1[0] * e, n[1] - t1[1] * e, n[2] - t1[2] * e])), C = ort(norm([n[0] + t2[0] * e, n[1] + t2[1] * e, n[2] + t2[2] * e])), D = ort(norm([n[0] - t2[0] * e, n[1] - t2[1] * e, n[2] - t2[2] * e])); let v = kreuz([A[0] - B[0], A[1] - B[1], A[2] - B[2]], [C[0] - D[0], C[1] - D[1], C[2] - D[2]]); v = norm(v); return v[0] * n[0] + v[1] * n[1] + v[2] * n[2] < 0 ? [-v[0], -v[1], -v[2]] : v; };
-  N.haut = HAUT.stein; let vor = null; for (let j = 0; j <= M; j++) { const a = misch(-0.32, 0.5, j / M) * PI, L = []; for (let i = 0; i < S; i++) { const b = i / S * TAU + j * 0.31, n = [cos(a) * cos(b), sin(a), cos(a) * sin(b)], p = ort(n), v = nrm(n), k = sin(p[0] * 2.3 + w[0]) * sin(p[2] * 2.7 + w[1]) + 0.6 * sin(p[1] * 4 + w[2]), f = k > 0.25 && kruste ? farbe(farben.stein, farben.kruste[Math.floor(abs(k * 7 + w[3])) % 4], 0.75 * kruste) : farbe(farben.stein2, farben.stein, 0.5 + 0.5 * v[1]); L.push(N.ecke(p[0], p[1], p[2], v, f, 0.28 + 0.72 * glatt(-0.3, 0.75, p[1] / H + 0.35 * v[1]))); } if (vor) for (let i = 0; i < S; i++) { const g = (i + 1) % S; N.i.push(vor[i], vor[g], L[i], vor[g], L[g], L[i]); } vor = L; }
+  N.haut = HAUT.stein; let vor = null; for (let j = 0; j <= M; j++) { const a = misch(-0.32, 0.5, j / M) * PI, L = []; for (let i = 0; i < S; i++) { const b = i / S * TAU + j * 0.31, n = [cos(a) * cos(b), sin(a), cos(a) * sin(b)], p = ort(n), v = nrm(n), k = sin(p[0] * 2.3 + w[0]) * sin(p[2] * 2.7 + w[1]) + 0.6 * sin(p[1] * 4 + w[2]), f = k > 0.25 - 1.3 * voll && kruste ? farbe(farben.stein, farben.kruste[Math.floor(abs(k * 7 + w[3])) % 4], 0.75 * kruste) : farbe(farben.stein2, farben.stein, 0.5 + 0.5 * v[1]); L.push(N.ecke(p[0], p[1], p[2], v, f, 0.28 + 0.72 * glatt(-0.3, 0.75, p[1] / H + 0.35 * v[1]))); } if (vor) for (let i = 0; i < S; i++) { const g = (i + 1) % S; N.i.push(vor[i], vor[g], L[i], vor[g], L[g], L[i]); } vor = L; }
   return (n) => ({ p: ort(n), n: nrm(n) });
 }
 
@@ -132,10 +132,14 @@ export function riffstock(seed, nr, farben, arten, fein, reich, { art = 'stock' 
   return N.fertig();
 }
 
-/** Ein Riff von weitem: ein Stein mit bunten Buckeln. Eine einzige Form für alle Stöcke; Größe und Ton kommen vom Platz */
+/** Ein Riff von weitem: ein verkrusteter Stein, dicht besetzt mit Büschen und flachen Platten in den gedämpften Farben der nahen Stöcke. Eine einzige Form für alle; Größe und Ton kommen vom Platz */
 export function riffFern(seed, farben) {
-  const r = rng(seed * 53 + 11), N = new Form(), auf = stein(N, r, { R: 1.5, H: 1.35, fein: false, farben }), n = 11; N.haut = HAUT.ast;
-  for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, y = 1 - 0.95 * t, s = sqrt(1 - y * y), w = k * GOLD, { p, n: v } = auf(norm([cos(w) * s, y, sin(w) * s])), f = farben.reihe[(k * 4) % farben.reihe.length], u = norm([v[0], v[1] + 1.1, v[2]]), F = new Form(), b = 0.75 + 0.35 * r(); F.haut = HAUT.ast; F.dreh([[0.5 * b, -0.1], [0.44, 0.34], [0.02, 0.62 / b]], 6, (q) => farbe(f.a, f.b, q), { beule: (a) => 1 + 0.18 * sin(a * 2 + k), li: (q) => 0.45 + 0.55 * q }); N.fuege(F, p, u, r() * 6, 0.62 + 0.4 * r()); }
+  const r = rng(seed * 53 + 11), N = new Form(), auf = stein(N, r, { R: 1.5, H: 1.35, fein: false, farben, voll: 0.6 }), n = 25;
+  for (let k = 0; k < n; k++) {
+    const t = (k + 0.5) / n, y = 1 - 1.05 * t, s = sqrt(1 - y * y), w = k * GOLD, { p, n: v } = auf(norm([cos(w) * s, y, sin(w) * s])), f = farben.reihe[(k * 4) % farben.reihe.length], m = 0.8 + 0.4 * r(), a = hell(farbe(f.a, farben.stein2, 0.4), m), b = hell(farbe(f.b, farben.stein, 0.4), m), platte = k % 4 === 1, q = r() * 6, F = new Form(); F.haut = k % 4 === 2 ? HAUT.hirn : HAUT.ast;
+    if (platte) F.dreh([[1, 0.24], [0.02, 0.34]], 7, (t) => farbe(b, a, 0.7 * t), { beule: (w, t) => (t < 0.5 ? 1 + 0.16 * sin(w * 3 + q) : 1) }); else F.dreh([[0.42, -0.1], [0.46, 0.38], [0.02, 0.6]], 5, (t) => farbe(a, b, t), { beule: (w, t) => 1 + 0.24 * sin(w * 2 + q + 3 * t), li: (t) => 0.3 + 0.7 * t });
+    N.fuege(F, p, norm([v[0], v[1] + (platte ? 5 : 0.8), v[2]]), q, (platte ? 0.42 + 0.3 * r() : 0.34 + 0.4 * r()) * (1.15 - 0.35 * t));
+  }
   return N.fertig();
 }
 

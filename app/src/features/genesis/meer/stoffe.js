@@ -1,11 +1,14 @@
 // Stoffe des Meeres. Einer für alles, was fest sitzt – Gestein, Korallen, Schwämme, Tang, Seegras, Wracks –, einer für alles, was schwimmt, einer für
 // Quallen. Je weniger Schattierer, desto weniger ruckelt es, wenn man zum ersten Mal abtaucht.
 //
-// Die Haut entsteht aus zwei, drei Rauschwerten am Ding selbst: Kelche an den Ästen, Windungen, Poren, Adern. Bewegt wird alles von derselben Strömung (render/stroemung.js);
+// Die Haut entsteht aus zwei, drei Rauschwerten am Ding selbst: Kelche an den Ästen, Windungen, Poren, Adern; nur Gestein hat das Korn aus der Fotobibliothek des
+// Bodens, damit eine Felswand unter Wasser so echt ist wie eine an Land. Bewegt wird alles von derselben Strömung (render/stroemung.js);
 // wer hindurchschwimmt, schiebt Gras und Tang zur Seite. In der Tiefe, wo vom Tageslicht nur Blau bleibt, strahlt vieles in seiner eigenen Farbe.
 
 import * as THREE from '../../../../vendor/three.min.js';
-import { base } from '../../../render/materials/common.js';
+import { base, isPBR } from '../../../render/materials/common.js';
+import { GROUND_LIB_GLSL } from '../../../render/materials/ground.js';
+import { LAYER, groundLib } from '../../../render/materials/ground-library.js';
 import { ATMO_GLSL, SEE_GLSL, atmo } from '../../../render/atmosphere.js';
 import { LEID_GLSL } from '../../../render/leid.js';
 import { STROM_GLSL } from '../../../render/stroemung.js';
@@ -36,18 +39,30 @@ if (uLeidN > 0.5) {
   transformed += (transpose(mat3(instanceMatrix)) * v) / m2; } }
 #endif
 `;
+// Gestein. Gelesen wird je Bildpunkt nur die Seite, die er zeigt – von oben, von vorn oder von links –, sonst zöge das Muster an Wänden Streifen. Wo zwei gelten, würfelt er,
+// und das Bildgedächtnis mischt. Zurück kommt die Helligkeit des Korns, in nr sein Relief
+const STEIN = (lib) => /* glsl */ `${lib ? GROUND_LIB_GLSL : ''}
+float gwStein(vec3 N, vec3 dX, vec3 dY, float nah, out vec3 nr) {
+  vec3 w = max(N * N - 0.2, 0.0), u = vec3(1.0, 0.0, 0.0), v = vec3(0.0, 1.0, 0.0); float z = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uDither.x * 0.61803399) * max(w.x + w.y + w.z, 1e-4); vec2 q = vTerraWPos.xy, ex = dX.xy, ey = dY.xy;
+  if (z < w.y) { q = vTerraWPos.xz; ex = dX.xz; ey = dY.xz; v = vec3(0.0, 0.0, 1.0); } else if (z < w.y + w.x) { q = vTerraWPos.zy; ex = dX.zy; ey = dY.zy; u = vec3(0.0, 0.0, 1.0); }
+${lib ? `  if (uGroundLib > 0.01) { const float L = ${LAYER.rock}.0; vec2 s = uLayerScale[${LAYER.rock}].xy * 0.62; vec4 c = textureGrad(tGroundColor, vec3(q * s, L), ex * s, ey * s), n = textureGrad(tGroundNR, vec3(q * s, L), ex * s, ey * s); nr = (u * (n.x * 2.0 - 1.0) - v * (n.y * 2.0 - 1.0)) * (1.5 * nah * uGroundLib); return mix(1.0, clamp(dot(c.rgb, vec3(0.2126, 0.7152, 0.0722)) / max(dot(uLayerAvg[${LAYER.rock}].rgb, vec3(0.2126, 0.7152, 0.0722)), 0.012), 0.3, 1.9), nah * uGroundLib); }
+` : ''}  float a = terraNoise(q * 3.1), b = terraNoise(q * 11.0 + 7.0), c = terraNoise(q * 23.0 + 3.0); nr = (u * (b - 0.5) + v * (c - 0.5)) * (0.9 * nah); return mix(1.0, 0.45 + 0.5 * a + 0.35 * b + 0.25 * c, nah);
+}
+`;
 // aW: Weichheit, Licht, Haut (formen.js · HAUT) · Deckkraft der Eckenfarbe: wie sehr es leuchtet
 const RIFF_HAUT = /* glsl */ `
+vec3 gwX = dFdx(vTerraWPos), gwY = dFdy(vTerraWPos);
 { float gl = diffuseColor.a, ha = floor(vW.z * 255.0 + 0.5), l = length(vTerraWPos - cameraPosition), nah = 1.0 - smoothstep(9.0, 26.0, l); diffuseColor.a = 1.0; vec3 q = vO; float k = 0.62;
-  if (nah > 0.01) {
-    if (ha < 0.5) { float k2 = terraNoise(q.xy * 23.0 + q.z * 9.0); k = 0.55 * terraNoise(q.xz * 3.1 + q.y * 2.3) + 0.35 * terraNoise(q.zy * 11.0 + q.x * 6.0) + 0.2 * k2; tNormalW = (vec3(k2, terraNoise(q.yz * 23.0 + 7.0), terraNoise(q.zx * 23.0 + 3.0)) - 0.5) * 0.7 * nah; }
-    else if (ha < 1.5) k = 0.36 + 0.55 * smoothstep(0.35, 0.75, terraNoise(vec2(atan(q.z, q.x) * 3.0 + q.x * 14.0, q.y * 24.0 + q.z * 14.0) * 1.7));
+  if (ha < 0.5) { vec3 nr; k = (gwStein(normalize(vTerraN), gwX, gwY, 1.0 - smoothstep(22.0, 54.0, l), nr) - 0.45) / 0.9; tNormalW = nr; nah = 1.0; }
+  else if (nah > 0.01) {
+    if (ha < 1.5) k = 0.36 + 0.55 * smoothstep(0.35, 0.75, terraNoise(vec2(atan(q.z, q.x) * 3.0 + q.x * 14.0, q.y * 24.0 + q.z * 14.0) * 1.7));
     else if (ha < 2.5) k = 0.28 + 0.62 * smoothstep(0.15, 0.7, abs(sin((terraNoise(q.xz * 4.0 + 3.0) + 0.5 * terraNoise(q.zy * 5.0)) * 21.0 + q.y * 6.0)));
     else if (ha < 3.5) k = 0.25 + 0.6 * smoothstep(0.18, 0.5, terraNoise(vec2(atan(q.z, q.x) * 7.0, q.y * 21.0) + q.xz * 9.0));
     else if (ha < 4.5) k = 0.45 + 0.4 * terraNoise(vec2(dot(q.xz, vec2(5.0, 7.0)), q.y * 1.5) * 2.4);
     else if (ha < 5.5) k = 0.52 + 0.2 * terraNoise(q.xz * 9.0 + q.y * 7.0);
     else { float o = dot(q.xy, vec2(0.83, 1.0)); k = 0.12 + 0.5 * terraNoise(vec2(o * 15.0, q.z * 0.8)) + 0.42 * terraNoise(vec2(o * 47.0, q.z * 2.2)); k *= 1.0 - 0.6 * smoothstep(0.66, 0.82, terraNoise(vec2(o * 29.0 + 5.0, q.z * 1.1))); }          // Holz: Fasern und Risse
   }
+  if (nah < 0.99 && ha < 3.5) { k = mix(0.16 + 0.92 * terraNoise(q.xz * 2.6 + q.yy * vec2(1.7, 2.1)), k, nah); nah = 1.0; }          // von weitem bleiben von der Zeichnung die großen Flecken
   // Krank: Korallen, Schwämme und Anemonen bleichen aus und veralgen; Halme und Tang werden nur braun
   if (vW.w > 0.002 && ha < 5.5) { diffuseColor.rgb = ha > 3.5 && ha < 4.5 ? mix(diffuseColor.rgb, vec3(0.170, 0.135, 0.045) * (0.6 + 0.8 * k), 0.85 * smoothstep(0.25, 0.95, vW.w)) : terraBleich(diffuseColor.rgb, vW.w, nah > 0.01 ? k : terraNoise(q.xz * 3.0 + q.y * 2.0)); gl *= 1.0 - 0.95 * vW.w; }
   float weich = step(3.5, ha) * step(ha, 5.5); diffuseColor.rgb *= mix(1.0, 0.45 + 0.9 * k, nah) * mix(0.5, 1.0, vW.y); tSkyVis = mix(0.3, 1.0, vW.y); tRough = 0.82; gwSpec = 0.35; gwDuenn = 0.5 * weich; gwDurch = 0.6 * weich;
@@ -56,7 +71,7 @@ const RIFF_HAUT = /* glsl */ `
 // Halme und Blätter nehmen das Licht von beiden Seiten gleich an: Ihre Normale zeigt immer dorthin, wohin sie gebaut ist
 const RIFF_NORMAL = 'if (vW.z * 255.0 > 3.4) normal = normalize(vNormal);\n';
 /** Der Stoff für alles Feste */
-export const riffStoff = () => gewand(base({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }), { key: 'gw-riff', uniforms: meerU, vertexPars: RIFF_PARS, vertexBegin: RIFF_BEGIN, fragmentPars: 'varying vec3 vO;\nvarying vec4 vW;\n', fragmentNormal: RIFF_NORMAL, fragmentColor: RIFF_HAUT });
+export const riffStoff = (lib = isPBR()) => gewand(base({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }), { key: `gw-riff-${lib ? 1 : 0}`, uniforms: { ...meerU, ...(lib ? groundLib.uniforms : {}) }, vertexPars: RIFF_PARS, vertexBegin: RIFF_BEGIN, fragmentPars: `varying vec3 vO;\nvarying vec4 vW;\n${STEIN(lib)}`, fragmentNormal: RIFF_NORMAL, fragmentColor: RIFF_HAUT });
 
 // ───────────────────────────────────────────────────────────── Was schwimmt ──
 
