@@ -12,6 +12,7 @@
 import { makeSig, Machine } from '../lang.js';
 import { rng } from '../../core/math.js';
 import { oklch, len as LEN } from '../color.js';
+import { ABSCHNITTE, DREIECKE, ZWEIG, deute, handlang, huelle, packe } from './blatt.js';
 
 const u01 = (n) => ({ n, lo: 0, hi: 1 }), pm = (n) => ({ n, lo: -1, hi: 1 });
 
@@ -181,20 +182,23 @@ function measureBox(w) {
 
 // ───────────────────────────────────────────────────────────────────────────────── Netze ──
 
-const buf = { p: new Float32Array(60000 * 3), n: new Float32Array(60000 * 3), c: new Float32Array(60000 * 3), i: new Uint32Array(60000 * 3) };
+const buf = { p: new Float32Array(60000 * 3), n: new Float32Array(60000 * 3), c: new Float32Array(60000 * 3), i: new Uint32Array(60000 * 3), b: new Uint8Array(60000 * 4) };
 
 /**
  * Netz aus dem zuletzt gewachsenen Gerüst, höchstens `budget` Dreiecke. Reicht es nicht, wird erst gröber gezeichnet,
  * dann fallen die kleinsten Teile weg; übrige Blätter werden dafür größer, damit das Laub gleich dicht wirkt.
+ * masse: Meter je Einheit, wenn das Netz gezeigt wird: Dann sind Blätter einlagige Streifen mit Angaben für den Stoff (blatt.js), und die Triebe sind runder. 0: das einfache Netz, nach dem
+ * GENESIS urteilt
  */
-export function mesh(w, budget = LIMITS.tris, share = false) {
-  const H = Math.max(w.height, w.H * 0.2), plan = fit(w, budget, H);
+export function mesh(w, budget = LIMITS.tris, share = false, masse = 0) {
+  const H = Math.max(w.height, w.H * 0.2), plan = fit(w, budget, H, !!masse);
   let nv = 0, ni = 0;
-  const { p: P, n: Nn, c: C, i: X } = buf, cy = w.height * 0.55, R = Math.max(w.radius, w.height * 0.25);
+  const { p: P, n: Nn, c: C, i: X, b: B } = buf, cy = w.height * 0.55, R = Math.max(w.radius, w.height * 0.25);
   // Verschattung: innen und am Fuß dunkler – ersetzt, was ein einfaches Licht nicht zeigt
   const shade = (x, y, z) => { const q = LEN(x, z) / R, d = Math.min(1, LEN(q, (y - cy) / (w.height * 0.6))), low = 1 - Math.min(1, Math.max(0, y) / (w.height * 0.12)); return (0.5 + 0.5 * d) * (1 - 0.55 * low * (1 - 0.8 * Math.min(1, q))); };
   // Was unter den Boden hinge, liegt auf und schaut nach oben (sonst schwarze Flecken)
-  const vert = (x, y, z, nx, ny, nz, c, ci, k) => { const i = nv * 3, a = shade(x, y, z) * k; P[i] = x; P[i + 1] = y < 0 ? 0 : y; P[i + 2] = z; if (y < 0) { nx = 0; ny = 1; nz = 0; } const l = LEN(nx, ny, nz) || 1; Nn[i] = nx / l; Nn[i + 1] = ny / l; Nn[i + 2] = nz / l; C[i] = c[ci] * a; C[i + 1] = c[ci + 1] * a; C[i + 2] = c[ci + 2] * a; return nv++; };
+  const vert = (x, y, z, nx, ny, nz, c, ci, k) => { const i = nv * 3, a = shade(x, y, z) * k; P[i] = x; P[i + 1] = y < 0 ? 0 : y; P[i + 2] = z; if (y < 0) { nx = 0; ny = 1; nz = 0; } const l = LEN(nx, ny, nz) || 1; Nn[i] = nx / l; Nn[i + 1] = ny / l; Nn[i + 2] = nz / l; C[i] = c[ci] * a; C[i + 1] = c[ci + 1] * a; C[i + 2] = c[ci + 2] * a; B[nv * 4] = B[nv * 4 + 1] = B[nv * 4 + 2] = B[nv * 4 + 3] = 0; return nv++; };
+  let viele = 0; if (masse) { const g = handlang(w.height * masse) / masse; for (let q = 0; q < w.nL; q++) if (!leaf.kind[q] && leaf.l[q] > g) viele++; }
   for (let a = 0; a < w.nA; a++) {
     const sd = plan.sides[a];
     if (!sd) continue;
@@ -229,6 +233,7 @@ export function mesh(w, budget = LIMITS.tris, share = false) {
     const sx = dy * nz - dz * ny, sy = dz * nx - dx * nz, sz = dx * ny - dy * nx, curl = (leaf.b[q] * 2.0) / rows, sag = leaf.kind[q] ? 0 : 0.35 / rows;
     // Weiche Normalen: halb Blattfläche, halb nach außen – sonst flimmert Laub aus Einzelflächen
     const ox = px, oy = py - cy * 0.8, oz = pz, ol = LEN(ox, oy, oz) || 1, so = leaf.kind[q] ? 0.12 : 0.55;
+    if (masse) { streifen(q, len, W, ABSCHNITTE[rows], px, py, pz, [dx, dy, dz], [nx, ny, nz], [sx, sy, sz], [ox / ol, oy / ol, oz / ol], so); continue; }
     for (let side = 1; side >= -1; side -= 2) {
       let x = px, y = py, z = pz, hx = dx, hy = dy, hz = dz, mx = nx, my = ny, mz = nz, a0 = -1, a1 = -1, a2 = -1;
       const N = (kx) => [mx * side + sx * kx * 0.35 + (ox / ol) * so, my * side + sy * kx * 0.35 + (oy / ol) * so + 0.1, mz * side + sz * kx * 0.35 + (oz / ol) * so];
@@ -260,10 +265,21 @@ export function mesh(w, budget = LIMITS.tris, share = false) {
       }
     }
   }
+  /** Ein Blatt für die Anzeige: derselbe Schwung wie oben, einlagig und so breit, dass der runde Umriss hineinpasst. Die Normale gehört der Oberseite; Zweige schauen dazu nach außen, Einzelblätter dreht der Stoff (laub.js) */
+  function streifen(q, len, W, rows, x, y, z, h, m, s, o, so) {
+    const i = q * 3, zufall = (q * 0.61803399) % 1, spitz = Math.round(15 * w.spitz), D = deute({ bluete: leaf.kind[q], hoehe: w.height * masse, lang: len * masse, schmal: (2 * W) / Math.max(len, 1e-6), kante: leaf.z[q], spitz, zufall, viele, fern: budget < 1200 }), { art, rest } = D, U = huelle(art, spitz, rows), falte = rows > 2;
+    const breit = art === ZWEIG ? Math.max(W * 1.18, len * 0.085) : W, aus = art === ZWEIG ? so : 0, th = leaf.b[q], platt = rows === 1, curl = platt ? th : (th * 2.0) / rows, sag = leaf.kind[q] ? 0 : platt ? 0.1 : 0.35 / rows, um = m[0] * o[0] + (m[1] + 0.001) * (o[1] + 0.35) + m[2] * o[2] < 0 && !leaf.kind[q] ? -1 : 1; let vor = -1;
+    for (let k = 0; k <= rows; k++) {
+      const t = k / rows; if (k) { const c = Math.cos(curl), e = Math.sin(curl), ax = h[0] * c + m[0] * e, ay = h[1] * c + m[1] * e - sag * 0.5 * t, az = h[2] * c + m[2] * e, al = LEN(ax, ay, az) || 1, bx = m[0] * c - h[0] * e, by = m[1] * c - h[1] * e, bz = m[2] * c - h[2] * e; h[0] = ax / al; h[1] = ay / al; h[2] = az / al; const d = bx * h[0] + by * h[1] + bz * h[2]; m[0] = bx - d * h[0]; m[1] = by - d * h[1]; m[2] = bz - d * h[2]; const l = platt && Math.abs(th) > 0.05 ? (len * Math.sin(th)) / th : len / rows; x += h[0] * l; y += h[1] * l; z += h[2] * l; }          // eine einzige Fläche liegt auf der Sehne des gewölbten Blatts
+      const cl = LC; for (let e = 0; e < 3; e++) cl[e] = leaf.c[i + e] + (leaf.t[i + e] - leaf.c[i + e]) * t; const b = breit * U[k], f = falte ? b * 0.32 : 0, erst = nv, licht = 0.8 + 0.2 * Math.min(1, t * 3), we = art === ZWEIG || !falte ? 0 : breit * (leaf.kind[q] ? 0.16 : 0.08) * (0.45 + leaf.z[q]) * Math.min(1, t * 1.6), wf = 9 + 6 * zufall;          // der Saum wellt sich
+      for (let e = -1; e <= 1; e += falte ? 1 : 2) { const a = Math.abs(e), ph = t * wf + 6.28 * zufall + e * 0.9, g = f * a + we * a * Math.sin(ph), k1 = (we * a * wf * Math.cos(ph)) / len, v = vert(x + s[0] * b * e + m[0] * g, y + s[1] * b * e + m[1] * g, z + s[2] * b * e + m[2] * g, (m[0] + s[0] * e * 0.35 - h[0] * k1) * um + o[0] * aus, (m[1] + s[1] * e * 0.35 - h[1] * k1) * um + (o[1] + 0.18) * aus, (m[2] + s[2] * e * 0.35 - h[2] * k1) * um + o[2] * aus, cl, 0, licht * (e || !falte ? 1 : 0.86)); packe(B, v, t, art === ZWEIG ? e : e * U[k], art, rest, spitz, zufall); }
+      if (vor >= 0) for (let e = 0; e < (falte ? 2 : 1); e++) { tri(1, vor + e, erst + e, vor + e + 1); tri(1, vor + e + 1, erst + e, erst + e + 1); } vor = erst;
+    }
+  }
   function tri(side, a, b, c) { X[ni++] = a; if (side > 0) { X[ni++] = c; X[ni++] = b; } else { X[ni++] = b; X[ni++] = c; } }
   const res = { nv, tris: ni / 3 };
   if (share) { res.position = P.subarray(0, nv * 3); res.normal = Nn.subarray(0, nv * 3); res.color = C.subarray(0, nv * 3); res.index = X.subarray(0, ni); return res; }
-  res.position = P.slice(0, nv * 3); res.normal = Nn.slice(0, nv * 3); res.index = X.slice(0, ni); res.color = new Uint8Array(nv * 3);
+  res.position = P.slice(0, nv * 3); res.normal = Nn.slice(0, nv * 3); res.index = X.slice(0, ni); res.color = new Uint8Array(nv * 3); if (masse) res.blatt = B.slice(0, nv * 4);
   for (let i = 0; i < nv * 3; i++) res.color[i] = Math.max(0, Math.min(255, Math.round(C[i] * 255)));
   return res;
 }
@@ -272,8 +288,9 @@ const LC = new Float64Array(3);
 /**
  * Verteilt die erlaubten Dreiecke. Holz und Laub haben getrennte Anteile, damit auch die Fernstufe eines Baums noch eine
  * Krone hat. Reicht es nicht: erst gröbere Röhren und Blätter, dann entfallen die kleinsten Triebe und jedes x-te Blatt.
+ * zeig: für die Anzeige. Dort kostet ein Blatt weniger; was es spart, rundet dicke Triebe – Hüte von Pilzen, Stämme, Kelche
  */
-function fit(w, budget, H) {
+function fit(w, budget, H, zeig = false) {
   const sides = new Uint8Array(w.nA), step = new Uint8Array(w.nA).fill(1), leafLevel = new Uint8Array(w.nL);
   const order = Array.from({ length: w.nA }, (_, i) => i).sort((a, b) => axis.w[b] - axis.w[a]), far = budget < 1200;
   const thick = new Float64Array(w.nA); let area = 0, wood = 0;
@@ -286,7 +303,7 @@ function fit(w, budget, H) {
     t = 0; sides.fill(0);
     for (let k = 0; k < keep; k++) {
       const a = order[k];
-      let sd = Math.max(3, Math.min(14, Math.round((3 + 20 * Math.sqrt(thick[a] / H)) * q * (far ? 0.62 : 1))));
+      let sd = Math.max(3, Math.min(zeig && !far ? 26 : 14, Math.round((3 + (zeig && !far ? 34 : 20) * Math.sqrt(thick[a] / H)) * q * (far ? 0.62 : 1))));
       if (!far && pass < 5 && w.zack > 2 && ring.k[axis.a[a]] > 0.08 && thick[a] > H * 0.02) sd = Math.min(20, Math.max(sd, w.zack * 2));
       step[a] = far ? 4 : pass < 1 ? 1 : axis.g[a] > 1 || pass > 5 ? 3 : 2;
       sides[a] = sd; t += Math.ceil((axis.n[a] - 1) / step[a]) * sd * 2;
@@ -294,7 +311,7 @@ function fit(w, budget, H) {
     }
     if (t <= budA) break;
   }
-  const budL = budget - t, cost = [0, 4, 8, 16, 24, 32];
+  const budL = budget - t, cost = zeig ? DREIECKE : [0, 4, 8, 16, 24, 32];
   let leafScale = 1;
   if (w.nL) {
     // Große Blätter behalten nah genug Stufen für ihren Schwung – lieber stehen einige weniger da als viele Papierfetzen
