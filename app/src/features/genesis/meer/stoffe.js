@@ -42,8 +42,10 @@ const RIFF_HAUT = /* glsl */ `
   float weich = step(3.5, ha); diffuseColor.rgb *= mix(1.0, 0.45 + 0.9 * k, nah) * mix(0.5, 1.0, vW.y); tSkyVis = mix(0.3, 1.0, vW.y); tRough = 0.82; gwSpec = 0.35; gwDuenn = 0.5 * weich; gwDurch = 0.6 * weich;
   ${TIEFE} float dk = max(uNight, smoothstep(9.0, 30.0, ti)); totalEmissiveRadiance += diffuseColor.rgb * (gl * (0.12 + 1.5 * dk) * (0.75 + 0.25 * sin(uTime * 0.9 + dot(vTerraWPos.xz, vec2(0.7, 0.9)))) + 0.05 * dk * step(0.5, ha)) * terraEigen(ti); }
 `;
+// Halme und Blätter nehmen das Licht von beiden Seiten gleich an: Ihre Normale zeigt immer dorthin, wohin sie gebaut ist
+const RIFF_NORMAL = 'if (vW.z * 255.0 > 3.4) normal = normalize(vNormal);\n';
 /** Der Stoff für alles Feste */
-export const riffStoff = () => gewand(base({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }), { key: 'gw-riff', uniforms: meerU, vertexPars: RIFF_PARS, vertexBegin: RIFF_BEGIN, fragmentPars: 'varying vec3 vO;\nvarying vec4 vW;\n', fragmentColor: RIFF_HAUT });
+export const riffStoff = () => gewand(base({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }), { key: 'gw-riff', uniforms: meerU, vertexPars: RIFF_PARS, vertexBegin: RIFF_BEGIN, fragmentPars: 'varying vec3 vO;\nvarying vec4 vW;\n', fragmentNormal: RIFF_NORMAL, fragmentColor: RIFF_HAUT });
 
 // ───────────────────────────────────────────────────────────── Was schwimmt ──
 

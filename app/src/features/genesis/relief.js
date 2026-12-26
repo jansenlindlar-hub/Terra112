@@ -81,10 +81,11 @@ export class Karte {
   _licht(j) {
     const { H, n } = this.fern, [lx, ly, lz] = this.L, w = Math.sqrt(lx * lx + lz * lz) || 1e-3, ux = lx / w, uz = lz / w, auf = Math.max(ly, 0.02) / w, i0 = this.fern.i - n / 2, j0 = this.fern.j - n / 2, jj = rest(j - j0, n), D = this.D;
     for (let i = 0; i < n; i++) {
-      const y = H[j * n + i], ii = rest(i - i0, n); let frei = 1, um = 0, uz2 = 0;
+      const y = H[j * n + i], auge = Math.max(y, 0), ii = rest(i - i0, n); let frei = 1,          // ins Meer fällt das Licht durch die Oberfläche, nicht erst am Grund
+         um = 0, uz2 = 0;
       for (let k = 0, d = 0.9; k < 11 && frei > 0; k++, d *= 1.42) {
         const a = ii + ux * d, b = jj + uz * d; if (a < 0 || b < 0 || a > n - 2 || b > n - 2) break; const a0 = Math.floor(a), b0 = Math.floor(b), fa = a - a0, fb = b - b0, p = rest(a0 + i0, n), q = rest(b0 + j0, n) * n, p1 = rest(a0 + 1 + i0, n), q1 = rest(b0 + 1 + j0, n) * n;
-        const h = (H[q + p] * (1 - fa) + H[q + p1] * fa) * (1 - fb) + (H[q1 + p] * (1 - fa) + H[q1 + p1] * fa) * fb, s = d * FZ, luft = (y + 4 + s * auf - Math.max(h, 0)) / (6 + s * 0.055); if (luft < frei) frei = luft;                 // je weiter der Berg, desto weicher sein Schatten
+        const h = (H[q + p] * (1 - fa) + H[q + p1] * fa) * (1 - fb) + (H[q1 + p] * (1 - fa) + H[q1 + p1] * fa) * fb, s = d * FZ, luft = (auge + 4 + s * auf - Math.max(h, 0)) / (6 + s * 0.055); if (luft < frei) frei = luft;                 // je weiter der Berg, desto weicher sein Schatten
       }
       for (let k = 0; k < 12; k++) { const r = k < 6 ? 3 : 7, a = k * 1.0472 + (k < 6 ? 0 : 0.52), p = klemm(Math.round(ii + Math.cos(a) * r), 0, n - 1), q = klemm(Math.round(jj + Math.sin(a) * r), 0, n - 1); um += Math.max(-6, H[rest(q + j0, n) * n + rest(p + i0, n)]); uz2++; }
       const m = um / uz2 - Math.max(-6, y), e = (j * n + i) * 4; D[e] = Math.round(255 * glatt(-0.35, 0.95, frei)); D[e + 1] = Math.round(255 * klemm(m / 46, 0, 1)); D[e + 2] = Math.round(255 * klemm(-m / 46, 0, 1)); D[e + 3] = 255;

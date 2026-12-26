@@ -136,7 +136,7 @@ export class Meer {
 
   /** Schreibt ein Stück in die Liste eines Netzes: aufgerichtet nach der Normale (nx, ny, nz), gedreht um w, Größe s */
   _leg(m, i, x, y, z, s, w, nx, ny, nz, r, g, b) {
-    const A = m.instanceMatrix.array, o = i * 16, c = cos(w), d = sin(w); let ax = 1 - nx * nx, ay = -nx * ny, az = -nx * nz; const l = 1 / (hypot(ax, ay, az) || 1); ax *= l; ay *= l; az *= l; const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax;          // Kreuzprodukt n × a
+    const A = m.instanceMatrix.array, o = i * 16, c = cos(w), d = sin(w); let ax = 1 - nx * nx, ay = -nx * ny, az = -nx * nz; const l = 1 / (hypot(ax, ay, az) || 1); ax *= l; ay *= l; az *= l; const bx = ay * nz - az * ny, by = az * nx - ax * nz, bz = ax * ny - ay * nx;          // a × n: rechtshändig, sonst stünde jedes Dreieck verkehrt herum und wäre im Licht schwarz
     A[o] = (ax * c + bx * d) * s; A[o + 1] = (ay * c + by * d) * s; A[o + 2] = (az * c + bz * d) * s; A[o + 3] = 0; A[o + 4] = nx * s; A[o + 5] = ny * s; A[o + 6] = nz * s; A[o + 7] = 0; A[o + 8] = (bx * c - ax * d) * s; A[o + 9] = (by * c - ay * d) * s; A[o + 10] = (bz * c - az * d) * s; A[o + 11] = 0; A[o + 12] = x; A[o + 13] = y; A[o + 14] = z; A[o + 15] = 1; const C = m.instanceColor.array, q = i * 3; C[q] = r; C[q + 1] = g; C[q + 2] = b;
   }
 
