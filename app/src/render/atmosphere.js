@@ -172,12 +172,13 @@ vec3 terraNightSky(vec3 v) {
   vec3 h = mix(uNightH, uNightG, pow(s, 6.0) * 0.85);
   return mix(h, uNightZ, pow(clamp(v.y, 0.0, 1.0), 0.45)) * mix(uSkyP.w, pow(uSkyP.w, 0.4), exp(-max(v.y, 0.0) * 16.0));
 }
-// Der Himmel ohne Sonne, Mond, Sterne und Wolken – für jede Richtung, auch unter den Horizont (dann: Luft bis zum Boden).
-vec3 terraSkyColor(vec3 v) {
+// Der klare Himmel ohne Sonne, Mond, Sterne und Wolken – für jede Richtung, auch unter den Horizont (dann: Luft bis zum Boden).
+vec3 terraSkyKlar(vec3 v) {
   vec3 c = uSkyP.z < 0.999 ? terraNightSky(v) : vec3(0.0);
-  if (uSkyP.z > 0.001) c = mix(c, terraSkyLut(v), uSkyP.z);
-  return mix(c, uSkyGrey.rgb * (1.0 - 0.25 * clamp(v.y, 0.0, 1.0)), uSkyGrey.w);
+  return uSkyP.z > 0.001 ? mix(c, terraSkyLut(v), uSkyP.z) : c;
 }
+// … mit dem Grau der geschlossenen Wolkendecke
+vec3 terraSkyColor(vec3 v) { return mix(terraSkyKlar(v), uSkyGrey.rgb * (1.0 - 0.25 * clamp(v.y, 0.0, 1.0)), uSkyGrey.w); }
 // Farbe des Dunstes in Blickrichtung v: zur Sonne hin wärmer und heller.
 vec3 terraFogColor(vec3 v) {
   if (uSkyP.y > 0.5) return terraSkyColor(normalize(vec3(v.x, max(v.y, 0.012), v.z)));
@@ -193,7 +194,8 @@ vec2 terraAir(float h0, float vy, float km) {
 const vec3 TERRA_BR = vec3(${RAYLEIGH.map((x) => x.toExponential(4)).join(', ')});
 const float TERRA_BM = ${MIE_E.toExponential(4)};
 // Was die Luft auf dem Weg zu einem Punkt schluckt und dazugibt. S ist der Himmel in dieser Richtung; vom ganzen
-// Sehstrahl bekommt der Punkt den Anteil, der vor ihm liegt.
+// Sehstrahl bekommt der Punkt den Anteil, der vor ihm liegt. Das Grau der Wolken gehört nicht in diesen Anteil: Es liegt über dem Land, nicht davor. In
+// der Luft davor kommt davon nur an, was sie auf diesem Weg wirklich streut.
 vec3 terraAerial(vec3 col, vec3 v, float dist) {
   float h0 = max(cameraPosition.y * 0.001, 0.0), km = dist * 0.001;
   vec2 a = terraAir(h0, v.y, km);
@@ -202,7 +204,7 @@ vec3 terraAerial(vec3 col, vec3 v, float dist) {
   vec2 b = terraAir(h0, v.y, max(full, km));
   vec3 F = 1.0 - exp(-(TERRA_BR * b.x + TERRA_BM * b.y));
   tClear *= T.g;
-  return col * T + terraSkyColor(v) * clamp((1.0 - T) / max(F, vec3(1e-3)), 0.0, 1.0);
+  return col * T + mix(terraSkyKlar(v) * clamp((1.0 - T) / max(F, vec3(1e-3)), 0.0, 1.0), uSkyGrey.rgb * (1.0 - T), uSkyGrey.w);
 }
 // Wolken, die zwischen Auge und Punkt liegen. Gerechnet sind sie für den ganzen Sehstrahl; getroffen wird er bei dist –
 // davon gilt der Teil, der davor liegt (vorn, hinten: Tiefe der Wolke auf diesem Strahl).
