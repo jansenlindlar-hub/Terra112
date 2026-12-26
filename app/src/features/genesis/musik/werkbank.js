@@ -7,7 +7,7 @@
 
 import { Aufnahmen } from './aufnahmen.js';
 import { ECHT, GERAEUSCHE } from './geraeusche.js';
-import { TROMMELN, schluessel, wer } from './instrumente.js';
+import { namen, schluessel, wer } from './instrumente.js';
 import { mischung } from './spiele.js';
 
 export const GRENZE = 46e6, GRENZE_G = 24e6;                                                 // so viel Speicher dürfen ausgepackte Töne und Geräusche belegen (Bytes)
@@ -26,14 +26,14 @@ export class Werkbank {
   // ──────────────────────────────────────────────────────────────────────────────── Töne ──
   /** Einmal besorgen, dann aufheben; das zuletzt Gebrauchte steht hinten */
   _hol(k, f) { let q = this.T.get(k); if (q) { this.T.delete(k); this.T.set(k, q); return q; } q = f().then((G) => { if (!G) { this.T.delete(k); return null; } q.fertig = G; this.bytes += G.n; this._schlank(); return G; }); this.T.set(k, q); q.catch(() => this.T.delete(k)); return q; }
-  _wo(w, m, nr) { return this.A.da ? this.A.wo(w, w === 'trommel' ? TROMMELN[m] : m, nr) : null; }
+  _wo(w, m, nr) { return this.A.da ? this.A.wo(w, namen(w)?.[m] ?? m, nr) : null; }
   _ersatz(w, m) { return this._hol(`e|${schluessel(w, m)}`, () => this.tu({ tu: 'ton', i: w, m }).then((G) => G && { b: this._puffer(G.D, G.sr), f: G.f, v: 1, von: 0, a: G.a || 0, e: G.b || 0, n: G.D.length * G.D[0].length * 4, stereo: G.D.length > 1, echt: false })); }
   /**
-   * Ein Ton eines Instruments. @param {string} i Name (instrumente.js), auch 'streicher' oder 'trommel' @param {number} m Tonhöhe (60 = c1), bei trommel die Nummer aus TROMMELN @param {number} nr der wievielte Anschlag
+   * Ein Ton eines Instruments. @param {string} i Name (instrumente.js), auch 'streicher' oder eine Bank ('trommel', 'stich', 'schauer') @param {number} m Tonhöhe (60 = c1), bei einer Bank die Nummer des Namens @param {number} nr der wievielte Anschlag
    * @returns {Promise<{ b: AudioBuffer, f, v, von, a, e, n, stereo, echt }|null>} f: Grundton (Hz), v: Faktor auf die gemeinsame Lautheit, von: Beginn im Puffer, a, e: Schleife (s; 0: keine)
    */
   async ton(i, m, nr = 0) { const w = wer(i, m); if (await this.A.bereit()) { const q = this._wo(w, m, nr), G = q && (await this._hol(`a|${q.k}`, () => this.A.ton(q))); if (G) return G; } return this.zu ? null : this._ersatz(w, m); }
-  /** Eine Aufnahme mit Namen aus einer der Schauerbänke ('stich', 'schauer') oder dem Schlagwerk. @returns {Promise<object|null>} null: gibt es gerade nicht */
+  /** Eine Aufnahme mit Namen aus einer Bank. @returns {Promise<object|null>} null: gibt es gerade nicht */
   async klang(bank, name) { if (!(await this.A.bereit())) return null; const q = this.A.wo(bank, name); return q ? this._hol(`a|${q.k}`, () => this.A.ton(q)) : null; }
   klangDa(bank, name) { const q = this.A.da ? this.A.wo(bank, name) : null; return (q && this._liegt(`a|${q.k}`)) || null; }
   _liegt(k) { const q = this.T.get(k); if (!q?.fertig) return null; this.T.delete(k); this.T.set(k, q); return q.fertig; }
