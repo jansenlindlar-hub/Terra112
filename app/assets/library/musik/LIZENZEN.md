@@ -6,7 +6,7 @@ ausgeschnitten, umgestimmt, eingepegelt, Schleifen gerechnet, als MP3 abgelegt (
 | Dateien | Herkunft | Lizenz | Pflicht |
 |---|---|---|---|
 | `geigen` `bratschen` `celli` `baesse` `tremolo` `spiccato` `pizzicato` `geige` `floete` `oboe` `klarinette` `fagott` `horn` `blech` `trompete` `pauken` `wirbel` | VSCO 2 Community Edition, Versilian Studios (Sam Gossner), Ivy Audio (Simon Dalzell) | CC0 1.0 | keine |
-| `blockfloete` `orgel` `klavier` `harfe` `glockenspiel` `vibraphon` `handglocken` `roehren` `marimba` `laute` `psalter` `glas` `trommel` | Versilian Community Sample Library, Versilian Studios (Sam Gossner) und Mitwirkende | CC0 1.0 | keine |
+| `blockfloete` `orgel` `klavier` `harfe` `glockenspiel` `vibraphon` `handglocken` `roehren` `marimba` `laute` `psalter` `glas` `trommel` `zither` `zunge` `volksschlag` | Versilian Community Sample Library, Versilian Studios (Sam Gossner) und Mitwirkende | CC0 1.0 | keine |
 | `cello` | Karoryfer Lecolds und bigcat instruments; Cello: Kamila Borowiak | CC0 1.0 | keine |
 | `stich` `schauer` | aus den genannten Sammlungen, dazu der Otto-Rubner-Kontrabass von D. Smolken; Atem und Knarren in `schauer`: Adam_N, cidchili, mariiao2, nickrave, kyles, stijnjobse, tec studios, Ryding (freesound.org, bezogen über ESC-50, nur dort als CC0 geführte Aufnahmen) | CC0 1.0 | keine |
 | `tropfen` | einzelne Tropfen aus Aufnahmen von Elfman-Rox, hybu und willstepp (freesound.org, bezogen über ESC-50, dort als CC0 geführt) | CC0 1.0 | keine |

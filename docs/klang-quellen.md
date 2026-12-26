@@ -26,13 +26,13 @@ freesound-Seiten und schneidet sie neu. Dort lässt sich auch die Fassung der dr
 
 ### Instrumente
 
-`app/assets/library/musik/` – 37 Dateien, 410 einzelne Töne und Schläge. Urheber und Fundstelle jeder Datei stehen in `manifest.json`, in `CREDITS.md` und in
+`app/assets/library/musik/` – 43 Dateien, 507 einzelne Töne, Schläge und Geräusche. Urheber und Fundstelle jeder Datei stehen in `manifest.json`, in `CREDITS.md` und in
 `LIZENZEN.md` neben den Dateien; dort steht auch der Hinweis, den die MIT-Lizenz verlangt.
 
 | Sammlung | Urheber | Lizenz | Was daraus kommt | Pflicht |
 |---|---|---|---|---|
 | VSCO 2 Community Edition | Versilian Studios (Sam Gossner), Ivy Audio (Simon Dalzell) | CC0 1.0 | Streicher, Holz, Blech, Pauken, Teile von Schlagwerk und Schlägen | keine |
-| Versilian Community Sample Library | Versilian Studios (Sam Gossner) und Mitwirkende | CC0 1.0 | Flügel, Harfe, Orgel, Blockflöten, Stabspiele, Glocken, Psalter, Glas, Schlagwerk, gestrichenes Metall | keine |
+| Versilian Community Sample Library | Versilian Studios (Sam Gossner) und Mitwirkende | CC0 1.0 | Flügel, Harfe, Orgel, Blockflöten, Stabspiele, Glocken, Psalter, Glas, Schlagwerk, gestrichenes Metall, Zither (Đàn tranh), Kalimba, Rahmen- und Schlitztrommeln | keine |
 | Karoryfer x bigcat cello | Karoryfer Lecolds, bigcat instruments; Cello: Kamila Borowiak | CC0 1.0 | Solocello | keine |
 | Otto-Rubner-Kontrabass | D. Smolken | CC0 1.0 | Knarren und Stöhnen des Bogens | keine |
 | FluidR3, einkanalige Fassung aus MuseScore 3 | Frank Wen; Michael Cowgill | **MIT** | Chor (zwei Silben), Celesta | **Hinweis mitliefern**: liegt in `LIZENZEN.md` |
@@ -60,7 +60,7 @@ nicht-kommerzielle Zwecke gedacht waren. Einzelheiten und Auswege: `app/assets/l
 
 | Was man hört | Datei |
 |---|---|
-| Alle Kompositionen: 22 Klangsprachen, 109 mitgelieferte Stücke und alles, was der Komponist auf dem Gerät dazuerfindet (nur die Noten; gespielt wird auf Aufnahmen) | `features/genesis/musik/` (`stile`, `erbgut`, `satz`, `ohr`, `komponist`, `musik_start`) |
+| Alle Kompositionen: 23 Klangsprachen, 115 mitgelieferte Stücke und alles, was der Komponist auf dem Gerät dazuerfindet (nur die Noten; gespielt wird auf Aufnahmen) | `features/genesis/musik/` (`stile`, `erbgut`, `satz`, `ohr`, `komponist`, `musik_start`) |
 | Ersatztöne, solange eine Aufnahme noch nicht geladen ist; alle Räume und ihr Hall | `musik/instrumente.js`, `musik/dsp.js`, `musik/raeume.js` |
 | Singstimmen der Bewohner: Lieder, Arbeits- und Abendlieder (Begleitung und Geläut sind Aufnahmen) | `musik/lied.js`, `musik/gemeinsam.js` |
 | Schritte, Flüstern, Weinen, Herz, Wasser und Luft in der Tiefe; Baustellen (Türen, Atem, Klopfen, Holz, Metall und der Schreck sind Aufnahmen) | `musik/geraeusche.js`, `musik/bauklang.js`, `unten/ton.js` |

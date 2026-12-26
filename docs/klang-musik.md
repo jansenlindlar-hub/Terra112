@@ -21,19 +21,21 @@ Komponist ◀─ Ohr             Werkbank ◀─ Aufnahmen ◀─ assets/library
 | `aufnahmen.js` | holt je Instrument eine Datei, packt einzelne Töne aus, gleicht den Vorlauf des Dekodierers aus |
 | `werkbank.js`, `faden.js` | gibt Töne, Räume, Geräusche und Partituren heraus; rechnet nebenher in einem eigenen Faden; hält den Speicher in Grenzen |
 | `instrumente.js`, `farben.js` | Tafel des Orchesters (Umfang, Sitz, Tiefe im Raum) und ein Ersatz, solange eine Aufnahme fehlt. `farben.js` schreibt der Packer |
-| `stile.js`, `erbgut.js` | 22 Klangsprachen; Würfeln, Verändern, Kreuzen, Prüfen; hebt Stücke der ersten Fassung |
+| `stile.js`, `erbgut.js` | 23 Klangsprachen; Würfeln, Verändern, Kreuzen, Prüfen; hebt Stücke der ersten Fassung |
 | `satz.js` | macht aus einem Erbgut eine Partitur: Form, Harmonie, Melodie, Stimmführung, Besetzung |
 | `ohr.js`, `komponist.js` | urteilt, wählt, merkt sich, was gefällt |
 | `spiele.js`, `kapelle.js` | Bühne: Regler, Dämpfer, Bindungen, Hall; ein Stück nach dem anderen, weich überblendet |
-| `gesten.js` | die Zeichen (`fund`, `geschafft`, `neu`, `portal`, `gefahr`) und das Geläut zum Richtfest |
+| `gesten.js` | die Zeichen (`fund`, `geschafft`, `neu`, `portal`, `gefahr`; an der Küste `wasser_kommt`, `rad_dreht`, `stein_faellt`, `entdeckt`) und das Geläut zum Richtfest |
 | `unruhe.js` | die Musik der Unterwelt |
 | `glocke.js` | Töne und Akkorde für Rätsel, Funde, Geschichten |
+| `ortsklang.js` | Geräusche mit einem Ort: Kanal, Quelle, Mühlrad, Werft, Hafen, Steinbruch, Riff … |
+| `volk.js` | die Musikfarben der drei Völker der Küste |
 
 Dazu `features/genesis/sound.js` (wann was spielt), `unten/ton.js` (die Unterwelt), `spiele/klang.js` (Spiele) und `audio/ortsmusik.js` (echte Orte).
 
 ## Die Bibliothek
 
-`assets/library/musik/`: 37 Dateien, 410 Töne, 10,7 MB. Quellen und Lizenzen stehen in [klang-quellen.md](klang-quellen.md) und neben den Dateien in
+`assets/library/musik/`: 43 Dateien, 507 Töne und Klänge, 11,8 MB. Quellen und Lizenzen stehen in [klang-quellen.md](klang-quellen.md) und neben den Dateien in
 `LIZENZEN.md`. Jede Datei enthält die Töne eines Instruments hintereinander, jeder ein vollständiger MP3-Strom in 16 bis 44 kHz. Im Manifest steht
 je Ton: `[Tonhöhe, Anfang, Bytes, Dauer, Einsatz, Schleife von, bis, Ausgleich auf −23 LUFS]`.
 
@@ -61,14 +63,14 @@ Teiltönen und derselben Lautheit. Nach 30 Sekunden wird es wieder versucht, der
 
 Dieselben Regeln auf die Sammlung vor und nach dem Umbau angewandt (nur Noten, ohne Gewichte):
 
-| | vorher (93 Stücke) | jetzt (102 Stücke) |
+| | vorher (93 Stücke) | jetzt (102 Stücke, ohne die der Küste) |
 |---|---|---|
 | Zeit, in der mindestens zwei gehaltene Töne liegen | 57 % | 100 % |
 | Töne, die allein einsetzen | 1,2 %, bis 5 % je Stück | 0 % |
 | Töne zugleich im Mittel | 5,9 | 10,1 |
 | Stimmen je Stück | 5,5 | 12,9 |
 
-Mitgeliefert sind 109 Stücke (`musik_start.js`, 207 KB). Neu züchten: `node tools/test/musik.test.mjs --sammlung [Sekunden je Klangsprache] [Stücke] [Klangsprache …]`.
+Mitgeliefert sind 115 Stücke (`musik_start.js`, 219 KB). Neu züchten: `node tools/test/musik.test.mjs --sammlung [Sekunden je Klangsprache] [Stücke] [Klangsprache …]`.
 
 **Alte Spielstände:** Stücke der ersten Fassung (`v: 1`) werden beim Laden gehoben: Motiv, Harmonie, Form, Tonart und Name bleiben, besetzt wird neu.
 Klangprogramme aus `evolve` für Stimme, Wesen und Grundton werden nicht mehr gespielt, nur noch das Wasser am Ufer.
@@ -85,6 +87,38 @@ Klangprogramme aus `evolve` für Stimme, Wesen und Grundton werden nicht mehr ge
 | unter der Erde | `unruhe.js`; in sicheren Zimmern ein Lied |
 
 In 40 gerechneten Minuten klang an einem Ort 72 % der Zeit Musik (vorher 47 %), unterwegs 70 % (vorher 27 %), ein Stück im Mittel 103 s (vorher 88 s).
+
+## Die Küste
+
+**Ein Thema.** Sechs Stücke (Klangsprache `kueste`) spielen dieselbe Melodie, jedes in anderer Besetzung und Form. Sie steht in `stile.js` (`THEMEN`), und aus
+ihren ersten Takten sind die Zeichen `wasser_kommt` und `entdeckt` gebaut. In der Nähe des Meeres kommen sie überall vor; `heimat('kueste')` macht sie zur
+Musik einer ganzen Gegend.
+
+**Drei Völker.** `wunsch({ volk })` legt über die laufende Musik dann und wann eine Weise von drei bis neun Sekunden, danach ist mindestens elf Sekunden Pause.
+Sie beginnt mit einem Akkord des Stücks, hält sich an dessen Schlag und an seine Tonart.
+
+| Volk | Instrumente | Gang |
+|---|---|---|
+| `kalk` | Zither (Đàn tranh), Rahmentrommeln | hinkender Siebener, Bordun aus Grundton und Quinte |
+| `steg` | Zungen (Kalimba), Schlitztrommeln, Marimba, Rasseln | zwei Hände, die ineinandergreifen |
+| `meer` | gestrichenes Glas, Kontrabässe, ferne Kehlen | jeder Ton gleitet von unten herein |
+
+**Geräusche mit einem Ort.** `dauer(name, …)` wird in jedem Bild gerufen, solange die Quelle da ist. Gleichmäßiges läuft als Schleife; Hammer, Säge, Tropfen und
+Schaufeln sind einzelne Aufnahmen, die nach Regeln fallen, mit Pausen, wie Menschen sie machen. Höchstens sechs Quellen klingen, die nächsten gewinnen.
+Gemessen am Ausgang der App (LUFS, 30 s):
+
+| | 3 m | 12 m | 40 m | trägt bis |
+|---|---|---|---|---|
+| `kanal` | −27 | −38 | −64 | 45 m |
+| `quelle` | −25 | −31 | −38 | 80 m |
+| `sickern` | −29 | −37 | still | 38 m |
+| `muehlrad` | −26 | −33 | −43 | 95 m |
+| `werft` | −30 | −29 | −43 | 140 m |
+| `hafen` | −30 | −37 | −47 | 85 m |
+| `steinbruch` | −27 | −33 | −43 | 170 m |
+| `brunnen_leer` | −25 | −32 | −62 | 45 m |
+| `riff` (nur unter Wasser) | −32 | −37 | −53 | 55 m |
+| `tangfeld` (nur unter Wasser) | −27 | −32 | −58 | 45 m |
 
 ## Die Unterwelt
 
@@ -110,7 +144,12 @@ Vor dem Schreck fällt alles weg, auch das Herz schlägt leiser. Der Schlag ist 
 const S = app.genesis.sound;
 await S.wunsch({ stimmung, dauer })   // ruhig | froh | traurig | episch | geheimnisvoll | grusel | still; dauer in Sekunden, ohne Angabe ein Stück
                                       // → { id, name: { de, en }, genre, dauer } oder null (Stille, unbekannt, von einem neueren Wunsch überholt)
-await S.zeichen(art, { v, neben })    // fund | geschafft | neu | portal | gefahr → Dauer in Sekunden, 0: ging nicht. neben: wie laut die Musik daneben bleibt
+await S.zeichen(art, { v, neben })    // fund | geschafft | neu | portal | gefahr | wasser_kommt | rad_dreht | stein_faellt | entdeckt → Dauer in Sekunden, 0: ging nicht.
+                                      // neben: wie laut die Musik daneben bleibt; bei wasser_kommt hört sie auf
+await S.bereite(art)                  // rechnet ein Zeichen im Voraus. Die der Küste liegen von selbst bereit, sobald dort das erste dauer() klingt
+await S.wunsch({ volk, dauer })       // kalk | steg | meer; noch einmal gerufen verlängert es nur; volk: null beendet es
+S.heimat(genre)                       // Klangsprache der Gegend, etwa 'kueste'; null: keine. Gilt, bis eine andere Welt kommt
+S.dauer(name, { x, y, z, v })         // in jedem Bild → klingt es? v: beim Wasser die Menge, beim Mühlrad die Drehzahl
 S.szene(genre); S.treibe({ nur, eile, hoch }); S.szene(null)      // Musik ohne Pausen für Rennen und Spiele
 S.spielton({ art, stufe, x, y, z, v })                            // glocke | zunge | saite | pfeife | tropfen; Stufe 0 … 15 der Weltleiter → erklingt er?
 S.akkord; S.leiter                                                // { grund, toene, S } des laufenden Akkords; Töne, die das ganze Stück über passen; oder null
@@ -126,16 +165,17 @@ mitgelieferten Stücke: Von den Tönen der Rätsel lagen 48 % außerhalb der Ton
 ## Grenzen des Geräts
 
 - **Speicher:** Ein Stück braucht ausgepackt 18 bis 38 MB (im Mittel 28), jeder Ton in der Abtastrate seiner Datei. Töne bleiben unter 46 MB, Geräusche unter
-  24 MB, beide zusammen unter 60 MB; was am längsten niemand brauchte, wird vergessen. Die fünf Zeichen (rund 6 MB) bleiben liegen. Beim Abstieg gibt die Weltmusik ihren Speicher her.
+  24 MB, beide zusammen unter 60 MB; was am längsten niemand brauchte, wird vergessen. Die fünf Zeichen (rund 6 MB) bleiben liegen, an der Küste noch vier (rund 6 MB); eine andere Welt vergisst sie. Beim Abstieg gibt die Weltmusik ihren Speicher her.
 - **Klänge zugleich:** im Mittel 18, höchstens 45 (mit Ausklang), vor dem Umbau 10 und 28.
 - **Rechenzeit:** Komponieren, Partituren und Ersatztöne laufen im eigenen Faden. Im Hauptprogramm kostet die Musik im
   Mittel unter 0,1 ms je Aufruf; einzelne Aufrufe (ein Akkord mit vielen Einsätzen) brauchten auf dem Prüfrechner bis 12 ms.
-- **Netz:** 10,7 MB, geholt nach Bedarf (ein Stück braucht rund zehn Instrumente, 3 bis 5 MB). Liegen die Dateien im Vorrat der App, geht alles ohne Netz.
+- **Netz:** 11,8 MB, geholt nach Bedarf (ein Stück braucht rund zehn Instrumente, 3 bis 5 MB). Liegen die Dateien im Vorrat der App, geht alles ohne Netz.
 
 ## Prüfen
 
 ```
 node --test tools/test/orchester.test.mjs     Bibliothek, Lader, Satz, alte Stände, Wünsche, Zeichen, Bauwerke, Unterwelt, Spiele
+node --test tools/test/ortsklang.test.mjs     Geräusche der Orte: Wer klingt, wer weicht, was bleibt zurück
 node --test tools/test/musik.test.mjs         Erbgut, Ohr, Komponist, Geräusche, Gesang, Räume, Aufräumen
 ```
 
