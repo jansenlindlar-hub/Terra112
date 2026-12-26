@@ -15,7 +15,7 @@ const misch = (a, b, t) => a + (b - a) * t, glatt = (a, b, x) => { const t = Mat
  * Alles lag im selben Licht. kraft: Faktor auf die Sonne, fuell: auf das Himmelslicht, lokal: wie weit das Auge Schatten von selbst aufhellt.
  * Steht die Sonne hoch, trifft sie den Boden ohnehin steiler; dort wird sie um bis zu einem Fünftel zurückgenommen, damit heller Stein Zeichnung behält
  */
-const TAG = { kraft: 2.1, fuell: 0.7, lokal: 0.55, kontrast: 1.09 };
+const TAG = { kraft: 2.1, fuell: 0.77, lokal: 0.68, kontrast: 1.09 };
 
 /**
  * Eine zu hohe Sonne macht jede Landschaft flach, eine zu tiefe legt halbe Täler in den Schatten der Hügel. Hier steigt sie am Morgen zügig und steht am Tag

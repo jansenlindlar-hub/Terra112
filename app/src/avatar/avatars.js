@@ -133,7 +133,7 @@ export class AvatarSystem {
       if (s.sitz && !a.wesen) { s.mode = 'idle'; s.speed = 0; }
       // Im Stillstand gleicht sich ein Wesen seiner Umgebung an – in der Welt, nicht im Fahrzeug und nicht mitten im Spiel (player.offen)
       if (a.wesen) { a.tarnbar = !player.sitz && !player.offen && !player.firstPerson && this.world.active; s.umschau = this.umschau; }
-      s.wasser = player.wasser ?? (player.under ? player.depth : 0); s.boden = player.under || s.wasser > 0 ? this._grund : this._boden;       // Tiefe der Füße unter der Oberfläche; Halt für die Schritte
+      s.wasser = player.wasser ?? (player.under ? player.depth : 0); s.tauch = player.under ? player.depth : 0; s.boden = player.under || s.wasser > 0 ? this._grund : this._boden; // Tiefe der Füße unter der Oberfläche (beim Tauchen gibt player.js mindestens so viel an, dass der Körper ganz im Wasser liegt; tauch ist die wahre); Halt für die Schritte
       this._footing(a, player, s);
       // Laternenlicht am Ort der Figur (aus der Lichtkarte des Bodens), nach oben schwächer
       { const L = night > 0.02 && player.agl < 30 ? this.world.tiles.lightAt?.(player.pos.x, player.pos.z) : null, k = L ? L.lamp * Math.max(0, 1 - player.agl / 14) : 0; s.lamp = damp(s.lamp || 0, k, 6, dt); s.lampWhite = L ? L.white : 0.3; }
