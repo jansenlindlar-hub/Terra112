@@ -45,8 +45,10 @@ if (gwDuenn > 0.0) { vec3 gN = normalize(vNormal); gN *= dot(gN, vViewPosition) 
 `;
 const GLANZ = 'material.specularColor *= gwSpec; material.specularColorBlended *= gwSpec; material.specularF90 *= gwSpec;\n';
 
-/** „Mach die Bäume blau“: Wunschfarbe für Boden und Gras (B) und für alles, was wächst (P). a: wie stark; bei 0 bleibt alles, wie es ist, und es kostet nur einen Vergleich */
-export const faerbU = { uFaerbB: { value: new THREE.Vector4() }, uFaerbP: { value: new THREE.Vector4() } };
+/** „Mach die Bäume blau“: Wunschfarbe für Boden und Gras (B), für Bäume und Sträucher (P) und für Blumen (L). a: wie stark; bei 0 bleibt alles, wie es ist, und es kostet nur einen Vergleich */
+export const faerbU = { uFaerbB: { value: new THREE.Vector4() }, uFaerbP: { value: new THREE.Vector4() }, uFaerbL: { value: new THREE.Vector4() } };
+/** GLSL: mischt die Wunschfarbe fa in die Farbe der Haut, hell bleibt hell */
+export const FAERB = (fa) => `if (${fa}.a > 0.003) { vec3 fd = diffuseColor.rgb; diffuseColor.rgb = mix(fd, ${fa}.rgb * (0.05 + 1.7 * max(fd.r, max(fd.g, fd.b))), ${fa}.a); }\n`;
 
 /**
  * Wie patchMaterial, mit Bergschatten und Durchlicht. Im Farbteil dürfen gwSpec, gwDurch und gwDuenn gesetzt werden.
@@ -55,6 +57,6 @@ export const faerbU = { uFaerbB: { value: new THREE.Vector4() }, uFaerbP: { valu
 export function gewand(material, extra = {}) {
   const fa = extra.faerb && `uFaerb${extra.faerb}`; if (fa) extra = { ...extra, uniforms: { ...(extra.uniforms || {}), [fa]: faerbU[fa] }, fragmentPars: `uniform vec4 ${fa};\n${extra.fragmentPars || ''}` };
   patchMaterial(material, { ...extra, uniforms: { ...karteU, ...(extra.uniforms || {}) }, vertexPars: `${KARTE_GLSL}varying vec3 vKarte;\n${extra.vertexPars || ''}`, vertexMain: `${extra.vertexMain || ''}\nvKarte = gKarte(vTerraWPos.xz);\n`, fragmentPars: PARS + (extra.fragmentPars || '') });
-  const vor = material.onBeforeCompile; material.onBeforeCompile = (sh, r) => { vor(sh, r); if (extra.vertexNormal) sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', extra.vertexNormal); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', `${fa ? `if (${fa}.a > 0.003) { vec3 fd = diffuseColor.rgb; diffuseColor.rgb = mix(fd, ${fa}.rgb * (0.05 + 1.3 * max(fd.r, max(fd.g, fd.b))), ${fa}.a); }\n` : ''}#include <lights_physical_fragment>\n${GLANZ}`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${LICHT}`); };
+  const vor = material.onBeforeCompile; material.onBeforeCompile = (sh, r) => { vor(sh, r); if (extra.vertexNormal) sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', extra.vertexNormal); sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', `${fa ? FAERB(fa) : ''}#include <lights_physical_fragment>\n${GLANZ}`).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${LICHT}`); };
   return material;
 }
