@@ -15,7 +15,7 @@ import { Anbord } from './anbord.js';
 import { bildgroesse } from '../bauhuette/fernsicht.js';
 
 const PI = Math.PI, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), nahe = (a, b, k) => a + (b - a) * k, wink = (a) => Math.atan2(Math.sin(a), Math.cos(a)), R = Math.random;
-const HOECHST = 48, NAH = 58, WEIT = 620;
+const HOECHST = 96, NAH = 58, WEIT = 620;
 
 /** Der Leib einer Art: Netz nah und fern, geteilt von allen, die so aussehen */
 class Leib {

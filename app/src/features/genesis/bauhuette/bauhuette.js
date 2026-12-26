@@ -25,7 +25,7 @@ import { NLAMPEN, funken, obenStoff, steine, steineWeg, untenStoff } from './sto
 
 const PI = Math.PI, NIE = -Infinity, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), glatt = (a, b, x) => { const q = klemm((x - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); }, fuell = (key, ...a) => a.reduce((s, x, i) => s.replace(`{${i}}`, x), t(key));
 /** Steine je Sekunde ohne Hilfe, und was ein Helfer dazugibt */
-const TEMPO = 26, HILFE = 8, FLUG = 1.35, HOECHST = 60, NAH_ = 250, FERN_ = 2600;
+const TEMPO = 26, HILFE = 8, FLUG = 1.35, HOECHST = 150, NAH_ = 250, FERN_ = 2600;
 const LEHRE = { burg: 2, palast: 4, kirche: 2, turm: 1, leuchtturm: 1, tempel: 3, bruecke: 2, arena: 2, muehle: 3, haus: 3, dorf: 3, mauer: 1, tor: 2 };
 /** Trägt die bewegten Glieder eines Netzes in seine Werte ein (Reihenfolge wie in stoffe.js: Mitte und Art, Achse und Tempo) */
 export function glieder(G, punkte) { for (const q of punkte) if (q[0] === 'glied') { G[q[1] * 2 - 2].set(q[2], q[3], q[4], q[5]); G[q[1] * 2 - 1].set(q[6], q[7], q[8], q[9]); } else if (q[0] === 'fluegel') { G[0].set(q[1], q[2], q[3], 0); G[1].set(0, 0, 1, 0.45); } }
@@ -160,7 +160,7 @@ export class Bauhuette {
     const S = this.spiel; if (U) { this._sagt(t(`bhE${1 + Math.floor(r() * 4)}`)); setTimeout(() => { if (this.unten) this._sagt(fuell('bhEOrt', this._name(b))); }, 6800); } else { this._sagt(fremd ? fuell('bhFremd', fremd) : fuell('bhWahl', V.von, t(V.grund)), V.von); setTimeout(() => { if (this.place && !S.redet) this._sagt(fuell('bhOrt', this._name(b)), V.von); }, 6400); }
     S.zeigOrt = { x: b.x, y: b.y + 8, z: b.z, t: 45 }; this.app.avatars.krake?.gefuehl?.('froh', 3); S.sichere(true); return 'bau';
   }
-  /** Mehr als sechzig Bauwerke trägt eine Welt nicht: Das älteste Kleine, das weit weg steht, macht Platz */
+  /** Mehr als hundertfünfzig Bauwerke trägt eine Welt nicht: Das älteste Kleine, das weit weg steht, macht Platz */
   _voll(w) { const L = this.s.L.filter((b) => b.w === w && !b.r); if (L.length < HOECHST) return; const P = this.app.player.pos, alt = L.filter((b) => !b.ziel && !b.lob).sort((a, b) => (a.R > 9 ? 1 : 0) - (b.R > 9 ? 1 : 0) || Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z))[0] || L[0]; this._weg(alt); this.s.L.splice(this.s.L.indexOf(alt), 1); }
   /** Was GENESIS aus der Gedankensprache baut (schoepfung/): d ein Ding, W der Platz oder null. @returns {object|null} das Bauwerk */
   ding({ d, W = null, name = null, von = 'GENESIS', vi = 1, ziel = null, a = null, sel = 0, sofort = false, v = 1, r = null, eb = null }) {

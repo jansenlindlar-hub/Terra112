@@ -25,13 +25,14 @@ import { erklaere, nenne } from './erfinder.js';
 import { REZEPTE } from './wissen.js';
 import { schacht } from '../unten/schacht.js';
 import { Region } from '../region/index.js';
+import { Bauer } from './bauer.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), WOERTER_HOECHST = 120, l = () => (getLanguage() === 'de' ? 'de' : 'en');
 
 export class Schoepfung {
   constructor(spiel) {
     this.spiel = spiel; this.app = spiel.app; this.bauh = spiel.bauh; this.glieder = glieder; this.fuell = fuell; this.letzt = null; this.geht = false; this.gelernt = []; this.see = []; this.weg0 = null;
-    this.wesen = new Wesen(this); this.portale = new Portale(this); this.welten = new Welten(this); this.wetter = new Wetter(this); this.regeln = new Regeln(this); this.geist = new Geist(this); this.trieb = new Triebwerk(this); this.region = new Region(this); this.bauer = null;
+    this.wesen = new Wesen(this); this.portale = new Portale(this); this.welten = new Welten(this); this.wetter = new Wetter(this); this.regeln = new Regeln(this); this.geist = new Geist(this); this.trieb = new Triebwerk(this); this.region = new Region(this); this.bauer = new Bauer(this);
   }
   get unten() { return this.spiel.tiefe?.unten || null; }
   /** Der Boden unter allem: die Welt oben oder die Tiefe */
@@ -54,8 +55,8 @@ export class Schoepfung {
     if (W) { W.b++; const P = this.app.player.pos, be = this.app.rig.bearing, x = W.heim ? W.heim[0] : P.x - Math.sin(be) * 9, z = W.heim ? W.heim[1] : P.z + Math.cos(be) * 9; if (!this.bauh.s.L.some((b) => b.w === W.i && b.ziel?.art === 'heim')) this.portale.baue({ art: 'heim' }, { W: this.platzAn({ r: 'portal' }, x, z, Math.atan2(P.x - x, P.z - z)), v: 9 }); this.portale.sperre = 6; if (W.neu) { W.neu = 0; this._belebe(W); } } else this.portale.sperre = 6; void von; }
   /** Wo man in der ersten Welt durch das Tor ging */
   heimweg() { return this.weg0 ? { x: this.weg0.x, z: this.weg0.z } : null; }
-  raus() { if (!this.unten && !this.place?.welt && this.app.state === 'world') { const P = this.app.player.pos; this.weg0 = { x: Math.round(P.x), z: Math.round(P.z) }; } this.wesen.absteigen(); for (const w of this.wesen.L) this.wesen._raus(w); this.portale.raeume(); this.regeln.ende(); this.region.raus(); }
-  verlasse() { this.region.raus(); this.wesen.verlasse(); this.portale.raeume(); this.regeln.ende(); }
+  raus() { if (!this.unten && !this.place?.welt && this.app.state === 'world') { const P = this.app.player.pos; this.weg0 = { x: Math.round(P.x), z: Math.round(P.z) }; } this.wesen.absteigen(); for (const w of this.wesen.L) this.wesen._raus(w); this.portale.raeume(); this.regeln.ende(); this.bauer.raus(); this.region.raus(); }
+  verlasse() { this.bauer.raus(); this.region.raus(); this.wesen.verlasse(); this.portale.raeume(); this.regeln.ende(); }
 
   /** Zurück dorthin, wo man aufgehört hat – einmal nach dem Start, sobald die Ankunft vorbei ist */
   _heimkehr(dt) { const sp = this.spiel, { app, gen } = sp; if (app.guide?.active || app.state !== 'world' || gen.pruefung || sp.auftakt?.active) return; if ((this._warteT = (this._warteT || 0) + dt) < 0.8) return; this._zurueck = true; const d = sp.s.dort, W = d && !this.place.welt ? this.welten.finde(d[0]) : null; if (W) this.welten.hinein(W, { wo: { x: d[1], z: d[2], be: d[3] }, still: true }); }
@@ -131,8 +132,10 @@ export class Schoepfung {
 
   // ──────────────────────────────────────────────────────── Stimmen und Laute ──
   laut(w) { this.sound?.tier?.(w.l.laut || 'sanft', [w.x, w.y + w.h, w.z], w.h); }
+  /** Ein Wesen sagt etwas mit seiner eigenen Stimme */
+  sprich(w, x) { const S = this.spiel, g = w.l.c === 'unheimlich'; if (S.stimme.an) try { S.stimme.sprich(x, S.stimme.profil({ a: w.i * 37 + 11, g: REZEPTE[w.d.r]?.g === 'f' ? 1 : 0, s: w.i % 5 }, getLanguage(), { k: g ? 1 : 0 }), { wo: () => [w.x, w.y + 1.5, w.z], hall: g ? 0.5 : 0.18, wer: `w${w.i}`, v: 1 }); } catch { /* dann eben nur geschrieben */ } }
   rede(w) {
-    const S = this.spiel, g = w.l.c === 'unheimlich', L = g ? ['schGrusel1', 'schGrusel2', 'schGrusel3'] : ['schGerede1', 'schGerede2', 'schGerede3', 'schGerede4', 'schGerede5', 'schGerede6'], x = w.rede?.[l()] || t(L[(w.i + (w.sagte = (w.sagte ?? -1) + 1)) % L.length]), n = this.wesen.ruf(w); S.karte(n, x, [[t('schFolge'), () => { S._redeZu(); this.wesen.befehl('folgen', w.ruf?.toLowerCase() || w.d.r); }], [t('schWarte'), () => { S._redeZu(); w.modus = 'bleibt'; w.t = 1e9; }], [t('schTanze'), () => { S._redeZu(); w.modus = 'tanzt'; w.t = 8; }], [t('schTschuess'), () => { S._redeZu(); if (w.modus === 'bleibt') w.modus = 'streift'; }]], g); S.redet.wesen = w; S.redet.p = { x: w.x, z: w.z }; if (S.stimme.an) try { S.stimme.sprich(x, S.stimme.profil({ a: w.i * 37 + 11, g: REZEPTE[w.d.r]?.g === 'f' ? 1 : 0, s: w.i % 5 }, getLanguage(), { k: g ? 1 : 0 }), { wo: () => [w.x, w.y + 1.5, w.z], hall: g ? 0.5 : 0.18, wer: `w${w.i}`, v: 1 }); } catch { /* dann eben nur geschrieben */ }
+    const S = this.spiel, g = w.l.c === 'unheimlich', L = g ? ['schGrusel1', 'schGrusel2', 'schGrusel3'] : ['schGerede1', 'schGerede2', 'schGerede3', 'schGerede4', 'schGerede5', 'schGerede6'], x = w.rede?.[l()] || (!g && this.bauer.sagt(w) && !(w.sagte % 3) && this.bauer.sagt(w)) || t(L[(w.i + (w.sagte = (w.sagte ?? -1) + 1)) % L.length]), n = this.wesen.ruf(w); S.karte(n, x, [[t('schFolge'), () => { S._redeZu(); this.wesen.befehl('folgen', w.ruf?.toLowerCase() || w.d.r); }], [t('schWarte'), () => { S._redeZu(); w.modus = 'bleibt'; w.t = 1e9; }], [t('schTanze'), () => { S._redeZu(); w.modus = 'tanzt'; w.t = 8; }], [t('schTschuess'), () => { S._redeZu(); if (w.modus === 'bleibt') w.modus = 'streift'; }]], g); S.redet.wesen = w; S.redet.p = { x: w.x, z: w.z }; this.sprich(w, x);
   }
 }
 /** Wofür ein Teil da ist, ohne das Nebenbei */
