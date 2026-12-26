@@ -53,6 +53,7 @@ export const atmo = {
   uDive: { value: new THREE.Vector4(0, 0, 0.02, 0) },      // Tauchen (world/dive.js): ab 1 = das Auge ist unter Wasser (so stark hat es sich an die Dämmerung gewöhnt), Wasserspiegel [m], Trübung [1/m], Stärke der Lichtmuster
   uDiveCol: { value: new THREE.Color(0.02, 0.16, 0.22) },  // Streulicht des Wassers in Augenhöhe
   uDiveSun: { value: new THREE.Vector4(0, 1, 0, 0) },      // Richtung zur Sonne, wie sie unter Wasser steht (gebrochen), Stärke der Lichtstrahlen
+  uLinie: { value: new THREE.Vector4(0, 0.3, 0, 0) },      // Wasserlinie vor dem Auge (world/dive.js): Spiegel [m], Abstand der Linse [m], 1 = die Linse steht halb im Wasser
   uMist: { value: new THREE.Vector4(0, 0, 0.1, 0) },       // Bodennebel (features/genesis/luft.js): Dichte an der Sohle [1/m] (0 = aus, so auf der Erde), Höhe der Sohle [m], 1/Höhe der Schicht, Zug
   uAmbSat: { value: 0.36 }, // Sättigung des Streulichts: Der Himmel bleibt blau, das Licht im Schatten wird es nicht
 };
@@ -130,6 +131,7 @@ uniform vec2 uDither;
 uniform vec4 uDive;
 uniform vec3 uDiveCol;
 uniform vec4 uDiveSun;
+uniform vec4 uLinie;
 uniform vec4 uMist;
 
 float tSkyVis = 1.0;  // offener Himmel über diesem Punkt 0…1 (aus der Lichtkarte): dämpft das Streulicht zwischen Häusern
@@ -237,9 +239,23 @@ vec3 terraWater(vec3 col, vec3 wpos) {
   tClear = 0.0;
   return (col * t + sc * (1.0 - t)) * uDive.x;                 // das Auge gewöhnt sich an die Dämmerung (world/dive.js)
 }
+// Liegt dieser Bildpunkt unter Wasser? Meist gilt das für das ganze Bild. Durchstößt die Kamera den Spiegel, entscheidet jeder Punkt für sich:
+// ob dort, wo sein Sehstrahl die Linse trifft, schon Wasser steht. gLinie ist der Abstand dazu [m], unter Wasser negativ.
+float gLinie = 1.0;
+bool terraUnten(vec3 wpos) {
+  if (uLinie.z < 0.5) return uDive.x > 0.5;
+  vec3 d = wpos - cameraPosition, l = cameraPosition + d * (uLinie.y / max(-dot(d, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])), 1e-3));
+  gLinie = l.y - uLinie.x - 0.012 * sin(dot(l.xz, vec2(11.0, 7.0)) + uTime * 3.1) - 0.007 * sin(dot(l.xz, vec2(-19.0, 23.0)) - uTime * 4.7);
+  return gLinie < 0.0;
+}
+// Am Rand der Linse zieht sich das Wasser hoch: ein heller Saum, darüber ein schmaler Schatten
+vec3 terraSaum(vec3 col) { return uLinie.z < 0.5 ? col : gLinie < 0.0 ? col + (uDiveCol * 2.6 + 0.02) * smoothstep(-0.016, -0.002, gLinie) : col * mix(0.55, 1.0, smoothstep(0.0, 0.010, gLinie)); }
 // Luftperspektive: exponentiell nach oben dünner werdender Dunst, analytisch integriert.
 vec3 terraAtmosphere(vec3 col, vec3 wpos) {
-  if (uDive.x > 0.5) return terraWater(col, wpos);
+  if (terraUnten(wpos)) {
+    if (uLinie.z > 0.5 && wpos.y > uLinie.x - 0.004) discard;          // was über dem Spiegel liegt, sieht man von hier nur durch die Oberfläche (world/dive.js)
+    return terraSaum(terraWater(col, wpos));
+  }
   // Wolkenschatten: aus der Schattenkarte der Wolken mit Volumen; sonst dasselbe Feld wie die gemalten Wolken am Himmel.
   if (uCloudShP.w > 0.002) {
     vec2 su = (wpos.xz - uCloudShP.xy + uSunDir.xz / max(uSunDir.y, 0.12) * (uCloudFloor - wpos.y)) * uCloudShP.z;
@@ -271,7 +287,7 @@ vec3 terraAtmosphere(vec3 col, vec3 wpos) {
     float mt = clamp(1.0 - exp(-mo), 0.0, 0.93); col = mix(col, terraFogColor(v) * (1.0 + 0.35 * pow(max(dot(v, uSunDir), 0.0), 4.0)), mt); tClear *= 1.0 - mt;
   }
   if (tEdge > 0.0) col = mix(col, terraFogColor(v), tEdge);
-  return terraCloudVeil(col, dist);
+  return terraSaum(terraCloudVeil(col, dist));
 }
 `;
 
@@ -304,7 +320,7 @@ export function patchMaterial(material, extra = {}) {
     // Straße aber zum großen Teil von Wänden und Boden – entsättigt, sonst werden Schatten unnatürlich blau.
     fs = fs.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectDiffuse )\n{ const vec3 tL = vec3(0.2126, 0.7152, 0.0722); irradiance = mix(vec3(dot(irradiance, tL)), irradiance, uAmbSat) * tSkyVis + (uBounce * 0.55 + uCanyon) * (1.0 - tSkyVis);\n' +
       // unter Wasser kommt das Licht von allen Seiten: Das Wasser selbst leuchtet (die Dämpfung von terraWater ist hier schon herausgerechnet)
-      '  if (uDive.x > 0.5) irradiance += uDiveCol * 2.7 * exp(clamp(uDive.y - vTerraWPos.y, 0.0, 30.0) * vec3(0.125, 0.034, 0.026)); }\n#endif');
+      '  if (uDive.x > 0.5 && vTerraWPos.y < uDive.y) irradiance += uDiveCol * 2.7 * exp(clamp(uDive.y - vTerraWPos.y, 0.0, 30.0) * vec3(0.125, 0.034, 0.026)); }\n#endif');
     if (extra.fragmentMap) fs = fs.replace('#include <map_fragment>', extra.fragmentMap);
     if (extra.fragmentNormal) fs = fs.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + extra.fragmentNormal);
     if (extra.fragmentColor) fs = fs.replace('#include <color_fragment>', '#include <color_fragment>\n' + extra.fragmentColor);
