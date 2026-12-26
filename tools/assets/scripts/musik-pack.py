@@ -424,6 +424,14 @@ TROMMELN = {
     'tamburin': ('vcsl', f'{W}/Tambourine 1/Tamb1_Hit_v1_rr1_Mid.wav', 0.7, {}), 'windspiel': ('vcsl', f'{W}/Mark Trees/Legacy/windchimes_slowDesc1.wav', 7.0, {}), 'paukenwirbel': ('vsco', 'Percussion/Timpani/Rolls/Timpani1_Roll_v3_rr1_Sum.wav', 4.5, {}),
 }
 
+# Womit die drei Völker der Küste Musik machen: Rahmentrommeln der Kalkleute, ausgehöhlte Stämme und Rasseln der Stegleute
+VOLKSSCHLAG = {
+    'dumm1': ('vcsl', f'{F2}/HDrumL_Hit_v2_rr1_Sum.wav', 1.2, {'tief': 45}), 'dumm2': ('vcsl', f'{F2}/HDrumL_Hit_v2_rr2_Sum.wav', 1.2, {'tief': 45}), 'takk1': ('vcsl', f'{F2}/HDrumS_HitMuted_v2_rr1_Sum.wav', 0.35, {'tief': 90}), 'takk2': ('vcsl', f'{F2}/HDrumS_HitMuted_v2_rr2_Sum.wav', 0.35, {'tief': 90}), 'hand': ('vcsl', f'{F2}/HDrumL_Hand_rr1_Sum.wav', 0.9, {'tief': 45}),
+    'stamm1': ('vcsl', f'{W}/Slit Drum/LogDrumLo_MedM_v1_rr1_Sum.wav', 0.8, {'tief': 60}), 'stamm2': ('vcsl', f'{W}/Slit Drum/LogDrumLo_MedM_v2_rr1_Sum.wav', 0.8, {'tief': 60}), 'stamm3': ('vcsl', f'{W}/Slit Drum/LogDrumHi_MedM_v1_rr1_Sum.wav', 0.7, {'tief': 80}), 'stamm4': ('vcsl', f'{W}/Slit Drum/LogDrumHi_MedM_v2_rr1_Sum.wav', 0.7, {'tief': 80}), 'reib1': ('vcsl', f'{W}/Cabasa/Cabasa1_Rub_v1_rr1_Mid.wav', 0.4, {'tief': 300}), 'reib2': ('vcsl', f'{W}/Cabasa/Cabasa1_Rub_v1_rr2_Mid.wav', 0.4, {'tief': 300}),
+}
+DT = lambda t: f"{K}/Dan Tranh/Normal/{t}_1.wav"
+KB = lambda t: f'Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_{t}_vl3_rr2.wav'
+
 # ─────────────────────────────────────── Klänge der Orte: Wasser, Werkstatt, Riff ──
 
 ESC = lambda p: f'audio/{p}.wav'
@@ -534,6 +542,8 @@ BAU = {
     'roehren': ('Röhrenglocken', ['vcsl'], 32000, 1, 5, lambda: [schlag('vcsl', f'{W}/Tubular Bells 2/TB_hit_{t}_v2_{n}.wav', 6, m, tief=120, genau=m) for t, n, m in (('C4', 1, 60), ('E4', 1, 64), ('G4', 1, 67), ('B4', 1, 71), ('D5', 2, 74), ('F5', 2, 77))], {}),
     'marimba': ('Marimba, weiche Schlägel', ['vcsl'], 32000, 1, 5, lambda: [schlag('vcsl', f'{W}/Marimba/Marimba_hit_Outrigger_{t}_med_01.wav', s, m) for t, m, s in (('F1', 41, 2), ('C2', 48, 2), ('G2', 55, 1.7), ('B2', 59, 1.5), ('F3', 65, 1.2), ('C4', 72, 1), ('G4', 79, 0.8), ('B4', 83, 0.7), ('F5', 89, 0.6))], {}),
     'laute': ('Gezupfte Zither (Strumstick)', ['vcsl'], 32000, 1, 5, lambda: [schlag('vcsl', f'Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_{t}.wav', s, m, tief=80) for t, m, s in (('Str1_Main_D2_vl1_rr1', 50, 2.2), ('Str1_Main_G2_vl1_rr1', 55, 2.1), ('Str2_Main_B2_vl1_rr1', 59, 2), ('Str2_Main_D3_vl1_rr2', 62, 1.9), ('Str3_Main_F#3_vl1_rr1', 66, 1.7), ('Str3_Main_A3_vl1_rr1', 69, 1.6), ('Str3_Main_C#4_vl1_rr1', 73, 1.4), ('Str3_Main_E4_vl1_rr1', 76, 1.3), ('Str3_Main_G4_vl1_rr1', 79, 1.2))], {}),
+    'zither': ('Wölbbrettzither (Đàn tranh), mit dem Finger gezupft', ['vcsl'], 32000, 1, 5, lambda: [schlag('vcsl', DT(t), s, m, tief=0.6 * hz(m)) for t, m, s in (('B1_mf', 47, 3.0), ('D#2_mf', 51, 2.9), ('F#2_mf', 54, 2.8), ('G#2_mf', 56, 2.7), ('b2_mf', 59, 2.6), ('D#3_mf', 63, 2.4), ('F#3_mf', 66, 2.2), ('B3_mf', 71, 2.0), ('D#4_mf', 75, 1.7), ('F#4_mf', 78, 1.5), ('B4_mf', 83, 1.2))], {}),
+    'zunge': ('Zungenklavier (Kalimba aus Kenia)', ['vcsl'], 32000, 1, 5, lambda: [schlag('vcsl', KB(t), s, m, tief=0.55 * hz(m), genau=m) for t, m, s in (('B2_k8', 58.91, 2.0), ('C#3_k7', 61.2, 2.0), ('D#3_k6', 63.09, 1.9), ('F#3_k5', 66.16, 1.8), ('G#3_k4', 68.44, 1.7), ('B3_k3', 71.18, 1.6), ('C#4_k2', 73.2, 1.5), ('D#4_k13', 75.27, 1.4), ('F#4_k14', 78.35, 1.2), ('A4_k1', 80.64, 1.0))], {}),   # Die Nachbarzungen schwingen mit: Der Grundton ist aus dem Spektrum gelesen, nicht aus der Periode
     'psalter': ('Streichpsalter', ['vcsl'], 32000, 1, 5, lambda: [solo('vcsl', f'{K}/Psaltery, Bowed and Plucked/LongBow/BowedPsaltery_{t}_Main_LongBow_{v}.wav', m, a=1.7, l=1.3, xf=0.4, such=0.15, hoch=6500) for t, v, m in (('C4', 'rr1', 72), ('E4', 'rr2', 76), ('G#4', 'rr1', 80), ('C5', 'rr1', 84))] + [schlag('vcsl', f'{K}/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_A#3_Main_Pluck_rr1.wav', 2.4, 70)][:0], {}),
     'glas': ('Weingläser und gestrichenes Vibraphon', ['vcsl'], 32000, 1, 5, lambda: [solo('vcsl', VB(t), m, a=3.4, l=2.6, xf=0.8, such=0.1, ende=7.6) for t, m in (('A2', 57), ('E3', 64), ('G3', 67), ('D4', 74))] + [solo('vcsl', GL(t), m, a=2.0, l=3.4, xf=0.9, such=0.1, ende=9) for t, m in (('glass2_F#4_Slow_1', 78), ('glass3_A#4_Slow_1', 82.55), ('glass4_D5_Slow_2', 86))], {}),
     'pauken': ('Pauken', ['vsco'], 24000, 1, 5, lambda: [schlag('vsco', f'Percussion/Timpani/Timpani{i}_Hit_v3_rr1_Sum.wav', 3.0, m, genau=m) for i, m in ((1, 41.58), (2, 46.55), (3, 49.26), (4, 51.94), (5, 54.31))], {}),   # aus allen Teiltönen bestimmt (musik-pruef.py): Der tiefste allein täuscht bis zu einem Viertelton
@@ -544,6 +554,7 @@ BAU = {
     'ortwasser': ('Klänge der Orte: Kanal, Quelle, Tropfen, Mühlrad, Wellen an Pfählen', ['esc'], 32000, 1, 6, lambda: [f() for f in ORTWASSER.values()], {'namen': list(ORTWASSER), 'wer': 'mlsprovideos, LanDub, Oneirophile, mhtaylor67, Ryding, toiletrolltube, rafael45, Adam_N, l3ardoc, hybu, alienistcog (freesound.org, über ESC-50)'}),
     'ortwerk': ('Klänge der Orte: Werft, Hafen, Steinbruch, trockener Brunnen, Mühlwelle', ['esc', 'vcsl'], 32000, 1, 6, lambda: [f() for f in ORTWERK.values()], {'namen': list(ORTWERK), 'wer': 'RutgerMuller, BitsyMcNics, Filipe Chagas, morosopher, stijnjobse, soundmary, Ryding (freesound.org, über ESC-50); Versilian Studios (Sam Gossner) und Mitwirkende (VCSL)'}),
     'ortmeer': ('Klänge unter Wasser: Riff, Tangfeld', ['esc'], 32000, 1, 6, lambda: [f() for f in ORTMEER.values()], {'namen': list(ORTMEER), 'wer': 'sagetyrtle, Vurca, monotraum, alienistcog, l3ardoc (freesound.org, über ESC-50)'}),
+    'volksschlag': ('Rahmentrommeln, Schlitztrommeln und Reibrasseln der Völker', ['vcsl'], 32000, 1, 5, lambda: [schlag(s, p, t, **o) for s, p, t, o in VOLKSSCHLAG.values()], {'namen': list(VOLKSSCHLAG)}),
     'trommel': ('Schlagwerk', ['vcsl', 'vsco'], 32000, 1, 5, lambda: [schlag(s, p, t, **o) for s, p, t, o in TROMMELN.values()], {'namen': list(TROMMELN)}),
 }
 

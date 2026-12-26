@@ -24,7 +24,8 @@ export const ORCHESTER = {
   horn: ['blech', 42, 80, -0.28, 1.45, 0.2], blech: ['blech', 26, 69, 0.3, 1.35, 0.2], trompete: ['blech', 54, 84, 0.16, 1.4, 0.16], orgel: ['orgel', 45, 87, 0, 1.2, 0.22], chor: ['chor', 38, 82, 0, 1.3, 0.4], choru: ['chor', 44, 82, 0, 1.35, 0.45], psalter: ['reib', 68, 88, -0.24, 1, 0.3], glas: ['reib', 54, 90, 0.22, 1.2, 0.7], wirbel: ['streich', 38, 58, 0.24, 1.2, 0.25],
   klavier: ['taste', 32, 96, -0.06, 0.8, 0.17, 6.5, 1.6], harfe: ['zupf', 35, 97, -0.3, 0.9, 0.7, 4.6, 1.2], laute: ['zupf', 47, 83, 0.14, 0.8, 0.22, 2.2, 1.1], celesta: ['stab', 50, 99, 0.26, 1, 0.5, 3, 1.2], glockenspiel: ['stab', 75, 107, 0.3, 1.1, 9, 3, 1.4], vibraphon: ['stab', 52, 88, 0.2, 1, 0.5, 4, 2.2], handglocken: ['stab', 56, 96, -0.14, 1.1, 9, 4.4, 1.6], roehren: ['stab', 56, 81, 0.34, 1.3, 9, 6, 6], marimba: ['stab', 37, 93, 0.16, 0.9, 9, 2, 0.6],
   spiccato: ['kurz', 32, 88, 0.05, 0.95, 9, 0.78, 0.55], pizzicato: ['kurz', 25, 88, 0.08, 0.95, 9, 1.7, 0.9], pauken: ['kurz', 37, 58, 0.24, 1.2, 9, 3, 3],
-  tropfen: ['stab', 57, 95, 0, 1.2, 9, 0.8, 0.5],                                              // für klingende Bauwerke (sound.js: spielton), nicht für das Orchester
+  // Nicht für das Orchester: Tropfen klingen an Bauwerken (sound.js: spielton), Zither und Zungen gehören Völkern der Küste (volk.js)
+  tropfen: ['stab', 57, 95, 0, 1.2, 9, 0.8, 0.5], zither: ['zupf', 45, 88, -0.18, 0.9, 0.5, 3, 1.2], zunge: ['stab', 54, 86, 0.16, 0.9, 9, 2, 1],
 };
 /** So hießen Instrumente früher; Stücke und Werkzeuge von damals bekommen das nächste aus dem Orchester */
 export const FRUEHER = { altklavier: 'klavier', spieluhr: 'celesta', glocke: 'roehren', schale: 'glas', gong: 'roehren', xylophon: 'marimba', epiano: 'vibraphon', fmglocke: 'handglocken', zither: 'laute', pizz: 'pizzicato', kontrabass: 'pizzicato', synthzupf: 'spiccato', synthbass: 'celli', tiefe: 'baesse', daempfer: 'streicher', nyckel: 'geige', atemfloete: 'floete', duduk: 'oboe', akkordeon: 'klarinette', drehorgel: 'orgel', solostimme: 'choru', summen: 'choru', flageolett: 'glas', flaeche: 'streicher', sterne: 'choru', reibung: 'tremolo', praepariert: 'pizzicato' };
@@ -33,7 +34,9 @@ export const INSTRUMENTE = [...Object.keys(ORCHESTER), 'streicher', 'trommel'];
 export const STICHE = ['schrei', 'riss', 'rau', 'hieb', 'blech', 'sog', 'sogkurz', 'soghoch', 'hinab', 'hinauf', 'gewimmel'], SCHAUER = ['metall1', 'metall2', 'metall3', 'metall4', 'metall5', 'metall6', 'reibe1', 'reibe2', 'reibe3', 'reibe4', 'gongkratz', 'gonglang', 'stoehn1', 'stoehn2', 'stoehn3', 'stoehn4', 'wimmern1', 'wimmern2', 'kratz1', 'kratz2', 'kratz3', 'oberton1', 'oberton2'];
 /** Und was an der Küste zu hören ist, soweit es in einem Zeichen mitspielt (gesten.js); alles Übrige daraus spielt ortsklang.js */
 export const WASSER = ['rinne1', 'rinne2', 'gurgel1', 'gurgel3', 'platsch1', 'platsch2', 'platsch4', 'tropf5', 'tropf6', 'tropf7'], WERK = ['achse1', 'achse2', 'achse3', 'schutt1', 'schutt2', 'poller1', 'winde1'];
-export const namen = (i) => ({ trommel: TROMMELN, stich: STICHE, schauer: SCHAUER, ortwasser: WASSER, ortwerk: WERK })[i] || null;
+/** Trommeln und Rasseln der Völker (volk.js) */
+export const VOLKSSCHLAG = ['dumm1', 'dumm2', 'takk1', 'takk2', 'hand', 'stamm1', 'stamm2', 'stamm3', 'stamm4', 'reib1', 'reib2'];
+export const namen = (i) => ({ trommel: TROMMELN, stich: STICHE, schauer: SCHAUER, ortwasser: WASSER, ortwerk: WERK, volksschlag: VOLKSSCHLAG })[i] || null;
 /** Die Streicher teilen sich die Lage: Wer spielt diesen Ton? */
 export const pult = (m) => (m < 43 ? 'baesse' : m < 55 ? 'celli' : m < 65 ? 'bratschen' : 'geigen');
 /** Der Name, unter dem ein Ton gespielt wird (früher gebräuchliche Namen und die Streicher aufgelöst) */

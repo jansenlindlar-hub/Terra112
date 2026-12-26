@@ -15,6 +15,8 @@ import { umfang } from './musik/instrumente.js';
 import { STIMMUNGEN } from './musik/stile.js';
 import { Raumhall } from './musik/hallweg.js';
 import { Ortsklang } from './musik/ortsklang.js';
+import { Glocke } from './musik/glocke.js';
+import { Volksfarbe } from './musik/volk.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), glatt = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, R = Math.random, zw = (a, b) => a + (b - a) * R(), aus = (L) => L[Math.floor(R() * L.length)];
 /** So laut ist Musik im Verhältnis zu allem anderen (Stücke haben −20 LUFS, am Ausgang also rund −25) */
@@ -70,7 +72,7 @@ export class OwnSound {
   _musik(dt, app) {
     if (this.stumm || !this.da) return; const K = this.kapelle, sp = app.genesis?.spiel, P = app.player.pos; if ((this._m = (this._m || 0) - dt) > 0) return; const d = 0.25; this._m = d; this.pause -= d; this._dichte(d); if (!this._bereit && this.t > 9 && (!K.jetzt || K.jetzt.laeuft)) this._bereite();
     // Spricht jemand oder summt ein Rätsel, tritt die Musik zurück; bei einem Zeichen auch, aber nur kurz
-    const redet = sp?.stimme?.redet || this.singt; let frage = false; if (sp?.R) for (const r of sp.R.values()) if (r.art === 'lied' && !r.fertig && Math.hypot(P.x - r.H.x, P.z - r.H.z) < 22) frage = true; K.senke(frage ? 0.12 : redet ? 0.34 : this.t < (this.zeichenBis || 0) ? this.neben : 1);
+    const redet = sp?.stimme?.redet || this.singt; this.farbe?.takt(this.t, !this.szene_ && !redet && this.t > (this.zeichenBis || 0)); let frage = false; if (sp?.R) for (const r of sp.R.values()) if (r.art === 'lied' && !r.fertig && Math.hypot(P.x - r.H.x, P.z - r.H.z) < 22) frage = true; K.senke(frage ? 0.12 : redet ? 0.34 : this.t < (this.zeichenBis || 0) ? this.neben : 1);
     if (this.szene_) { K.nah(1); if (!K.spielt && this.pause <= 0) { const s = this.komponist.waehle(this.szene_, { ausser: this.zuletzt }); if (s) { this._los(s, { grund: this.pc, ein: 0.4, ueber: 1.5, nur: this.spielart.nur, trieb: this.spielart }); this.pause = 1; } } return; }
     if (this.wunsch_) { K.nah(1); const W = this.wunsch_; if (K.spielt || W.laedt) return; if (W.bis && this.t < W.bis - 25) { const s = this.komponist.waehle(aus(W.G), { ausser: this.zuletzt }); if (s) { this._los(s, { grund: this.pc, ein: 1.5 }); return; } } this.wunsch_ = null; this.pause = Math.max(this.pause, zw(...PAUSE.ort)); }
     const wo = app.world.own?.orte?.wo?.(P.x, P.z), o = wo && wo.l < 1.95 ? wo.o : null, wach = o && !!sp?.s?.wach?.[o.id], fest = o && sp?.leben?.fest?.o === o.id && sp.leben.fest.bis > sp.leben.t; if (o && wach) this._abend(d, app, o);
@@ -99,12 +101,19 @@ export class OwnSound {
 
   /**
    * Musik einer Stimmung, sofort. Meist ein frisch komponiertes Stück; dauert das zu lange, eines aus der Sammlung. Danach geht alles weiter wie sonst.
-   * @param {object} o { stimmung: ruhig | froh | traurig | episch | geheimnisvoll | grusel | still, dauer: Sekunden (ohne Angabe: ein Stück; bei still zwei Minuten) }
+   * Mit volk stattdessen die Musikfarbe eines Volks der Küste (musik/volk.js): Was spielt, spielt weiter, und dann und wann erklingt darüber eine Weise.
+   * @param {object} o { stimmung: ruhig | froh | traurig | episch | geheimnisvoll | grusel | still, dauer: Sekunden (ohne Angabe: ein Stück; bei still zwei Minuten; bei volk 75 s),
+   *   volk: kalk | steg | meer, null: keine Weisen mehr }
    * @returns {Promise<{ id: string, name: object, genre: string, dauer: number }|null>} was jetzt spielt; null: Stille oder unbekannte Stimmung
    */
-  async wunsch({ stimmung = 'ruhig', dauer = 0 } = {}) {
-    if (this.stumm && this.s.unten?.an) return this.s.unten.wunsch({ stimmung, dauer }); const K = this.kapelle; dauer = klemm(Number(dauer) || 0, 0, 3600); if (stimmung === 'still') { this.wunsch_ = null; this.war = null; this.frei = false; K.halt(3); this.pause = dauer || 120; return null; } const G = STIMMUNGEN[stimmung]; if (!G) return null; const W = (this.wunsch_ = { G, bis: dauer ? this.t + dauer : 0, laedt: true }); this.war = null; this.frei = false; this.szene_ = null; K.halt(2.5);
+  async wunsch({ stimmung = 'ruhig', dauer = 0, volk } = {}) {
+    if (volk !== undefined) return this._volk(volk, dauer); if (this.stumm && this.s.unten?.an) return this.s.unten.wunsch({ stimmung, dauer }); const K = this.kapelle; dauer = klemm(Number(dauer) || 0, 0, 3600); if (stimmung === 'still') { this.farbe?.ruf(null); this.wunsch_ = null; this.war = null; this.frei = false; K.halt(3); this.pause = dauer || 120; return null; } const G = STIMMUNGEN[stimmung]; if (!G) return null; const W = (this.wunsch_ = { G, bis: dauer ? this.t + dauer : 0, laedt: true }); this.war = null; this.frei = false; this.szene_ = null; K.halt(2.5);
     const ge = aus(G); let s = null; for (let i = 0; !this.da && i < 40; i++) await new Promise((r) => setTimeout(r, 100)); if (R() < 0.7) s = await Promise.race([this.komponist.frisch(ge, { dauer: dauer && dauer < 170 ? dauer : null, skala: this.skala }).catch(() => null), new Promise((r) => { setTimeout(r, 4500, null); })]); if (this.wunsch_ !== W) return null; W.laedt = false; s ||= this.komponist.waehle(ge, { ausser: this.zuletzt, skala: this.skala }) || this.komponist.waehle('eden'); if (!s || this.stumm) { this.wunsch_ = null; return null; } K.nah(1); this._los(s, { grund: this.pc, ein: 1.2, ueber: 2 }); await K.jetzt?.bereit; if (this.wunsch_ !== W) return null; return { id: s.id, name: s.name, genre: s.genre, dauer: K.jetzt?.dauer || 0 };
+  }
+
+  /** @returns {{ volk: string, dauer: number }|null} */
+  _volk(volk, dauer) {
+    if (!volk || this.stumm) { this.farbe?.ruf(null); return null; } dauer = klemm(Number(dauer) || 75, 5, 3600); this.farbe ||= new Volksfarbe({ glocke: new Glocke(this.s), musik: () => this.kapelle.jetzt, tonart: () => this.pc, laut: () => this.mv, meer: () => (this.s.unterWasser ? this.s.leiser : null) }); return this.farbe.ruf(volk, dauer, this.t) ? { volk, dauer } : null;
   }
 
   /** Rechnet die Zeichen im Voraus, eins nach dem anderen, in der Tonart der Welt, und holt, was der erste Fund braucht (glocke.js) */
@@ -161,7 +170,7 @@ export class OwnSound {
   raum(was, gross = 1) { if (this.stumm) return false; return this.hall.setz(was, gross); }
 
   /** Unter der Erde schweigt die Musik der Welt und gibt ihren Speicher her; was gerade noch klingt, klingt aus */
-  leise(an) { this.stumm = an; if (an) this.hall.gib(); this.out.gain.setTargetAtTime(an ? 0 : 0.85, this.c.currentTime, an ? 0.6 : 2.5); this.wunsch_ = null; if (an) { this.kapelle.halt(1.5); this.war = null; this.frei = false; this.aufhoeren?.(); this.bautoene?.clear(); this.bank.leere(); } else this.pause = zw(5, 12); }
+  leise(an) { this.stumm = an; if (an) this.hall.gib(); this.out.gain.setTargetAtTime(an ? 0 : 0.85, this.c.currentTime, an ? 0.6 : 2.5); this.wunsch_ = null; if (an) { this.farbe?.ruf(null); this.kapelle.halt(1.5); this.war = null; this.frei = false; this.aufhoeren?.(); this.bautoene?.clear(); this.bank.leere(); } else this.pause = zw(5, 12); }
 
   stop() { if (this.s.eigen === this) this.s.eigen = null; this.hall.gib(); this.out.gain.setTargetAtTime(0, this.c.currentTime, 0.8); this.stumm = true; this.aufhoeren?.(); this.orte?.ende(); this.kapelle.ende(); setTimeout(() => { try { this.out.disconnect(); this.room.disconnect(); } catch { /* schon weg */ } this.bank.ende(); }, 5000); }
 }
