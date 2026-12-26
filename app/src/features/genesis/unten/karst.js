@@ -34,9 +34,11 @@ export class Karstnetz extends Netz {
   feld(x, z, out = {}, M = null) { super.feld(x, z, out, M); out.nass = this.feucht(x, z); out.karst = 1; return out; }
 }
 
+/** Dicke einer Bank in Metern. Muss mehr als zwei Maschen des Steinmetzwerks (0,6 m) fassen, sonst verschwinden die Simse */
+export const BANK = 1.5;
 /** Eine Bank im Kalk: positiv = hart, steht vor. y in Metern; die Lagen fallen leicht ein und schwanken */
 export function schicht(x, y, z) {
-  const q = (y + 0.05 * x + 0.03 * z + 0.4 * rau(x * 0.045, z * 0.045, 31)) / 0.78, n = Math.floor(q), t = q - n, h = wurf(n, 17, 3, 5), h2 = wurf(n, 29, 3, 5), kante = Math.min(1, Math.min(t, 1 - t) / 0.16); return (h - 0.5) * 0.95 * kante - 0.2 * Math.exp(-((Math.min(t, 1 - t) / 0.055) ** 2)) * (0.4 + h2);
+  const q = (y + 0.05 * x + 0.03 * z + 0.4 * rau(x * 0.045, z * 0.045, 31)) / BANK, n = Math.floor(q), t = q - n, h = wurf(n, 17, 3, 5), h2 = wurf(n, 29, 3, 5), kante = Math.min(1, Math.min(t, 1 - t) / 0.2); return ((n & 1 ? 0.5 + 0.5 * h : 0.5 - 0.5 * h) - 0.5) * 2.1 * kante * (0.7 + 0.3 * h2);
 }
 /** Aus einer Nachricht an den Rechenfaden wieder ein Netz */
 export const netzAus = (m) => (m.karst ? new Karstnetz(m.karst) : new Netz(m.seed, m.e, m.saele || [], m.erbe || []));

@@ -114,10 +114,20 @@ function haenge(A, netz, P) {
 /** Wo man vom Land auf die Stege kommt: die trockene Stelle, die dem Viertel am nächsten liegt */
 function landgang(A, v) { let b = null, bd = 1e9; A.jede((k) => { if (A.Y[k] < 0.7 || A.Y[k] > 4) return; const q = A.ort(k), d = weit(q, v); if (d < bd) { bd = d; b = q; } }); return b; }
 
-/** Der Weg durchs Netz von Stelle zu Stelle: [[x, z, y]…] oder null, wenn beide nicht am Netz hängen */
+/** Die nächste Stelle auf den Wegen: Stück s, Abschnitt i, Ort, Abstand d und die Länge bis zu beiden Enden (va, vb) */
+export function anschluss(S, q) {
+  let b = null; for (const s of S) { if (s.zu) continue; const P = s.P; for (let i = 0; i < P.length - 1; i++) { const dx = P[i + 1][0] - P[i][0], dz = P[i + 1][1] - P[i][1], u = klemm(((q.x - P[i][0]) * dx + (q.z - P[i][1]) * dz) / (dx * dx + dz * dz || 1e-9), 0, 1), x = P[i][0] + dx * u, z = P[i][1] + dz * u, d = Math.hypot(x - q.x, z - q.z); if (!b || d < b.d - 1e-9) b = { s, i, x, z, y: P[i][2] + (P[i + 1][2] - P[i][2]) * u, d }; } }
+  if (!b) return null; let va = 0, l = 0; const P = b.s.P; for (let i = 0; i < P.length - 1; i++) { const w = Math.hypot(P[i + 1][0] - P[i][0], P[i + 1][1] - P[i][1]); if (i === b.i) va = l + Math.hypot(b.x - P[i][0], b.z - P[i][1]); l += w; } b.va = va; b.vb = l - va; return b;
+}
+/** Der Weg durchs Netz von Stelle zu Stelle: [[x, z, y]…] oder null, wenn beide nicht am Netz hängen. Man betritt und verlässt die Wege dort, wo sie am nächsten liegen, nicht erst an der nächsten Kreuzung */
 export function route(netz, a, b) {
-  const { K, S } = netz; if (!K.length) return null; const naechst = (q) => { let bk = 0, bd = 1e9; for (let i = 0; i < K.length; i++) { const d = weit(K[i], q); if (d < bd) { bd = d; bk = i; } } return bk; }, von = naechst(a), zu = naechst(b), N = (netz.N ||= (() => { const L = K.map(() => []); for (const s of S) { L[s.a].push([s, s.b]); L[s.b].push([s, s.a]); } return L; })()), G = new Float64Array(K.length).fill(1e18), V = [], H = new Halde(); G[von] = 0; H.rein(0, von);
-  while (H.size) { const k = H.raus(); if (k === zu) break; for (const [s, o] of N[k]) { if (s.zu) continue; const c = G[k] + s.lang; if (c < G[o]) { G[o] = c; V[o] = [s, k]; H.rein(c, o); } } } if (G[zu] >= 1e18) return null; const T = []; for (let k = zu; k !== von; k = V[k][1]) T.push([V[k][0], V[k][1]]); const P = [[a.x, a.z, a.y ?? K[von].y]]; for (const [s, k] of T.reverse()) { const L = s.a === k ? s.P : [...s.P].reverse(); for (const p of L) P.push([p[0], p[1], p[2]]); } P.push([b.x, b.z, b.y ?? K[zu].y]); return P;
+  const { K, S } = netz; if (!K.length || !S.length) return null; const an = (q) => { const k = K.indexOf(q); return k >= 0 ? { k } : anschluss(S, q); }, A = an(a), B = an(b); if (!A || !B) return null; const hier = (q, k) => (q.k !== undefined ? (q.k === k ? 0 : 1e18) : Math.min(q.s.a === k ? q.va : 1e18, q.s.b === k ? q.vb : 1e18)), ende = (q) => (q.k !== undefined ? [q.k] : [q.s.a, q.s.b]);
+  const N = (netz.N ||= (() => { const L = K.map(() => []); for (const s of S) { L[s.a].push([s, s.b]); L[s.b].push([s, s.a]); } return L; })()), G = new Float64Array(K.length).fill(1e18), V = [], H = new Halde(); for (const k of ende(A)) { const c = hier(A, k); if (c < G[k]) { G[k] = c; H.rein(c, k); } }
+  while (H.size) { const k = H.raus(); for (const [s, o] of N[k]) { if (s.zu) continue; const c = G[k] + s.lang; if (c < G[o]) { G[o] = c; V[o] = [s, k]; H.rein(c, o); } } }
+  const pa = [a.x, a.z, a.y ?? A.y ?? K[A.k]?.y], pb = [b.x, b.z, b.y ?? B.y ?? K[B.k]?.y], auf = (q) => [q.x, q.z, q.y]; let zu = -1, bc = 1e18; for (const k of ende(B)) { const c = G[k] + hier(B, k); if (c < bc) { bc = c; zu = k; } }
+  if (A.s && A.s === B.s && Math.abs(A.va - B.va) <= bc) { const P = A.s.P, vor = A.va <= B.va, L = vor ? P.slice(A.i + 1, B.i + 1) : P.slice(B.i + 1, A.i + 1).reverse(); return [pa, auf(A), ...L.map((p) => [p[0], p[1], p[2]]), auf(B), pb]; }
+  if (bc >= 1e18) return null; const T = []; let k = zu; while (V[k]) { T.push(V[k]); k = V[k][1]; } const R = [pa]; if (A.s) { R.push(auf(A)); const P = A.s.P; for (const p of k === A.s.a && A.va <= (A.s.b === k ? A.vb : 1e18) ? P.slice(0, A.i + 1).reverse() : P.slice(A.i + 1)) R.push([p[0], p[1], p[2]]); }
+  for (const [s, v] of T.reverse()) for (const p of s.a === v ? s.P : [...s.P].reverse()) R.push([p[0], p[1], p[2]]); if (B.s) { const P = B.s.P; for (const p of zu === B.s.a && B.va <= (B.s.b === zu ? B.vb : 1e18) ? P.slice(0, B.i + 1) : P.slice(B.i + 1).reverse()) R.push([p[0], p[1], p[2]]); R.push(auf(B)); } R.push(pb); return R;
 }
 
 /** Berufe aus Rohstoffen: Wo etwas zu holen ist, arbeitet jemand. Wohin: die reichste Stelle in Reichweite */
