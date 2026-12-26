@@ -424,6 +424,81 @@ TROMMELN = {
     'tamburin': ('vcsl', f'{W}/Tambourine 1/Tamb1_Hit_v1_rr1_Mid.wav', 0.7, {}), 'windspiel': ('vcsl', f'{W}/Mark Trees/Legacy/windchimes_slowDesc1.wav', 7.0, {}), 'paukenwirbel': ('vsco', 'Percussion/Timpani/Rolls/Timpani1_Roll_v3_rr1_Sum.wav', 4.5, {}),
 }
 
+# Womit die drei Völker der Küste Musik machen: Rahmentrommeln der Kalkleute, ausgehöhlte Stämme und Rasseln der Stegleute
+VOLKSSCHLAG = {
+    'dumm1': ('vcsl', f'{F2}/HDrumL_Hit_v2_rr1_Sum.wav', 1.2, {'tief': 45}), 'dumm2': ('vcsl', f'{F2}/HDrumL_Hit_v2_rr2_Sum.wav', 1.2, {'tief': 45}), 'takk1': ('vcsl', f'{F2}/HDrumS_HitMuted_v2_rr1_Sum.wav', 0.35, {'tief': 90}), 'takk2': ('vcsl', f'{F2}/HDrumS_HitMuted_v2_rr2_Sum.wav', 0.35, {'tief': 90}), 'hand': ('vcsl', f'{F2}/HDrumL_Hand_rr1_Sum.wav', 0.9, {'tief': 45}),
+    'stamm1': ('vcsl', f'{W}/Slit Drum/LogDrumLo_MedM_v1_rr1_Sum.wav', 0.8, {'tief': 60}), 'stamm2': ('vcsl', f'{W}/Slit Drum/LogDrumLo_MedM_v2_rr1_Sum.wav', 0.8, {'tief': 60}), 'stamm3': ('vcsl', f'{W}/Slit Drum/LogDrumHi_MedM_v1_rr1_Sum.wav', 0.7, {'tief': 80}), 'stamm4': ('vcsl', f'{W}/Slit Drum/LogDrumHi_MedM_v2_rr1_Sum.wav', 0.7, {'tief': 80}), 'reib1': ('vcsl', f'{W}/Cabasa/Cabasa1_Rub_v1_rr1_Mid.wav', 0.4, {'tief': 300}), 'reib2': ('vcsl', f'{W}/Cabasa/Cabasa1_Rub_v1_rr2_Mid.wav', 0.4, {'tief': 300}),
+}
+DT = lambda t: f"{K}/Dan Tranh/Normal/{t}_1.wav"
+KB = lambda t: f'Idiophones/Plucked Idiophones/Kalimba, Kenya/Mbira6_Normal_MainSpirit_{t}_vl3_rr2.wav'
+
+# ─────────────────────────────────────── Klänge der Orte: Wasser, Werkstatt, Riff ──
+
+ESC = lambda p: f'audio/{p}.wav'
+
+
+def bett(p, von, bis, saat, *, sek=7.5, tief=60, hoch=None, tempo=1.0, hub=9, korn=0.6):
+    """Aus ein paar Sekunden Aufnahme ein Geräusch ohne Anfang und Ende: gleichmäßig, im Kreis, ohne hörbare Wiederholung"""
+    x = sieb(lies('esc', ESC(p))[int(von * SR):int(bis * SR)], tief, 'high')
+    if hoch: x = sieb(x, hoch, 'low', 2)
+    x = ebnen(umstimmen(x, tempo), 0, (bis - von) / tempo, 450, hub)[:, 0]; n, A = int(sek * SR), int(0.25 * SR)
+    y = wolke(x, n, np.random.RandomState(saat), korn)[(np.arange(A + n + int(RAND * SR)) - A) % n]; return Ton(fertig(y[:, None]), 0, round(0.25 * ZIEL) / ZIEL, round((0.25 + sek) * ZIEL) / ZIEL)
+
+
+def stueck(p, von, sek, *, tief=80, hoch=None, tempo=1.0, s='esc', auf=0.004, ab=0.35, wie_laut=-20):
+    """Ein Ausschnitt für ein Ereignis: gesäubert, vorn und hinten weich (ab: Anteil des Ausklangs), auf gleicher Lautheit"""
+    x = sieb(lies(s, ESC(p) if s == 'esc' else p)[int(von * SR):int((von + sek) * SR)], tief, 'high')
+    if hoch: x = sieb(x, hoch, 'low', 1)
+    x = umstimmen(x, tempo); n = max(2, int(auf * SR)); x[:n] *= (0.5 - 0.5 * np.cos(np.pi * np.arange(n) / n))[:, None]; x = ausklang(x, len(x) / SR, ab * len(x) / SR); return x * db(wie_laut - lautheit(x))
+
+
+def daempfen(x, t): return x * np.exp(-np.arange(len(x)) / SR / t)[:, None]
+
+
+def ereignis(sek, L):
+    """Mehrere Lagen [(Feld, Beginn s, Pegel dB)] zu einem Klang"""
+    return Ton(fertig(gemisch(sek, [(x, t, g, 0) for x, t, g in L])[:, :1]), 0)
+
+
+def meissel(i, hart, stein, tempo):
+    """Ein Schlag auf den Meißel: kurzes Eisen, der Stein darunter, ein paar Splitter"""
+    eisen = daempfen(umstimmen(roh('vcsl', f'{W}/Anvil/Anvil_Hit{hart}_v{1 + i % 2}_rr1_Mid.wav', tief=900, sek=0.7), tempo), 0.045); fels = daempfen(umstimmen(roh('vcsl', f'{W}/Claves/Claves{1 + i % 2}_Hit_v1_rr1_Mid.wav', tief=250, sek=0.3), 0.62 * tempo), 0.03); splitter = stueck('4-117627-A-25', stein, 0.22, tief=1500, ab=0.8)
+    return ereignis(0.55, [(eisen, 0, -4), (fels, 0.001, 0), (splitter, 0.03, -13)])
+
+
+def eimer(saat, tief):
+    """Ein Holzeimer schlägt auf trockenem Fels auf, springt zweimal nach, der Henkel klappert, Kies rieselt"""
+    r = np.random.RandomState(saat); H = [roh('vcsl', f'{W}/Slit Drum/LogDrumLo_MedM_v{v}_rr1_Sum.wav', tief=90, sek=0.6) for v in (2, 1)]; K = [roh('vcsl', f'{W}/Cajon/Cajon_hit{n}_mp_rr1.wav', tief=120, sek=0.5) for n in (1, 2)]; B = roh('vcsl', f'{W}/Brake Drum/BrakeDrum1_Hammer_v1_rr1_Mid.wav', tief=700, sek=0.5); L, t, g = [], 0.0, 0.0
+    for i, d in enumerate((0.27, 0.15, 0.09, 0.3)):
+        q = tief * r.uniform(0.94, 1.08); L += [(daempfen(umstimmen(H[min(1, i)], q), 0.07), t, g - 1), (daempfen(umstimmen(K[i % 2], 0.8 * q), 0.06), t + 0.002, g), (daempfen(umstimmen(B, r.uniform(0.8, 1.2)), 0.035), t + r.uniform(0.004, 0.03), g - 15)]; t += d * r.uniform(0.9, 1.1); g -= 6.5
+    return ereignis(1.3, L + [(stueck('4-117627-A-25', 3.3, 0.5, tief=600, ab=0.7), 0.05, -17)])
+
+
+# Wasser an Land: Betten im Kreis, dann Spritzer, Tropfen, Gurgeln
+ORTWASSER = {
+    'rinne1': lambda: bett('4-135439-A-18', 1.25, 4.95, 1, tief=140, tempo=0.96), 'rinne2': lambda: bett('4-182839-A-17', 0.1, 4.9, 2, tief=160, tempo=0.82), 'quell1': lambda: bett('4-141365-A-18', 0.6, 4.9, 3, tief=55, tempo=0.6, hoch=5200), 'quell2': lambda: bett('4-126046-A-18', 1.4, 4.9, 4, tief=60, tempo=0.74, hoch=7000), 'pfahl': lambda: bett('2-125966-A-11', 0.2, 4.8, 5, tief=110, hub=3, korn=1.1),
+    **{f'platsch{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tempo=q[3], tief=110)[:, :1]), 0)) for i, q in enumerate([('4-174797-A-15', 0.86, 1.05, 0.9), ('4-174797-A-15', 3.6, 1.2, 0.84), ('5-241846-A-15', 3.2, 0.62, 0.72), ('3-164593-A-15', 0.1, 0.66, 0.66), ('3-164594-A-15', 0.13, 0.5, 0.62), ('3-164595-A-15', 0.05, 0.6, 0.6)])},
+    **{f'schwapp{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tempo=q[3], tief=130, hoch=4200, auf=0.05)[:, :1]), 0)) for i, q in enumerate([('3-164592-A-15', 0.06, 0.42, 0.5), ('3-164593-A-15', 0.5, 0.3, 0.45), ('2-125966-A-11', 1.55, 0.7, 0.9), ('2-125966-A-11', 2.85, 0.8, 0.85)])},
+    **{f'tropf{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tief=q[3], ab=0.6, auf=0.002)[:, :1]), 0)) for i, q in enumerate([('3-166326-A-15', 0.225, 0.22, 500), ('3-166326-A-15', 1.365, 0.27, 500), ('3-166326-A-15', 1.775, 0.15, 600), ('3-166326-A-15', 2.825, 0.18, 600), ('4-212604-C-15', 1.505, 0.3, 420), ('4-212604-C-15', 3.465, 0.3, 420), ('4-212604-B-15', 1.005, 0.3, 420), ('2-139749-A-15', 0.625, 0.7, 320)])},
+    **{f'gurgel{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tempo=q[3], tief=110, auf=0.02)[:, :1]), 0)) for i, q in enumerate([('2-122763-A-29', 0.1, 0.42, 0.8), ('2-122763-A-29', 3.95, 0.4, 0.75), ('2-122763-B-29', 1.5, 0.5, 0.7), ('2-122763-B-29', 0.18, 0.35, 0.8)])},
+}
+# Was Menschen an der Küste tun, und was ihr Holz dabei sagt
+ORTWERK = {
+    **{f'schlag{i + 1}': (lambda q=q: ereignis(0.5, [(stueck(q[0], q[1], 0.2, tief=70, tempo=q[2], ab=0.6), 0, 0), (daempfen(umstimmen(roh('vcsl', f'{W}/Cajon/Cajon_hit{q[3]}_mp_rr1.wav', tief=110, sek=0.5), 0.9 * q[2]), 0.05), 0.001, -5)])) for i, q in enumerate([('1-103999-A-30', 0.015, 1, 1), ('1-103999-A-30', 0.255, 0.97, 2), ('1-103999-A-30', 0.695, 1.04, 1), ('1-103995-A-30', 0.015, 0.88, 2), ('1-103995-A-30', 0.225, 0.9, 1), ('1-103995-A-30', 0.845, 0.86, 2)])},
+    'saege1': lambda: Ton(fertig(stueck('4-251645-A-49', 0.05, 4.7, auf=0.12, ab=0.06, tief=140)[:, :1]), 0), 'saege2': lambda: Ton(fertig(stueck('4-251645-B-49', 0.12, 4.6, auf=0.12, ab=0.06, tief=140)[:, :1]), 0),
+    **{f'tau{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tempo=q[3], auf=0.03, ab=0.25, tief=120)[:, :1]), 0)) for i, q in enumerate([('2-91912-B-33', 0.36, 0.66, 0.8), ('2-91912-B-33', 2.33, 1.2, 0.82), ('5-191497-A-33', 0.07, 0.7, 0.62), ('5-191497-A-33', 1.68, 0.5, 0.7), ('5-191497-A-33', 3.02, 0.92, 0.6), ('2-91912-A-33', 3.4, 0.72, 0.85), ('3-103401-A-33', 1.97, 0.55, 0.6)])},
+    **{f'poller{i + 1}': (lambda q=q: ereignis(0.8, [(daempfen(umstimmen(roh('vcsl', f'{W}/Slit Drum/LogDrumLo_MedM_v1_rr1_Sum.wav', tief=60, sek=0.7), q), 0.09), 0, 0), (stueck('2-91912-A-33', 2.9, 0.12, tief=150, tempo=0.8), 0.01, -9)])) for i, q in enumerate((0.52, 0.6))},
+    **{f'meissel{i + 1}': (lambda q=q: meissel(*q)) for i, q in enumerate([(0, 1, 3.7, 1.0), (1, 2, 3.75, 1.06), (2, 3, 3.86, 0.95), (3, 1, 2.86, 1.12), (4, 2, 3.7, 0.9), (5, 3, 0.47, 1.03)])},
+    'schutt1': lambda: ereignis(1.6, [(stueck('4-117627-A-25', 3.68, 0.9, tempo=0.74, tief=180, ab=0.7), 0, 0), (stueck('4-117627-A-25', 2.83, 0.45, tempo=0.7, tief=200), 0.24, -4), (stueck('3-94344-A-25', 3.35, 0.7, tempo=0.8, tief=300, ab=0.7), 0.1, -7)]), 'schutt2': lambda: ereignis(1.4, [(stueck('3-94344-A-25', 1.9, 0.9, tempo=0.7, tief=200, ab=0.7), 0, 0), (stueck('4-117627-A-25', 0.42, 0.3, tempo=0.6, tief=150), 0.06, -2)]),
+    'eimer1': lambda: eimer(3, 0.72), 'eimer2': lambda: eimer(8, 0.66), 'winde1': lambda: ereignis(2.6, [(stueck(f'{W}/Ratchet/Ratchet1_Slow_rr1_Mid.wav', 0, 1.6, s='vcsl', tempo=0.7, tief=200, ab=0.15), 0, -3), (stueck('3-103401-A-33', 0.1, 0.55, tempo=0.5, auf=0.05), 0.35, -4), (stueck('5-191497-A-33', 1.68, 0.5, tempo=0.5, auf=0.05), 1.5, -5)]),
+    'achse1': lambda: Ton(fertig(stueck('3-103401-A-33', 1.95, 0.6, tempo=0.42, auf=0.06, tief=70)[:, :1]), 0), 'achse2': lambda: Ton(fertig(stueck('3-103401-A-33', 3.6, 0.6, tempo=0.4, auf=0.06, tief=70)[:, :1]), 0), 'achse3': lambda: Ton(fertig(stueck('5-191497-A-33', 0.1, 0.65, tempo=0.36, auf=0.06, tief=70)[:, :1]), 0),
+}
+# Unter Wasser: Ein Riff knistert wie ein Feuer. Tausende Pistolenkrebse schnappen zu, und jedes Schnappen ist ein Knacks, so kurz wie der eines Holzscheits
+ORTMEER = {
+    'knister1': lambda: bett('3-145774-A-12', 0.05, 4.95, 6, tief=1700, tempo=1.0, korn=1.2, hub=2), 'knister2': lambda: bett('5-189212-A-12', 0.05, 4.95, 7, tief=2100, tempo=1.18, korn=1.2, hub=2), 'sog': lambda: bett('5-208810-B-11', 0.05, 4.95, 8, tief=45, hoch=620, tempo=0.55, korn=1.6, hub=4),
+    **{f'blasen{i + 1}': (lambda q=q: Ton(fertig(stueck(q[0], q[1], q[2], tempo=q[3], tief=160, hoch=2600, auf=0.03)[:, :1]), 0)) for i, q in enumerate([('2-122763-A-29', 0.1, 0.42, 1.1), ('2-122763-B-29', 1.5, 0.5, 1.0), ('4-212604-B-15', 1.0, 0.95, 0.8), ('4-212604-B-15', 2.3, 0.6, 0.7)])},
+}
+
 FL = lambda t, v='v1_1': f'Woodwinds/Flute/susvib/LDFlute_susvib_{t}_{v}.wav'
 BL = lambda n, t: f'Aerophones/Edge-blown Aerophones/Baroque {n} Recorder/SusVib/{n[:3] if n != "Bass" else n}Recorder_SusVib_{t}_rr1_Main.wav'
 OR = lambda t: f"Aerophones/Edge-blown Aerophones/Pipe Organ/Quiet/NT5_Man3Quiet_{t}_rr1.wav"
@@ -467,6 +542,8 @@ BAU = {
     'roehren': ('Röhrenglocken', ['vcsl'], 32000, 1, 5, lambda: [schlag('vcsl', f'{W}/Tubular Bells 2/TB_hit_{t}_v2_{n}.wav', 6, m, tief=120, genau=m) for t, n, m in (('C4', 1, 60), ('E4', 1, 64), ('G4', 1, 67), ('B4', 1, 71), ('D5', 2, 74), ('F5', 2, 77))], {}),
     'marimba': ('Marimba, weiche Schlägel', ['vcsl'], 32000, 1, 5, lambda: [schlag('vcsl', f'{W}/Marimba/Marimba_hit_Outrigger_{t}_med_01.wav', s, m) for t, m, s in (('F1', 41, 2), ('C2', 48, 2), ('G2', 55, 1.7), ('B2', 59, 1.5), ('F3', 65, 1.2), ('C4', 72, 1), ('G4', 79, 0.8), ('B4', 83, 0.7), ('F5', 89, 0.6))], {}),
     'laute': ('Gezupfte Zither (Strumstick)', ['vcsl'], 32000, 1, 5, lambda: [schlag('vcsl', f'Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_{t}.wav', s, m, tief=80) for t, m, s in (('Str1_Main_D2_vl1_rr1', 50, 2.2), ('Str1_Main_G2_vl1_rr1', 55, 2.1), ('Str2_Main_B2_vl1_rr1', 59, 2), ('Str2_Main_D3_vl1_rr2', 62, 1.9), ('Str3_Main_F#3_vl1_rr1', 66, 1.7), ('Str3_Main_A3_vl1_rr1', 69, 1.6), ('Str3_Main_C#4_vl1_rr1', 73, 1.4), ('Str3_Main_E4_vl1_rr1', 76, 1.3), ('Str3_Main_G4_vl1_rr1', 79, 1.2))], {}),
+    'zither': ('Wölbbrettzither (Đàn tranh), mit dem Finger gezupft', ['vcsl'], 32000, 1, 5, lambda: [schlag('vcsl', DT(t), s, m, tief=0.6 * hz(m)) for t, m, s in (('B1_mf', 47, 3.0), ('D#2_mf', 51, 2.9), ('F#2_mf', 54, 2.8), ('G#2_mf', 56, 2.7), ('b2_mf', 59, 2.6), ('D#3_mf', 63, 2.4), ('F#3_mf', 66, 2.2), ('B3_mf', 71, 2.0), ('D#4_mf', 75, 1.7), ('F#4_mf', 78, 1.5), ('B4_mf', 83, 1.2))], {}),
+    'zunge': ('Zungenklavier (Kalimba aus Kenia)', ['vcsl'], 32000, 1, 5, lambda: [schlag('vcsl', KB(t), s, m, tief=0.55 * hz(m), genau=m) for t, m, s in (('B2_k8', 58.91, 2.0), ('C#3_k7', 61.2, 2.0), ('D#3_k6', 63.09, 1.9), ('F#3_k5', 66.16, 1.8), ('G#3_k4', 68.44, 1.7), ('B3_k3', 71.18, 1.6), ('C#4_k2', 73.2, 1.5), ('D#4_k13', 75.27, 1.4), ('F#4_k14', 78.35, 1.2), ('A4_k1', 80.64, 1.0))], {}),   # Die Nachbarzungen schwingen mit: Der Grundton ist aus dem Spektrum gelesen, nicht aus der Periode
     'psalter': ('Streichpsalter', ['vcsl'], 32000, 1, 5, lambda: [solo('vcsl', f'{K}/Psaltery, Bowed and Plucked/LongBow/BowedPsaltery_{t}_Main_LongBow_{v}.wav', m, a=1.7, l=1.3, xf=0.4, such=0.15, hoch=6500) for t, v, m in (('C4', 'rr1', 72), ('E4', 'rr2', 76), ('G#4', 'rr1', 80), ('C5', 'rr1', 84))] + [schlag('vcsl', f'{K}/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_A#3_Main_Pluck_rr1.wav', 2.4, 70)][:0], {}),
     'glas': ('Weingläser und gestrichenes Vibraphon', ['vcsl'], 32000, 1, 5, lambda: [solo('vcsl', VB(t), m, a=3.4, l=2.6, xf=0.8, such=0.1, ende=7.6) for t, m in (('A2', 57), ('E3', 64), ('G3', 67), ('D4', 74))] + [solo('vcsl', GL(t), m, a=2.0, l=3.4, xf=0.9, such=0.1, ende=9) for t, m in (('glass2_F#4_Slow_1', 78), ('glass3_A#4_Slow_1', 82.55), ('glass4_D5_Slow_2', 86))], {}),
     'pauken': ('Pauken', ['vsco'], 24000, 1, 5, lambda: [schlag('vsco', f'Percussion/Timpani/Timpani{i}_Hit_v3_rr1_Sum.wav', 3.0, m, genau=m) for i, m in ((1, 41.58), (2, 46.55), (3, 49.26), (4, 51.94), (5, 54.31))], {}),   # aus allen Teiltönen bestimmt (musik-pruef.py): Der tiefste allein täuscht bis zu einem Viertelton
@@ -474,6 +551,10 @@ BAU = {
     'tropfen': ('Wassertropfen, einzeln', ['esc'], 32000, 1, 5, lambda: [schlag('esc', f'audio/{d}-15.wav', t, m, von=v, tief=f, genau=m) for d, v, t, m, f in (('3-156907-A', 1.36, 0.8, 68.05, 200), ('2-139749-A', 0.63, 0.8, 74.26, 300), ('4-188293-A', 1.32, 0.9, 82.74, 450), ('4-188293-B', 1.89, 0.9, 83.7, 450))], {'frei': 12, 'wer': 'Elfman-Rox, hybu, willstepp (freesound.org, über ESC-50)'}),
     'stich': ('Schläge, Anläufe und Glissandi aus vielen Streichern, Blech, Flügel und Tamtam', ['vsco', 'vcsl', 'bass'], 24000, 2, 5, stich, {'namen': STICH}),
     'schauer': ('Gestrichenes Metall, Reiben, Stöhnen, Knarren, Atem', ['vcsl', 'vsco', 'bass', 'cello', 'esc'], 32000, 1, 5, lambda: [schlag(s, p, t, von=v, **o) for s, p, v, t, o in SCHAUER.values()], {'namen': list(SCHAUER), 'wer': 'Versilian Studios LLC (Sam Gossner und Mitwirkende, VSCO 2 CE, VCSL); D. Smolken und Karoryfer Samples (Kontrabass, Cello); Atem und Knarren: Adam_N, cidchili, mariiao2, nickrave, kyles, stijnjobse, tec studios, Ryding (freesound.org, über ESC-50)'}),
+    'ortwasser': ('Klänge der Orte: Kanal, Quelle, Tropfen, Mühlrad, Wellen an Pfählen', ['esc'], 32000, 1, 6, lambda: [f() for f in ORTWASSER.values()], {'namen': list(ORTWASSER), 'wer': 'mlsprovideos, LanDub, Oneirophile, mhtaylor67, Ryding, toiletrolltube, rafael45, Adam_N, l3ardoc, hybu, alienistcog (freesound.org, über ESC-50)'}),
+    'ortwerk': ('Klänge der Orte: Werft, Hafen, Steinbruch, trockener Brunnen, Mühlwelle', ['esc', 'vcsl'], 32000, 1, 6, lambda: [f() for f in ORTWERK.values()], {'namen': list(ORTWERK), 'wer': 'RutgerMuller, BitsyMcNics, Filipe Chagas, morosopher, stijnjobse, soundmary, Ryding (freesound.org, über ESC-50); Versilian Studios (Sam Gossner) und Mitwirkende (VCSL)'}),
+    'ortmeer': ('Klänge unter Wasser: Riff, Tangfeld', ['esc'], 32000, 1, 6, lambda: [f() for f in ORTMEER.values()], {'namen': list(ORTMEER), 'wer': 'sagetyrtle, Vurca, monotraum, alienistcog, l3ardoc (freesound.org, über ESC-50)'}),
+    'volksschlag': ('Rahmentrommeln, Schlitztrommeln und Reibrasseln der Völker', ['vcsl'], 32000, 1, 5, lambda: [schlag(s, p, t, **o) for s, p, t, o in VOLKSSCHLAG.values()], {'namen': list(VOLKSSCHLAG)}),
     'trommel': ('Schlagwerk', ['vcsl', 'vsco'], 32000, 1, 5, lambda: [schlag(s, p, t, **o) for s, p, t, o in TROMMELN.values()], {'namen': list(TROMMELN)}),
 }
 
