@@ -17,6 +17,8 @@ export const FL = { fels: 0, fels2: 1, wurzel: 2, erde: 3, quader: 4, ziegel: 5,
 export const HOLZ = new Set([FL.dielen, FL.bretter, FL.holz, FL.wurzel]);
 const HIRN = 0.3, stufe127 = (d) => klemm(Math.round((Math.log2(Math.max(d, 0.01)) + 6.6438562) / 0.07874016), 0, 127);
 /** Was man von beiden Seiten sieht */
+/** So viele Glieder eines Dings bewegen sich für sich. Die Nummer reist in zwei Hälften: aS.x trägt sie bis 3, aB.w (Sechzehner) den Rest */
+export const GLIEDER = 8;
 export const ZWEISEITIG = new Set([FL.tuch, FL.laub, FL.membran, FL.segel, FL.flosse, FL.boot]);
 
 export class Baukasten {
@@ -138,6 +140,7 @@ export class Baukasten {
     // Im Takt gebaut (Auftakt): Die Stücke kommen in Schüben, links und rechts abwechselnd, von unten nach oben
     if (this.takt) { const n = this.takt, hm = Math.max(...S.map((s) => s.y)) * 0.8; for (const s of S) { let q = Math.min(n - 1, Math.floor(klemm(s.y / hm, 0, 0.999) * n)); if ((q & 1) !== (s.x > 0 ? 1 : 0) && Math.abs(s.x) > 0.8) q = q ? q - 1 : 1; s.t = s.y > hm ? (n - 1) / n : (q + 0.35 * zufall(s.h)()) / n; } R.sort((a, b) => a.t - b.t); } const b = new Float32Array(n * 4), von = new Int32Array(n); R.forEach((s, i) => { for (let v = s.v; v < s.e; v++) { b[v * 4] = s.x; b[v * 4 + 1] = s.y; b[v * 4 + 2] = s.z; b[v * 4 + 3] = s.t; von[v] = i; } });
     if (this.hefte) for (const [v, x, y, z] of this.hefte) { b[v * 4] = x; b[v * 4 + 1] = y; b[v * 4 + 2] = z; }
+    for (let i = 0; i < n; i++) { const h = Math.floor(this.s[i * 4] / 256); if (h) b[i * 4 + 3] += b[i * 4 + 3] < 0 ? -16 * h : 16 * h; }
     // Dreiecke einsortieren (Zählsortieren nach Stück); Tuch und Laub in eine zweite Liste, weil man sie von beiden Seiten sieht
     const I = this.i, N = R.length, Z = [new Uint32Array(N + 1), new Uint32Array(N + 1)], art = (v) => { const l = this.s[v * 4] % 64; return ZWEISEITIG.has(l) ? 1 : 0; }; for (let k = 0; k < I.length; k += 3) Z[art(I[k])][von[I[k]] + 1] += 3; for (const z of Z) for (let k = 1; k <= N; k++) z[k] += z[k - 1]; const A = Z.map((z) => new Uint32Array(z[N])), P = Z.map((z) => z.slice()); for (let k = 0; k < I.length; k += 3) { const a = art(I[k]), q = P[a][von[I[k]]]; A[a][q] = I[k]; A[a][q + 1] = I[k + 1]; A[a][q + 2] = I[k + 2]; P[a][von[I[k]]] += 3; }
     // Wie viele Dreiecke stehen bei welchem Fortschritt? 256 Stufen genügen
@@ -147,7 +150,7 @@ export class Baukasten {
     // Ein Haar breit über den Rand: So greifen Nachbarsteine ineinander, und durch die Fugen blitzt kein Himmel
     const pp = Float32Array.from(this.p); if (!this.glatt) for (let v = 0; v < n; v++) { const x = pp[v * 3] - b[v * 4], y = pp[v * 3 + 1] - b[v * 4 + 1], z = pp[v * 3 + 2] - b[v * 4 + 2], l = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)); if (l < 1e-3 || l > 3) continue; for (const [a, d] of [[0, x], [1, y], [2, z]]) if (Math.abs(d) > 0.02) pp[v * 3 + a] += Math.sign(d) * 0.006; }
     if (this.licht !== false) { const o = verdeckung(this.p, this.n, this.i, { fein: this.fein < 0.5 ? 26 : 46, strahlen: this.fein < 0.5 ? 9 : 14 }); for (let i = 0; i < n; i++) c[i * 4 + 3] = o[i]; } else for (let i = 0; i < n; i++) c[i * 4 + 3] = 255;
-    return { p: pp, n: no, c, s: Uint8Array.from(this.s, (v, i) => (i & 3 ? Math.round(klemm(v, 0, 1) * 255) : v)), m: Uint8Array.from(this.m, (v) => Math.round(klemm(v, 0, 1) * 255)), b, i: A[0], j: A[1], zi: zeit[0], zj: zeit[1], h: Int32Array.from(R, (s) => s.h), hart, fest: this.fest, lichter: this.lichter, punkte: this.punkte, stuecke: S.length, neu: S.length - hart, radius: r, hoehe: h, unter: lo };
+    return { p: pp, n: no, c, s: Uint8Array.from(this.s, (v, i) => (i & 3 ? Math.round(klemm(v, 0, 1) * 255) : v % 256)), m: Uint8Array.from(this.m, (v) => Math.round(klemm(v, 0, 1) * 255)), b, i: A[0], j: A[1], zi: zeit[0], zj: zeit[1], h: Int32Array.from(R, (s) => s.h), hart, fest: this.fest, lichter: this.lichter, punkte: this.punkte, stuecke: S.length, neu: S.length - hart, radius: r, hoehe: h, unter: lo };
   }
 }
 // Jedes Bauteil würfelt für sich, aus seiner Lage: Wird ein Turm höher, bleiben alle Steine darunter dieselben und liegen still

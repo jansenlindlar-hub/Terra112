@@ -25,12 +25,12 @@ export const VARY = `varying vec4 vC4, vP4, vS, vU4, vM; varying vec3 vT;
 `;
 
 export const ATTR = /* glsl */ `
-attribute vec4 aC, aS, aB, aM; uniform float uBau, uFl; uniform vec2 uAtem; uniform vec4 uGl[6]; ${VARY}
+attribute vec4 aC, aS, aB, aM; uniform float uBau, uFl; uniform vec2 uAtem; uniform vec4 uGl[16]; ${VARY}
 float bh(vec3 p) { p = fract(p * 0.1031 + 0.071); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 um3(vec3 q, vec3 a, float w) { float c = cos(w), s = sin(w); return q * c + cross(a, q) * s + a * dot(a, q) * (1.0 - c); }
 /** Wo ist dieses Stück gerade? Es steigt neben der Baustelle aus dem Boden, fliegt in einem Bogen heran und setzt sich */
 vec3 bauOrt(vec3 p, inout vec3 n, float uhr) {
-  float gl = floor(aS.x / 64.0 + 0.001), L = aS.x - 64.0 * gl, g = aS.y / 255.0, ge = aS.y > 208.0 && aS.y < 224.0 ? aS.z / 255.0 : 1.0; vec3 z = aB.xyz; float hz = bh(z);
+  float gh = floor(abs(aB.w) / 16.0 + 0.001), bw = aB.w - sign(aB.w) * 16.0 * gh, gl = floor(aS.x / 64.0 + 0.001), L = aS.x - 64.0 * gl, g = aS.y / 255.0, ge = aS.y > 208.0 && aS.y < 224.0 ? aS.z / 255.0 : 1.0; vec3 z = aB.xyz; float hz = bh(z);
   vec3 up = abs(n.y) > 0.95 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0), T = normalize(cross(up, n)), B = cross(n, T), d = p - z; vec2 K = aS.zw / 255.0, D = vec2(0.0), off = vec2(hz, fract(hz * 31.7)) * 9.0, u = vec2(dot(d, T), dot(d, B)) + off;
   vec2 M = aM.xz; if (aM.w > 0.0) { float an = (aM.w * 255.0 - 1.0) * 0.02473695; T = cos(an) * T + sin(an) * B;
     if (g > 0.92) { D = exp2(aM.xy * 20.07874 - 6.6438562); u = K * D + off; M.x = 0.0; K = vec2(0.5); D = vec2(0.0); } // rundherum und längs: Walzen und Röhren
@@ -43,13 +43,13 @@ vec3 bauOrt(vec3 p, inout vec3 n, float uhr) {
   // Bewegte Glieder. Mitte und Art, dann Achse (Länge: Ausschlag) und Tempo: 0 dreht, 1 schwingt, 2 schwebt, 3 läuft (jedes Bein um
   // seine eigene Hüfte, über Kreuz), 4 flattert (beide Flügel, die Spitzen kommen später), 5 und 6 Wellen durch Leib und Schwanz, 7 rollt (jedes Rad um seine Achse),
   // 8 hängt (jedes Stück an seinem eigenen Punkt; G.x: wie weit es dem Ganzen gerade nachhängt)
-  if (gl > 0.5) { int i = int(gl + 0.5) * 2 - 2; vec4 G = uGl[i], H = uGl[i + 1]; float am = length(H.xyz), w = uhr * H.w; vec3 a = am > 1e-4 ? H.xyz / am : vec3(0.0, 1.0, 0.0), c = G.xyz;
+  gl += 4.0 * gh; if (gl > 0.5) { int i = int(gl + 0.5) * 2 - 2; vec4 G = uGl[i], H = uGl[i + 1]; float am = length(H.xyz), w = uhr * H.w; vec3 a = am > 1e-4 ? H.xyz / am : vec3(0.0, 1.0, 0.0), c = G.xyz;
     if (G.w > 4.5 && G.w < 6.5) { float l = max(0.0, dot(p - vec3(0.0, G.y, G.z), a)), q = ge * am * l * sin(w - l * G.x); if (G.w > 5.5) p.y += q; else p.x += q; }
     else if (G.w > 1.5 && G.w < 2.5) p += ge * H.xyz * sin(w);
     else { if (G.w > 7.5) { c = z; w = am * sin(w + z.x * 1.3 + z.z * 0.9) + G.x; } else if (G.w > 6.5) { c = z; a = vec3(1.0, 0.0, 0.0); w += G.x; } else if (G.w > 3.5) { float s = z.x < 0.0 ? -1.0 : 1.0; c = vec3(s * G.x, G.y, p.z); a = vec3(0.0, 0.0, 1.0); w = s * am * sin(w - max(0.0, abs(p.x) - abs(G.x)) * G.z); }
       else if (G.w > 2.5) { c = vec3(z.x, G.y, z.z); a = vec3(1.0, 0.0, 0.0); w = am * sin(w + G.x + (((z.x > 0.0) == (z.z > -0.02)) == (H.y >= 0.0) ? 0.0 : 3.14159)); }
       else if (G.w > 0.5) w = am * sin(w); w *= ge; p = c + um3(p - c, a, w); n = um3(n, a, w); vT = um3(vT, a, w); } }
-  if (aB.w >= 0.0 && uBau < 5.0) { float k = clamp((uBau - aB.w) / uFl, 0.0, 1.0); vU4.z = step(0.9999, k) * exp(-(uBau - aB.w - uFl) / uFl * 0.9);
+  if (bw >= 0.0 && uBau < 5.0) { float k = clamp((uBau - bw) / uFl, 0.0, 1.0); vU4.z = step(0.9999, k) * exp(-(uBau - bw - uFl) / uFl * 0.9);
     if (k < 1.0) { float e = 1.0 - pow(1.0 - k, 2.6), h1 = bh(z + 1.7), h2 = bh(z.yzx + 5.1), a = (1.0 - e) * (1.5 + 3.0 * h1); vec3 ax = normalize(vec3(h1 - 0.5, h2 - 0.3, bh(z.zyx) - 0.5) + 1e-4), q = p - z; q = q * cos(a) + cross(ax, q) * sin(a) + ax * dot(ax, q) * (1.0 - cos(a)); vec2 r = normalize(z.xz + vec2(h1 - 0.5, h2 - 0.5) * 6.0 + 1e-3) * (length(z.xz) + 2.0 + 5.0 * h2); vec3 s = vec3(r.x, -0.8, r.y); p = mix(s, z, e) + q * smoothstep(0.0, 0.12, k) + vec3(0.0, sin(k * 3.14159) * (1.2 + 2.2 * h1), 0.0); vU4.z = 1.0; } }
   return p;
 }

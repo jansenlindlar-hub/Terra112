@@ -7,7 +7,7 @@
 // Läuft im Rechenfaden. y nach oben, z nach vorn, Meter; Quader und Walzen stehen auf ihrem Fuß, Kugeln und Ringe haben ihre
 // Mitte dort, wo man sie hinsetzt.
 
-import { FL, ZWEISEITIG } from '../bauhuette/werkzeug.js';
+import { FL, GLIEDER, ZWEISEITIG } from '../bauhuette/werkzeug.js';
 import { Former, FARBEN, STOFFE, UMRISS, auf, farbe, lage } from './formen.js';
 import { zeichne } from './fuegen.js';
 import { REZEPTE } from './wissen.js';
@@ -59,7 +59,7 @@ export class Stift extends Former {
    * Hüfte) · flattert (Flügelpaar, um: [Schulter, Höhe]) · wellt (seitlich) · wogt (auf und ab), beides ab um nach hinten · rollt
    */
   gr(x, y, z, o, f) {
-    const T = this.T, alt = this.glied; this.T = lage(T, [x, y, z], o.d, o.s ?? 1); if (o.glied && !alt && this.nr < 3) { const q = o.glied, k = (this.glied = ++this.nr), R = this.T.R, s = this.T.s, a = q.achse || (q.art === 'wellt' || q.art === 'wogt' ? [0, 0, -1] : q.gegen ? [0, -1, 0] : [0, 1, 0]), l = Math.hypot(...a) || 1, w = q.art === 'dreht' || !q.art ? 1 : q.weite ?? 0.35, A = [0, 1, 2].map((i) => ((R[i * 3] * a[0] + R[i * 3 + 1] * a[1] + R[i * 3 + 2] * a[2]) / l) * w * (q.art === 'schwebt' ? s : 1)), n = ['dreht', 'schwingt', 'schwebt', 'laeuft', 'flattert', 'wellt', 'wogt', 'rollt', 'haengt'].indexOf(q.art || 'dreht'), P = auf(this.T, ...(q.um || [0, 0, 0])); this.gelenk = n === 3 ? P[1] : null; if (n === 3) { P[0] = 0; if (q.hz !== undefined) this.hz = auf(this.T, 0, 0, q.hz)[2]; } if (n === 4) { P[0] = Math.abs((q.um?.[0] || 0) * s); P[2] = (q.welle ?? 0.35) / s; } if (n === 5 || n === 6) P[0] = (q.welle ?? 1) / s; if (n === 7 || n === 8) P[0] = 0; this.K.punkte.push(['glied', k, ...P, Math.max(0, n), ...A, q.tempo ?? 0.6]); }
+    const T = this.T, alt = this.glied; this.T = lage(T, [x, y, z], o.d, o.s ?? 1); if (o.glied && !alt && this.nr < GLIEDER) { const q = o.glied, k = (this.glied = ++this.nr), R = this.T.R, s = this.T.s, a = q.achse || (q.art === 'wellt' || q.art === 'wogt' ? [0, 0, -1] : q.gegen ? [0, -1, 0] : [0, 1, 0]), l = Math.hypot(...a) || 1, w = q.art === 'dreht' || !q.art ? 1 : q.weite ?? 0.35, A = [0, 1, 2].map((i) => ((R[i * 3] * a[0] + R[i * 3 + 1] * a[1] + R[i * 3 + 2] * a[2]) / l) * w * (q.art === 'schwebt' ? s : 1)), n = ['dreht', 'schwingt', 'schwebt', 'laeuft', 'flattert', 'wellt', 'wogt', 'rollt', 'haengt'].indexOf(q.art || 'dreht'), P = auf(this.T, ...(q.um || [0, 0, 0])); this.gelenk = n === 3 ? P[1] : null; if (n === 3) { P[0] = 0; if (q.hz !== undefined) this.hz = auf(this.T, 0, 0, q.hz)[2]; } if (n === 4) { P[0] = Math.abs((q.um?.[0] || 0) * s); P[2] = (q.welle ?? 0.35) / s; } if (n === 5 || n === 6) P[0] = (q.welle ?? 1) / s; if (n === 7 || n === 8) P[0] = 0; this.K.punkte.push(['glied', k, ...P, Math.max(0, n), ...A, q.tempo ?? 0.6]); }
     f(this); this.T = T; this.glied = alt; if (!alt) this.hz = this.gelenk = null; this.K.dreht = 64 * alt; return this;
   }
   /** Gleich noch einmal in ein bestehendes Glied (linkes und rechtes Bein gehören zusammen) */
