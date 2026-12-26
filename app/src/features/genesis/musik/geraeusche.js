@@ -131,6 +131,14 @@ export const GERAEUSCHE = {
   // Tief unten schließt sich etwas: ein Schlag im Fels, so schwer, dass danach alles schweigt
   schacht: { v: 2, l: -17, tu: (sr, r) => { const d = leer(4.6, sr), x = leer(4.6, sr); dazu(x, schwall(0.05, sr, r, 'tief', 700, 0.7, [[0, 0], [0.002, 1], [0.012, 0.4], [0.05, 0]])); const o = koerper(x, sr, [[43, 1.8, 1.2], [61, 1.5, 1], [88, 1.1, 1], [127, 0.8, 0.8], [186, 0.55, 0.55], [271, 0.4, 0.35], [402, 0.25, 0.2]]); dazu(d, o, 0.8 / (spitze(o) || 1)); wumm(d, sr, 96, 38, 0.7, 1.1, 0.002); koerner(d, sr, r, { n: 34, von: 0.35, s: 2.8, f: [500, 2900], t: [0.008, 0.03], a: 0.07, wann: (u) => u ** 1.5, laut: (u) => 1 - 0.8 * u }); return dazu(d, siebe(schwall(3.4, sr, r, 'tief', 210, 0.7, [[0, 0], [0.05, 0.5], [0.6, 0.22], [3.4, 0]]), biquad('hoch', 45, 0.7, sr)), 1); } },
 };
+/**
+ * Wofür es Aufnahmen gibt (aufnahmen.js): Name → Fassungen [Instrument, Name darin, Tempo]. Sie gehen vor; gerechnet wird, solange sie fehlen.
+ * Echte Lungen, echte Angeln, der Bogen auf dem Kontrabass – was lebt und was alt ist, lässt sich am schlechtesten ausrechnen
+ */
+export const ECHT = {
+  atem: [['schauer', 'atem5', 0.94], ['schauer', 'atem6', 0.9], ['schauer', 'atem1'], ['schauer', 'atem3', 0.92], ['schauer', 'atem7']], knarz: [['schauer', 'stoehn1', 0.62], ['schauer', 'kratz1', 0.8], ['schauer', 'stoehn2', 0.58], ['schauer', 'kratz2', 0.72]], holz: [['schauer', 'knarz4'], ['schauer', 'knarz5', 0.8], ['schauer', 'knarz7', 0.84]],
+  tuer: [['schauer', 'knarz1'], ['schauer', 'knarz2'], ['schauer', 'knarz3'], ['schauer', 'knarz6', 0.9]], aechzen: [['schauer', 'reibe1', 0.8], ['schauer', 'reibe3', 0.9], ['schauer', 'gongkratz', 0.7]], klopf: [['schauer', 'klopf1', 0.86], ['schauer', 'klopf2', 0.8], ['schauer', 'klopf3', 0.78]], herz: [['trommel', 'herz'], ['trommel', 'herz', 1.16]],
+};
 /** Rechnet eine Fassung eines Geräuschs. @returns {{ D: Float32Array[], sr: number }} */
 export function geraeusch(name, v = 0) {
   const G = GERAEUSCHE[name], sr = G.sr || 32000, r = rng(same('tiefe', name, v % G.v)), A = G.tu(sr, r, v), D = Array.isArray(A) ? A : [A]; for (const d of D) { if (!G.kreis) { siebe(d, biquad('hoch', 24, 0.7, sr)); enden(d, sr, 0.0006, Math.min(0.06, d.length / sr / 6)); } } const l = lautest(D, sr), k = Math.min(db(G.l - l), 0.89 / Math.max(...D.map(spitze), 1e-6)); for (const d of D) mal(d, k); return { D, sr };

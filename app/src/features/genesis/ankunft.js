@@ -50,9 +50,14 @@ function anflug(h, x, z, be, sun) {
 /** Rings um die Ankunft gilt ein eigener Boden: Blumenbänder statt Fels (boden.js) */
 function heim(B) { lage.heim = B ? [B.x, B.z, 1 / 190, B.an, B.be] : null; bodenU.uHeim.value.set(B?.x || 0, B?.z || 0, B ? 1 / 190 : 0); }
 
+/** In einer erschaffenen Welt: eben, trocken, mit Weitblick – und ohne den Blumenkranz der ersten */
+function findeFlach(place) {
+  heim(null); const h = place.h, sea = place.snap.land.sea || 0; let b = { x: 0, z: 0, be: 0, an: 0, s: -1e9 }; for (let i = 0; i < 260; i++) { const a = i * 2.399963, r = 40 + 900 * Math.sqrt(i / 260), x = Math.cos(a) * r, z = Math.sin(a) * r, y = h(x, z); if (y < sea + 1.2) continue; let steil = 0, weit = -1e9, be = 0; for (let k = 0; k < 8; k++) { const w = k * 0.7854, sx = Math.sin(w), cz = -Math.cos(w); steil = Math.max(steil, Math.abs(h(x + sx * 9, z + cz * 9) - y) / 9); let hoch = -1e9; for (const d of [60, 140, 300, 620]) hoch = Math.max(hoch, (h(x + sx * d, z + cz * d) - y - 6) / d); const s = 0.9 * Math.exp(-Math.max(0, hoch) * 9) + 0.5 * Math.min(1, Math.max(0, hoch) * 6); if (s > weit) { weit = s; be = w; } } const s = weit - steil * 4 - r * 0.0004 - Math.max(0, y - 180) * 0.004; if (s > b.s) b = { x, z, be, an: be, s }; } return b;
+}
+
 /** Sucht die Stelle der Ankunft. alle: die besten, eine je Gegend, statt nur der ersten. @returns {{ x, z, be, s }} be: Blickrichtung dazu */
 export function findeStart(place, uhr = 8.7, alle = false) {
-  const h = place.h, sun = sonne(place, uhr), O = place.orte.alle, P = []; heim(null); const wo = O.length ? O.slice(0, 18) : [{ x: 0, z: 0, R: 0 }];
+  if (place.snap.welt) return findeFlach(place); const h = place.h, sun = sonne(place, uhr), O = place.orte.alle, P = []; heim(null); const wo = O.length ? O.slice(0, 18) : [{ x: 0, z: 0, R: 0 }];
   for (const o of wo) for (let k = 0; k < 22; k++) { const a = k * 2.399963, r = (o.R || 0) * 1.45 + 110 + 340 * Math.sqrt((k + 0.5) / 22); P.push([o.x + Math.cos(a) * r, o.z + Math.sin(a) * r]); } for (let i = 0; i < 160; i++) { const a = i * 2.399963, r = 60 + 2200 * Math.sqrt(i / 160); P.push([wo[0].x + Math.cos(a) * r, wo[0].z + Math.sin(a) * r]); }
   const mu = [0, 0], S = place.snap.stimmung || [0, 0, 0, 0, 0], amp = place.snap.land.amp || 500, V = [], M = {};
   for (const [x, z] of P) { const y = h(x, z); if (y < 7 || y > 150 || !place.orte.frei(x, z, 1, 30)) continue; const s = Math.hypot(h(x + 5, z) - y, h(x, z + 5) - y) / 5; if (s > 0.42) continue; mut(y, s, klemm(0.78 - y / 620 - s * 0.35, 0, 1), amp, S, mu); let n = 0; for (const o of O) { const d = Math.hypot(o.x - x, o.z - z); n = Math.max(n, lust(o.genre) * glocke(d, 340, 200)); } V.push([n - 1.3 * mu[0] - 1.4 * wald(x, z, y, s) - 0.8 * s + 0.5 * maske(x, z, y, s, 0, M).bluet + 0.3 * glocke(y, 34, 26), x, z, y, mu[0]]); }
