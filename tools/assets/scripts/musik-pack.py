@@ -25,7 +25,7 @@ Ausgleich (dB) auf −23 LUFS]. Ausgewählt wurde nach Messwerten und Titel, nic
 """
 import csv, json, os, re, struct, subprocess, sys, tempfile, urllib.parse, warnings
 import numpy as np
-from scipy import signal
+from scipy import ndimage, signal
 from scipy.fft import next_fast_len
 from scipy.io import wavfile
 
@@ -226,12 +226,12 @@ def sektion(D, m, saat, *, a=1.35, l=3.1, xf=1.0, tief=60, nachbarn=2, sek=8.6, 
     ende = min(sek, min((len(lies('vsco', p)) / SR for _, p, _, _ in E[:2]), default=sek)) - 0.4; o = ebnen(o, 0.8, ende); y, A, B, rho = schleife(o, m, a, min(l, ende - a - 0.1), xf, 0.12); return Ton(y, m, A, B, rho=rho)
 
 
-def solo(s, p, m, *, a=1.2, l=2.2, xf=0.45, such=0.3, tief=0.6, kanal=True, hoch=None, ende=None):
+def solo(s, p, m, *, a=1.2, l=2.2, xf=0.45, such=0.3, tief=0.6, kanal=True, hoch=None, ende=None, genau=None):
     """Ein einzelner Spieler"""
     x = anfang(sieb(lies(s, p), max(30, tief * hz(m)), 'high'))
     if hoch: x = sieb(x, hoch, 'low', 1)
     if kanal: x = bester(x)
-    q = ton(x, m); d = (ende or len(x) / SR) - 0.5; x = ebnen(x, 0.5, d, 300, 6); y, A, B, rho = schleife(x, m, a, min(l, d - a - such), xf, such); return Ton(y, q, A, B, rho=rho)
+    q = genau if genau is not None else ton(x, m); d = (ende or len(x) / SR) - 0.5; x = ebnen(x, 0.5, d, 300, 6); y, A, B, rho = schleife(x, m, a, min(l, d - a - such), xf, such); return Ton(y, q, A, B, rho=rho)
 
 
 def schlag(s, p, sek, m=0, *, kanal=True, tief=None, hoch=None, ab=-38, weich=None, vor=0.004, soll=SOLL, von=0, genau=None):
@@ -257,21 +257,21 @@ def wolke(x, n, r, korn=0.55):
             if best is None or v > best[0]: best = (v, q - s + k)
         q = best[1]; letzt = q; o[p0:p0 + K] += x[q:q + K] * w; g[p0:p0 + K] += w
     for F in (o, g): F[:K] += F[n:n + K]
-    return o[:n] / np.maximum(g[:n], 0.3)
+    z = o[:n] / np.maximum(g[:n], 0.3); f = np.fft.rfftfreq(n, 1 / SR); e = np.sqrt(np.fft.irfft(np.fft.rfft(z ** 2) * np.exp(-(f / 1.6) ** 2), n).clip(1e-9)); return z * np.clip(np.median(e) / e, 0.4, 2.5) ** 0.85
 
 
-def chorton(name, m, saat, *, a=1.1, l=4.2, an=0.35):
-    """Aus einer kurzen Choraufnahme ein langer Ton, links und rechts verschieden"""
+def chorton(name, m, saat, *, a=1.1, l=4.2, an=0.35, weit=0.55):
+    """Aus einer kurzen Choraufnahme ein langer Ton. Mitte und Seite sind zwei verschiedene Flächen: breit im Kopfhörer, und zusammengezählt
+    (Telefon) bleibt genau die Mitte übrig, ohne Schwebung"""
     x, la, lb = klangbank(name); x = anfang(sieb(x, 0.6 * hz(m), 'high')); mono = x[:, 0]; q = ton(x, m); e = np.sqrt(sieb(mono ** 2, 3, 'low').clip(1e-9)); von = int(max(0.25, min(la, 0.6)) * SR); bis = int(min(len(mono) / SR - 0.05, lb) * SR); ruhig = mono[von:bis] * np.median(e[von:bis]) / e[von:bis]
-    n = int(l * SR); A = int(a * SR); K = []
-    for c in range(2):
-        z = wolke(ruhig, n, np.random.RandomState(saat * 2 + c)); lang = z[(np.arange(A + n + int(RAND * SR)) - A) % n]; t = np.clip((np.arange(len(lang)) / SR - an * 0.5) / an, 0, 1); w = 0.5 - 0.5 * np.cos(np.pi * t); vorn = np.zeros(len(lang)); k = min(len(mono), len(lang)); vorn[:k] = mono[:k]; K.append(np.sqrt(w) * lang + np.sqrt(1 - w) * vorn)
-    return Ton(np.stack(K, 1), q, a, a + l)
+    n = int(l * SR); A = int(a * SR); M, S = (wolke(ruhig, n, np.random.RandomState(saat * 2 + c))[(np.arange(A + n + int(RAND * SR)) - A) % n] for c in range(2))
+    t = np.clip((np.arange(len(M)) / SR - an * 0.5) / an, 0, 1); w = 0.5 - 0.5 * np.cos(np.pi * t); vorn = np.zeros(len(M)); k = min(len(mono), len(M)); vorn[:k] = mono[:k]; M = np.sqrt(w) * M + np.sqrt(1 - w) * vorn; S = weit * w * S
+    return Ton(fertig(np.stack([M + S, M - S], 1)), q, round(a * ZIEL) / ZIEL, round((a + l) * ZIEL) / ZIEL)
 
 
 def celesta(name, m, sek):
     """Die Bank speichert Anschlag und eine kurze Schleife; der Ausklang wird hier gerechnet"""
-    x, la, lb = klangbank(name); y = x[:, 0]; a, b = int(la * SR), int(lb * SR); n = int(sek * SR); z = np.concatenate([y[:a], np.tile(y[a:b], int(np.ceil((n - a) / max(1, b - a))) + 1)])[:n]; t = np.arange(n) / SR; z *= np.where(t < la, 1, np.exp(-(t - la) * 6.9 / (0.8 * sek))); return Ton(fertig(ausklang(z[:, None], sek, 0.5)), ton(z[:, None], m, 0.03, 0.8))
+    x, la, lb = klangbank(name); y = x[:, 0]; L = round((lb - la) * SR); b = min(round(lb * SR), len(y)); a = b - L; la = a / SR; n = int(sek * SR); z = np.concatenate([y[:a], np.tile(y[a:b], int(np.ceil((n - a) / max(1, b - a))) + 1)])[:n]; t = np.arange(n) / SR; z *= np.where(t < la, 1, np.exp(-(t - la) * 6.9 / (0.8 * sek))); return Ton(fertig(ausklang(z[:, None], sek, 0.5)), ton(z[:, None], m, 0.03, 0.8))
 
 
 def vsco_sektion(ordner, vorn, stufen, okt, leise='v1', laut='v2', nach=''):
@@ -300,9 +300,12 @@ def cello(t, m):
     y = np.interp(np.clip(v, 0, n - 1), np.arange(n), x[:, 0])[:, None] * (1 + 0.08 * an * np.sin(ph + 0.8))[:, None]; d = n / SR - 0.4; y = ebnen(y, 0.5, d, 300, 6); y, A, B, rho = schleife(y, m, 1.2, min(2.6, d - 1.5), 0.45, 0.25); return Ton(y, q, A, B, rho=rho)
 
 
+def FLUEGEL(t, v='vl2'): return f'{K}/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_{t}_{v}_rr1.wav'
+
+
 def klavier():
     L = [('C2', 6.5), ('E2', 6.3), ('G#2', 6), ('C3', 5.8), ('E3', 5.6), ('G#3', 5.4), ('C4', 5), ('E4', 4.7), ('G#4', 4.4), ('C5', 4), ('E5', 3.6), ('G#5', 3.1), ('C6', 2.6), ('E6', 2.1), ('G#6', 1.6)]
-    return [schlag('vcsl', f'{K}/Grand Piano, Steinway B/Sus/JHPiano_Sus_Close_{t}_vl2_rr1.wav', s, note(t), kanal=False, tief=28, weich=s * 0.6) for t, s in L]
+    return [schlag('vcsl', FLUEGEL(t), s, note(t), kanal=False, tief=28, weich=s * 0.6) for t, s in L]
 
 
 def harfe():
@@ -320,13 +323,101 @@ def bogen(L, *, sek=6.5):
     return [schlag(s, p, sek, m, ab=-30, vor=0.02, weich=sek * 0.5, tief=0.6 * hz(m)) for s, p, m in L]
 
 
+# ────────────────────────────────────────────── Schauer: Haufen, Gleiten, Rückwärts ──
+
+def gleiten(x, v):
+    """Spielt x mit der Geschwindigkeit v (je Abtastwert der Ausgabe)"""
+    q = np.concatenate([[0], np.cumsum(v)[:-1]]); q = q[q < len(x) - 3]; return np.stack([ndimage.map_coordinates(x[:, c], [q], order=3, mode='nearest') for c in range(x.shape[1])], 1)
+
+
+def gemisch(sek, L):
+    """Legt Lagen übereinander. L: [(Feld, Beginn s, Pegel dB, Seite)]"""
+    n = int(sek * SR); o = np.zeros((n, 2))
+    for x, t, pegel, pan in L:
+        a = int(t * SR); e = min(n - a, len(x)); o[a:a + e] += seite(x[:e], pan) * db(pegel)
+    return o
+
+
+def roh(s, p, *, tief=40, von=0, sek=None, ruecken=False, soll=-20):
+    """Eine Lage: gesäubert, auf gleiche Lautheit gebracht, wahlweise rückwärts"""
+    x = anfang(sieb(lies(s, p)[int(von * SR):], tief, 'high'), 0.004, -34, 0.002)
+    if sek: x = ausklang(x, min(sek, len(x) / SR), 0.3 * sek)
+    if ruecken: x = x[::-1]
+    return x * db(soll - lautheit(x))
+
+
+def stimmen(quelle, ziele, r, sek, kurve, *, streu=0.03, weit=0.9):
+    """Viele Streicher, jeder auf seinem eigenen Ton und Weg. quelle: Tonhöhe → Pfade; kurve(t, i): Halbtöne über die Zeit"""
+    L, t = [], np.arange(int(sek * SR)) / SR
+    for i, z in enumerate(ziele):
+        k = min(quelle, key=lambda k: abs(k - z)); x = roh('vsco', quelle[k][-1], tief=0.6 * hz(k)); L.append((gleiten(x, 2 ** ((z - k + kurve(t, i)) / 12)), r.uniform(0, streu), -3, r.uniform(-weit, weit)))
+    return L
+
+
+def kurzstrich(ordner, vorn, stufen, okt, v='v2'):
+    return {note(f'{t[:-1]}{int(t[-1]) + okt}'): [f'{ordner}/{vorn}{t}_{v}_{x}.wav' for x in (('rr1',) if vorn[0] == 'V' else ('RR1',))] for t in stufen.split()}
+
+
+def stich():
+    """Schläge und Anläufe für den Schrecken, aus vielen echten Spielern zusammengesetzt: Vierteltonhaufen, Glissandi, rückwärts gespieltes Klavier und Tamtam"""
+    r = np.random.RandomState(66); VS = kurzstrich('Strings/Violin Section/Spic', 'VlnEns_Spic_', 'G2 B2 D3 F#3 A3 C4 E4 G4 B4 D5', 1); CS = kurzstrich('Strings/Cello Section/spic', 'spic_', 'C1 E1 G1 B1 D2 F2 A2 C3 E3 G3 B3 D4 F4', 1); BL = {note(f'{t[:-1]}{int(t[-1]) + 1}'): [f'Brass/Tenor Trombone/stac/tenortbn_stac_{t}_v4_rr1.wav'] for t in 'A#0 F1 A#1 F2 D3'.split()}; TU = {note(f'{t[:-1]}{int(t[-1]) + 1}'): [f'Brass/Tuba/stac/Tuba3_stac_{t}_v2_rr1_Sum.wav'] for t in 'A#0 D#1 A#1 D2'.split()}
+    fest = lambda t, i: np.zeros_like(t); P = 'Percussion/'; B2 = 'Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_hit_'
+    def fertigen(o, sek, *, weich=0.4, vorn=None, soll=SOLL, auf=None):
+        y = o[:int(sek * SR)].copy()
+        if auf: y *= (np.clip(np.arange(len(y)) / SR / auf, 0, 1) ** 1.6)[:, None]
+        n = int(weich * SR); y[-n:] *= (np.cos(np.linspace(0, np.pi / 2, n)) ** 2)[:, None]; y = np.tanh(y / (1.1 * np.abs(y).max()) * 1.35); return Ton(fertig(y), 0, soll=soll)
+    hoch = np.concatenate([np.arange(82, 90, 0.75) + r.uniform(-.2, .2, 11)]); mitte = np.arange(62, 71, 0.75) + r.uniform(-.2, .2, 12); tiefe = np.arange(36, 43, 0.8) + r.uniform(-.2, .2, 9); T = []
+    # 1 Schrei: kurzer Strich aller Geigen, darunter ein Beben, das wegstirbt
+    T.append(fertigen(gemisch(2.6, stimmen(VS, hoch, r, 0.7, fest, streu=0.012) + [(x * np.exp(-np.arange(len(x)) / SR / 0.55)[:, None], t, p - 2, s) for x, t, p, s in stimmen(VTREM, hoch, r, 2.4, lambda t, i: -0.5 * t * (0.4 + (i % 3) * 0.3), streu=0.02)] + [(roh('bass', f'arco/noises/arco_noise_high_short_{i}.wav'), 0.0, -4, (-1) ** i * 0.6) for i in (1, 2)]), 2.5, weich=1.2))
+    # 2 Riss: sie rutschen in einer halben Sekunde nach oben
+    T.append(fertigen(gemisch(2.4, stimmen(VTREM, hoch - 9, r, 2.2, lambda t, i: (6 + 2.5 * (i % 4)) * np.clip(t / (0.45 + 0.04 * (i % 5)), 0, 1) ** 1.7, streu=0.03) + stimmen(VS, hoch, r, 0.6, fest, streu=0.02)), 2.2, weich=1.0))
+    # 3 Bratschenhaufen: rau, mittlere Lage
+    T.append(fertigen(gemisch(3.0, stimmen(CS, mitte, r, 0.8, fest, streu=0.015) + [(x * np.exp(-np.arange(len(x)) / SR / 0.8)[:, None], t, p - 1, s) for x, t, p, s in stimmen({**CTREM, **VTREM}, mitte, r, 2.8, lambda t, i: 0.35 * np.sin(2 * np.pi * (3 + i % 4) * t) * np.clip(t, 0, 1), streu=0.03)]), 2.9, weich=1.3))
+    # 4 Hieb: Bässe, Celli, Flügel im Keller, große Trommel
+    T.append(fertigen(gemisch(5.2, stimmen(CS, tiefe, r, 1.0, fest, streu=0.012) + [(roh('vcsl', FLUEGEL(n, 'vl4'), tief=25, sek=5), 0.004 * i, -2, (-1) ** i * 0.4) for i, n in enumerate(('C1', 'D1', 'F#1'))] + [(roh('vcsl', B2 + 'ff.wav', tief=22, sek=4.5), 0, 5, 0), (roh('vsco', P + 'gongHit_f.wav', sek=5), 0, -5, 0.2)]), 5, weich=2.4))
+    # 5 Blech: Posaunen und Tuba im Haufen, Pauke
+    T.append(fertigen(gemisch(3.4, stimmen(BL, [38, 39.2, 44, 45.1, 50.4, 51.2], r, 1.2, fest, streu=0.012) + stimmen(TU, [34, 35.1], r, 1.2, fest) + [(roh('vsco', P + 'Timpani/Timpani1_Hit_v3_rr1_Sum.wav', sek=3), 0, 3, -0.2), (roh('vcsl', B2 + 'f.wav', tief=22, sek=3), 0, 3, 0.1), (roh('vcsl', f'{W}/Anvil/Anvil_Hit1_v3_rr1_Mid.wav', sek=2.4, tief=300), 0, -12, 0.5)]), 3.3, weich=1.6))
+    # 6–8 Sog: rückwärts, bricht ab
+    def sog(sek, noten, gong, trem):
+        L = [(roh('vcsl', FLUEGEL(n, 'vl3'), tief=25, sek=sek * 0.98, ruecken=True), 0.02 * sek, 0, (-1) ** i * 0.5) for i, n in enumerate(noten)] + [(roh('vsco', P + gong, sek=sek * 0.98, ruecken=True), 0.02 * sek, -3, 0)] + [(x[:int(sek * SR)] * (np.linspace(0, 1, min(len(x), int(sek * SR))) ** 2.4)[:, None], 0, p + 1, s) for x, _, p, s in stimmen({**CTREM, **VTREM}, trem, r, sek, lambda t, i: 1.2 * (t / sek) ** 2 * (1 + i % 3))]
+        y = gemisch(sek, L); n = int(0.03 * SR); y = y * np.linspace(0, 1, len(y))[:, None] ** 0.8; y[-n:] *= np.linspace(1, 0, n)[:, None]; return Ton(fertig(np.tanh(y / (1.05 * np.abs(y).max()) * 1.2)), 0)
+    T += [sog(3.6, ('C1', 'F#1', 'C2'), 'gongHit_f.wav', np.arange(55, 62, 0.9)), sog(1.9, ('D2', 'E2', 'G#2'), 'susCymb1-hit_f_rr1.wav', np.arange(67, 75, 0.9)), sog(2.6, ('C4', 'F#4', 'D5'), 'susCymb1-hit_mp_rr1.wav', np.arange(79, 87, 0.8))]
+    # 9, 10 Rutschen: ein ganzes Pult gleitet langsam auseinander, erst hinab, dann hinauf
+    w = lambda sek: (lambda y: y * (np.clip(np.arange(len(y)) / SR / (0.35 * sek), 0, 1) ** 1.2 * np.clip((sek - np.arange(len(y)) / SR) / (0.35 * sek), 0, 1))[:, None])
+    lang = lambda Q, z, sek, k: Ton(fertig(w(sek)(gemisch(sek, stimmen(Q, z, r, sek, k, streu=0.5)))), 0)
+    T += [lang({**CELLI, **BRATSCHEN}, np.linspace(57, 62, 9), 7.4, lambda t, i: -(2 + 1.1 * i) * (t / 7.4) ** 1.3 + 0.12 * np.sin(2 * np.pi * (4.6 + 0.2 * i) * t)), lang(GEIGEN, np.linspace(70, 73, 9), 7.4, lambda t, i: (1 + 1.35 * i) * (t / 7.4) ** 1.5 + 0.12 * np.sin(2 * np.pi * (5 + 0.2 * i) * t))]
+    # 11 Gewimmel: kurze hohe Striche und Zupfer, erst wenige, dann ein Schwarm
+    q = np.sort(1 - r.rand(120) ** 1.9) * 6.4; PZ = {note(f'{t[:-1]}{int(t[-1]) + 1}'): [f'Strings/Violin Section/Pizz/VlnEns_Pizz_{t}_v2_rr1.wav'] for t in 'A3 C4 E4 G4 B4 D5'.split()}; L = []
+    for i, t in enumerate(q):
+        Q = PZ if i % 3 == 0 else VS; z = r.uniform(76, 93); k = min(Q, key=lambda k: abs(k - z)); x = umstimmen(roh('vsco', Q[k][-1], tief=300, sek=0.5), 2 ** ((z - k) / 12)); L.append((x, t, r.uniform(-14, -4) + 5 * t / 6.4, r.uniform(-1, 1)))
+    T.append(Ton(fertig(w(7.4)(gemisch(7.4, L))), 0)); return T
+
+
+STICH = 'schrei riss rau hieb blech sog sogkurz soghoch hinab hinauf gewimmel'.split()
+M1, M2, RB = f'{W}/Suspended Cymbal 1/susCymb1_bow_', 'Percussion/susCymb1-bow-', 'Membranophones/Struck Membranophones/Bass Drum 2/bassdrum_rub'
+AN = 'arco/noises/arco_noise_'
+# Name → (Sammlung, Datei, von s, Sekunden, Beschneidung)
+SCHAUER = {
+    'metall1': ('vcsl', M1 + '7.wav', 0, 6.5, {'tief': 90}), 'metall2': ('vcsl', M1 + '13.wav', 0, 7, {'tief': 90}), 'metall3': ('vcsl', M1 + '17.wav', 0, 7, {'tief': 90}), 'metall4': ('vcsl', M1 + '20.wav', 0, 7.5, {'tief': 90}), 'metall5': ('vsco', M2 + '1.wav', 0, 11, {'tief': 90}), 'metall6': ('vsco', M2 + '4.wav', 0, 7.5, {'tief': 90}),
+    'reibe1': ('vcsl', RB + '10.wav', 0, 5, {'hoch': 1800}), 'reibe2': ('vcsl', RB + '12.wav', 0, 4, {'hoch': 1800}), 'reibe3': ('vcsl', RB + '2.wav', 0, 6.5, {'hoch': 1800}), 'reibe4': ('vcsl', RB + '7.wav', 0, 4, {'hoch': 1800}),
+    'gongkratz': ('vsco', 'Percussion/gongscrape_mf.wav', 0, 6, {'tief': 60}), 'gonglang': ('vsco', 'VSCO 1 Percussion/varMetal/Gong/gong_roll_long_f.wav', 0, 11, {'tief': 30}),
+    'stoehn1': ('bass', AN + 'moan_1.wav', 0, 1.4, {}), 'stoehn2': ('bass', AN + 'moan_4.wav', 0, 1.8, {}), 'stoehn3': ('bass', AN + 'moan_long.wav', 0, 3.9, {}), 'stoehn4': ('bass', AN + 'moan_long_low_to_high.wav', 0, 10.8, {}),
+    'wimmern1': ('bass', AN + 'extra_high_moaning_1.wav', 0, 4.6, {'tief': 120}), 'wimmern2': ('bass', AN + 'high_moaning_long.wav', 0, 10, {'tief': 120}),
+    'kratz1': ('bass', AN + 'creak_1.wav', 0, 2.4, {}), 'kratz2': ('bass', AN + 'creak_3.wav', 0, 1.7, {}), 'kratz3': ('bass', AN + 'creak_long.wav', 0, 4.8, {}),
+    'oberton1': ('cello', 'Samples/noises/c1_harmonics.wav', 0, 8, {'tief': 60}), 'oberton2': ('cello', 'Samples/noises/d2_harmonics.wav', 0, 8, {'tief': 60}),
+    'klopf1': ('cello', 'Samples/noises/stuk01.wav', 0, 0.7, {}), 'klopf2': ('cello', 'Samples/noises/stuk02.wav', 0, 0.7, {}), 'klopf3': ('cello', 'Samples/noises/stuk05.wav', 0, 0.8, {}),
+    'atem1': ('esc', 'audio/3-166125-A-23.wav', 0, 1.0, {'tief': 180}), 'atem2': ('esc', 'audio/3-166125-A-23.wav', 1.0, 1.4, {'tief': 180}), 'atem3': ('esc', 'audio/3-166125-B-23.wav', 0.7, 1.2, {'tief': 180}), 'atem4': ('esc', 'audio/3-166125-B-23.wav', 3.0, 1.2, {'tief': 180}), 'atem5': ('esc', 'audio/2-54961-A-23.wav', 0.5, 2.7, {'tief': 150}), 'atem6': ('esc', 'audio/5-238492-A-23.wav', 0, 2.7, {'tief': 150}), 'atem7': ('esc', 'audio/3-112557-B-23.wav', 0, 2.0, {'tief': 180}),
+    'knarz1': ('esc', 'audio/1-51805-A-33.wav', 0.75, 1.5, {'tief': 120}), 'knarz2': ('esc', 'audio/1-51805-B-33.wav', 0.35, 1.8, {'tief': 120}), 'knarz3': ('esc', 'audio/1-51805-G-33.wav', 0, 2.6, {'tief': 120}), 'knarz4': ('esc', 'audio/3-103401-A-33.wav', 1.9, 1.4, {'tief': 100}), 'knarz5': ('esc', 'audio/3-103401-A-33.wav', 3.5, 0.9, {'tief': 100}), 'knarz6': ('esc', 'audio/4-107122-A-33.wav', 0, 4.6, {'tief': 120}), 'knarz7': ('esc', 'audio/3-94355-A-33.wav', 0.1, 2.8, {'tief': 120}),
+}
+
+
 # Schlagwerk: Name → (Sammlung, Datei, Sekunden, Beschneidung). Die Namen kennt auch das Erbgut der Stücke (musik/instrumente.js: TROMMELN)
 F2, BD, SC = 'Membranophones/Struck Membranophones/Frame Drum', 'Membranophones/Struck Membranophones/Bass Drum 2', f'{W}/Suspended Cymbal'
 TROMMELN = {
     'pauke': ('vsco', 'Percussion/Timpani/Timpani1_Hit_v3_rr1_Sum.wav', 2.6, {}), 'rahmen': ('vcsl', f'{F2}/HDrumL_Hit_v2_rr1_Sum.wav', 1.3, {}), 'rand': ('vcsl', f'{F2}/HDrumS_HitMuted_v2_rr1_Sum.wav', 0.4, {}),
     'bass': ('vsco', 'VSCO 1 Percussion/drums/bass/bdrum_muted_mf_1.wav', 0.9, {'hoch': 2400}), 'schnarre': ('vsco', 'Percussion/Snare2-HitSN_v3_rr1_Sum.wav', 0.55, {}), 'besen': ('vcsl', f'{W}/Shaker, Small/Mid_ShakerLowFaster_Down_rr1.wav', 0.35, {}),
     'becken': ('vcsl', f'{W}/Shaker, Small/Mid_ShakerHighFaster_Down_rr1.wav', 0.3, {}), 'offen': ('vcsl', f'{SC} 2/susCymb2_hit_stick_pp1.wav', 1.4, {}), 'rassel': ('vcsl', f'{W}/Shaker, Small/Mid_ShakerDouble_Up_rr1.wav', 0.3, {}),
-    'klatsch': ('vcsl', f'{W}/Claps/Clap_rr2.wav', 0.5, {}), 'holz': ('vcsl', f'{W}/Woodblock/wood_click_mp.wav', 0.35, {}), 'dreieck': ('vcsl', f'{W}/Triangles/triangle3_hit_p.wav', 2.4, {}), 'amboss': ('vcsl', f'{W}/Anvil/Anvil_Hit1_v1_rr1_Mid.wav', 1.4, {}),
+    'klatsch': ('vcsl', f'{W}/Claps/Clap_rr2.wav', 0.5, {}), 'holz': ('vcsl', f'{W}/Woodblock/wood_click_mp.wav', 0.35, {}), 'dreieck': ('vcsl', f'{W}/Triangles/Legacy/3/triangle3_hit_p.wav', 2.4, {}), 'amboss': ('vcsl', f'{W}/Anvil/Anvil_Hit1_v1_rr1_Mid.wav', 1.4, {}),
     'tick': ('vcsl', f'{W}/Woodblock/wood_click_pp_rr1.wav', 0.2, {}), 'zahnrad': ('vsco', 'Percussion/Ratchet1-Slow_v1_rr1_Sum.wav', 0.7, {}), 'schellen': ('vcsl', f'{W}/Sleigh Bells/sleighbell2_hit_2.wav', 0.7, {}), 'herz': ('vcsl', f'{BD}/bassdrum_hit_pp1.wav', 0.6, {'hoch': 260}),
     'gran': ('vcsl', f'{BD}/bassdrum_hit_mf1.wav', 3.6, {}), 'granleise': ('vcsl', f'{BD}/bassdrum_hit_mp1.wav', 3.0, {}), 'wirbel': ('vcsl', f'{BD}/bassdrum_cresc_short.wav', 9.2, {'ab': -30}), 'schwell': ('vcsl', f'{SC} 2/susCymb2_cresc_4s.wav', 7.4, {'ab': -34}), 'schwelllang': ('vcsl', f'{SC} 1/susCymb1_cresc_7.5s.wav', 11.5, {'ab': -34}),
     'crash': ('vcsl', f'{SC} 2/susCymb2_hit_f1.wav', 5.0, {}), 'tamtam': ('vsco', 'Percussion/gongHit_mf.wav', 9.0, {}), 'tamtamlaut': ('vsco', 'Percussion/gongHit_f.wav', 8.0, {}), 'dum': ('vcsl', 'Membranophones/Struck Membranophones/Darbuka/Darbuka_1_hit_vl2_rr1.wav', 0.8, {}), 'tek': ('vcsl', 'Membranophones/Struck Membranophones/Darbuka/Darbuka_3_hit_vl2_rr1.wav', 0.4, {}),
@@ -360,7 +451,7 @@ BAU = {
     'oboe': ('Oboe', ['vsco'], 32000, 1, 4, lambda: [solo('vsco', f'Woodwinds/Oboe/Vib/Oboe_Vib_{t}_v3_Main.wav', m, l=2.2) for t, m in (('A#2', 58), ('D3', 62), ('F3', 65), ('A#3', 70), ('D4', 74), ('F4', 77), ('A#4', 82), ('D5', 86))], {}),
     'klarinette': ('Klarinette', ['vsco'], 32000, 1, 4, lambda: [solo('vsco', f'Woodwinds/Clarinet/susLong/DCClar_susLong_{t}_v2_rr1_sum.wav', m, l=2.6) for t, m in (('D2', 50), ('F2', 53), ('A#2', 58), ('D3', 62), ('F3', 65), ('A#3', 70), ('D4', 74), ('F4', 77), ('A#4', 82), ('D5', 86))], {}),
     'fagott': ('Fagott', ['vsco'], 24000, 1, 4, lambda: [solo('vsco', f'Woodwinds/Bassoon/vib/PSBassoon_{t}_1.wav', m, l=2.4) for t, m in (('G1_v2', 43), ('A1_v2', 45), ('C2_v2', 48), ('G2_v2', 55), ('A2_v2', 57), ('C3_v1', 60), ('E3_v2', 64), ('G3_v2', 67), ('C4_v2', 72))], {}),
-    'horn': ('Hörner, zu zweit', ['vsco'], 24000, 1, 4, lambda: [zwei(HORN, m, m, a=1.1, l=2.6, xf=0.7) for m in (46, 50, 53, 57, 60, 64, 67, 70, 74, 77)], {}),
+    'horn': ('Hörner, zu zweit', ['vsco'], 24000, 1, 4, lambda: [zwei(HORN, m, m, a=1.1, l=2.6, xf=0.7, nah=-9) for m in (46, 50, 53, 57, 60, 64, 67, 70, 74, 77)], {}),
     'blech': ('Tiefes Blech: Posaunen und Tuba', ['vsco'], 24000, 1, 5, lambda: [zwei(BLECH, m, m, a=1.0, l=2.4, xf=0.7) for m in (29, 34, 39, 41, 46, 50, 53, 57, 60, 65)], {}),
     'trompete': ('Trompete', ['vsco'], 32000, 1, 5, lambda: [solo('vsco', f'Brass/Trumpet/susvib/Sum_SHTrumpet_susvib_{t}_v1_rr1.wav', m, l=1.8, a=1.0) for t, m in (('A2', 57), ('C3', 60), ('F3', 65), ('A#3', 70), ('D4', 74), ('F4', 77), ('A4', 81))], {}),
     'blockfloete': ('Blockflöten', ['vcsl'], 32000, 1, 5, lambda: [solo('vcsl', BL('Bass', t), m, l=1.9, a=1.0) for t, m in (('G2', 55), ('B2', 59))] + [solo('vcsl', BL('Tenor', t), m, l=1.9, a=1.0) for t, m in (('E3', 64), ('G3', 67), ('B3', 71), ('D4', 74), ('F#4', 78), ('A4', 81), ('B4', 83))], {}),
@@ -378,6 +469,10 @@ BAU = {
     'laute': ('Gezupfte Zither (Strumstick)', ['vcsl'], 32000, 1, 5, lambda: [schlag('vcsl', f'Chordophones/Composite Chordophones/Strumstick/Finger/Strumstick_Finger_{t}.wav', s, m, tief=80) for t, m, s in (('Str1_Main_D2_vl1_rr1', 50, 2.2), ('Str1_Main_G2_vl1_rr1', 55, 2.1), ('Str2_Main_B2_vl1_rr1', 59, 2), ('Str2_Main_D3_vl1_rr2', 62, 1.9), ('Str3_Main_F#3_vl1_rr1', 66, 1.7), ('Str3_Main_A3_vl1_rr1', 69, 1.6), ('Str3_Main_C#4_vl1_rr1', 73, 1.4), ('Str3_Main_E4_vl1_rr1', 76, 1.3), ('Str3_Main_G4_vl1_rr1', 79, 1.2))], {}),
     'psalter': ('Streichpsalter', ['vcsl'], 32000, 1, 5, lambda: [solo('vcsl', f'{K}/Psaltery, Bowed and Plucked/LongBow/BowedPsaltery_{t}_Main_LongBow_{v}.wav', m, a=1.7, l=1.3, xf=0.4, such=0.15, hoch=6500) for t, v, m in (('C4', 'rr1', 72), ('E4', 'rr2', 76), ('G#4', 'rr1', 80), ('C5', 'rr1', 84))] + [schlag('vcsl', f'{K}/Psaltery, Bowed and Plucked/Pluck/BowedPsaltery_A#3_Main_Pluck_rr1.wav', 2.4, 70)][:0], {}),
     'glas': ('Weingläser und gestrichenes Vibraphon', ['vcsl'], 32000, 1, 5, lambda: [solo('vcsl', VB(t), m, a=3.4, l=2.6, xf=0.8, such=0.1, ende=7.6) for t, m in (('A2', 57), ('E3', 64), ('G3', 67), ('D4', 74))] + [solo('vcsl', GL(t), m, a=2.0, l=3.4, xf=0.9, such=0.1, ende=9) for t, m in (('glass2_F#4_Slow_1', 78), ('glass3_A#4_Slow_1', 82.55), ('glass4_D5_Slow_2', 86))], {}),
+    'pauken': ('Pauken', ['vsco'], 24000, 1, 5, lambda: [schlag('vsco', f'Percussion/Timpani/Timpani{i}_Hit_v3_rr1_Sum.wav', 3.0, m, genau=m) for i, m in ((1, 41.43), (2, 46.81), (3, 49.5), (4, 52.42), (5, 54.56))], {}),
+    'wirbel': ('Pauken, Wirbel', ['vsco'], 24000, 1, 5, lambda: [solo('vsco', f'Percussion/Timpani/Rolls/Timpani{i}_Roll_v3_rr1_Sum.wav', m, a=1.0, l=2.6, xf=0.7, genau=m) for i, m in ((1, 41.43), (3, 49.5), (5, 54.56))], {}),
+    'stich': ('Schläge, Anläufe und Glissandi aus vielen Streichern, Blech, Flügel und Tamtam', ['vsco', 'vcsl', 'bass'], 24000, 2, 5, stich, {'namen': STICH}),
+    'schauer': ('Gestrichenes Metall, Reiben, Stöhnen, Knarren, Atem', ['vcsl', 'vsco', 'bass', 'cello', 'esc'], 32000, 1, 5, lambda: [schlag(s, p, t, von=v, **o) for s, p, v, t, o in SCHAUER.values()], {'namen': list(SCHAUER), 'wer': 'Versilian Studios LLC (Sam Gossner und Mitwirkende, VSCO 2 CE, VCSL); D. Smolken und Karoryfer Samples (Kontrabass, Cello); Atem und Knarren: Adam_N, cidchili, mariiao2, nickrave, kyles, stijnjobse, tec studios, Ryding (freesound.org, über ESC-50)'}),
     'trommel': ('Schlagwerk', ['vcsl', 'vsco'], 32000, 1, 5, lambda: [schlag(s, p, t, **o) for s, p, t, o in TROMMELN.values()], {'namen': list(TROMMELN)}),
 }
 
@@ -414,11 +509,27 @@ def baue(k):
     return E, F
 
 
+KOPF = '''// Teiltöne der aufgenommenen Instrumente – geschrieben von tools/assets/scripts/musik-pack.py, nicht von Hand ändern.
+// Je Instrument drei Lagen: [Tonhöhe, Stärke der ersten zwölf Teiltöne in dB]. Daraus rechnet instrumente.js einen schlichten Ersatz,
+// solange eine Aufnahme noch nicht da ist (erster Start ohne Netz) – im selben Klangcharakter und auf derselben Lautheit.
+export const FARBEN = {
+'''
+
+
+def farben(neu=None):
+    """Liest oder schreibt die Tabelle der Teiltöne"""
+    if neu is None:
+        if not os.path.exists(FARBEN): return {}
+        return {m.group(1): json.loads(m.group(2)) for m in re.finditer(r'^  (\w+): (\[.*\]),$', open(FARBEN).read(), re.M)}
+    os.makedirs(os.path.dirname(FARBEN), exist_ok=True); open(FARBEN, 'w').write(KOPF + ''.join(f'  {k}: {json.dumps(neu[k], separators=(",", ":"))},\n' for k in BAU if k in neu) + '};\n')
+
+
 if __name__ == '__main__':
-    mani = os.path.join(AUS, 'manifest.json'); M = json.load(open(mani)) if os.path.exists(mani) else {'area': 'musik', 'items': []}; alt = {e['id']: e for e in M['items']}; ff = os.path.join(AUS, '.farben.json'); FA = json.load(open(ff)) if os.path.exists(ff) else {}
+    mani = os.path.join(AUS, 'manifest.json'); M = json.load(open(mani)) if os.path.exists(mani) else {'area': 'musik', 'items': []}; alt = {e['id']: e for e in M['items']}; F = farben()
+    if NUR - set(BAU): raise SystemExit(f'unbekannt: {", ".join(sorted(NUR - set(BAU)))}')
     for k in BAU:
         if NUR and k not in NUR: continue
         alt[k], f = baue(k)
-        if f: FA[k] = f
-    M['items'] = [alt[k] for k in BAU if k in alt]; json.dump(M, open(mani, 'w'), ensure_ascii=False, separators=(',', ':')); json.dump(FA, open(ff, 'w'))
+        if f: F[k] = f
+        M['items'] = [alt[k] for k in BAU if k in alt]; json.dump(M, open(mani, 'w'), ensure_ascii=False, separators=(',', ':')); farben(F)
     print(f"zusammen {sum(e['files']['audio']['bytes'] for e in M['items']) / 1048576:.2f} MB in {len(M['items'])} Dateien")
