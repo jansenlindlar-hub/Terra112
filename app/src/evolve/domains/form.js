@@ -228,7 +228,8 @@ export function mesh(w, budget = LIMITS.tris, share = false, masse = 0) {
   const lw = plan.leafScale, sp = 0.6 + 0.9 * w.spitz;
   for (let q = 0; q < w.nL; q += 1) {
     if (plan.leafLevel[q] === 0) continue;
-    const i = q * 3, len = leaf.l[q] * lw, W = leaf.w[q] * lw, rows = plan.leafLevel[q], px = leaf.p[i], py = leaf.p[i + 1], pz = leaf.p[i + 2];
+    const gz = masse && lw > 1 ? 1 + (lw - 1) * (1 - Math.min(1, Math.max(0, (leaf.l[q] / H - 0.1) / 0.15))) : lw;          // Ausgedünntes Laub wächst, damit es gleich dicht wirkt – Segel wachsen nicht mit
+    const i = q * 3, len = leaf.l[q] * gz, W = leaf.w[q] * gz, rows = plan.leafLevel[q], px = leaf.p[i], py = leaf.p[i + 1], pz = leaf.p[i + 2];
     let dx = leaf.d[i], dy = leaf.d[i + 1], dz = leaf.d[i + 2], nx = leaf.n[i], ny = leaf.n[i + 1], nz = leaf.n[i + 2];
     const sx = dy * nz - dz * ny, sy = dz * nx - dx * nz, sz = dx * ny - dy * nx, curl = (leaf.b[q] * 2.0) / rows, sag = leaf.kind[q] ? 0 : 0.35 / rows;
     // Weiche Normalen: halb Blattfläche, halb nach außen – sonst flimmert Laub aus Einzelflächen
@@ -277,7 +278,7 @@ export function mesh(w, budget = LIMITS.tris, share = false, masse = 0) {
     }
   }
   function tri(side, a, b, c) { X[ni++] = a; if (side > 0) { X[ni++] = c; X[ni++] = b; } else { X[ni++] = b; X[ni++] = c; } }
-  const res = { nv, tris: ni / 3 };
+  const res = { nv, tris: ni / 3, bluete: 0 }; for (let q = 0; q < w.nL; q++) if (leaf.kind[q] && leaf.l[q] > res.bluete) res.bluete = leaf.l[q];          // Länge des größten Blütenblatts
   if (share) { res.position = P.subarray(0, nv * 3); res.normal = Nn.subarray(0, nv * 3); res.color = C.subarray(0, nv * 3); res.index = X.subarray(0, ni); return res; }
   res.position = P.slice(0, nv * 3); res.normal = Nn.slice(0, nv * 3); res.index = X.slice(0, ni); res.color = new Uint8Array(nv * 3); if (masse) res.blatt = B.slice(0, nv * 4);
   for (let i = 0; i < nv * 3; i++) res.color[i] = Math.max(0, Math.min(255, Math.round(C[i] * 255)));

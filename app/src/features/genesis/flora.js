@@ -86,8 +86,9 @@ export class Flora {
     this.scene = scene; this.engine = engine; this.h = h; this.level = level; this.group = new THREE.Group(); scene.add(this.group);
     this.seed = seed | 0; this.kinds = []; this.cells = CLASS.map(() => new Map()); this.shared = { uTime: { value: 0 }, uWind: { value: 1 }, uSea: { value: level } };
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this._d = new THREE.Vector3(); this._clock = 0; this._at = new THREE.Vector3(1e9, 0, 0); this._dir = new THREE.Vector3();
+    this.laub = laubbild(engine.renderer, engine.level !== 'low'); this.laubTiefe = laubTiefe(this.laub.texture);
     this.fein = 1; this.stats = { full: 0, lod: 0, cards: 0, tris: 0 }; this.todo = []; this.extra = []; this.gaeste = []; this.frei = frei; this.dorf = new Siedlung({ h, level, seed, laune, frei }); if (frei) { this.rasen = new Rasen({ scene, engine, h, flora: this }); this.cells.push(this.rasen); }      // Gras gibt es nur in der Welt von GENESIS; wer die Felder leert, leert auch das Gras
-    this.laub = laubbild(engine.renderer, engine.level !== 'low'); this.laubTiefe = laubTiefe(this.laub.texture); this.heim = heim; this._ort = new THREE.Vector3(); this._himmelNeu();
+    this.heim = heim; this._ort = new THREE.Vector3(); this._himmelNeu();
     this._atlas(); this._cards();
   }
 
@@ -364,7 +365,7 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
           const l = Math.sqrt(d2); if (l > 6 + k.size && (x * D.x + y * D.y + z * D.z) / l < cos - k.size / l) continue;
           if (l > R * 0.36 && !k.haus && d[i + 6] > 1.25 - (l / R) * 0.95) continue;                       // in der Ferne ausdünnen
           const grow = d[i + 3];
-          const nah = k.haus ? full2 * 4 : k.a.hain ? full2 * 0.3 : full2, mittel = k.a.hain ? lod2 * 0.2 : lod2;                                                // Häuser bleiben doppelt so weit genau gezeichnet
+          const dicht = k.haus ? 0 : k.size * grow * 1.15 + 2.5, nah = Math.max(k.haus ? full2 * 4 : k.a.hain ? full2 * 0.3 : full2, dicht * dicht), mittel = k.a.hain ? lod2 * 0.2 : lod2;                                                // Häuser bleiben doppelt so weit genau gezeichnet; und wovor man steht, ist immer genau, wie knapp die Dreiecke auch sind (fein)
           if (!k.geb && ((d2 < nah && k.nf < MAX_FULL) || (d2 < mittel && k.nl < MAX_LOD))) {
             if (k.haus) e.set(0, d[i + 4], 0); else e.set(Math.sin(d[i + 4] * 3) * 0.06, d[i + 4], Math.cos(d[i + 4] * 5) * 0.06); m.compose(p.set(d[i], d[i + 1], d[i + 2]), qu.setFromEuler(e), s.setScalar(grow));
             const eng = l < 36 + k.size * grow * 0.6; if (d2 < nah && k.nf < MAX_FULL) rein(k.full, m.elements, 0, k.nf++, eng); else rein(k.lod, m.elements, 0, k.nl++, eng);
