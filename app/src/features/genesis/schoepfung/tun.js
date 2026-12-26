@@ -52,6 +52,6 @@ export const TUN = {
   lob(S) { const q = S.gemeint(null); if (q) S.geist?.merke(q.w ? q.w.d : q.b.g.d || { b: q.b.was }, 1, 'lob'); return { text: t('schLob') }; },
   tadel(S) { const q = S.gemeint(null); if (q) S.geist?.merke(q.w ? q.w.d : q.b.g.d || { b: q.b.was }, -1, 'tadel'); return { text: t('schTadel') }; },
   tempo(S, a) { S.bauer?.tempo(a.mal); return { text: fuell('schTempo', t(a.mal > 1 ? 'schTempoS' : 'schTempoL')) }; },
-  erfinde(S, a) { const d = S.geist?.erfinde(a.wort, a.eig) || pruefe({ r: 'golem', ...a.eig }); const r = setze(S, d, {}); if (!r) return { text: t('bhKeinPlatz') }; S.lerne(a.wort, d, true); const p = r.w || r.b; S.zeige(p.x, p.y + 5, p.z); return { text: fuell('schErfinde1', a.wort) }; },
+  erfinde(S, a) { const d = S.geist?.erfinde?.(a.wort, a.eig) || pruefe({ r: 'golem', ...a.eig }); const r = setze(S, d, {}); if (!r) return { text: t('bhKeinPlatz') }; S.lerne(a.wort, d, true); const p = r.w || r.b; S.zeige(p.x, p.y + 5, p.z); return { text: fuell('schErfinde1', a.wort) }; },
 };
 export { HALB, WOERTER, fahrbar, fuell };
