@@ -13,6 +13,9 @@ import orteStart from '../../app/src/evolve/orte_start.js';
 import { rng } from '../../app/src/core/math.js';
 import { bus } from '../../app/src/core/events.js';
 import { gang } from './wasserweg.mjs';
+import { WESEN } from '../../app/src/avatar/bauplan.js';
+import { geruest } from '../../app/src/avatar/wesen_geruest.js';
+import { Bewegung } from '../../app/src/avatar/wesen_bewegung.js';
 
 const SPRUNG = (dt) => 0.2 * Math.sqrt(dt * 60);        // m je Bild, über die eigene Geschwindigkeit hinaus: mehr versetzt niemand die Figur
 const TAKT = [1 / 60, 1 / 30, 1 / 20];                  // flüssig, sparsam, am Anschlag
@@ -101,4 +104,11 @@ test('Teiche auf Wunsch in der Welt von GENESIS: dieselbe Abfrage, derselbe Weg'
   const p = await ort(), W = p.welt, P = new Player(W), r = rng(77); P.hoehe = 1.6; assert.equal(p.wasser(p.start.x, p.start.z), null); const vorher = p.h(p.start.x, p.start.z), L = []; for (let i = 0; i < 400 && L.length < 24; i++) { const x = p.start.x + (r() - 0.5) * 700, z = p.start.z + (r() - 0.5) * 700, R = 3 + 14 * r(); if (p.h(x, z) > 9 && !L.some((q) => Math.hypot(q.x - x, q.z - z) < 90)) L.push({ x, z, r: R, tief: 1.6 + 4 * r(), id: `t${L.length}` }); } assert.ok(L.length >= 8, `${L.length} Teiche`); p.gewaesser = L; let gut = 0, zahl = 0; const fehler = [];
   for (const q of L) { const w = p.wasser(q.x, q.z); assert.ok(w && w.art === 'teich' && w.id === q.id && w.spiegel - w.grund > 0.85 * q.tief, JSON.stringify(w)); assert.ok(p.collision.isWater(q.x, q.z) && p.collision.ground(q.x, q.z) === w.spiegel); p.sae(q.x, q.z); const e = lauf(W, P, r, 6, { x0: q.x, z0: q.z, weit: q.r * 3, name: `${q.id}, r ${q.r.toFixed(0)} m`, fernUfer: q.r * 3 }); gut += e.gut; zahl += e.zahl; fehler.push(...e.fehler); } console.log(`    Teiche zusammen ${gut} von ${zahl}`); assert.deepEqual(fehler, []); assert.ok(zahl >= 40);
   assert.equal(p.terrain.meer.seen.children.length, L.length, 'jede Fläche liegt da'); p.gewaesser.push({ x: p.start.x, z: p.start.z, r: 6, art: 'see' }); p._seeT = 0; const cam = new THREE.PerspectiveCamera(); cam.position.set(p.start.x, 60, p.start.z); try { p.update(0.02, cam, 1); } catch { /* ohne Bildschirm endet das Bild früher; das Wasser ist da schon gefüllt */ } assert.equal(p.wasser(p.start.x, p.start.z)?.art, 'see', 'auch angehängte'); p.gewaesser = []; assert.equal(p.wasser(p.start.x, p.start.z), null); assert.ok(Math.abs(p.h(p.start.x, p.start.z) - vorher) < 1e-9, 'das Land ist wieder wie vorher'); assert.equal(p.terrain.meer.seen.children.length, 0);
+});
+
+test('Haltung beim Tauchen: In flachem Wasser liegt jedes Wesen ganz unter dem Spiegel, im tiefen schwebt es aufrecht, beim Auftauchen stößt der Kopf hindurch', () => {
+  /** Schwebt vier Sekunden in t Metern Tiefe, mit vy steigend. Höchster Punkt von Rumpf und Gliedern über den Füßen [m], dazu wie aufrecht es ist */
+  const schwebe = (plan, t, vy = 0) => { const G = geruest(plan), H = G.hoehe, B = new Bewegung(G, [], 7), max = (k) => { let m = -9; for (let i = 0; i < k.n; i++) m = Math.max(m, B.X[(k.o + i) * 3 + 1]); return m; }, n = 480, r = { rumpf: -9, glied: -9, auf: 1, H }; for (let i = 0; i < n; i++) { const d = t + (n - 1 - i) / 60 * vy; B.update(1 / 60, 0, -d, 0, 0.4, { mode: 'glide', speed: 0, vertical: vy, turn: 0, agl: 0.3 * H, wasser: Math.max(d, 1.3 * H), tauch: d, night: 0, thrust: 0.4, boden: () => -d - 0.3 * H }); if (vy ? i < n - 1 : i < n / 2) continue; r.rumpf = Math.max(r.rumpf, max(G.rumpf)); for (const g of G.glieder) r.glied = Math.max(r.glied, max(g)); r.auf = B.R[4]; } return r; };
+  for (const [name, plan] of Object.entries(WESEN)) { const H = geruest(plan).hoehe; for (const f of [0.66, 0.75, 0.85, 1, 1.15, 1.3, 1.45, 1.7, 2.4]) { const e = schwebe(plan, f * H); assert.ok(Math.max(e.rumpf, e.glied) < f * H * 1.08, `${name} in ${f} Körperhöhen Tiefe: Rumpf ${(e.rumpf / H).toFixed(2)}, Glieder ${(e.glied / H).toFixed(2)}`); if (f >= 1.7) assert.ok(e.auf > 0.97, `${name} schwebt schief: ${e.auf.toFixed(2)}`); } }
+  const K = geruest(WESEN.krake).hoehe, e = schwebe(WESEN.krake, 0.75 * K, 2.2); assert.ok(e.rumpf > 0.75 * K, `Kopf ${(e.rumpf / K).toFixed(2)} in 0,75`);
 });

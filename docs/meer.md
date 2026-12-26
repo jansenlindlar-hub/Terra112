@@ -24,7 +24,8 @@ auf dem Wasser „Tauchen“, darunter „Auftauchen“; wohin man taucht, folgt
 Uferlinie bleibt jede Höhe, wie sie ist. Gelände, Kollision, Bewuchs, Worker und Tests fragen dieselben Funktionen; `leben()` sagt, was wo wächst. In der Nähe liegt
 beides als Karte bereit (`relief.js` · `tTiefe`, 192 × 192 Felder zu 6 m), weiter weg rechnet die Grafikkarte selbst (`SCHELF_GLSL`, `BEWUCHS_GLSL`),
 ebenso in den rund drei Sekunden, die die Karte nach einem Sprung an einen anderen Ort braucht. Zwillinge auf beiden Seiten vergleicht `tools/test/meer.test.mjs`.
-Hält das Wesen am Grund still, nimmt seine Haut dieselben Farben an (`avatar/umschau.js`).
+Hält das Wesen am Grund still, nimmt seine Haut dieselben Farben an (`avatar/umschau.js`). Ist das Wasser kaum tiefer, als es
+selbst hoch ist, legt es sich hin, statt durch den Spiegel zu ragen (`avatar/wesen_bewegung.js` · `flach`, aus `state.tauch`, der wahren Tiefe seiner Füße).
 
 ## Das Wasser
 
