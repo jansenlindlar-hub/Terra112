@@ -10,16 +10,19 @@
 import { zufall } from '../bauhuette/werkzeug.js';
 import { FORMEN, HIMMEL, Suche, WIRKUNGEN, aehnlich, bauart, nenne, pruefePlan } from './erfinder.js';
 import { WT } from './werkteile.js';
+import { Netz, aufgabe } from './netz.js';
 
-const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), WERKE = 60, PROTOKOLL = 40;
+const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), WERKE = 60, PROTOKOLL = 40, PROBEN = 28, PROBE_MS = 1.5;
 
 export class Geist {
-  constructor(S) { this.S = S; this.lies(null); this.L = []; }
+  constructor(S) { this.S = S; this.L = []; this.lies(null); }
   lies(j) {
     const o = j && typeof j === 'object' ? j : {}, z = (v, a, b, d = 0) => (Number.isFinite(Number(v)) ? klemm(Number(v), a, b) : d); this.saat = z(o.saat, 1, 2 ** 31, 1 + Math.floor(Math.random() * 2 ** 30)) | 0; this.n = z(o.n, 0, 1e9) | 0; this.werke = (Array.isArray(o.werke) ? o.werke : []).slice(-WERKE).filter((x) => Array.isArray(x) && x.every((q) => typeof q === 'string' && q.length < 80)).map((x) => x.slice(0, 24)); this.regeln = new Map(); for (const [k, v] of Object.entries(o.regeln && typeof o.regeln === 'object' ? o.regeln : {}).slice(0, 400)) if (/^[a-z:>+]{3,60}$/.test(k) && Array.isArray(v)) this.regeln.set(k, { n: z(v[0], 0, 1e6), g: z(v[1], -1e6, 1e6), m: z(v[2], 0, 1e6) });
-    this.mag = new Map(); for (const [k, v] of Object.entries(o.mag && typeof o.mag === 'object' ? o.mag : {}).slice(0, 300)) if (/^[a-z:]{2,40}$/.test(k)) this.mag.set(k, z(v, -20, 60)); this.protokoll = (Array.isArray(o.protokoll) ? o.protokoll : []).slice(-PROTOKOLL).filter((x) => x && typeof x.name === 'string').map((x) => ({ name: x.name.slice(0, 60), art: ['uebernommen', 'angepasst', 'erstmals'].includes(x.art) ? x.art : 'erstmals', neu: (Array.isArray(x.neu) ? x.neu : []).slice(0, 6).map(String) }));
+    this.mag = new Map(); for (const [k, v] of Object.entries(o.mag && typeof o.mag === 'object' ? o.mag : {}).slice(0, 300)) if (/^[a-z:]{2,40}$/.test(k)) this.mag.set(k, z(v, -20, 60)); this.protokoll = (Array.isArray(o.protokoll) ? o.protokoll : []).slice(-PROTOKOLL).filter((x) => x && typeof x.name === 'string').map((x) => ({ name: x.name.slice(0, 60), art: ['uebernommen', 'angepasst', 'erstmals'].includes(x.art) ? x.art : 'erstmals', neu: (Array.isArray(x.neu) ? x.neu : []).slice(0, 6).map(String) })); this._netze(o);
   }
-  zustand() { return { v: 1, saat: this.saat, n: this.n, werke: this.werke, regeln: Object.fromEntries([...this.regeln].map(([k, r]) => [k, [r.n, Number(r.g.toFixed(2)), r.m]])), mag: Object.fromEntries([...this.mag].filter((x) => Math.abs(x[1]) > 0.05).map(([k, v]) => [k, Number(v.toFixed(2))])), protokoll: this.protokoll }; }
+  /** Zwei Netze: der Lehrling lernt aus jeder Suche mit, der Bewährte wählt vor. Getauscht wird nur nach bestandener Probe */
+  _netze(o) { this.bewaehrt = Netz.aus(o.netz); this.lehrling = Netz.aus(o.lehrling) || this.bewaehrt?.kopie() || new Netz(11); this.probe = null; this.seit = 0; this.stufe = klemm(Number(o.stufe) || 0, 0, 1e6) | 0; }
+  zustand() { return { v: 1, netz: this.bewaehrt?.zustand(), lehrling: this.lehrling.n > 200 ? this.lehrling.zustand() : undefined, stufe: this.stufe, saat: this.saat, n: this.n, werke: this.werke, regeln: Object.fromEntries([...this.regeln].map(([k, r]) => [k, [r.n, Number(r.g.toFixed(2)), r.m]])), mag: Object.fromEntries([...this.mag].filter((x) => Math.abs(x[1]) > 0.05).map(([k, v]) => [k, Number(v.toFixed(2))])), protokoll: this.protokoll }; }
 
   // ──────────────────────────────────────────────────────────────── Lernen ──
   /** Ein Wunsch oder ein Lob färbt auf das ab, was darin vorkommt. d: Gedanke, v: wie sehr */
@@ -38,9 +41,16 @@ export class Geist {
   /** Was der Ort hergibt: Himmel und Wind aus dem, was GENESIS für die Gegend vorsieht */
   umwelt() { const p = this.S.place, H = p?.himmel || {}; return { wind: 1, regen: 1, sonne: 1, nebel: (H.nebel || 0) > 0.15 ? 1 : 0.4 }; }
   /** Sucht nebenbei einen Entwurf; gib(plan|null) */
-  gruebeln(wunsch, gib, { versuche = 30 } = {}) { this.L.push({ s: new Suche(wunsch, this.umwelt(), zufall((this.saat + this.n * 7919 + this.L.length * 131 + Math.floor(Math.random() * 1e6)) | 0), { gewicht: (t, f, u) => this.gewicht(t, f, u), gedaechtnis: this.werke, versuche, vorauswahl: this.netz ? (p, s) => this.netz.lohnt(p, s) : null }), gib }); }
+  gruebeln(wunsch, gib, { versuche = 30 } = {}) { this.L.push({ s: new Suche(wunsch, this.umwelt(), zufall((this.saat + this.n * 7919 + this.L.length * 131 + Math.floor(Math.random() * 1e6)) | 0), { gewicht: (t, f, u) => this.gewicht(t, f, u), gedaechtnis: this.werke, versuche, netz: this.bewaehrt, lernt: false }), gib }); }
   /** Ein eigener Einfall: was lange nicht da war und was man hier mag */
   einfall() { const L = WIRKUNGEN.map((w) => { const T = Object.keys(WT).filter((t) => WT[t].gibt.includes(w)), n = this.werke.slice(-10).filter((b) => b.some((k) => T.some((t) => k.includes(t)))).length; return { w, g: (1.4 / (1 + n)) * (0.4 + Math.random()) }; }).sort((a, b) => b.g - a.g), tut = [L[0].w]; if (Math.random() < 0.55) tut.push(L[1].w); return { tut, von: [], form: null }; }
-  frame() { const q = this.L[0]; if (!q) return; const t = performance.now(); while (!q.s.fertig && performance.now() - t < 2) q.s.schritt(); if (!q.s.fertig) return; this.L.shift(); const e = q.s.ergebnis; q.gib(e ? pruefePlan(e.plan) : null, e); }
+  frame() { const q = this.L[0]; if (!q) { if (this.seit >= 12 || this.probe) this._pruefe(); return; } const t = performance.now(); while (!q.s.fertig && performance.now() - t < 2) q.s.schritt(); if (!q.s.fertig) return; this.L.shift(); for (const x of q.s.alle) this.lehrling.lerne(x.p, x.w); this.seit++; const e = q.s.ergebnis; q.gib(e ? pruefePlan(e.plan) : null, e); }
+  /**
+   * Probe auf fremden Aufgaben: Lehrling gegen den Bewährten (oder gegen die Suche ohne Netz), jede Aufgabe in derselben Zeit, ein Paar je Bild.
+   * Nur ein deutlicher Vorsprung (mehr als ein Standardfehler) macht den Lehrling zum neuen Bewährten; sonst bleibt alles, wie es war.
+   */
+  _pruefe() {
+    const q = (this.probe ||= { i: 0, d: [], s: 1 + Math.floor(Math.random() * 1e6) }), A = aufgabe(zufall(q.s + q.i)), W = [this.bewaehrt, this.lehrling], o = [0, 0]; for (const k of q.i % 2 ? [0, 1] : [1, 0]) { const S = new Suche(A, {}, zufall(q.s * 3 + q.i), { versuche: 1e9, netz: W[k], lernt: false }), t = performance.now(); while (performance.now() - t < PROBE_MS) S.schritt(); o[k] = S.best?.w || 0; } q.d.push(o[1] - o[0]); if (++q.i < PROBEN) return; const m = q.d.reduce((a, b) => a + b, 0) / PROBEN, s = Math.sqrt(q.d.reduce((a, b) => a + (b - m) ** 2, 0) / PROBEN / PROBEN); this.letzteProbe = { m, s, gut: m > s }; if (m > s) { this.bewaehrt = this.lehrling.kopie(); this.stufe++; } this.probe = null; this.seit = 0;
+  }
 }
 export { FORMEN, HIMMEL };

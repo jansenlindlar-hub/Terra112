@@ -172,7 +172,9 @@ function figur(C, x, y, z, h) { const L = C.W.figuren; C.K.abschnitt(4); if (C.W
  * Wie gut ist ein Entwurf? Schnell geschätzt, ohne ihn zu bauen: abwechslungsreiche Höhen, gute Verhältnisse, nichts Übertriebenes –
  * und passt er zum Auftrag? @returns etwa −1 … 2
  */
-export function schaetze(g, A) { const v = 1 - Math.abs(Math.log(g.hoch * g.schlank / 1.15)) * 0.9, s = g.schmuck * 0.5 + (g.fahnen ? 0.12 : 0) + (g.garten ? 0.12 : 0) + (g.brunnen ? 0.08 : 0), q = g.was === 'burg' ? 1 - Math.abs((g.tuerme || g.ecken) - 6) * 0.12 : 0.8; let p = 0; if (A.stoff && g.stoff !== A.stoff) p -= 1; if (A.zahl?.turm && g.tuerme !== A.zahl.turm) p -= 1; return v * 0.6 + s + q * 0.5 + p; }
+/** Schnelle Vorauswahl, ehe jemand hinsieht (urteil.js). „schmuck“ wirkt am Bau nur als Schwelle, also zählt er auch hier nur als Schwelle */
+export const pracht = (g) => (g.schmuck > 0.5 ? 1 : g.schmuck > 0.45 ? 0.5 : 0);
+export function schaetze(g, A) { const v = 1 - Math.abs(Math.log(g.hoch * g.schlank / 1.15)) * 0.9, s = pracht(g) * 0.35 + (g.fahnen ? 0.12 : 0) + (g.garten ? 0.12 : 0) + (g.brunnen ? 0.08 : 0), q = g.was === 'burg' ? 1 - Math.abs((g.tuerme || g.ecken) - 6) * 0.12 : 0.8; let p = 0; if (A.stoff && g.stoff !== A.stoff) p -= 1; if (A.zahl?.turm && g.tuerme !== A.zahl.turm) p -= 1; return v * 0.6 + s + q * 0.5 + p; }
 
 // ───────────────────────────────────────────────────────────────────── Was niemand bestellt hat ──
 

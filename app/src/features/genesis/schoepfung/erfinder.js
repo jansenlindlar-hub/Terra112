@@ -74,14 +74,16 @@ export function benote(p, O, gedaechtnis = []) { const r = O.E.map((e) => e.r).s
  * gewicht(teil, fluss, fuer): was sich bewährt hat; vorauswahl(plan, i): lohnt das genaue Prüfen? (geist.js)
  */
 export class Suche {
-  constructor(wunsch, umwelt, rnd, { gewicht = null, gedaechtnis = [], versuche = 26, vorauswahl = null } = {}) {
-    Object.assign(this, { wunsch, rnd, gewicht, gedaechtnis, versuche, vorauswahl, i: 0, best: null, alle: [], ketten: 0 }); this.U = { wind: 1, regen: 1, sonne: 1, nebel: 0.4, ...umwelt }; if (wunsch.von?.length) for (const h of HIMMEL) if (!wunsch.von.includes(h)) this.U[h] = 0; this.ziele = (wunsch.tut || []).filter((z) => WIRKUNGEN.includes(z)); if (!this.ziele.length) this.ziele = [WIRKUNGEN[Math.floor(rnd() * WIRKUNGEN.length)]];
+  constructor(wunsch, umwelt, rnd, { gewicht = null, gedaechtnis = [], versuche = 26, netz = null, lernt = true } = {}) {
+    Object.assign(this, { wunsch, rnd, gewicht, gedaechtnis, versuche, netz, lernt, i: 0, best: null, alle: [] }); this.U = { wind: 1, regen: 1, sonne: 1, nebel: 0.4, ...umwelt }; if (wunsch.von?.length) for (const h of HIMMEL) if (!wunsch.von.includes(h)) this.U[h] = 0; this.ziele = (wunsch.tut || []).filter((z) => WIRKUNGEN.includes(z)); if (!this.ziele.length) this.ziele = [WIRKUNGEN[Math.floor(rnd() * WIRKUNGEN.length)]];
   }
   get fertig() { return this.i >= this.versuche; }
-  /** Ein Versuch: Kette, Form, Anordnung, Noten */
+  /** Eine Kette mit Form und Tragwerk, noch ohne Ort */
+  _wuerfle(i) { const { rnd, wunsch } = this, G = verkette(this.ziele, i > this.versuche * 0.8 ? { wind: 1, regen: 1, sonne: 1, nebel: 1 } : this.U, rnd, { gewicht: this.gewicht, hoechst: HOECHST - (i % 3), mit: wunsch.mit || [] }); if (!G) return null; const F = Object.keys(FORMEN).filter((f) => !wunsch.form || f === wunsch.form), form = F[Math.floor(rnd() * F.length)]; return { v: VERSION, n: G.n, k: G.k, form, trag: FORMEN[form][Math.floor(rnd() * FORMEN[form].length)], saat: 1 + Math.floor(rnd() * 1e6), gr: Number(klemm(wunsch.gr || 1, 0.85, 1.2).toFixed(2)) }; }
+  /** Ein Versuch: Kette, Form, Anordnung, Noten. Mit Netz wird aus mehreren Ketten die aussichtsreichste genommen, jede fünfte bleibt Zufall */
   schritt() {
-    const { rnd, wunsch } = this, i = this.i++, G = verkette(this.ziele, i > this.versuche * 0.8 ? { wind: 1, regen: 1, sonne: 1, nebel: 1 } : this.U, rnd, { gewicht: this.gewicht, hoechst: HOECHST - (i % 3), mit: wunsch.mit || [] }); this.ketten++; if (!G) return; const F = Object.keys(FORMEN).filter((f) => !wunsch.form || f === wunsch.form), form = F[Math.floor(rnd() * F.length)], trag = FORMEN[form][Math.floor(rnd() * FORMEN[form].length)], s = 1 + Math.floor(rnd() * 1e6), p = { v: VERSION, n: G.n, k: G.k, form, trag, saat: s, gr: Number(klemm(wunsch.gr || 1, 0.85, 1.2).toFixed(2)) }; if (this.vorauswahl && !this.vorauswahl(p, this)) return;
-    const O = setze(G, form, zufall(s), p.gr); if (!O) { this.alle.push({ p, w: -1 }); return; } const N = benote(p, O, this.gedaechtnis), w = wert(N); this.alle.push({ p, N, w: O.mangel.length ? -0.5 : w }); if (O.mangel.length) return; p.R = Number((O.R + 1.2).toFixed(1)); p.H = Number(O.H.toFixed(1)); if (!this.best || w > this.best.w) this.best = { p, w, N };
+    const i = this.i++; let p = this._wuerfle(i); if (this.netz && this.rnd() > 0.2) { let b = p ? this.netz.schaetze(p) : -9; for (let k = 0; k < 5; k++) { const q = this._wuerfle(i), y = q ? this.netz.schaetze(q) : -9; if (y > b) { b = y; p = q; } } } if (!p) return;
+    const O = setze(p, p.form, zufall(p.saat), p.gr); if (!O) { this.alle.push({ p, w: -1 }); if (this.lernt) this.netz?.lerne(p, -1); return; } const N = benote(p, O, this.gedaechtnis), w = wert(N), gut = !O.mangel.length; this.alle.push({ p, N, w: gut ? w : -0.5 }); if (this.lernt) this.netz?.lerne(p, gut ? w : -0.5); if (!gut) return; p.R = Number((O.R + 1.2).toFixed(1)); p.H = Number(O.H.toFixed(1)); if (!this.best || w > this.best.w) this.best = { p, w, N };
   }
   get ergebnis() { const b = this.best; return b ? { plan: b.p, noten: b.N, wert: b.w, entwuerfe: this.alle } : null; }
 }
