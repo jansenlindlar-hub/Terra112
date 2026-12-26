@@ -505,31 +505,39 @@ def baue(k):
     E = {'id': k, 'kind': 'instrument', 'title': titel, 'license': S[0][4], 'author': '; '.join(s[3] for s in S), 'source': S[0][5], 'note': f"Aus: {', '.join(s[2] for s in S)}. Geschnitten, umgestimmt, eingepegelt, Schleifen gerechnet mit tools/assets/scripts/musik-pack.py. Nach Messwerten gewählt, nicht nach Gehör.", 'files': {'audio': {'path': f'{k}.mp3', 'bytes': len(daten)}}, 'meta': {'sr': sr, 'k': kanaele, 'toene': toene, **{a: b for a, b in dazu.items() if a not in ('wer', 'quelle', 'note')}}}
     if dazu.get('wer'): E['author'] = dazu['wer']
     if dazu.get('note'): E['note'] += ' ' + dazu['note']
-    F = None if dazu.get('namen') else [[round(t.m), teiltoene(t.x, t.m)] for t in [sorted(T, key=lambda t: t.m)[i] for i in sorted({len(T) // 6, len(T) // 2, len(T) - 1 - len(T) // 6})]]
+    F = dict(zip(dazu['namen'], map(gipfel, T))) if dazu.get('namen') else [[round(t.m), teiltoene(t.x, t.m)] for t in [sorted(T, key=lambda t: t.m)[i] for i in sorted({len(T) // 6, len(T) // 2, len(T) - 1 - len(T) // 6})]]
     return E, F
 
 
-KOPF = '''// Teiltöne der aufgenommenen Instrumente – geschrieben von tools/assets/scripts/musik-pack.py, nicht von Hand ändern.
-// Je Instrument drei Lagen: [Tonhöhe, Stärke der ersten zwölf Teiltöne in dB]. Daraus rechnet instrumente.js einen schlichten Ersatz,
-// solange eine Aufnahme noch nicht da ist (erster Start ohne Netz) – im selben Klangcharakter und auf derselben Lautheit.
-export const FARBEN = {
+KOPF = '''// Was an den Aufnahmen gemessen wurde – geschrieben von tools/assets/scripts/musik-pack.py, nicht von Hand ändern.
+//
+// FARBEN: je Instrument drei Lagen, [Tonhöhe, Stärke der ersten zwölf Teiltöne in dB]. Daraus rechnet instrumente.js einen Ersatz, solange
+// eine Aufnahme noch nicht da ist – im selben Klangcharakter und auf derselben Lautheit.
+// SCHLAEGE: je Schlag oder Geräusch [Dauer, Zeit bis zum lautesten Augenblick] in Sekunden. Der Satz braucht das, damit ein anschwellendes
+// Becken genau auf die Eins trifft.
 '''
 
 
-def farben(neu=None):
-    """Liest oder schreibt die Tabelle der Teiltöne"""
+def farben(neu=None, schlaege=None):
+    """Liest oder schreibt die Tabellen. @returns (Teiltöne, Schläge)"""
     if neu is None:
-        if not os.path.exists(FARBEN): return {}
-        return {m.group(1): json.loads(m.group(2)) for m in re.finditer(r'^  (\w+): (\[.*\]),$', open(FARBEN).read(), re.M)}
-    os.makedirs(os.path.dirname(FARBEN), exist_ok=True); open(FARBEN, 'w').write(KOPF + ''.join(f'  {k}: {json.dumps(neu[k], separators=(",", ":"))},\n' for k in BAU if k in neu) + '};\n')
+        t = open(FARBEN).read() if os.path.exists(FARBEN) else ''
+        F, S = ({m.group(1): json.loads(m.group(2)) for m in re.finditer(r'^  (\w+): (\[.*\]),$', q, re.M)} for q in ((t.split('export const SCHLAEGE') + [''])[:2])); return F, S
+    os.makedirs(os.path.dirname(FARBEN), exist_ok=True); zeilen = lambda D: ''.join(f'  {k}: {json.dumps(D[k], separators=(",", ":"))},\n' for k in D); open(FARBEN, 'w').write(KOPF + 'export const FARBEN = {\n' + zeilen({k: neu[k] for k in BAU if k in neu}) + '};\nexport const SCHLAEGE = {\n' + zeilen(schlaege) + '};\n')
+
+
+def gipfel(t):
+    """[Dauer, Zeit bis zum lautesten Augenblick] eines Tons"""
+    w = int(0.03 * ZIEL); n = len(t.x) // w; e = (t.x[:n * w] ** 2).mean(1).reshape(n, w).mean(1); return [round(len(t.x) / ZIEL, 2), round(float(np.argmax(e) * w / ZIEL), 2)]
 
 
 if __name__ == '__main__':
-    mani = os.path.join(AUS, 'manifest.json'); M = json.load(open(mani)) if os.path.exists(mani) else {'area': 'musik', 'items': []}; alt = {e['id']: e for e in M['items']}; F = farben()
+    mani = os.path.join(AUS, 'manifest.json'); M = json.load(open(mani)) if os.path.exists(mani) else {'area': 'musik', 'items': []}; alt = {e['id']: e for e in M['items']}; F, G = farben()
     if NUR - set(BAU): raise SystemExit(f'unbekannt: {", ".join(sorted(NUR - set(BAU)))}')
     for k in BAU:
         if NUR and k not in NUR: continue
         alt[k], f = baue(k)
-        if f: F[k] = f
-        M['items'] = [alt[k] for k in BAU if k in alt]; json.dump(M, open(mani, 'w'), ensure_ascii=False, separators=(',', ':')); farben(F)
+        if 'namen' in BAU[k][6]: G.update(f)
+        else: F[k] = f
+        M['items'] = [alt[k] for k in BAU if k in alt]; json.dump(M, open(mani, 'w'), ensure_ascii=False, separators=(',', ':')); farben(F, G)
     print(f"zusammen {sum(e['files']['audio']['bytes'] for e in M['items']) / 1048576:.2f} MB in {len(M['items'])} Dateien")
