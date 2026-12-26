@@ -1,10 +1,10 @@
 # Woher kommt, was in TERRA klingt?
 
-Kurz: Musik, Geräusche der Tiefe, Baustellen, Rennen, Lieder und Stimmungen werden **errechnet**. Aufnahmen gibt es an drei Stellen: 25 kurze
-Naturklänge und Klangbetten für die wirkliche Welt, drei Sprachmodelle für die Stimmen (sie wurden mit Aufnahmen von Menschen trainiert) und
-die Sätze des Auftakts, die eines dieser Modelle gesprochen hat. Musikstücke, Melodien oder Klangbibliotheken Dritter sind nicht enthalten.
+Kurz: Die Musik **komponiert** die App selbst, gespielt wird sie auf **Aufnahmen einzelner Instrumententöne** aus freien Sammlungen (CC0, MIT). Dazu kommen
+25 kurze Naturklänge und Klangbetten für die wirkliche Welt, drei Sprachmodelle für die Stimmen (sie wurden mit Aufnahmen von Menschen trainiert) und
+die Sätze des Auftakts, die eines dieser Modelle gesprochen hat. Fertige Musikstücke oder Melodien Dritter sind nicht enthalten.
 
-Stand: Fassung 12. Grundlage sind die Manifeste und eine Suche nach allen Dateien unter `app/src`, die Ton erzeugen oder abspielen; gelesen wurden dort
+Stand: nach Fassung 12, mit dem Orchester. Grundlage sind die Manifeste und eine Suche nach allen Dateien unter `app/src`, die Ton erzeugen oder abspielen; gelesen wurden dort
 die Kopfzeilen, nicht jede Zeile. Keine Rechtsberatung.
 
 ## 1. Aufnahmen in der App
@@ -23,6 +23,23 @@ die Kopfzeilen, nicht jede Zeile. Keine Rechtsberatung.
 Die Einzelklänge (nicht die Klangbetten) wurden als Fünf-Sekunden-Ausschnitte aus der Sammlung ESC-50 bezogen. Die Sammlung als Ganzes steht
 unter CC BY-**NC**, die Ursprungsaufnahmen sind dort als CC0 geführt. Wer vor einem Verkauf ganz sicher gehen will, lädt die Originale von den genannten
 freesound-Seiten und schneidet sie neu. Dort lässt sich auch die Fassung der drei CC-BY-Lizenzen nachsehen, sie steht in unseren Unterlagen nicht.
+
+### Instrumente
+
+`app/assets/library/musik/` – 37 Dateien, 410 einzelne Töne und Schläge. Urheber und Fundstelle jeder Datei stehen in `manifest.json`, in `CREDITS.md` und in
+`LIZENZEN.md` neben den Dateien; dort steht auch der Hinweis, den die MIT-Lizenz verlangt.
+
+| Sammlung | Urheber | Lizenz | Was daraus kommt | Pflicht |
+|---|---|---|---|---|
+| VSCO 2 Community Edition | Versilian Studios (Sam Gossner), Ivy Audio (Simon Dalzell) | CC0 1.0 | Streicher, Holz, Blech, Pauken, Teile von Schlagwerk und Schlägen | keine |
+| Versilian Community Sample Library | Versilian Studios (Sam Gossner) und Mitwirkende | CC0 1.0 | Flügel, Harfe, Orgel, Blockflöten, Stabspiele, Glocken, Psalter, Glas, Schlagwerk, gestrichenes Metall | keine |
+| Karoryfer x bigcat cello | Karoryfer Lecolds, bigcat instruments; Cello: Kamila Borowiak | CC0 1.0 | Solocello | keine |
+| Otto-Rubner-Kontrabass | D. Smolken | CC0 1.0 | Knarren und Stöhnen des Bogens | keine |
+| FluidR3, einkanalige Fassung aus MuseScore 3 | Frank Wen; Michael Cowgill | **MIT** | Chor (zwei Silben), Celesta | **Hinweis mitliefern**: liegt in `LIZENZEN.md` |
+| ESC-50, nur dort als CC0 geführte Aufnahmen | Adam_N, cidchili, mariiao2, nickrave, kyles, stijnjobse, tec studios, Ryding, Elfman-Rox, hybu, willstepp (freesound.org) | CC0 | Atem, Knarren, Klopfen, einzelne Wassertropfen | keine |
+
+Bearbeitet ist alles: Töne ausgeschnitten, umgestimmt, eingepegelt, mehrere Aufnahmen zu Gruppen übereinandergelegt, Schleifen gerechnet. Geprüft wurden die
+Lizenzangaben der Sammlungen, nicht die Herkunft jeder einzelnen Aufnahme darin.
 
 ## 2. Stimmen
 
@@ -43,13 +60,13 @@ nicht-kommerzielle Zwecke gedacht waren. Einzelheiten und Auswege: `app/assets/l
 
 | Was man hört | Datei |
 |---|---|
-| Musik der Orte, 20 Klangsprachen, 98 mitgelieferte Stücke und alles, was der Komponist auf dem Gerät dazuerfindet | `features/genesis/musik/` (`stile`, `erbgut`, `satz`, `instrumente`, `komponist`, `musik_start`) |
-| Alle Instrumente (43, dazu 17 Schlagklänge) und Räume | `musik/instrumente.js`, `musik/dsp.js`, `musik/raeume.js` |
-| Lieder einzelner Bewohner, Arbeits- und Abendlieder, Geläut zum Richtfest | `musik/lied.js`, `musik/gemeinsam.js` |
-| Schritte, Türen, Atem, Flüstern, Weinen, Schreck und alles andere in der Tiefe; Baustellen | `musik/geraeusche.js`, `musik/bauklang.js`, `unten/ton.js` |
+| Alle Kompositionen: 22 Klangsprachen, 109 mitgelieferte Stücke und alles, was der Komponist auf dem Gerät dazuerfindet (nur die Noten; gespielt wird auf Aufnahmen) | `features/genesis/musik/` (`stile`, `erbgut`, `satz`, `ohr`, `komponist`, `musik_start`) |
+| Ersatztöne, solange eine Aufnahme noch nicht geladen ist; alle Räume und ihr Hall | `musik/instrumente.js`, `musik/dsp.js`, `musik/raeume.js` |
+| Singstimmen der Bewohner: Lieder, Arbeits- und Abendlieder (Begleitung und Geläut sind Aufnahmen) | `musik/lied.js`, `musik/gemeinsam.js` |
+| Schritte, Flüstern, Weinen, Herz, Wasser und Luft in der Tiefe; Baustellen (Türen, Atem, Klopfen, Holz, Metall und der Schreck sind Aufnahmen) | `musik/geraeusche.js`, `musik/bauklang.js`, `unten/ton.js` |
 | Auftakt: Funke, Thema, Tor, Landung | `assets/library/auftakt/auftakt-*.mp3`, Partitur in `tools/auftakt/auftakt.mjs` |
-| Grundton und Tierstimmen der Welt GENESIS | Klangprogramme aus `src/evolve/`, gespielt von `features/genesis/sound.js` |
-| Rennen, Fahrzeuge, kleine Spielklänge | `features/genesis/spiele/klang.js`, `features/genesis/leuchten.js`, `innen/archiv.js` |
+| Wasser am Ufer der Welt GENESIS | Klangprogramme aus `src/evolve/`, gespielt von `features/genesis/sound.js` |
+| Wind, Staub und Rutschen in den Spielen (Figuren, Musik und Wagenstimmen sind Aufnahmen); die alte `Glocke`, solange `spiel.js` sie noch benutzt | `features/genesis/spiele/klang.js`, `features/genesis/leuchten.js`, `innen/archiv.js` |
 | Reisemusik über echten Landschaften | `features/journeys/music.js` |
 | Wind, Wasser, Schritte, Jetpack, Helm im All, Umgebungsklänge | `src/audio/*.js` |
 
@@ -62,7 +79,8 @@ Sie wurden **nicht** gegen eine Sammlung vorhandener Stücke abgeglichen. Eine z
 > Klänge: Regen von D W, Waldregen von Corsica_S, Bach von mystiscool (freesound.org, CC BY). Weitere Aufnahmen gemeinfrei, unter anderem von
 > Joseph SARDIN (BigSoundBank) und felix.blume. Englische Stimmen: LibriTTS-R, Koizumi et al. 2023, CC BY 4.0 (openslr.org/141), Modell des Projekts Piper;
 > bearbeitet. Deutsche Stimmen: Thorsten-Voice und Kerstin (CC0), Projekt Piper. Spracherzeugung mit ONNX Runtime, © Microsoft, MIT-Lizenz.
-> Musik und alle übrigen Klänge: für TERRA errechnet.
+> Musik: für TERRA komponiert von der App selbst. Instrumente: Versilian Studios (VSCO 2 CE, VCSL), Karoryfer und bigcat, D. Smolken (CC0); Chor und Celesta aus
+> FluidR3, © 2000–2002, 2008 Frank Wen, einkanalige Fassung © 2014–17 Michael Cowgill, MIT-Lizenz. Alle übrigen Klänge: errechnet.
 
 ## 5. Checkliste vor dem App Store
 
@@ -71,4 +89,5 @@ Sie wurden **nicht** gegen eine Sammlung vorhandener Stücke abgeglichen. Eine z
    Auftakts neu einsprechen.
 3. Fassung der drei CC-BY-Aufnahmen (Regen, Waldregen, Bach) auf den freesound-Seiten nachsehen und eintragen.
 4. Den MIT-Lizenztext der ONNX Runtime in die Lizenzliste der App aufnehmen (in den Dateien steht bisher nur der Kurzhinweis).
-5. Auf Wunsch die 16 Ausschnitte aus ESC-50 durch Schnitte aus den Originalen ersetzen.
+5. Den MIT-Hinweis zu FluidR3 (`app/assets/library/musik/LIZENZEN.md`) in dieselbe Lizenzliste aufnehmen.
+6. Auf Wunsch die 16 Ausschnitte aus ESC-50 durch Schnitte aus den Originalen ersetzen.

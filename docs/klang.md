@@ -1,5 +1,8 @@
 # Klang (Fassungen 7 und 8)
 
+Hier geht es um den Klang der wirklichen Orte. Musik, Unterwelt, Zeichen und Spiele von GENESIS: [klang-musik.md](klang-musik.md). Woher alles stammt:
+[klang-quellen.md](klang-quellen.md).
+
 Ziel: Man soll einen Ort hören, bevor man hinsieht – und er soll anders klingen, wenn man sich dreht, um die Ecke geht,
 wenn es Abend wird oder zu regnen beginnt. Alles hier gilt an jedem Ort der Erde nach denselben Regeln.
 
@@ -18,7 +21,8 @@ Quellen ──▶ Filter ──▶ Pegel ──▶ Richtung (HRTF) ──┬─�
 
 | Datei | Aufgabe |
 |---|---|
-| `audio/soundscape.js` | Summe, Begrenzer, Hörer an der Kamera, Schritte nach Untergrund, Donner, die leisen Glockentöne des Ortes; ruft alles Übrige |
+| `audio/soundscape.js` | Summe, Begrenzer, Hörer an der Kamera, Schritte nach Untergrund, Donner; ruft alles Übrige |
+| `audio/ortsmusik.js` | dann und wann ein ganzes Stück, leise, in der Tonart des Ortes; gespielt vom Orchester aus [klang-musik.md](klang-musik.md) |
 | `audio/library.js` | Klangbibliothek laden und entpacken (bei Gebrauch); `LoopVoice` blendet Ende und Anfang einer Aufnahme ineinander |
 | `audio/reverb.js` | sechs errechnete Raumantworten (frei, Straße, Gasse, Platz, Wald, Tal); `probeSurroundings` tastet die Umgebung ab |
 | `audio/ambience.js` | Klangbetten (Wind, Regen, Stadtbrummen, Grillen) und Einzelklänge mit Ort im Raum (Vögel, Krähen, Hund, Hahn, Vieh, Glocken) |
