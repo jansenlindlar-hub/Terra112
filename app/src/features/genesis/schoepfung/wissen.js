@@ -1,0 +1,11 @@
+// Alles, was GENESIS von Anfang an kennt, an einem Ort. Was er dazulernt (geist.js) und was man ihm beibringt (verstand.js),
+// kommt als Gedanke dazu und wird genauso benutzt.
+
+import { WESEN, LEUTE } from './wesen_wissen.js';
+import { DINGE } from './dinge_wissen.js';
+import { DINGE2 } from './dinge2_wissen.js';
+import { NATUR, BAUTEN } from './natur_wissen.js';
+
+export const REZEPTE = {};
+for (const [art, T] of [['wesen', WESEN], ['leute', LEUTE], ['ding', DINGE], ['ding', DINGE2], ['natur', NATUR], ['bau', BAUTEN]]) for (const [k, r] of Object.entries(T)) { if (REZEPTE[k]) throw new Error(`zweimal: ${k}`); r.id = k; r.art = art; REZEPTE[k] = r; }
+export const ALLE = Object.keys(REZEPTE);

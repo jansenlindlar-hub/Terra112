@@ -4,6 +4,9 @@
 
 import { Baukasten, FL, zufall } from './werkzeug.js';
 import { farbeVon } from './auftrag.js';
+import { HALB } from '../schoepfung/masse.js';
+import { halb } from '../schoepfung/gedanke.js';
+import { zeichne } from '../schoepfung/plan.js';
 
 const PI = Math.PI, klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
 export { zufall };
@@ -16,7 +19,9 @@ export function palette(g, r) {
   if (f) { P.wand = P.wand.map((v, i) => f[i] * 0.86 + v * 0.14); P.zier = f.map((v) => Math.min(1, v * 0.5 + 0.42)); if (!g.stoff) P.dach = f.map((v) => v * 0.42); P.tuch = f; } if (gr && !g.stoff && !f) { P.wand = P.wand.map((v) => v * 0.68); P.dach = [0.085, 0.078, 0.095]; P.tuch = [0.2, 0.02, 0.03]; P.zier = P.wand.map((v) => v * 1.15); } if (zu && !g.stoff) { P.wand = f || [0.8, 0.83, 0.86]; P.wl = FL.metall; P.dach = [0.14, 0.2, 0.26]; P.dl = FL.metall; P.licht = [0.35, 0.85, 1]; } if (le) P.licht = [1, 0.85, 0.5]; return P;
 }
 /** Grundmaße je Bauwerk: [Halbmesser in Metern, Arbeit in „Steinen“ je Sekunde ist überall gleich] */
-export const HALB = { burg: 27, palast: 26, kirche: 22, turm: 8, leuchtturm: 8, pyramide: 24, tempel: 17, bruecke: 24, labyrinth: 22, arena: 26, treppe: 12, muehle: 8, kreis: 13, tor: 8, brunnen: 5, mauer: 18, friedhof: 15, statue: 6, garten: 15, wald: 24, dorf: 34, haus: 9 };
+export { HALB };
+/** Halbmesser eines Entwurfs; bei einem Plan steht er im Plan selbst (schoepfung/plan.js) */
+export const weite = (g) => (g.was === 'plan' ? halb(g.d) * (g.gross || 1) : HALB[g.was] || 10);
 
 /** Ein Entwurf für diesen Auftrag. neigung: 0 mag es schön, 1 unheimlich, 2 sinnlich */
 export function wuerfle(A, rnd, neigung = 0) {
@@ -32,9 +37,11 @@ export function aendere(g, A) {
  * Führt einen Entwurf aus.
  * @param {object} g Erbgut  @param {object} o { tief: wie weit der Boden unter die Fläche fällt, vorn: Höhe des Bodens vor dem Tor (≤ 0), werke: Netze aus der Welt, fein, spanne: für Brücken }
  */
-export function baue(g, { tief = 2, vorn = 0, werke = null, fein = 1, spanne = null, dunkel = false, gitter = null, alt = null } = {}) {
-  const rnd = zufall(g.s), K = new Baukasten(rnd, { fein }), P = palette(g, rnd); K.verfall = g.stimmung === 'grusel' ? 0.45 : g.verfall || 0; if (dunkel) K.verfall = Math.max(K.verfall, 0.3); K.hoch = 12 * g.hoch; K.takt = g.takt | 0; K.zier = { f: P.zier, l: P.zl }; const C = { K, g, P, r: rnd, z: (a, b) => a + (b - a) * rnd(), tief: Math.max(0.6, tief), vorn: Math.min(0, vorn), W: { ...(werke || {}), hoehe: gitter ? (x, z) => gitterHoehe(gitter, x, z) : null }, spanne, dunkel }; K.saat = 9 * zufall(g.s + 5)(); (BAU[g.was] || BAU.turm)(C); if (dunkel) { ungebeten(C, (HALB[g.was] || 10) * Math.sqrt(g.gross) + 1); if (g.was !== 'burg') for (const s of [-1, 1]) { K.abschnitt(4); const q = (HALB[g.was] || 10) * Math.sqrt(g.gross); K.schale(s * q * 0.42, q * 0.98, 0, P.licht, 19); } } if (K.verfall) K.truemmer(P.wand, P.wl); return K.roh(alt);
+export function baue(g, { tief = 2, vorn = 0, werke = null, fein = 1, spanne = null, dunkel = false, gitter = null, alt = null, nurLeib = false } = {}) {
+  const rnd = zufall(g.s), K = new Baukasten(rnd, { fein }), P = palette(g, rnd); K.verfall = g.stimmung === 'grusel' ? 0.45 : g.verfall || 0; if (dunkel) K.verfall = Math.max(K.verfall, 0.3); K.hoch = 12 * g.hoch; K.takt = g.takt | 0; K.zier = { f: P.zier, l: P.zl }; const C = { K, g, P, r: rnd, z: (a, b) => a + (b - a) * rnd(), tief: Math.max(0.6, tief), vorn: Math.min(0, vorn), W: { ...(werke || {}), hoehe: gitter ? (x, z) => gitterHoehe(gitter, x, z) : null }, spanne, dunkel }; K.saat = 9 * zufall(g.s + 5)(); if (g.was === 'plan') { C.nurLeib = nurLeib; K.glatt = true; C.bau = bauteil; zeichne(C); return K.roh(alt); } (BAU[g.was] || BAU.turm)(C); if (dunkel) { ungebeten(C, (HALB[g.was] || 10) * Math.sqrt(g.gross) + 1); if (g.was !== 'burg') for (const s of [-1, 1]) { K.abschnitt(4); const q = (HALB[g.was] || 10) * Math.sqrt(g.gross); K.schale(s * q * 0.42, q * 0.98, 0, P.licht, 19); } } if (K.verfall) K.truemmer(P.wand, P.wl); return K.roh(alt);
 }
+/** Ein Bauwerk als Teil eines Plans: eine Burg für den Rücken einer Schildkröte. K: eigener Baukasten, wird gefüllt */
+function bauteil(K, was, g, C) { const G = { ...wuerfle({ was, stoff: g.stoff, farbe: g.farbe, stimmung: g.stimmung }, K.rnd, 0), ...g, was }, P = palette(G, K.rnd); K.verfall = G.stimmung === 'grusel' ? 0.35 : 0; K.hoch = 12 * G.hoch; K.zier = { f: P.zier, l: P.zl }; K.saat = 3; (BAU[was] || BAU.turm)({ ...C, K, g: G, P, r: K.rnd, z: (a, b) => a + (b - a) * K.rnd(), tief: 0.6, vorn: 0, spanne: was === 'bruecke' ? { l: 30, y0: 0, y1: 0, tief: 3 } : null, dunkel: false }); return G; }
 /** Höhe des Geländes aus einem mitgegebenen Gitter { n, r, h }: für alles, was nicht auf einem Fundament steht */
 function gitterHoehe(G, x, z) { const { n, r, h } = G, u = klemm(((x + r) / (2 * r)) * (n - 1), 0, n - 1.001), v = klemm(((z + r) / (2 * r)) * (n - 1), 0, n - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = (p, w) => h[w * n + p]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; }
 
