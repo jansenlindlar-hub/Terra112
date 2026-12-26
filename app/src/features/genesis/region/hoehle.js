@@ -12,7 +12,7 @@ import { Unterwelt } from '../unten/index.js';
 import { Karstnetz } from '../unten/karst.js';
 import { Untenton } from '../unten/ton.js';
 import { vorrat, vorratDa, vorratWeg } from '../unten/vorrat.js';
-import { spurAn } from './hoehlenplan.js';
+import { rinnenAn, spurAn } from './hoehlenplan.js';
 
 /** Richtungen, in die ein Brocken ausweicht, von geradeaus bis quer */
 const ROLLT = [0, 0.45, -0.45, 0.9, -0.9, 1.25, -1.25];
@@ -21,7 +21,7 @@ const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), warte = (ms) => new Prom
 const auf = (g, t2, q = 0) => { const k = t2 * (g.P.length - 1), j = Math.min(g.P.length - 2, Math.floor(k)), f = k - j, a = g.P[j], b = g.P[j + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return { x: a[0] + dx * f - (dz / l) * q, z: a[1] + dz * f + (dx / l) * q, y: a[2] + (b[2] - a[2]) * f, a: Math.atan2(dx, dz) }; };
 
 export class Karsthoehle extends Unterwelt {
-  constructor({ app, spiel, snap, region, plan }) { const N = new Karstnetz(plan); if (!plan.spur.length) spurAn(N); Karsthoehle._naechstes = N; super({ app, spiel, snap: { ...snap, orte: [] }, x: N.KL[0].x, z: N.KL[0].z, ebene: 0 }); this.region = region; this.plan = plan; this.ruhig = true; this.weltNr = 9; this.himmel.dunkel = [0.0024, 0.0022, 0.002]; this.himmel.dichte = 0.014; this._stellen(); }
+  constructor({ app, spiel, snap, region, plan }) { const N = new Karstnetz(plan); if (!plan.rinnen) rinnenAn(N); if (!plan.spur.length) spurAn(N); Karsthoehle._naechstes = N; super({ app, spiel, snap: { ...snap, orte: [] }, x: N.KL[0].x, z: N.KL[0].z, ebene: 0 }); this.region = region; this.plan = plan; this.ruhig = true; this.weltNr = 9; this.himmel.dunkel = [0.0024, 0.0022, 0.002]; this.himmel.dichte = 0.014; this._stellen(); }
   _haeuser() { return []; }
   neueHalle() {}
   _netz() { this.spiel.bauh?.ebene(); this.engine._tafel = ''; this.engine._kind = ['', '']; this.bau?.dispose(); this.netz = Karsthoehle._naechstes || this.netz; Karsthoehle._naechstes = null; this.bau = new Bau({ engine: this.engine, netz: this.netz, vorrat: vorratDa(), figuren: [], koepfe: [] }); this.bau.U.uEbene.value = -1; this.jaeger = []; }
@@ -35,7 +35,7 @@ export class Karsthoehle extends Unterwelt {
   }
 
   enter() {
-    const app = this.app, S = this.engine.scene; this.ton = new Untenton(app.sound, { bank: app.genesis?.sound?.bank || null, komponist: null }); this.ton.bodenBei = () => 'erde'; this.lampe = new THREE.PointLight(0xffffff, 0, 16, 1.7); this.l2 = [0, 1].map(() => new THREE.PointLight(0xffb066, 0, 13, 1.8)); S.add(this.lampe, ...this.l2); this.stufe = (v) => { if (v > 3.6) this.ton.tritt(app.player.pos.x, app.player.pos.y, app.player.pos.z, 0.25); }; this._ab = bus.on('player:step', (v) => this.stufe?.(v)); app.player.erd = true; document.body.dataset.unten = '1'; this._bear = app.rig.bearing; this._zoom = app.rig.zoom; app.rig.zoom = Math.min(app.rig.zoom, 5.2); app.avatars.krake?.gross?.(0.45); this._mind = app.rig.mindest; app.rig.mindest = 0.6; this._bauen();
+    const app = this.app, S = this.engine.scene; this.ton = new Untenton(app.sound, { bank: app.genesis?.sound?.bank || null, komponist: null }); this.ton.bodenBei = (x, z) => (this.imWasser(x, z) ? 'wasser' : 'erde'); this.lampe = new THREE.PointLight(0xffffff, 0, 16, 1.7); this.l2 = [0, 1].map(() => new THREE.PointLight(0xffb066, 0, 13, 1.8)); S.add(this.lampe, ...this.l2); this.stufe = (v) => { if (v > 3.6) this.ton.tritt(app.player.pos.x, app.player.pos.y, app.player.pos.z, 0.25); }; this._ab = bus.on('player:step', (v) => this.stufe?.(v)); app.player.erd = true; document.body.dataset.unten = '1'; this._bear = app.rig.bearing; this._zoom = app.rig.zoom; app.rig.zoom = Math.min(app.rig.zoom, 5.2); app.avatars.krake?.gross?.(0.45); this._mind = app.rig.mindest; app.rig.mindest = 0.6; this._bauen();
   }
   leave() { const app = this.app; this.bau.dispose(); this.ton.dispose(); this.engine.scene.remove(this.lampe, ...this.l2); this.stufe = null; this._ab?.(); app.player.erd = false; app.rig.zoom = this._zoom; app.avatars.krake?.gross?.(1); app.avatars.krake?.eng?.(0); app.rig.mindest = this._mind; app.avatars.krake?.licht?.(1); delete document.body.dataset.unten; for (const b of [...this.spiel.bauh.s.L]) if (b.w === this.weltNr) this.spiel.bauh.streiche(b); }
 
@@ -51,9 +51,13 @@ export class Karsthoehle extends Unterwelt {
   _laterne() { for (const [i, p] of this.laternen.entries()) this._ding(`laterne${i}`, { r: 'standlaterne' }, p.x, this.netz.boden(p.x, p.z), p.z, 0, 1); if (this.region.folge().stollen === 'beleuchtet') for (const [i, t2] of [0.3, 0.8].entries()) { const g = this.netz.gang('knick', 'schacht'), p = auf(g, t2, -1.2); this._ding(`weg${i}`, { r: 'standlaterne' }, p.x, this.netz.boden(p.x, p.z), p.z, 0, 1); this.lichter.push({ id: `khw${i}`, x: p.x, y: p.y + 2, z: p.z, r: 13, f: LATERNE, w: 0.3 + i * 0.3 }); } }
   /** Der unterirdische Bach: heute durch den Sinterspalt ins Meer, nach dem Öffnen durch den Kanal zum Dorf */
   _wasser() {
-    for (const b of this.fluesse || []) this.spiel.bauh.streiche(b); this.fluesse = []; const N = this.netz, F = this.region.folge(), lauf = (id, W, breit, hoch = 0.16) => { const L = []; for (const [a, b, q] of W) { const g = N.gang(a, b), vor = g.a.id === a; for (let i = L.length ? 1 : 0; i <= 12; i++) { const p = auf(g, vor ? i / 12 : 1 - i / 12, vor ? q : -q); L.push([p.x, p.z, N.boden(p.x, p.z) + hoch, breit * (0.85 + 0.3 * Math.sin(i * 1.3))]); } } const x = L[Math.floor(L.length / 2)][0], z = L[Math.floor(L.length / 2)][1], y = Math.min(...L.map((p) => p[2])); this.fluesse.push(this._ding(id, { r: 'bach', weg: L.map((p) => [p[0] - x, p[1] - z, p[2] - y, p[3]]) }, x, y, z, 0, 30)); };
-    lauf('bach1', [['quellkammer', 'einsturz', 0.8]], 1.7); if (F.kanal) { const L = this.kanalLinie, x = L[14][0], z = L[14][1], y = Math.min(...L.map((p) => p[2])); this.fluesse.push(this._ding('bach3', { r: 'bach', weg: L.map((p) => [p[0] - x, p[1] - z, p[2] - y + 0.95, 3.4]) }, x, y, z, 0, 40)); } else lauf('bach2', [['einsturz', 'gabel', -0.7], ['gabel', 'spalt', 0.2]], 1.6);
+    for (const b of this.fluesse || []) this.spiel.bauh.streiche(b); this.fluesse = []; const N = this.netz, B = N.betten, F = this.region.folge(), lauf = (id, P) => { const m = P[Math.floor(P.length / 2)], y = Math.min(...P.map((p) => p.w)); this.fluesse.push(this._ding(id, { r: 'bach', weg: P.map((p) => [p.x - m.x, p.z - m.z, p.w - y, p.s]) }, m.x, y, m.z, 0, 40)); };
+    if (!F.kanal) { lauf('bach1', B.quelle.L); lauf('bach2', B.spalt.L.map((p, i, L) => ({ ...p, s: p.s * Math.min(1, (L.length - 1 - i) * 0.4 + 0.1) }))); return; }
+    // Offen: am Schütz vorbei in den Kanal. Der Spiegel bleibt fast waagrecht, der Stollen fällt zum Dorf hin ab, also steht er dort bis unter die Decke
+    lauf('bach1', B.quelle.L); let w = B.schuetz.L[B.schuetz.L.length - 1].w; const K = this.kanalLinie.map(([x, z, y]) => ({ x, z, w: Math.max((w -= 0.01), y + 0.2), s: 3.4 })); lauf('bach3', [...B.schuetz.L, ...K]);
   }
+  /** Steht man hier im Bach? Ein Zweig, durch den nichts mehr läuft, ist nur noch eine Rinne */
+  imWasser(x, z) { const B = this.netz.betten, k = this.region.folge().kanal; for (const n of ['quelle', k ? 'schuetz' : 'spalt']) { const o = B[n]?.bei(x, z); if (o && o.d < o.b) return true; } return false; }
   /** Liegt nichts mehr vor dem Schütz? Gemessen an den Brocken selbst */
   get frei() { const q = this.sch; return this.steine.every((s) => { const dx = s.x - q.x, dz = s.z - q.z, l = -(dx * q.s + dz * q.c), a = Math.abs(dx * q.c - dz * q.s); return l > 2.6 || l < -1 || a > 1.7; }); }
 

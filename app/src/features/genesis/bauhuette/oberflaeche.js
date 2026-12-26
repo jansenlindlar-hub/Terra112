@@ -18,6 +18,12 @@ import { GEWEBE_GLSL } from './gewebe.js';
 
 /** Zwischenwerte vom Eckpunkt zum Bildpunkt */
 export const VARY = `varying vec4 vC4, vP4, vS, vU4, vM; varying vec3 vT;
+// Unter der Erde (nur dort gibt es STRAHLEN) steht kein Himmel über dem Wasser, nur ein Rest Helligkeit
+#ifdef STRAHLEN
+#define HIMMEL_IM_WASSER(v) vec3(0.016, 0.021, 0.024)
+#else
+#define HIMMEL_IM_WASSER(v) terraSkyColor(v)
+#endif
 #define vC vC4.rgb
 #define vAo vC4.a
 #define vP vP4.xyz
@@ -161,8 +167,16 @@ void werk(vec3 w, vec3 N, vec3 V, vec3 T, float dist, float uhr, out vec3 al, ou
 #endif
   }
   else if (L < 30.5) { // Wasser, das fällt oder liegt
-    float st = 1.0 - smoothstep(0.55, 0.9, abs(N.y)); vec3 q = mix(vec3(vP.x * 0.9 + uhr * 0.12, vP.y, vP.z * 0.9 - uhr * 0.09), vec3(vP.x * 2.2, vP.y * 0.42 + uhr * 1.7, vP.z * 2.2), st); vec4 a = rau(q, 1.0), b = rau(q + 0.4, 2.7); float sch = smoothstep(0.52, 0.86, a.x * 0.6 + b.x * 0.42) * mix(0.25, 1.0, st), r; n = normalize(N + 0.5 * mix(0.35, 0.8, st) * (vec3(a.x, 0.5, a.y) - 0.5)); r = 0.02 + 0.98 * pow(1.0 - min(abs(dot(n, V)), 1.0), 5.0); vec3 R = reflect(-V, n);                          // Klares Wasser hat kaum eigene Farbe: dunkler Grund, darauf der Himmel, umso mehr, je flacher man hinschaut
-    al = mix(vC * vec3(0.55, 0.3, 0.27) * (0.8 + 0.4 * a.x), vec3(0.80, 0.86, 0.88), sch * mix(0.5, 0.8, st)); em = terraSkyColor(normalize(vec3(R.x, max(R.y, 0.04), R.z))) * r * (1.0 - sch) * (1.0 - 0.6 * st); ra = mix(0.08, 0.55, sch); }
+    // Klares Wasser hat kaum eigene Farbe: Man sieht den Grund, vom Wellenbild verschoben, darauf den Himmel, umso mehr, je flacher man hinschaut. g > 0,5: Es fließt längs K.y
+    float st = 1.0 - smoothstep(0.55, 0.9, abs(N.y)); vec3 q = mix(vec3(vP.x * 0.9 + uhr * 0.12, vP.y, vP.z * 0.9 - uhr * 0.09), vec3(vP.x * 2.2, vP.y * 0.42 + uhr * 1.7, vP.z * 2.2), st); if (g > 0.5) q = vec3(K.x * 1.6, 3.0, K.y * 1.5 - uhr * 0.7);
+    vec4 a = rau(q, 1.0), b = rau(q + 0.4, 2.7); float sch = smoothstep(0.52, 0.86, a.x * 0.6 + b.x * 0.42) * mix(0.16, 1.0, st); if (g > 0.5) sch = max(sch, smoothstep(0.1, 0.0, min(K.x, 1.0 - K.x)) * smoothstep(0.45, 0.7, b.x) * 0.5);
+    n = normalize(N + mix(0.30, 0.45, st) * (vec3(a.x + 0.7 * b.x, 0.85, a.y + 0.7 * b.y) - 0.85)); float nv = min(abs(dot(n, V)), 1.0), r = 0.02 + 0.98 * pow(1.0 - nv, 5.0); vec3 R = reflect(-V, n), gp = vec3(w.x + n.x * 0.5, 3.0, w.z + n.z * 0.5) * 2.6;
+    vec4 g1 = rau(gp, 1.0), g2 = rau(gp + 5.0, 2.3); vec3 gr = mix(vec3(0.050, 0.044, 0.033), vec3(0.20, 0.18, 0.14), smoothstep(0.40, 0.66, g1.x * 0.6 + g2.x * 0.4)) * (0.7 + 0.6 * g2.y); al = mix(gr, vC * vec3(0.5, 0.29, 0.26), clamp(0.72 - 0.42 * nv + 0.3 * st, 0.0, 1.0));
+#ifdef STRAHLEN
+    // Unter der Erde spiegelt sich die Wand, vom selben Licht getroffen wie das Wasser davor
+    al = mix(al, vec3(0.34, 0.31, 0.25) * smoothstep(0.22, 0.8, rau(vec3(w.x * 0.21 + R.x * 1.5, R.y * 1.3, w.z * 0.21 + R.z * 1.5), 1.0).x), clamp(r * 1.5, 0.0, 0.85) * (1.0 - 0.7 * st));
+#endif
+    al = mix(al, vec3(0.80, 0.86, 0.88), sch * mix(0.5, 0.8, st)); em = HIMMEL_IM_WASSER(normalize(vec3(R.x, max(R.y, 0.04), R.z))) * r * (1.0 - sch) * (1.0 - 0.6 * st); ra = mix(0.07, 0.55, sch); }
   else if (L < 31.5) { // Lava: dunkle Schollen auf Glut, die langsam wandert
     vec3 q = vP * 0.8 + vec3(0.0, uhr * 0.07, 0.0); q += 0.5 * rau(q, 1.7).xyz; float a = abs(rau(q, 1.4).x - 0.5), b = abs(rau(q, 3.6).y - 0.5), gl = smoothstep(0.13, 0.0, a) + 0.45 * smoothstep(0.07, 0.0, b); al = vec3(0.022, 0.018, 0.017) * (0.6 + 0.9 * mittel); em = mix(vC * vec3(1.0, 0.45, 0.2) * 0.12, vC * vec3(2.6, 1.7, 1.0), clamp(gl, 0.0, 1.0)) * (0.8 + 0.2 * sin(uhr * 1.3 + vP.x)); ra = 0.8; }
   else if (L < 32.5 || (L > 40.5 && L < 41.5)) { // Flughaut und Flosse: dünn, geädert oder mit Strahlen; das Licht kommt hindurch

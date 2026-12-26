@@ -9,6 +9,7 @@
 //
 //   { seed, K: [[Name, x, z, y, Art, Halbmesser, Höhe]…], G: [[von, nach, halbe Weite, Höhe, gemauert]…], spur: [[x, z, Stärke]…] }
 
+import { Bachbett } from '../region/bett.js';
 import { Netz, klemm, rau, wurf } from './netz.js';
 
 const misch = (a, b, t) => a + (b - a) * t;
@@ -28,6 +29,11 @@ export class Karstnetz extends Netz {
   nachbarn(k) { const L = []; for (const g of this.GL) { if (g.a === k) L.push([g, g.b]); else if (g.b === k) L.push([g, g.a]); } return L; }
   nah(x, z, art = null) { let b = null, bl = 1e9; for (const k of this.KL) { if (art && k.art !== art) continue; const l = Math.hypot(k.x - x, k.z - z); if (l < bl) { bl = l; b = k; } } return b; }
   halle() { return this.KL[0]; }
+  /** Rinnen, die sich das Wasser in den Boden gegraben hat: { quelle, spalt, schuetz }. Tiefer als oben im Land, damit sie im Raster des Steinmetzwerks (0,6 m) nicht verschwinden */
+  get betten() {
+    if (this._betten) return this._betten; const R = this.karst.rinnen, h = (x, z) => super.schnitt(x, z, {}).unten, B = {}; if (!R) return B; B.quelle = new Bachbett(R.quelle, h, { frei: 0, meer: -99, mal: 0.8, topf: 2.8, tief: 0.62 }); const ab = B.quelle.L[B.quelle.L.length - 1].w; for (const k of ['spalt', 'schuetz']) B[k] = new Bachbett(R[k], h, { frei: 0, meer: -99, mal: 0.8, ab, tief: 0.62 }); return (this._betten = B);
+  }
+  schnitt(x, z, o, M = null) { super.schnitt(x, z, o, M); const B = this.betten, y0 = o.unten; for (const k in B) { const y = B[k].hoehe(x, z, o.unten); if (y < o.unten) o.unten = y; } o.rinne = y0 - o.unten; return o; }
   /** Wie feucht die Wand hier ist: 0 trocken, um 0,45 der Kalksaum, 1 nass */
   feucht(x, z) { let b = 0; const S = this.spur; for (let i = 0; i < S.length - 1; i++) { const p = S[i], q = S[i + 1], ux = q[0] - p[0], uz = q[1] - p[1], t = klemm(((x - p[0]) * ux + (z - p[1]) * uz) / (ux * ux + uz * uz || 1), 0, 1), d = Math.hypot(x - p[0] - ux * t, z - p[1] - uz * t); if (d > 3.4) continue; const e = d + 0.5 * rau(x * 0.7, z * 0.7, 3); b = Math.max(b, klemm(1.25 - e / 1.9, 0, 1) * misch(p[2], q[2], t)); } return b; }
   feldRoh(x, z, out = {}) { return super.feld(x, z, out); }
