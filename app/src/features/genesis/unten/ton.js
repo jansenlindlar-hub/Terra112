@@ -1,16 +1,20 @@
-// Was man unten hört. Alles wird errechnet; nichts davon ist eine Aufnahme.
+// Was man unten hört.
 //
 // In der Dunkelheit ist das Ohr das wichtigste Sinnesorgan. Jedes Geräusch hat darum einen Ort, und der Raum antwortet: Man
 // hört, wie weit etwas weg ist, ob es in einem engen Gang steht oder in einer Halle, ob eine Tür dazwischen ist – und ob es
-// näher kommt. Die Geräusche selbst entstehen in musik/geraeusche.js, vorab und nebenher; hier bekommen sie Ort und Raum.
+// näher kommt. Die Geräusche selbst kommen aus musik/geraeusche.js: Atem, Angeln, Holz und Klopfen sind Aufnahmen, der Rest ist
+// gerechnet. Hier bekommen sie Ort und Raum. Darunter liegt die Musik der Tiefe (musik/unruhe.js), gespielt von echten Saiten,
+// gestrichenem Metall und Kehlen.
 //
-// Vor dem Schreck fehlt etwas: Der Grundton fällt weg, die Luft steht. Erst dann kommt der Schlag. Danach pfeifen die Ohren,
-// und für ein paar Atemzüge hört man alles wie durch Watte. Lauter als −1 dBFS wird es nie.
+// Vor dem Schreck fehlt etwas: Die Saiten fallen weg, die Luft steht. Erst dann kommt der Schlag – ein Haufen aus vielen Streichern,
+// Blech und Trommel. Danach pfeifen die Ohren, und für ein paar Atemzüge hört man alles wie durch Watte. Erschrecken soll der
+// Gegensatz, nicht die Lautstärke: Lauter als −1 dBFS wird es nie.
 
 import { bus } from '../../../core/events.js';
 import { Werkbank } from '../musik/werkbank.js';
 import { GERAEUSCHE } from '../musik/geraeusche.js';
 import { UNTERRAEUME, ZIMMERKLANG } from '../musik/raeume.js';
+import { STIMMUNGEN } from '../musik/stile.js';
 import { Unruhe } from '../musik/unruhe.js';
 import { Ablauf } from '../musik/spiele.js';
 import { Hallweg } from '../musik/hallweg.js';
@@ -29,14 +33,13 @@ export class Untenton {
     // Ausgang: erst ein Verdichter, dann eine Decke, durch die nichts hindurchkommt
     const l = c.createDynamicsCompressor(), vor = g(0.5), decke = c.createWaveShaper(); l.threshold.value = -12; l.knee.value = 8; l.ratio.value = 9; l.attack.value = 0.0015; l.release.value = 0.2; { const n = 2049, K = new Float32Array(n); for (let i = 0; i < n; i++) { const x = ((i / (n - 1)) * 2 - 1) * 2, a = Math.abs(x); K[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + (DECKE - 0.6) * Math.tanh((a - 0.6) / (DECKE - 0.6))); } decke.curve = K; } this.out = g(0); this.out.connect(l); l.connect(vor); vor.connect(decke); decke.connect(scape.master); this.grenze = l; this.fest = [l, vor, decke]; this.out.gain.setTargetAtTime(1, c.currentTime, 1.2);
     // Alles, was von draußen kommt, läuft durch die Watte; Herz und Ohrensausen nicht
-    this.watte = c.createBiquadFilter(); this.watte.type = 'lowpass'; this.watte.frequency.value = 19000; this.watte.Q.value = 0.4; this.watte.connect(this.out); this.welt = g(1, this.watte); this.bett = g(1, this.welt); this.innen = g(1, this.out); this.hall = new Hallweg(c, this.watte, this.bank); this.hall.setz('stollen');
+    this.watte = c.createBiquadFilter(); this.watte.type = 'lowpass'; this.watte.frequency.value = 19000; this.watte.Q.value = 0.4; this.watte.connect(this.out); this.welt = g(1, this.watte); this.bett = g(1, this.welt); this.innen = g(1, this.out); this.hall = new Hallweg(c, this.watte, this.bank); this.hall.setz('stollen'); scape.unten = this;
     // Auch die Stimmen antworten im selben Raum: Der Hall der App ruht, solange man unten ist
     scape.raumhall?.gib(); const H = scape.reverb; if (H?.input && H.ok && H.slots) { try { H.input.disconnect(); for (const s of H.slots) { s.linked = false; s.g.gain.setTargetAtTime(0, c.currentTime, 0.2); } H.ok = false; H.input.connect(this.hall.ein); this.geliehen = H; } catch { /* dann bleibt es beim alten Hall */ } }
-    this.musik = new Unruhe(c, this.bett, this.hall.ein, this.bank); this.rausch = this._rauschen(); this.osz = []; this.grund = g(0, this.bett); for (const [f, v] of [[32.7, 0.5], [33.3, 0.42], [49.2, 0.12]]) { const o = c.createOscillator(), q = g(v, this.grund); o.frequency.value = f; o.connect(q); o.start(); this.osz.push(o); this.fest.push(q); } this.luft = g(0, this.bett); this.luftF = c.createBiquadFilter(); this.luftF.type = 'lowpass'; this.luftF.frequency.value = 900; this.luftF.connect(this.luft); this.pfeif = g(0, this.innen);
+    this.musik = new Unruhe(c, this.bett, this.hall.ein, this.bank); this.kreise = []; this.luft = g(0, this.bett); this.luftF = c.createBiquadFilter(); this.luftF.type = 'lowpass'; this.luftF.frequency.value = 900; this.luftF.connect(this.luft); this.pfeif = g(0, this.innen);
     this.herzT = 0; this.tropfT = 1; this.kleinT = 9; this.taub = 0; this.letzt = {}; this.wege = new Set(); this.D = new Map(); this.boden = 'erde'; this.t = 0; this.stillBis = 0; this.sicher = 0; this._lade(); this._ab = bus.on?.('wesen:tritt', (k) => this.eigen(k));
   }
-  _rauschen() { const c = this.c, n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = R() * 2 - 1; b = 0.97 * b + 0.03 * w; d[i] = w * 0.35 + b * 3.2; } return n; }
-  async _lade() { const B = this.bank; try { for (const n of ZUERST.slice(0, SOFORT)) await Promise.all(Array.from({ length: GERAEUSCHE[n].v }, (_, v) => B.geraeusch(n, v))); if (!this.an) return; for (const [n, ziel] of [['zug', this.luftF], ['sausen', this.pfeif]]) { const b = B.geraeuschDa(n), s = b && this.c.createBufferSource(); if (!s) continue; s.buffer = b; s.loop = true; s.connect(ziel); s.start(); this.osz.push(s); } this._stueck('unterwelt').then((q) => q && this.an && this.musik.setz(q.g)).catch(() => {}); await this.musik.lade(); for (const n of ZUERST.slice(SOFORT)) for (let v = 0; v < Math.min(2, GERAEUSCHE[n].v); v++) { if (!this.an) return; await B.geraeusch(n, v); } } catch (e) { console.info('[unten] Ton', e?.message || e); } }
+  async _lade() { const B = this.bank; try { for (const n of ZUERST.slice(0, SOFORT)) await Promise.all(Array.from({ length: GERAEUSCHE[n].v }, (_, v) => B.geraeusch(n, v))); if (!this.an) return; for (const [n, ziel] of [['zug', this.luftF], ['sausen', this.pfeif]]) { const b = B.geraeuschDa(n), s = b && this.c.createBufferSource(); if (!s) continue; s.buffer = b; s.loop = true; s.connect(ziel); s.start(); this.kreise.push(s); } this._stueck('unterwelt').then((q) => q && this.an && this.musik.setz(q.g)).catch(() => {}); await this.musik.lade(); for (const n of ZUERST.slice(SOFORT)) for (let v = 0; v < Math.min(2, GERAEUSCHE[n].v); v++) { if (!this.an) return; await B.geraeusch(n, v); } } catch (e) { console.info('[unten] Ton', e?.message || e); } }
 
   // ─────────────────────────────────────────────────────────────────────── Ort und Raum ──
 
@@ -55,8 +58,6 @@ export class Untenton {
   _spiel(ziel, name, { t = 0, v = 1, tempo = 1, von = 0, wie = null } = {}) {
     const G = GERAEUSCHE[name], c = this.c; let k = wie ?? Math.floor(R() * G.v), b = null; if (wie === null && k === this.letzt[name]) k = (k + 1) % G.v; for (let i = 0; i < G.v && !b; i++) { b = this.bank.geraeuschDa(name, (k + i) % G.v); if (b) k = (k + i) % G.v; } if (!b) { this.bank.geraeusch(name, k).catch(() => {}); return false; } if (!this.bank.geraeuschDa(name, (k + 1) % G.v) && G.v > 1 && R() < 0.5) this.bank.geraeusch(name, (k + 1) % G.v).catch(() => {}); this.letzt[name] = k; const s = c.createBufferSource(), g = c.createGain(), t0 = c.currentTime + t; s.buffer = b; s.playbackRate.value = tempo * zw(0.97, 1.03); g.gain.value = v; s.connect(g); g.connect(ziel); s.start(t0, von); s.onended = () => { s.disconnect(); g.disconnect(); }; return true;
   }
-  _r(ziel, { t = 0, l = 0.2, v = 1, f = 800, f2 = f, Q = 1, art = 'bandpass', an = 0.004, tempo = 1 }) { const c = this.c, s = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime + t; s.buffer = this.rausch; s.playbackRate.value = tempo; q.type = art; q.frequency.setValueAtTime(f, t0); q.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t0 + l); q.Q.value = Q; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + an); g.gain.exponentialRampToValueAtTime(0.0005, t0 + l); s.connect(q); q.connect(g); g.connect(ziel); s.start(t0, R() * 1.5); s.stop(t0 + l + 0.05); s.onended = () => { for (const x of [s, q, g]) x.disconnect(); }; }
-  _o(ziel, { t = 0, l = 0.3, v = 0.5, f = 100, f2 = f, art = 'sine', an = 0.004 }) { const c = this.c, o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + t; o.type = art; o.frequency.setValueAtTime(f, t0); o.frequency.exponentialRampToValueAtTime(Math.max(15, f2), t0 + l); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(v, t0 + an); g.gain.exponentialRampToValueAtTime(0.0005, t0 + l); o.connect(g); g.connect(ziel); o.start(t0); o.stop(t0 + l + 0.05); o.onended = () => { o.disconnect(); g.disconnect(); }; }
   get kann() { return this.an && this.c.state === 'running'; }
   /** Kurzform: ein Geräusch an einem Ort */
   _an(name, x, y, z, { l = 3, hall = 0.8, nah = 1.8, hinter = null, ...o } = {}) { if (!this.kann) return null; const d = this._da(x, y, z, l + (o.t || 0), hall, nah, hinter); this._spiel(d, name, o); return d; }
@@ -96,9 +97,9 @@ export class Untenton {
   tick(x, y, z, hoch) { if (!this.kann) return; const d = this._da(x, y, z, 0.8, 0.55, 1.4); this._spiel(d, 'tick', { v: 1, wie: (hoch ? 1 : 0) + (R() < 0.5 ? 2 : 0) }); }
   /** Eine Standuhr. n: Schläge */
   gong(x, y, z, n = 1) { if (!this.kann) return; const d = this._da(x, y + 0.6, z, n * 1.95 + 7, 0.9, 2.8); this._spiel(d, 'tick', { v: 1.4, tempo: 0.7 }); for (let i = 0; i < n; i++) this._spiel(d, 'gong', { t: 0.5 + i * 1.95, v: 1 }); }
-  /** Ein verstimmtes Klavier, allein in einem Zimmer. L: Halbtöne über A, null: Pause */
+  /** Ein verstimmtes Klavier, allein in einem Zimmer: Der Diskant steht zu tief, und das Pedal ist getreten. L: Halbtöne über A, null: Pause */
   klavier(x, y, z, L, schritt = 0.52) {
-    if (!this.kann) return; const p = { h: 0.3, w: 0.5, v: 1, x: 0.5 }, M = [...new Set(L.filter((n) => n !== null))].map((n) => 45 + n); Promise.all(M.map((m) => this.bank.ton('altklavier', p, m))).then(() => { if (!this.kann) return; const c = this.c, d = this._da(x, y + 0.9, z, L.length * schritt + 6, 0.85, 2.4); L.forEach((n, i) => { if (n === null) return; const G = this.bank.da('altklavier', p, 45 + n); if (!G) return; const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + 0.05 + i * schritt + 0.05 * R(), l = Math.min(3.5, schritt * 3.2); s.buffer = G.b; s.playbackRate.value = (440 * 2 ** ((45 + n - 69) / 12)) / G.f; g.gain.setValueAtTime(zw(0.85, 1.35), t); g.gain.setTargetAtTime(0, t + l, 0.12); s.connect(g); g.connect(d); s.start(t); s.stop(t + l + 0.7); s.onended = () => { s.disconnect(); g.disconnect(); }; }); }).catch(() => {});
+    if (!this.kann) return; const M = [...new Set(L.filter((n) => n !== null))].map((n) => 45 + n), schief = (m) => 0.32 * Math.sin(m * 2.4) - 0.012 * (m - 45); Promise.all(M.map((m) => this.bank.ton('klavier', m))).then(() => { if (!this.kann) return; const c = this.c, d = this._da(x, y + 0.9, z, L.length * schritt + 7, 0.95, 2.4); L.forEach((n, i) => { if (n === null) return; const G = this.bank.da('klavier', 45 + n); if (!G) return; const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + 0.05 + i * schritt + 0.05 * R(), l = Math.min(5, schritt * 5); s.buffer = G.b; s.playbackRate.value = (440 * 2 ** ((45 + n + schief(45 + n) - 69) / 12)) / G.f; g.gain.setValueAtTime(zw(0.85, 1.35) * G.v, t); g.gain.setTargetAtTime(0, t + l, 0.3); s.connect(g); g.connect(d); s.start(t, G.von); s.stop(t + l + 1.4); s.onended = () => { s.disconnect(); g.disconnect(); }; }); }).catch(() => {});
   }
   /** Rohre klopfen, nebenan rückt jemand Möbel, Metall ächzt, tief unten rumpelt es */
   rohr(x, y, z, v = 1) { this._an('rohr', x, y, z, { l: 3.4, hall: 0.8, nah: 2.4, v }); }
@@ -121,7 +122,8 @@ export class Untenton {
   nacken(b = 0) { if (!this.kann || !this.kopf) return; const [x, y, z] = this.kopf, w = b + Math.PI + zw(-0.35, 0.35); this._an('atem', x + Math.sin(w) * 0.32, y + 1.42, z - Math.cos(w) * 0.32, { l: 4.5, hall: 0.06, nah: 0.45, hinter: 0, v: 0.75, tempo: 0.94 }); }
   klicken(x, y, z) { this._an(R() < 0.6 ? 'klicken' : 'knarz', x, y, z, { hall: 0.7, nah: 1.9, v: 1.05 }); }
   krabbeln(x, y, z, v) { this._an('krabbeln', x, y, z, { l: 1, hall: 0.35, nah: 0.9, v: 0.5 + 0.6 * v }); }
-  schrei(x, y, z) { this._an('schrei', x, y, z, { l: 4, hall: 1, nah: 4.2, hinter: 0, v: 1.05, tempo: zw(0.86, 1.06) }); }
+  /** Es hat einen gesehen. Unter dem Schrei stöhnt der Bogen auf dem Kontrabass */
+  schrei(x, y, z) { if (!this.kann) return; const d = this._da(x, y, z, 4, 1, 4.2, 0); this._spiel(d, 'schrei', { v: 0.9, tempo: zw(0.86, 1.06) }); this._spiel(d, 'knarz', { v: 1.6, tempo: zw(1.1, 1.4), wie: R() < 0.5 ? 0 : 2 }); }
   /** Geflüster ohne Worte, fernes Weinen, ein gesummtes Lied */
   fluester(x, y, z, v = 1) { this._an('fluestern', x, y, z, { l: 4, hall: 0.35, nah: 0.9, v }); }
   weinen(x, y, z, v = 1) { this._an('weinen', x, y, z, { l: 7, hall: 1, nah: 2.4, v, tempo: zw(0.92, 1.05) }); }
@@ -131,14 +133,15 @@ export class Untenton {
 
   // ──────────────────────────────────────────────────────────────────────────── Schreck ──
 
-  /** Etwas holt Luft: Der Grundton fällt weg, die Musik schweigt, für sek Sekunden steht alles still. Vor einem geplanten Schreck rufen. sog: ob man es hört */
-  vorbereiten(sek = 2.5, sog = sek > 2) { if (!this.kann) return; const t = this.c.currentTime, b = this.bett.gain; this.stillBis = Math.max(this.stillBis, this.t + sek); b.cancelScheduledValues(t); b.setTargetAtTime(0.03, t, Math.min(0.7, sek * 0.22)); b.setTargetAtTime(1, t + sek + 1.2, 1.6); this.vor_ = this.t; if (sog) this._spiel(this.innen, 'sog', { t: sek - 1.35, v: 0.5 }); }
-  /** Der Schlag. v: 0.3 ein Zucken … 1 alles */
+  /** Etwas holt Luft: Die Saiten fallen weg, für sek Sekunden steht alles still. Vor einem geplanten Schreck rufen. sog: ob man es hört */
+  vorbereiten(sek = 2.5, sog = sek > 2) { if (!this.kann) return; const t = this.c.currentTime, b = this.bett.gain; this.stillBis = Math.max(this.stillBis, this.t + sek); this.musik.still(sek + 0.8); b.cancelScheduledValues(t); b.setTargetAtTime(0.03, t, Math.min(0.7, sek * 0.22)); b.setTargetAtTime(1, t + sek + 1.2, 1.6); this.vor_ = this.t; if (sog && !this.musik.sog(sek, this.innen, 0.4)) this._spiel(this.innen, 'sog', { t: sek - 1.35, v: 0.5 }); }
+  /** Der Schlag. v: 0.3 ein Zucken … 1 alles. Alles andere duckt sich darunter weg und kommt erst nach und nach zurück */
   schlag(v = 1) {
-    if (!this.kann) return; const c = this.c, t = c.currentTime, b = this.bett.gain, w = this.welt.gain, vor = this.vor_ && this.t - this.vor_ < 5 ? 0.012 : 0.075; v = klemm(v, 0.1, 1.1); b.cancelScheduledValues(t); b.setTargetAtTime(0, t, 0.012); b.setTargetAtTime(1, t + 1.6 + 1.6 * v, 1.5); w.cancelScheduledValues(t); w.setTargetAtTime(0.12, t, 0.014); w.setTargetAtTime(1, t + 0.5 + 0.7 * v, 0.7); this.stillBis = this.t + 1.5 + v;
-    if (!this._spiel(this.out, 'schlag', { t: vor, v: 0.38 + 0.72 * v, tempo: zw(0.94, 1.05) })) { for (const f of [55, 58.3, 277, 294, 311, 440, 466]) this._o(this.out, { t: vor, l: 1.5, v: (f < 80 ? 0.4 : 0.05) * v, f, f2: f * 0.94, art: f < 80 ? 'sine' : 'sawtooth' }); this._r(this.out, { t: vor, l: 0.7, v: 0.4 * v, f: 2400, f2: 300, Q: 0.6 }); } const h = c.createGain(); h.gain.value = 0.5 * v; h.connect(this.hall.ein); this._spiel(h, 'schlag', { t: vor, v: 0.6, tempo: 0.98 }); setTimeout(() => h.disconnect(), 5000); this.taub = Math.max(this.taub, v > 0.6 ? v : v * 0.35); this.vor_ = 0; this.schreck = 1;
+    if (!this.kann) return; const c = this.c, t = c.currentTime, b = this.bett.gain, w = this.welt.gain, vor = this.vor_ && this.t - this.vor_ < 5 ? 0.012 : 0.075; v = klemm(v, 0.1, 1.1); b.cancelScheduledValues(t); b.setTargetAtTime(0, t, 0.012); b.setTargetAtTime(1, t + 1.6 + 1.6 * v, 1.5); w.cancelScheduledValues(t); w.setTargetAtTime(0.12, t, 0.014); w.setTargetAtTime(1, t + 0.5 + 0.7 * v, 0.7); this.stillBis = this.t + 1.5 + v; this.musik.still(1.8 + v);
+    const g = c.createGain(), h = c.createGain(); g.connect(this.out); h.gain.value = 0.5; g.connect(h); h.connect(this.hall.ein); if (!this.musik.stoss(v, g, vor)) this._spiel(g, 'schlag', { t: vor, v: 0.38 + 0.72 * v, tempo: zw(0.94, 1.05) }); setTimeout(() => { g.disconnect(); h.disconnect(); }, 12000); this.taub = Math.max(this.taub, v > 0.6 ? v : v * 0.35); this.vor_ = 0; this.schreck = 1;
   }
-  schluss() { if (!this.kann) return; const t = this.c.currentTime; for (const x of [this.bett.gain, this.welt.gain]) { x.cancelScheduledValues(t); x.setTargetAtTime(0, t, 0.05); x.setTargetAtTime(1, t + 3.4, 1.6); } this.stillBis = this.t + 5; if (!this._spiel(this.out, 'schluss', { v: 1 })) this._o(this.out, { l: 3.8, v: 0.8, f: 61, f2: 27 }); this.taub = 1; }
+  /** Gefasst: ein letzter Schlag, und alles rutscht in die Tiefe */
+  schluss() { if (!this.kann) return; const t = this.c.currentTime; for (const x of [this.bett.gain, this.welt.gain]) { x.cancelScheduledValues(t); x.setTargetAtTime(0, t, 0.05); x.setTargetAtTime(1, t + 3.4, 1.6); } this.stillBis = this.t + 5; this.musik.still(6); this.musik.stoss(1, this.out); this._spiel(this.out, 'schluss', { v: 0.7 }); this.taub = 1; }
 
   // ──────────────────────────────────────────────────────────────────────── Dauerndes ──
 
@@ -166,6 +169,13 @@ export class Untenton {
   /** Musik zu etwas Besonderem, einer Fahrt oder einem Spiel: ge ist die Art (musik/stile.js), null beendet sie. Ist ein Stück aus, folgt nach kurzer Stille das nächste */
   stueck(ge, v = 0.5) { if (ge === (this.stGe ?? null)) { if (ge) { this.stV = v; this.stQ?.laut?.(v * (this.musikV ?? 1)); } return; } this.stGe = ge; this.stV = v; this.stT = 0; this.stQ?.halt?.(ge ? 1 : 2.5); this.stQ = null; if (ge) { this.lied?.halt?.(1.5); this._stueckLos(); } }
   _stueckLos() { const ge = this.stGe; if (!ge || !this.an || this._stL) return; this._stL = true; this._stueck(ge).then((s) => { this._stL = false; if (!this.an || this.stQ) return; if (this.stGe !== ge) { this._stueckLos(); return; } if (s) this.stQ = new Ablauf(this.c, this.innen, s.g, { bank: this.bank, leise: this.stV * (this.musikV ?? 1), ein: 1 }); }).catch(() => { this._stL = false; this.stT = 20; }); }
+  /**
+   * Hier unten kann man sich auch etwas wünschen (sound.js: wunsch). Unheimliches lässt die Spannung steigen, Stille nimmt die Musik heraus, alles andere spielt ein Stück
+   * @returns {Promise<{ genre: string, dauer: number }|null>}
+   */
+  async wunsch({ stimmung = 'ruhig', dauer = 0 } = {}) {
+    dauer = klemm(Number(dauer) || 0, 0, 3600); this.wunschBis = 0; if (this.gewuenscht) { this.gewuenscht = false; this.stueck(null); } this.dazu = 0; this.ohneBis = 0; if (stimmung === 'still') { this.ohneBis = this.t + (dauer || 90); return null; } if (stimmung === 'grusel') { this.dazu = 0.42; this.wunschBis = this.t + (dauer || 75); return { genre: 'unterwelt', dauer: dauer || 75 }; } const G = STIMMUNGEN[stimmung]; if (!G) return null; const ge = G[Math.floor(R() * G.length)]; this.gewuenscht = true; this.wunschBis = this.t + (dauer || 100); this.stueck(ge, 0.62); return { genre: ge, dauer: dauer || 100 };
+  }
   /** Lautstärke der Musik 0…1, getrennt von den Geräuschen */
   musikLaut(v) { this.musikV = klemm(v, 0, 1); this.lied?.laut?.(0.62 * this.musikV); this.stQ?.laut?.((this.stV ?? 0.5) * this.musikV); }
 
@@ -173,8 +183,8 @@ export class Untenton {
    * @param {number} dt @param {object} S { angst 0…1, jagt 0…1, weite 0 Stollen … 1 Halle, x, y, z, frei(): Ort für ein Geräusch oder null; dazu, wenn bekannt: ruhe: sicheres Zimmer, haus: im Haus, b: Blickrichtung }
    */
   update(dt, S) {
-    this.t += dt; if (!this.kann) return; const c = this.c, t = c.currentTime, a = S.angst, j = S.jagt || 0, still = this.t < this.stillBis; this.s.kopfOrt = [S.x, S.z]; this.kopf = [S.x, S.y, S.z]; if (this._raumT === undefined || this.t - this._raumT > 2) this.hall.setz(S.weite > 0.35 ? 'hoehle' : S.weite < 0.02 ? 'gang' : 'stollen', 0.8 + 0.8 * S.weite); if (this.stGe && (!this.stQ || this.stQ.zu) && (this.stT = (this.stT || 0) - dt) < 0) { this.stQ = null; this.stT = 6; this._stueckLos(); } this.hall.schau(); this._dauerWeg(); if (this.K && this.t - this.K.t > 0.6) this._korbWeg(); this._zuflucht(dt, !!S.ruhe && !j);
-    const mv = (this.musikV ?? 1) * (1 - this.sicher); this.musik.update(dt, still ? Math.min(a, 0.1) : a, j, mv); if ((this._g = (this._g || 0) - dt) < 0) { this._g = 0.2; this.grund.gain.setTargetAtTime((0.016 + 0.04 * a) * (1 - 0.8 * this.sicher), t, 1.2); this.osz[1].frequency.setTargetAtTime(33 + 0.35 * Math.sin(this.t * 0.17) + 0.3 * Math.sin(this.t * 0.071) + 2.4 * a, t, 1); this.luft.gain.setTargetAtTime((S.haus ? 0.2 : 0.42) + 0.5 * S.weite + 0.12 * Math.sin(this.t * 0.21) + 0.2 * a, t, 1.5); this.luftF.frequency.setTargetAtTime(500 + 900 * S.weite + 500 * a, t, 1);
+    this.t += dt; if (!this.kann) return; if (this.wunschBis && this.t > this.wunschBis) { this.wunschBis = 0; this.dazu = 0; if (this.gewuenscht) { this.gewuenscht = false; this.stueck(null); } } const c = this.c, t = c.currentTime, a = Math.max(S.angst, this.dazu ? klemm(S.angst + this.dazu, 0, 0.78) : 0), j = S.jagt || 0, still = this.t < this.stillBis; this.s.kopfOrt = [S.x, S.z]; this.kopf = [S.x, S.y, S.z]; if (this._raumT === undefined || this.t - this._raumT > 2) this.hall.setz(S.weite > 0.35 ? 'hoehle' : S.weite < 0.02 ? 'gang' : 'stollen', 0.8 + 0.8 * S.weite); if (this.stGe && (!this.stQ || this.stQ.zu) && (this.stT = (this.stT || 0) - dt) < 0) { this.stQ = null; this.stT = 6; this._stueckLos(); } this.hall.schau(); this._dauerWeg(); if (this.K && this.t - this.K.t > 0.6) this._korbWeg(); this._zuflucht(dt, !!S.ruhe && !j);
+    const mv = (this.musikV ?? 1) * (1 - this.sicher) * (this.t < (this.ohneBis || 0) && !j ? 0 : 1) * (this.stQ && !this.stQ.zu ? 0.25 : 1); this.musik.update(dt, still ? Math.min(a, 0.1) : a, j, mv); if ((this._g = (this._g || 0) - dt) < 0) { this._g = 0.2; this.luft.gain.setTargetAtTime((S.haus ? 0.2 : 0.42) + 0.5 * S.weite + 0.12 * Math.sin(this.t * 0.21) + 0.2 * a, t, 1.5); this.luftF.frequency.setTargetAtTime(500 + 900 * S.weite + 500 * a, t, 1);
       // Nach dem Schreck und bei großer Angst: Watte in den Ohren, ein Sausen, das eigene Herz
       this.taub = Math.max(0, this.taub - 0.2 * 0.2, a > 0.9 ? Math.min(0.45, this.taub + 0.02) : 0); const q = this.taub ** 1.2; this.watte.frequency.setTargetAtTime(19000 * (1 - q) ** 2.6 + 900 * q, t, q > 0.5 ? 0.16 : 0.6); this.pfeif.gain.setTargetAtTime(1.5 * Math.max(0, q - 0.12), t, q > 0.5 ? 0.5 : 1.2); }
     if ((this.tropfT -= dt) < 0) { this.tropfT = zw(1.2, 6) * (S.haus ? 4 : 1); const p = !S.ruhe && S.frei?.(); if (p) this.tropfen(...p); }
@@ -183,7 +193,7 @@ export class Untenton {
     this.schreck = Math.max(0, (this.schreck || 0) - dt * 0.09); const h = Math.max(0, (a - 0.42) / 0.58, this.schreck * 0.9); if (h > 0.02 && (this.herzT -= dt) < 0) { this.herzT = 60 / (62 + 78 * h); const v = 0.1 + 0.66 * h; this._spiel(this.innen, 'herz', { v, wie: 0 }); this._spiel(this.innen, 'herz', { t: 0.27 - 0.09 * h, v: v * 0.62, wie: 1 }); }
   }
   dispose() {
-    if (!this.an) return; const t = this.c.currentTime; this.out.gain.cancelScheduledValues(t); this.out.gain.setTargetAtTime(0, t, 0.5); this.an = false; this._ab?.(); this._dauerWeg(true); this._korbWeg(); this.stGe = null; this.stQ?.halt?.(1.2); this.lied?.halt?.(1.2); const H = this.geliehen; if (H) { try { H.input.disconnect(); } catch { /* war nie verbunden */ } H.ok = true; H.kind = null; }
-    setTimeout(() => { for (const weg of [...this.wege]) weg(); for (const o of this.osz) { try { o.stop(); } catch { /* schon still */ } o.disconnect(); } this.musik.ende(); this.hall.ende(); for (const x of [this.out, this.watte, this.welt, this.bett, this.innen, this.grund, this.luft, this.luftF, this.pfeif, ...this.fest]) try { x.disconnect(); } catch { /* schon weg */ } if (this.eigen_) this.bank.ende(); }, 3000);
+    if (!this.an) return; if (this.s.unten === this) this.s.unten = null; const t = this.c.currentTime; this.out.gain.cancelScheduledValues(t); this.out.gain.setTargetAtTime(0, t, 0.5); this.an = false; this._ab?.(); this._dauerWeg(true); this._korbWeg(); this.stGe = null; this.stQ?.halt?.(1.2); this.lied?.halt?.(1.2); const H = this.geliehen; if (H) { try { H.input.disconnect(); } catch { /* war nie verbunden */ } H.ok = true; H.kind = null; }
+    setTimeout(() => { for (const weg of [...this.wege]) weg(); for (const o of this.kreise) { try { o.stop(); } catch { /* schon still */ } o.disconnect(); } this.musik.ende(); this.hall.ende(); for (const x of [this.out, this.watte, this.welt, this.bett, this.innen, this.luft, this.luftF, this.pfeif, ...this.fest]) try { x.disconnect(); } catch { /* schon weg */ } if (this.eigen_) this.bank.ende(); }, 3000);
   }
 }
