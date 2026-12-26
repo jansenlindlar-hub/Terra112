@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { baue } from '../../app/src/features/genesis/bauhuette/entwuerfe.js';
 import { zufall } from '../../app/src/features/genesis/bauhuette/werkzeug.js';
-import { erfinde, erklaere, nenne, pruefePlan, setze } from '../../app/src/features/genesis/schoepfung/erfinder.js';
+import { erfinde, erklaere, muessig, nenne, pruefePlan, setze, speist } from '../../app/src/features/genesis/schoepfung/erfinder.js';
 import { pruefe } from '../../app/src/features/genesis/schoepfung/gedanke.js';
 import { laeuft } from '../../app/src/features/genesis/schoepfung/triebwerk.js';
 import { verstehe } from '../../app/src/features/genesis/schoepfung/verstand.js';
@@ -22,7 +22,7 @@ const WUENSCHE = [
 test('Erfinder: Zweck und Kraft kommen aus dem Satz und stecken im fertigen Bauwerk', () => {
   for (const [satz, wirkung, kraft, teil] of WUENSCHE) {
     const a = lies(satz); assert.equal(a?.art, 'erfindung', `${satz}: ${JSON.stringify(a)}`); assert.ok(a.tut.includes(wirkung), `${satz}: soll ${wirkung}, liest ${a.tut}`); if (kraft) assert.deepEqual(a.von, [kraft], satz);
-    for (let s = 0; s < 4; s++) { const r = erfinde({ tut: a.tut, von: a.von, form: a.form, mit: a.mit || [] }, {}, zufall(900 + s * 17), { versuche: 160 }); assert.ok(r, `${satz}: kein Entwurf`); const p = r.plan; assert.ok(p.n.some((t) => WT[t].gibt.includes(wirkung)), `${satz}: ${p.n} gibt kein ${wirkung}`); if (kraft) assert.ok(p.n.some((t) => WT[t].braucht.includes(kraft)), `${satz}: ${p.n} nutzt keinen ${kraft}`); if (teil) assert.ok(p.n.includes(teil), `${satz}: ${p.n} ohne ${teil}`); assert.deepEqual(pruefePlan(JSON.parse(JSON.stringify(p))).n, p.n, 'übersteht das Speichern'); assert.ok(nenne(p).de.length > 3 && erklaere(p).length > 10); }
+    for (let s = 0; s < 4; s++) { const r = erfinde({ tut: a.tut, von: a.von, form: a.form, mit: a.mit || [] }, {}, zufall(900 + s * 17), { versuche: 160 }); assert.ok(r, `${satz}: kein Entwurf`); const p = r.plan; assert.ok(p.n.some((t) => WT[t].gibt.includes(wirkung)), `${satz}: ${p.n} gibt kein ${wirkung}`); if (kraft) assert.ok(speist(p, kraft, a.tut), `${satz}: ${p.n} wird nicht von ${kraft} angetrieben`); assert.equal(muessig(p, a.tut), 0, `${satz}: ${p.n} hat ein Teil, das für niemanden arbeitet`); if (teil) assert.ok(p.n.includes(teil), `${satz}: ${p.n} ohne ${teil}`); assert.deepEqual(pruefePlan(JSON.parse(JSON.stringify(p))).n, p.n, 'übersteht das Speichern'); assert.ok(nenne(p).de.length > 3 && erklaere(p).length > 10); }
   }
 });
 
