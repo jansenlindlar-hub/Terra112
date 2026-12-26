@@ -79,6 +79,7 @@ export class Portale {
       else if (z.art === 'meer') await S.insMeer();
       else if (z.art === 'ort') { const O = sp.O?.alle || [], o = O.find((q) => q.id === z.id) || O.filter((q) => !sp.s.entdeckt[q.id])[0] || O[Math.floor(Math.random() * O.length)]; if (S.place?.welt) await S.welten.hinein(null, { still: true }); if (o) await sp.reise(o); }
       else if (z.art === 'ding') { const q = S.bauh.s.L.find((x) => x.i === z.i); if (q) await this._hin(q.x + Math.sin(q.d) * (q.R + 6), q.z + Math.cos(q.d) * (q.R + 6), Math.atan2(-Math.sin(q.d), Math.cos(q.d))); }
+      else if (z.art === 'punkt') { const P = S.app.player.pos, a = Math.atan2(P.x - z.x, P.z - z.z), r = (z.r || 6) + 5; await this._hin(z.x + Math.sin(a) * r, z.z + Math.cos(a) * r, Math.atan2(-Math.sin(a), Math.cos(a))); }
       else if (z.art === 'erde') await this._erde(z);
     } finally { S.geht = false; }
   }

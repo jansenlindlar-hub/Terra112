@@ -259,7 +259,7 @@ export const ALLTAG = {
   koch: 'baecker konditor pizzabaecker',
   polizist: 'kommissar waechter tuersteher zoellner',
   bauer_: 'winzer imker foerster fischer angler',
-  ritter: 'soldat krieger kaempfer soeldner general feldherr leibwache',
+  ritter: 'wache wachen waechter waechterin wachmann wachposten torwache torwaechter soldat krieger kaempfer soeldner general feldherr leibwache',
   pirat: 'kapitaen seeraeuber freibeuter korsar',
   zauberer: 'magier druide merlin alchemist zauberkuenstler schamane',
   hexe: 'wahrsagerin zauberin',

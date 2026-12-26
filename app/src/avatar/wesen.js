@@ -129,6 +129,8 @@ export function createWesen({ plan = KRAKE, kleider = [], gross = 1, scene = 'wo
     tarne(k = 1, rgb = null) { if (rgb) U.uTa.value.set(rgb[0], rgb[1], rgb[2], G.hoehe); tn.hand = Number(k) > 0.5; },
     /** Zeichen von unten: k 0…1. Dunkle Adern wachsen von den Spitzen zum Kopf und glimmen, das eigene Licht wird rot; geht es zurück, heilt die Haut */
     zeichen(k = 0) { zeichenZ = klemm(Number(k) || 0, 0, 1); },
+    /** Höchster Punkt von Rumpf und Kopf in der Welt, in der Haltung dieses Bildes: Dort sitzt, wer mitreitet. @returns {number[]|null} */
+    scheitel() { if (!B) return null; let b = 0, h = -1e9; for (const k of G.frei ? [G.rumpf, G.kopf] : [G.rumpf]) for (let i = 0; i < k.n; i++) { const o = (k.o + i) * 3, d = k.dicke(i / (k.n - 1)), y = B.X[o + 1] + Math.min(d[0], d[1]) * 0.92; if (y > h) { h = y; b = o; } } const g = self.masstab; return [g * (B.px + B.X[b]), g * (B.py + h) + 0.09, g * (B.pz + B.X[b + 2])]; },
     /** Sich schmal machen für enge Gänge: k 0…1 */
     eng(k = 1) { if (B) B.engZ = klemm(Number(k) || 0, 0, 1); },
     /** Zum Prüfen: einen Einfall jetzt haben */

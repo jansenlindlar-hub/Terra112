@@ -142,7 +142,7 @@ export class TerraApp {
     this.globe.setView(lastVisit ? lastVisit.lat : 28, lastVisit ? lastVisit.lon : -new Date().getTimezoneOffset() / 4);
 
     this.sound = new Soundscape(); bus.emit('gestalt', { wesen: !!this.avatars.krake, hoehe: this.avatars.hoehe });       // der Klang fragt, wer da unterwegs ist
-    this.sound.enabled = this.settings.sound; this.sound.stimmLaut(this.settings.stimme ?? 1);
+    this.sound.enabled = this.settings.sound; this.sound.stimmLaut(this.settings.stimme ?? 1); this.sound.gesamt(this.settings.laut ?? 1);
 
     this.input = new Input({ surface: $('touch'), stick: $('stick'), rail: $('rail') });
     this.input.onFirstGesture = () => this.sound.start();

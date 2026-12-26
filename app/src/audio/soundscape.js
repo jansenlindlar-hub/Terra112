@@ -52,7 +52,7 @@ export class Soundscape {
     this.water = c.createBiquadFilter(); this.water.type = 'lowpass'; this.water.frequency.value = 20000; this.water.Q.value = 0.4;
     // Wer spricht, hat Vorrang: Alles andere läuft über „leiser“ und macht Platz, solange jemand in der Nähe redet (platz). Was selbst unter
     // Wasser klingt, ein Riff etwa, geht am Filter vorbei gleich dorthin
-    this.leiser = c.createGain(); this.master.connect(this.water); this.water.connect(this.leiser); this.leiser.connect(limit); limit.connect(c.destination);
+    this.leiser = c.createGain(); this.master.connect(this.water); this.water.connect(this.leiser); this.leiser.connect(limit); this.regler = c.createGain(); this.regler.gain.value = this.gesV ?? 1; limit.connect(this.regler); this.regler.connect(c.destination);
     // Stimmen haben ihren eigenen Weg am Filter des Wassers vorbei: Brummen weg, Sprachhöhen heraus, Leises und Lautes
     // angeglichen, zuletzt der Regler aus den Einstellungen
     this.stimmen = c.createGain(); this.stimmRegler = c.createGain(); this.stimmRegler.gain.value = this._stimmPegel();
@@ -113,6 +113,9 @@ export class Soundscape {
   }
 
   // ── Stimmen (stimme/stimme.js): lauter und leiser, und Platz für den, der spricht
+
+  /** Alles lauter oder leiser („Lauter“, „Zu laut“): 1 wie gemischt */
+  gesamt(v) { this.gesV = Number.isFinite(Number(v)) ? Math.min(1.7, Math.max(0, Number(v))) : 1; if (this.regler) this.regler.gain.setTargetAtTime(this.gesV, this.ctx.currentTime, 0.08); }
 
   /** Lautstärke der Stimmen: 0 stumm, 1 normal, 2 doppelt so laut */
   stimmLaut(v) {

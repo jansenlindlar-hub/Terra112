@@ -17,7 +17,7 @@ import { STROM_GLSL } from '../../render/stroemung.js';
 import { Siedlung } from './siedlung.js';
 import { Rasen } from './rasen.js';
 import { einstimmen } from './farbklang.js';
-import { gewand, lage, rauschen } from './stoff.js';
+import { gewand, lage, rauschen, FAERB, faerbU } from './stoff.js';
 import { allee, belaube, gestruepp, haine, pflanze } from './haine.js';
 import { LAUB_FARBE, LAUB_MAIN, LAUB_NORMAL, LAUB_VERTEX, laubPars, laubTiefe, laubbild } from './laub.js';
 import { KLEID, KLEID_PARS, OHNE } from './kleid.js';
@@ -72,12 +72,12 @@ const GLOW = HAUT + 'totalEmissiveRadiance += diffuseColor.rgb * uKind.z * (0.04
 // paar Lampen setzt, bekommt Lampen; ganze Wände aus Leuchtstein glimmen nur
 const LAMPE = HAUT + 'float gLampe = clamp((1.0 - diffuseColor.a) * 2.0, 0.0, 1.0); diffuseColor.a = 1.0;\ntotalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.0, 0.66, 0.3), 0.5) * gLampe * (0.05 + 0.5 * uNight);\n';
 
-const CARD_PARS = 'attribute vec4 aAt;\nattribute vec4 aHow;\nuniform float uTime;\nuniform float uWind;\nvarying vec2 vCard;\nvarying vec2 vTile;\nvarying float vGlow;\n';   // aAt: Ort, Größe · aHow: Kachel, Spiegelung, Zufall, Leuchten (bei Laub + 2)
+const CARD_PARS = 'attribute vec4 aAt;\nattribute vec4 aHow;\nuniform float uTime;\nuniform float uWind;\nvarying vec2 vCard;\nvarying vec2 vTile;\nvarying float vGlow;\nvarying float vFa;\n';   // aAt: Ort, Größe · aHow: Kachel, Spiegelung, Zufall, Leuchten + 2 × Art der Wunschfarbe + 6, wo es Laub ist
 const CARD_BEGIN = /* glsl */ `
 vec3 cR = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
 float cW = sin(uTime * 1.25 + dot(aAt.xz, vec2(0.13, 0.17))) * position.y * position.y * 0.03 * uWind;
 vec3 transformed = aAt.xyz + cR * ((position.x * aHow.y + cW) * aAt.w) + vec3(0.0, position.y * aAt.w, 0.0);
-vCard = vec2(position.x + 0.5, position.y); vTile = vec2(mod(aHow.x, ${COLS}.0), floor(aHow.x / ${COLS}.0)); vGlow = aHow.w;
+vCard = vec2(position.x + 0.5, position.y); vTile = vec2(mod(aHow.x, ${COLS}.0), floor(aHow.x / ${COLS}.0)); float cL = step(5.9, aHow.w), cA = aHow.w - 6.0 * cL; vFa = floor(cA * 0.5 + 1e-3); vGlow = cA - 2.0 * vFa; vFa += 3.0 * cL;
 `;
 
 /**
@@ -97,6 +97,8 @@ export class Felder extends Map {
 }
 /** Was grün ist und eine Wunschfarbe annimmt (stoff.js · faerbU); Steine, Tiere und Gebilde behalten ihre */
 const GRUEN = new Set(['pflanze', 'strauch', 'baum']);
+/** Welche Wunschfarbe: 0 keine, 1 wie Bäume und Sträucher, 2 wie Blumen */
+const wunschArt = (a) => (a.dom === 'bauwerk' || !GRUEN.has(a.art) ? 0 : a.art === 'pflanze' && a.height < 1.7 ? 2 : 1);
 
 export class Flora {
   /** @param {object} o { scene, engine, h: (x, z) → Höhe, level: Höhe des Wasserspiegels – von dort rechnen die Arten, seed, heim: {x, z}, wo die Familie zu Hause ist } */
@@ -112,6 +114,9 @@ export class Flora {
 
   /** Eine Welt ohne Gras und Haine: Eis, Lava, Mond (schoepfung/welten.js) */
   kahl() { this.rasen?.dispose(); this.rasen = null; }
+
+  /** Wie viel von selbst wächst, als Faktor: Bäume und Sträucher, Blumen (schoepfung · „mehr Bäume“). Was steht, bleibt, bis sein Feld neu gesät ist */
+  setMenge(b = 1, l = 1) { if ((this.menge?.[1] ?? 1) === b && (this.menge?.[2] ?? 1) === l) return; this.menge = [1, b, l]; for (const c of this.cells) c.clear(); this._clock = 0; }
 
   get scale() { return this.engine.floraReach ?? BEWUCHS[this.engine.level]; }
 
@@ -144,13 +149,13 @@ export class Flora {
     this.at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.how = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); this.at.setUsage(THREE.DynamicDrawUsage); this.how.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aAt', this.at); g.setAttribute('aHow', this.how); g.instanceCount = 0;
     const mat = gewand(base({ alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85 }), {
-      key: 'gen-card', faerb: 'P', uniforms: { ...this.shared, tKinds: { value: this.rt.texture } }, vertexPars: CARD_PARS, vertexBegin: CARD_BEGIN,
-      fragmentPars: '#define GW_RUECK vec3(0.0, 0.0, 1.0)\nuniform sampler2D tKinds;\nvarying vec2 vCard;\nvarying vec2 vTile;\nvarying float vGlow;\n',
+      key: 'gen-card', uniforms: { ...this.shared, ...faerbU, tKinds: { value: this.rt.texture } }, vertexPars: CARD_PARS, vertexBegin: CARD_BEGIN,
+      fragmentPars: '#define GW_RUECK vec3(0.0, 0.0, 1.0)\nuniform sampler2D tKinds;\nuniform vec4 uFaerbP, uFaerbL;\nvarying vec2 vCard;\nvarying vec2 vTile;\nvarying float vGlow;\nvarying float vFa;\n',
       fragmentColor: /* glsl */ `
 vec2 cu = (vTile + mix(vec2(${(3 / TILE).toFixed(5)}), vec2(${(1 - 3 / TILE).toFixed(5)}), clamp(vCard, 0.0, 1.0))) / vec2(${COLS}.0, ${ROWS}.0);
-vec4 cc = texture2D(tKinds, cu); diffuseColor.a = cc.a; diffuseColor.rgb *= cc.rgb * cc.rgb / max(cc.a * cc.a, 0.05); tSkyVis = (0.5 + 0.5 * vCard.y) * (1.0 - 0.4 * vKarte.y)${isPBR() ? '' : ' * 1.7'}; gwSpec = 0.4; gwDurch = 0.5;          // die sparsame Stufe kennt keinen Widerschein
-float cL = step(1.5, vGlow), cG = vGlow - 2.0 * cL; if (cL > 0.5) { vec2 cM = vCard - vec2(0.5, 0.55); gwDuenn = 0.6 + 1.6 * min(dot(cM, cM), 0.25); gwDurch = 0.1; gwSpec = 0.12; tNormalW = uSunDir * 0.36; }          // Laub (2 + Leuchten): Licht von der Seite greift um die Krone herum, Gegenlicht scheint durch sie, am Rand am meisten
-totalEmissiveRadiance += diffuseColor.rgb * (cG * (0.04 + 0.62 * uNight) + uNight * 0.16 * vCard.y * vCard.y * (0.3 + 1.1 * diffuseColor.rgb));`,
+vec4 cc = texture2D(tKinds, cu); diffuseColor.a = cc.a; diffuseColor.rgb *= cc.rgb * cc.rgb / max(cc.a * cc.a, 0.05); float cL = step(2.5, vFa), cF = vFa - 3.0 * cL; if (cF > 1.5) { ${FAERB('uFaerbL')} } else if (cF > 0.5) { ${FAERB('uFaerbP')} } tSkyVis = (0.5 + 0.5 * vCard.y) * (1.0 - 0.4 * vKarte.y)${isPBR() ? '' : ' * 1.7'}; gwSpec = 0.4; gwDurch = 0.5;          // die sparsame Stufe kennt keinen Widerschein
+if (cL > 0.5) { vec2 cM = vCard - vec2(0.5, 0.55); gwDuenn = 0.6 + 1.6 * min(dot(cM, cM), 0.25); gwDurch = 0.1; gwSpec = 0.12; tNormalW = uSunDir * 0.36; }          // Laub: Licht von der Seite greift um die Krone herum, Gegenlicht scheint durch sie, am Rand am meisten
+totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uNight * 0.16 * vCard.y * vCard.y * (0.3 + 1.1 * diffuseColor.rgb));`,
       // beleuchtet wie eine runde Krone, nicht wie eine Tafel; Laub ist ganz Kugel: Kommt die Sonne von der Seite, liegt eine Hälfte im Licht
       fragmentNormal: 'normal = normalize(vec3((vCard.x - 0.5) * 1.3, (vCard.y - 0.35) * 1.1 + 0.25, 0.75));\nif (cL > 0.5) { vec2 cK = vec2((vCard.x - 0.5) * 1.8, (vCard.y - 0.45) * 0.9 + 0.2); normal = normalize(vec3(cK, sqrt(max(0.06, 1.0 - dot(cK, cK))))); }\n',
     });
@@ -202,9 +207,9 @@ totalEmissiveRadiance += diffuseColor.rgb * (cG * (0.04 + 0.62 * uNight) + uNigh
       if (haus) { p = p.slice(); if (!a.ort_) for (let i = 1; i < p.length; i += 3) if (p[i] < 0.02) p[i] = -3; const n = p.length / 3, q = new Uint8Array(n * 4); let hell = 0; for (let i = 0; i < n; i++) hell += m.lampe?.[i] || 0; const kraft = Math.round(127 * Math.min(1, (0.1 * n) / (hell + 1))); for (let i = 0; i < n; i++) { q[i * 4] = c[i * 3]; q[i * 4 + 1] = c[i * 3 + 1]; q[i * 4 + 2] = c[i * 3 + 2]; q[i * 4 + 3] = m.lampe?.[i] ? 255 - kraft : 255; } c = q; }
       g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, c.length / (p.length / 3), true)); if (laub) g.setAttribute('aBlatt', new THREE.BufferAttribute(m.blatt || new Uint8Array((p.length / 3) * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(haus ? m.index : richte(m.index, p, m.normal), 1)); return g;
     };
-    const mat = gewand(base({ vertexColors: true, side: haus ? THREE.FrontSide : THREE.DoubleSide, roughness: a.art === 'pflanze' ? 0.72 : 0.85, ...(laub ? { alphaTest: 0.42 } : {}) }), { key: haus ? 'gen-haus' : GRUEN.has(a.art) ? 'gen-kind-p' : 'gen-kind', faerb: !haus && GRUEN.has(a.art) ? 'P' : null, uniforms: { ...this.shared, uKind: kind, uForm: form, uStoff: { value: a.stoff || 0 }, uKlA: { value: a.klA || OHNE }, uKlB: { value: a.klB || OHNE }, ...(laub ? { tLaub: { value: this.laub.texture } } : {}) }, vertexPars: WIND_PARS, vertexBegin: MESH_BEGIN, fragmentPars: `uniform vec4 uKind;\nuniform vec4 uForm;\nvarying vec4 vLok;\n${KLEID_PARS}`, fragmentColor: (haus ? LAMPE : GLOW) + KLEID, ...(laub ? { key: GRUEN.has(a.art) ? 'gen-laub-p' : 'gen-laub', fragmentNormal: LAUB_NORMAL, vertexPars: `${WIND_PARS}${LAUB_VERTEX}varying vec3 vAus;\n`, vertexMain: LAUB_MAIN, fragmentPars: `#define GW_LAUB\nuniform vec4 uKind;\nuniform vec4 uForm;\nvarying vec4 vLok;\nvarying vec3 vAus;\n${laubPars(isPBR())}${KLEID_PARS}`, fragmentColor: GLOW + KLEID + LAUB_FARBE + (isPBR() ? '' : 'tSkyVis *= 1.7;\n') } : {}) });
+    const mat = gewand(base({ vertexColors: true, side: haus ? THREE.FrontSide : THREE.DoubleSide, roughness: a.art === 'pflanze' ? 0.72 : 0.85, ...(laub ? { alphaTest: 0.42 } : {}) }), { key: haus ? 'gen-haus' : ['gen-kind', 'gen-kind-p', 'gen-kind-l'][wunschArt(a)], faerb: haus ? null : [null, 'P', 'L'][wunschArt(a)], uniforms: { ...this.shared, uKind: kind, uForm: form, uStoff: { value: a.stoff || 0 }, uKlA: { value: a.klA || OHNE }, uKlB: { value: a.klB || OHNE }, ...(laub ? { tLaub: { value: this.laub.texture } } : {}) }, vertexPars: WIND_PARS, vertexBegin: MESH_BEGIN, fragmentPars: `uniform vec4 uKind;\nuniform vec4 uForm;\nvarying vec4 vLok;\n${KLEID_PARS}`, fragmentColor: (haus ? LAMPE : GLOW) + KLEID, ...(laub ? { key: ['gen-laub', 'gen-laub-p', 'gen-laub-l'][wunschArt(a)], fragmentNormal: LAUB_NORMAL, vertexPars: `${WIND_PARS}${LAUB_VERTEX}varying vec3 vAus;\n`, vertexMain: LAUB_MAIN, fragmentPars: `#define GW_LAUB\nuniform vec4 uKind;\nuniform vec4 uForm;\nvarying vec4 vLok;\nvarying vec3 vAus;\n${laubPars(isPBR())}${KLEID_PARS}`, fragmentColor: GLOW + KLEID + LAUB_FARBE + (isPBR() ? '' : 'tSkyVis *= 1.7;\n') } : {}) });
     const inst = (g, n) => { const m = new THREE.InstancedMesh(g, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = true; m.nah = -1; m.klein = !!this.rasen && height < 1.7; m.onBeforeShadow = NUR_NAH; m.onAfterShadow = WIEDER; m.castShadow = a.ort_ ? a.schatten : a.ort !== 'himmel' && height > (this.rasen ? 0.8 : 0.3); if (laub) m.customDepthMaterial = this.laubTiefe; this.group.add(m); return m; };
-    const k = { id: a.id, sig: a.quelltext + a.dichte + a.name, a, tile, cls, height, radius, size, kind, laub, glow: Math.min(1, a.glow || 0), schein: Math.min(1, a.glow || 0) + (laub ? 2 : 0), krone: a.krone ?? (netz[0] !== Z.mesh ? 1 : 0), full: inst(geo(netz[0]), MAX_FULL), lod: inst(geo(netz[1]), MAX_LOD), dichte: a.dichte, gang: a.gang || null, geb: !!this.rasen && a.dom === 'gebilde' && !!a.gang, himmel: !!this.rasen && a.ort === 'himmel', mal: Math.min(1, RMASS / Math.max(height, radius * 2)), haus, geist: a.geist || 0, solid: haus || a.gang ? 0 : a.art !== 'pflanze' ? radius * 0.85 : height > 3 ? Math.min(0.5, radius * 0.12 + 0.08) : 0, tris: netz.map((m) => m.index.length / 3), seed: hash(a.id.length, a.id.charCodeAt(0), a.id.charCodeAt(a.id.length - 1)) };
+    const k = { id: a.id, sig: a.quelltext + a.dichte + a.name, wa: wunschArt(a), a, tile, cls, height, radius, size, kind, laub, glow: Math.min(1, a.glow || 0), schein: Math.min(1, a.glow || 0) + 2 * wunschArt(a) + (laub ? 6 : 0), krone: a.krone ?? (netz[0] !== Z.mesh ? 1 : 0), full: inst(geo(netz[0]), MAX_FULL), lod: inst(geo(netz[1]), MAX_LOD), dichte: a.dichte, gang: a.gang || null, geb: !!this.rasen && a.dom === 'gebilde' && !!a.gang, himmel: !!this.rasen && a.ort === 'himmel', mal: Math.min(1, RMASS / Math.max(height, radius * 2)), haus, geist: a.geist || 0, solid: haus || a.gang ? 0 : a.art !== 'pflanze' ? radius * 0.85 : height > 3 ? Math.min(0.5, radius * 0.12 + 0.08) : 0, tris: netz.map((m) => m.index.length / 3), seed: hash(a.id.length, a.id.charCodeAt(0), a.id.charCodeAt(a.id.length - 1)) };
     this._picture(k); if (a.ort_) { this.kinds.push(k); return k; } this.kinds.push(k); this.cells[cls].clear(); this._himmelNeu(); this._siedeln();
     return k;
   }
@@ -217,7 +222,7 @@ totalEmissiveRadiance += diffuseColor.rgb * (cG * (0.04 + 0.62 * uNight) + uNigh
     for (let i = 0; i < this.kinds.length; i++) {
       const k = this.kinds[i]; if (k.cls !== cls || k.himmel || k.haus || k.geist || k.a.hain || (k.a.dom === 'mensch' && this.dorf.haus.length)) continue;
       let s = hash(cx, cz, k.seed + k.tile * 7919); const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; };
-      const want = Math.min(k.dichte * ha * (!this.rasen ? 1 : !k.geb ? 1.7 : k.a.ort === 'wasser' ? 0.16 : 0.7), 260), n = Math.floor(want + rnd()), gf = [0.021, 0.034, 0.055, 0.085][cls], gs = (k.seed % 997) * 0.37;
+      const want = Math.min(k.dichte * ha * (this.menge?.[k.wa] ?? 1) * (!this.rasen ? 1 : !k.geb ? 1.7 : k.a.ort === 'wasser' ? 0.16 : 0.7), 260), n = Math.floor(want + rnd()), gf = [0.021, 0.034, 0.055, 0.085][cls], gs = (k.seed % 997) * 0.37;
       for (let j = 0; j < n; j++) {
         const x = (cx + rnd()) * C.cell, z = (cz + rnd()) * C.cell, r1 = rnd(), r2 = rnd(), r3 = rnd(), Y = h(x, z), y = Y - this.level;
         if (this.heim && k.a.stimmung === 1 && k.height > 1.2 && this.rasen && Math.hypot(x - this.heim.x, z - this.heim.z) < 480 + 240 * r3) continue;      // Unheimliches beginnt erst dort, wo man es suchen geht
@@ -233,12 +238,12 @@ totalEmissiveRadiance += diffuseColor.rgb * (cG * (0.04 + 0.62 * uNight) + uNigh
       }
     }
     if (cls === 0 && this.rasen) {
-      const B = [0, 1, 2, 3, 4].map((i) => this.kinds.findIndex((k) => k.a.hain === i + 1)), nimm = (x, y, z, g, dreh, art, rang) => { if (B[art] >= 0 && !this.schneise?.(x, z, 4.5 * g)) out.push(x, y, z, g, dreh, B[art], rang, 0); }; let s = hash(cx, cz, 77); const x0 = cx * C.cell, z0 = cz * C.cell;
+      const B = [0, 1, 2, 3, 4].map((i) => this.kinds.findIndex((k) => k.a.hain === i + 1)), mB = this.menge?.[1] ?? 1, nimm = (x, y, z, g, dreh, art, rang) => { if (B[art] < 0 || this.schneise?.(x, z, 4.5 * g)) return; if (mB === 1) { out.push(x, y, z, g, dreh, B[art], rang, 0); return; } const w = (hash(Math.round(x * 4), Math.round(z * 4), 59) >>> 0) / 4294967296; for (let e = 0; e + w < mB; e++) { const a = w * 6.283 + e * 2.4, r = e ? 4.2 + 2.6 * w : 0, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, Y = e ? h(X, Z) - 0.2 : y; if (e && (Y - this.level < 0.6 || (this.frei && !this.frei(X, Z, 0.5)) || this.dorf.zu(X, Z, 2))) continue; out.push(X, Y, Z, e ? g * (0.72 + 0.3 * w) : g, dreh + e, B[art], rang, 0); } }; let s = hash(cx, cz, 77); const x0 = cx * C.cell, z0 = cz * C.cell;
       if (B.some((i) => i >= 0)) { pflanze({ x0, z0, w: C.cell, h, level: this.level, frei: (x, z, r) => !this.frei || this.frei(x, z, r * 0.45), zu: (x, z, r) => this.dorf.zu(x, z, r, true), r: () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; } }, nimm); for (const o of lage.orte?.alle || []) if (Math.abs(o.x - x0 - C.cell / 2) < o.R + 240 && Math.abs(o.z - z0 - C.cell / 2) < o.R + 240) allee(o, h, this.level, (x, y, z, ...a) => { if (x >= x0 && x < x0 + C.cell && z >= z0 && z < z0 + C.cell && !this.dorf.zu(x, z, 2)) nimm(x, y, z, ...a); }); }
     }
-    if (cls === 1 && this.rasen) { const B = [6, 7].map((i) => this.kinds.findIndex((k) => k.a.hain === i)); let s = hash(cx, cz, 191); if (B[0] >= 0 && B[1] >= 0) gestruepp({ x0: cx * C.cell, z0: cz * C.cell, w: C.cell, h, level: this.level, frei: (x, z, r) => !this.frei || this.frei(x, z, r * 0.4), zu: (x, z, r) => this.dorf.zu(x, z, r, true), r: () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; } }, (x, y, z, g, dreh, art, rang) => { if (!this.schneise?.(x, z, 2 * g)) out.push(x, y, z, g, dreh, B[art], rang, 0); }); }
+    if (cls === 1 && this.rasen) { const B = [6, 7].map((i) => this.kinds.findIndex((k) => k.a.hain === i)); let s = hash(cx, cz, 191); if (B[0] >= 0 && B[1] >= 0) gestruepp({ x0: cx * C.cell, z0: cz * C.cell, w: C.cell, h, level: this.level, frei: (x, z, r) => !this.frei || this.frei(x, z, r * 0.4), zu: (x, z, r) => this.dorf.zu(x, z, r, true), r: () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; } }, (x, y, z, g, dreh, art, rang) => { if (!this.schneise?.(x, z, 2 * g) && ((this.menge?.[1] ?? 1) >= 1 || (hash(Math.round(x * 4), Math.round(z * 4), 61) >>> 0) / 4294967296 < this.menge[1])) out.push(x, y, z, g, dreh, B[art], rang, 0); }); }
     // Spalier: Wer übers Meer hereinkommt, sieht zwei Reihen Bäume den Hang hinauf zum Tor führen (auftakt.js)
-    if (cls === 0 && this.rasen && this.heim?.an !== undefined) { const T = this.heim, ux = Math.sin(T.an), uz = -Math.cos(T.an), x0 = cx * C.cell, z0 = cz * C.cell, B = [1, 0, 2].map((i) => this.kinds.findIndex((k) => k.a.hain === i + 1)); for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const w = (hash(i, e, 907) % 1000) / 1000, d = 44 + i * 13 + 5 * w, l = e * (18 + 6 * w + 0.8 * i), x = T.x + ux * d - uz * l, z = T.z + uz * d + ux * l; if (x < x0 || x >= x0 + C.cell || z < z0 || z >= z0 + C.cell) continue; const y = h(x, z), g = 0.62 + 0.3 * w, j = B[(i + (e > 0 ? 1 : 0)) % 3]; if (j >= 0 && y - this.level > 2.5 && Math.hypot(h(x + 2, z) - y, h(x, z + 2) - y) < 2.1 && !this.schneise?.(x, z, 4 * g) && !this.dorf.zu(x, z, 2) && this.frei?.(x, z, 1) !== false) out.push(x, y - 0.25, z, g, w * 6.28, j, 0, 0); } }
+    if (cls === 0 && this.rasen && this.heim?.an !== undefined && (this.menge?.[1] ?? 1) > 0.4) { const T = this.heim, ux = Math.sin(T.an), uz = -Math.cos(T.an), x0 = cx * C.cell, z0 = cz * C.cell, B = [1, 0, 2].map((i) => this.kinds.findIndex((k) => k.a.hain === i + 1)); for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const w = (hash(i, e, 907) % 1000) / 1000, d = 44 + i * 13 + 5 * w, l = e * (18 + 6 * w + 0.8 * i), x = T.x + ux * d - uz * l, z = T.z + uz * d + ux * l; if (x < x0 || x >= x0 + C.cell || z < z0 || z >= z0 + C.cell) continue; const y = h(x, z), g = 0.62 + 0.3 * w, j = B[(i + (e > 0 ? 1 : 0)) % 3]; if (j >= 0 && y - this.level > 2.5 && Math.hypot(h(x + 2, z) - y, h(x, z + 2) - y) < 2.1 && !this.schneise?.(x, z, 4 * g) && !this.dorf.zu(x, z, 2) && this.frei?.(x, z, 1) !== false) out.push(x, y - 0.25, z, g, w * 6.28, j, 0, 0); } }
     if (cls === 0) for (const H of this.dorf.feld(cx, cz)) out.push(H.x, H.y, H.z, H.g, H.dreh, this.kinds.indexOf(H.k), 0, 0);
     for (const P of this.dorf.leute(cx * C.cell, cz * C.cell, C.cell)) if (P.k.cls === cls) out.push(P.x, h(P.x, P.z), P.z, 0.95 + 0.1 * P.r2, P.r1 * 6.2832, this.kinds.indexOf(P.k), P.r2, 0);
     // Was wandert, steht vorn: Nur danach fragt jedes einzelne Bild (_roam)

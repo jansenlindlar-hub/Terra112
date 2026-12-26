@@ -72,7 +72,7 @@ export class Genesis {
     app.avatars.setGestalt('wesen');       // in dieser Welt ist man kein Mensch, sondern das gewählte Wesen
     app.world.enterOwn(this.place); app.world.env.timeOffset = 0; this.spiel.betritt(this.place);
     app._loadingSince = performance.now(); app.state = 'loading';
-    this.sound?.stop(); this.sound = app.sound.ctx ? new OwnSound(app.sound, s, { sprache: getLanguage, ...(await this.sammler.fuerKlang()) }) : null; this.sammler.klang = this.sound; app.sound.hush = true;
+    this.sound?.stop(); this.sound = app.sound.ctx ? new OwnSound(app.sound, s, { sprache: getLanguage, ...(await this.sammler.fuerKlang()) }) : null; this.sammler.klang = this.sound; this.sound?.musikRegler(app.settings.musikAus ? 0 : app.settings.musik ?? 1); app.sound.hush = true;
     if (!app.settings.hints.genesis) { app.settings.hints.genesis = true; app.saveSettings(); setTimeout(() => { if (this.inside && !document.body.dataset.menue && !document.body.dataset.auftakt) toast(t('genHint'), 9000); }, 7000); }
   }
 
