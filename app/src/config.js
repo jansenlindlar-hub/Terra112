@@ -4,7 +4,7 @@
 // ändert nur diese Datei (oder übergibt window.TERRA_CONFIG vor dem Start).
 
 export const CONFIG = {
-  version: '0.12.1',
+  version: '0.13.0',
 
   sources: {
     // Vektor-Kacheln im OpenMapTiles-Schema (Gebäude, Straßen, Wasser, Namen).
