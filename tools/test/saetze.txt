@@ -224,7 +224,7 @@ Bau eine Geisterstadt → ort [plan=geisterstadt]
 Mach mir einen Weihnachtsmarkt → ort [plan=weihnacht]
 Bau einen Flughafen mit Flugzeugen → «Flughafen mit Flugzeugen ringsum»
 Mach ein Fußballfeld → «Stadion»
-Bau einen Campingplatz am See → ort [plan=camping mit=Teich]
+Bau einen Campingplatz am See → ort [plan=camping lage=ufer]
 Mach eine Party → ort [plan=fest]
 Bau eine Rennbahn mit Autos → ort [plan=rennstrecke mit=Auto]
 Erschaffe einen Gegner den ich besiegen kann → kampf
@@ -257,7 +257,7 @@ Mach es gruseliger → aendere [M={sm:grusel}]
 Mach einen Brunnen aus dem Limonade kommt → automat [gibt=Wasserglas traeger=springbrunnen]
 Bau eine Bibliothek → «Bibliothek»
 Mach eine Werkstatt → «Werkhalle»
-Bau ein Labor mit einem verrückten Wissenschaftler → «Labortisch mit einer Lehrerin daneben»
+Bau ein Labor mit einem verrückten Wissenschaftler → «Labortisch mit einem Mann mit weißem Mantel, Brille, Glaskolben und weißen Haaren daneben»
 Erschaffe eine Prinzessin in einem Turm → «Turm mit einer Prinzessin darin»
 Bau einen Zug der durch die Landschaft fährt → «Dampflok» [fahrt=1]
 Bau eine Eisenbahn → «Dampflok»
@@ -368,7 +368,7 @@ Bau ein Labyrinth mit einem Minotaurus → «Labyrinth mit einem Minotaurus dane
 Bau eine Schatztruhe mit Gold → «Goldene Schatztruhe»
 Versteck einen Schatz → aufgabe [was=schatz]
 Mach eine Schatzsuche → aufgabe [was=schatz schwer=0]
-Erschaffe einen Dieb der etwas stiehlt → «Detektiv»
+Erschaffe einen Dieb der etwas stiehlt → «Mann mit Maske, schwarzem Hemd, schwarzer Hose, schwarzer Mütze und Koffer» [wort=Dieb]
 Bau eine Falle → «Tiefes Loch»
 Mach eine Horrorgeschichte → geschichte [sm=grusel]
 Erschreck mich → schreck
@@ -415,7 +415,7 @@ Bau eine Brücke aus Regenbogen → «Brücke aus lauter Regenbögen»
 Kannst du auch einen Dinosaurier machen → «Tyrannosaurus»
 Ich möchte einen Garten mit Springbrunnen und Bänken → «Garten mit einem Springbrunnen daneben und mit Parkbanken ringsum»
 Bau ein großes Schiff mit Kanonen → «Segelschiff mit Kanonen ringsum»
-Erschaffe einen Kraken der ein Schiff angreift → «Krake» ; «Segelschiff»
+Erschaffe einen Kraken der ein Schiff angreift → «Segelschiff» [bei=Krake]
 Mach ein Dorf im Wald → «Dorf» [lage={art:wald}]
 Baue eine Stadt am Meer → «Stadt» [lage={art:ufer}]
 Ich will ein Haus mit Pool → «Haus mit einem Schwimmbad daneben»
@@ -549,13 +549,13 @@ Ein Brunnen aus Marmor → «Marmorbrunnen»
 Eine Statue von mir → «Marmorsuperheld» [starr=1]
 Ein Denkmal für meinen Hund → «Marmorhund» [starr=1]
 Eine Bühne mit Scheinwerfern → «Bühne mit Scheinwerfern ringsum»
-Eine Band die Musik macht → «Drei Musikerinnen»
+Eine Band die Musik macht → ort [plan=rock]
 Ein DJ mit Lichtshow → «Musikerin»
 Eine Disco mit Discokugel → ort [plan=fest mit=Diskokugel]
 Ein Kino unter freiem Himmel → «Kino»
 Eine Bibliothek mit tausend Büchern → «Bibliothek mit Büchern ringsum»
 Ein Museum mit einem Dinosaurierskelett → «Museum mit einem Knochentyrannosaurus daneben»
-Ein Labor mit einem verrückten Professor → «Labortisch mit einer Lehrerin daneben»
+Ein Labor mit einem verrückten Professor → «Labortisch mit einem Mann mit weißem Mantel, Brille, Glaskolben und weißen Haaren daneben»
 Ein Roboter der Pflanzen gießt → «Roboter»
 Eine Maschine die Regenbögen macht → automat [gibt=Regenbogen]
 Eine Maschine die Geld druckt → automat [gibt=Goldhaufen]
@@ -584,12 +584,12 @@ Ein Mann ohne Gesicht → «Mann» [ohne=[{teil:augen,zahl:0,gr:1,fa:null,st:nul
 Ein Schatten der mich verfolgt → «Schattengeist» [folgt=1]
 Ein Monster unter dem Bett → «Himmelbett mit einem Monster darunter»
 Ein Vampir in einem Sarg → «Sarg mit einem Vampir darin»
-Ein Werwolf der den Mond anheult → «Werwolf» ; «Mond»
-Eine Hexe die einen Trank braut → «Hexe» ; «Zaubertrank»
+Ein Werwolf der den Mond anheult → «Werwolf»
+Eine Hexe die einen Trank braut → «Hexe mit Glaskolben»
 Ein Kobold mit einem Goldtopf → «Kobold mit Goldkochtopf»
 Ein Elf im Wald → «Elf» [lage={art:wald}]
 Ein Phönix der aus der Asche steigt → «Phönix»
-Ein Drache der seinen Schatz bewacht → «Drache» ; «Schatztruhe»
+Ein Drache der seinen Schatz bewacht → «Schatztruhe» [bei=Drache]
 Ein Ritter der gegen einen Drachen kämpft → duell «Ritter» [d2=Drache]
 Zwei Roboter die kämpfen → duell «Roboter» [d2=Roboter]
 Lass einen Asteroiden einschlagen → «Komet»
@@ -632,14 +632,14 @@ Ein Karussell mit Einhörnern statt Pferden → «Karussell» [bei=Drei Einhörn
 Ein Riesenrad das leuchtet → «Leuchtendes Riesenrad»
 Zuckerwattestand → «Zuckermarktstand»
 Eine Achterbahn durch den Wald → «Achterbahn» ; «Wald»
-Ein Zauberer der einen Hasen aus dem Hut zaubert → «Zauberer» ; «Hase aus lauter Hüten»
+Ein Zauberer der einen Hasen aus dem Hut zaubert → «Zauberer» [bei=Hase]
 Ein fliegender Teppich → «Fliegender Teppich»
 Eine Wunderlampe mit einem Flaschengeist → «Dschinn» [bei=Dschinn]
 Ein Drachenei → «Drachenei»
 Ein Nest mit Dracheneiern → «Drachenei mit Dracheneien ringsum»
 Eine Höhle mit Fledermäusen → «Höhle» [bei=Drei Fledermäuse]
 Eine Kristallhöhle → «Kristallhöhle»
-Ein Wasserfall im Dschungel → «Wasserfall»
+Ein Wasserfall im Dschungel → «Wald mit einem Wasserfall darin»
 Ein Vulkan der Lava spuckt → «Brennender Lavavulkan»
 Eine Insel mit Palmen → «Schwebende Insel mit drei Palmen obenauf»
 Ein Strand mit Liegestühlen und Sonnenschirmen → ort [plan=strandbad mit=Liegestuhl+Sonnenschirm]
@@ -691,7 +691,7 @@ Eine Prinzessin in einem Turm → «Turm mit einer Prinzessin darin»
 Ein Drache der Eis spuckt → «Eisdrache»
 Ein Phönix aus Eis → «Eisphönix»
 Ein Wolf der leuchtet → «Leuchtender Wolf»
-Ein unsichtbarer Mann → «Mann»
+Ein unsichtbarer Mann → «Glasmann»
 Ein Geist der Klavier spielt → «Geist mit einem Klavier davor»
 Ein Skelett das tanzt → «Skelett» [tanzt=1]
 Eine Zombie-Armee → «Sechs Zombies» [schar=1]
