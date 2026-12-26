@@ -37,7 +37,7 @@ vec2 hoehe(vec2 u) {
   vec2 w; float id;
   if (uL == 0) { // behauener Kalkstein, 1 m: sanfte Wellen, Spuren des Flacheisens in wechselnder Richtung, Poren, Muschelbruch. Maske: Poren und Löcher
     float h = 0.55 + 0.26 * (fb(u, 3, 4, 1) - 0.5); vec4 z = zell(u, 5, 0.9, 20, w); float a = 0.6 + (z.z - 0.5) * 0.9, c = cos(a), s = sin(a); vec2 q = vec2(u.x * c + u.y * s, u.y * c - u.x * s); float hieb = grat(r1(vec2(q.x * 9.0, q.y * 64.0) + z.z * 31.0, 4096, 31)) * smoothstep(0.02, 0.2, z.y - z.x); h += 0.075 * hieb * smoothstep(0.35, 0.7, fb(u, 4, 2, 41));
-    vec4 p1 = zell(u, 26, 1.0, 50, w), p2 = zell(u, 70, 1.0, 60, w); float g1 = step(0.74, p1.z) * smoothstep(0.2 + 0.28 * fract(p1.z * 17.0), 0.06, p1.x + 0.12 * (r1(u * 120.0, 120, 70) - 0.5)), g2 = step(0.62, p2.z) * smoothstep(0.34, 0.1, p2.x); h -= 0.3 * g1 + 0.12 * g2; h += 0.08 * (fb(u, 60, 3, 80) - 0.5);
+    vec4 p1 = zell(u, 26, 1.0, 50, w), p2 = zell(u, 70, 1.0, 60, w); float g1 = step(0.83, p1.z) * smoothstep(0.2 + 0.28 * fract(p1.z * 17.0), 0.06, p1.x + 0.12 * (r1(u * 120.0, 120, 70) - 0.5)), g2 = step(0.76, p2.z) * smoothstep(0.34, 0.1, p2.x); h -= 0.27 * g1 + 0.1 * g2; h += 0.08 * (fb(u, 60, 3, 80) - 0.5);
     float ri = abs(fb(u + 0.05 * fb(u, 6, 2, 90), 4, 4, 91) - 0.5), riss = smoothstep(0.012, 0.0, ri) * smoothstep(0.5, 0.75, fb(u, 3, 2, 99)); h -= 0.2 * riss; return vec2(h, clamp(max(g1, 0.6 * g2) + riss, 0.0, 1.0));
   }
   if (uL == 1) { // Holz, längs x 1,6 m, quer y 0,4 m: Jahresringe im Fladerschnitt, Äste, Trockenrisse. Maske: dunkles Spätholz und Risse
