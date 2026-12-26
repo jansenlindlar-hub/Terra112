@@ -1,0 +1,62 @@
+{
+ "marke": "06ea0f7",
+ "commit": "06ea0f7",
+ "stufe": "medium",
+ "am": "2026-12-26",
+ "grafik": "SwiftShader (Software)",
+ "kerne": 2,
+ "ansichten": {},
+ "fahrt": {
+  "zeit": {
+   "n": 286,
+   "median": 642.5,
+   "p95": 921.7,
+   "p99": 1011.2,
+   "max": 1057.2
+  },
+  "faden": {
+   "n": 286,
+   "median": 12.6,
+   "p95": 33.1,
+   "p99": 41.1,
+   "max": 49.8
+  },
+  "js": {
+   "n": 0,
+   "median": 0,
+   "p95": 0,
+   "p99": 0,
+   "max": 0
+  },
+  "anteil": 2,
+  "rufe": {
+   "n": 286,
+   "median": 116,
+   "p95": 145,
+   "p99": 148,
+   "max": 149
+  },
+  "drei": {
+   "n": 286,
+   "median": 445034,
+   "p95": 606695,
+   "p99": 659749,
+   "max": 685759
+  },
+  "programme": 60,
+  "texturen": 64,
+  "netze": 315,
+  "karte": {
+   "texturen": 251.6,
+   "puffer": 38.6,
+   "zwischen": 32.2
+  },
+  "js_mb": 160.1,
+  "innen": [
+   421,
+   912,
+   585,
+   1266
+  ]
+ }
+}

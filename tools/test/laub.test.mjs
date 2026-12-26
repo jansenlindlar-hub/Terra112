@@ -1,6 +1,6 @@
 // Laub und Blüten: Netze mit Blattangaben für die Anzeige, der Umriss, den Prozessor und Schattierer gleich rechnen müssen, Kronen nah und fern, belaubte fremde Netze, Maßstab der Wildblumen.
 //   node --test tools/test/laub.test.mjs
-// Was die Bilder angeht (Farbe, Überdeckung, Ruhe in der Bewegung), steht mit Messwerten in docs/welt-genesis.md.
+// Was die Bilder angeht (Farbe, Überdeckung, Ruhe in der Bewegung), steht mit Messwerten in docs/laub.md.
 
 import { saat } from './saat.mjs';
 import test from 'node:test';
@@ -61,7 +61,7 @@ test('Das Bild der Zweige: acht Zweige, acht Äste, nichts ragt aus seiner Kache
 });
 
 test('Haine: nah und fern gleich viel Laub, gleiche Größe, unter dem alten Budget', () => {
-  // Fläche der Zweige mal Deckung ihres Bilds (gemessen, docs/welt-genesis.md); für fern die Äste
+  // Fläche der Zweige mal Deckung ihres Bilds (gemessen, docs/laub.md); für fern die Äste
   const DECK = [0.31, 0.32, 0.28, 0.24, 0.18, 0.51, 0.45, 0.4], AST = [0.34, 0.37, 0.26, 0.29, 0.2, 0.56, 0.47, 0.32];
   for (const seed of [20261224, 7, 4711]) for (const a of haine(seed, { gras: 0.33, bluete: 0.95, ton2: 0.12, laub: 0.3 })) { const [nah, fern] = [a.mesh, a.lod].map((m) => { let F = 0; const p = m.position, I = m.index; pruefe(m, a.name); for (let i = 0; i < I.length; i += 3) { const c = m.blatt[I[i] * 4 + 2] - 192; if (c < 0) continue; const [A, B, C] = [I[i], I[i + 1], I[i + 2]].map((v) => p.subarray(v * 3, v * 3 + 3)), u = [0, 1, 2].map((k) => B[k] - A[k]), v = [0, 1, 2].map((k) => C[k] - A[k]); F += (Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2) * ((c & 7) > 1 ? AST : DECK)[c >> 3]; } return { F, K: kasten(m), t: dreiecke(m) }; });
     assert.ok(nah.t <= 4300 && fern.t <= 500, `${a.name}: ${nah.t} ${fern.t}`); assert.ok(fern.F / nah.F > 0.6 && fern.F / nah.F < 1.5, `${a.name}: Laub fern zu nah ${fern.F / nah.F}`); assert.ok(Math.abs(fern.K[0] / nah.K[0] - 1) < 0.18, `${a.name}: Höhe ${nah.K[0]} ${fern.K[0]}`); }
