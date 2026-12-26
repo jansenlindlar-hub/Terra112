@@ -1,17 +1,20 @@
 // Prüft Musik, Geräusche und Baustellenklänge von GENESIS ohne Browser:      node --test tools/test/musik.test.mjs      (gut eine Minute)
 //
 //   node tools/test/musik.test.mjs --ohr [Stücke je Genre]        Was kann das eigene Ohr unterscheiden – und was nicht? Ausführliche Tafel
-//   node tools/test/musik.test.mjs --sammlung [Sekunden je Genre] [Stücke je Genre]
-//                                                                 SAMMLUNG: züchtet die mitgelieferten Stücke neu und schreibt musik/musik_start.js
+//   node tools/test/musik.test.mjs --sammlung [Sekunden je Genre] [Stücke je Genre] [Genre …]
+//                                                                 SAMMLUNG: züchtet die mitgelieferten Stücke neu (alle oder nur diese Genres) und
+//                                                                 schreibt musik/musik_start.js
 //
-// Gerechnet wird mit denselben Dateien wie in der App. Der Nachbau der Tonknoten (unten) erzeugt keinen Klang; er zählt, was gebaut,
-// gestartet und wieder weggeräumt wird, und schimpft über unerlaubte Werte. Ob etwas schön klingt, kann kein Test sagen.
+// Gerechnet wird mit denselben Dateien wie in der App. Der Nachbau der Tonknoten (tonknoten.mjs) erzeugt keinen Klang; er zählt, was gebaut,
+// gestartet und wieder weggeräumt wird, und schimpft über unerlaubte Werte. Ob etwas schön klingt, kann kein Test sagen. Alles, was mit den
+// Aufnahmen zu tun hat, prüft orchester.test.mjs.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { statSync, writeFileSync } from 'node:fs';
 import * as D from '../../app/src/features/genesis/musik/dsp.js'; import { INSTRUMENTE, haelt, probe, umfang } from '../../app/src/features/genesis/musik/instrumente.js'; import { GENRES_MUSIK, STILE } from '../../app/src/features/genesis/musik/stile.js'; import { aendere, mische, pruefe, wuerfle } from '../../app/src/features/genesis/musik/erbgut.js'; import { noten } from '../../app/src/features/genesis/musik/satz.js'; import { hoereKlang, hoereNoten, rauheit } from '../../app/src/features/genesis/musik/ohr.js'; import { Vorrat, rechne } from '../../app/src/features/genesis/musik/rechne.js';
 import { Komponist, SCHWELLE, abstand } from '../../app/src/features/genesis/musik/komponist.js'; import { stueckname } from '../../app/src/features/genesis/musik/namen.js'; import { START } from '../../app/src/features/genesis/musik/musik_start.js'; import { lied, singe } from '../../app/src/features/genesis/musik/lied.js'; import { chor } from '../../app/src/features/genesis/musik/gemeinsam.js'; import { GERAEUSCHE, geraeusch } from '../../app/src/features/genesis/musik/geraeusche.js'; import { BAUKLANG, BAURAEUME, UNTERRAEUME } from '../../app/src/features/genesis/musik/raeume.js';
 import { Werkbank } from '../../app/src/features/genesis/musik/werkbank.js'; import { Kapelle } from '../../app/src/features/genesis/musik/kapelle.js'; import { Bauklang } from '../../app/src/features/genesis/musik/bauklang.js'; import { OwnSound } from '../../app/src/features/genesis/sound.js'; import { Untenton } from '../../app/src/features/genesis/unten/ton.js';
+import { Kontext, scape, warte } from './tonknoten.mjs';
 
-const mod = (a, n) => ((a % n) + n) % n, mittel = (L) => L.reduce((a, b) => a + b, 0) / Math.max(1, L.length), warte = (ms) => new Promise((r) => setTimeout(r, ms)), je = (L, k) => { const M = new Map(); for (const x of L) (M.get(k(x)) || M.set(k(x), []).get(k(x))).push(x); return M; }, OHNE_TIEFE = GENRES_MUSIK.filter((g) => g !== 'unterwelt');
+const mod = (a, n) => ((a % n) + n) % n, mittel = (L) => L.reduce((a, b) => a + b, 0) / Math.max(1, L.length), je = (L, k) => { const M = new Map(); for (const x of L) (M.get(k(x)) || M.set(k(x), []).get(k(x))).push(x); return M; }, OHNE_TIEFE = GENRES_MUSIK.filter((g) => g !== 'unterwelt');
 
 // ─────────────────────────────────────────────────────────────── Das Ohr auf die Probe gestellt ──
 
@@ -58,25 +61,10 @@ if (MODUS === '--ohr') {
   process.exit(0);
 }
 if (MODUS === '--sammlung') {
-  const [sek = 40, wie = 5] = ZAHL, schon = new Set(), r = D.rng(2026), AUS = []; for (const ge of GENRES_MUSIK) { const K = new Komponist({ rnd: D.rng(D.same('start', ge)) }), t = performance.now(); let n = 0; while (performance.now() - t < sek * 1000) { await K.schritt(ge); n++; } const E = K.von(ge).sort((a, b) => b.note - a.note), W = []; for (const min of [0.5, 0.36, 0.24, 0.1]) for (const s of E) { if (W.length >= wie) break; if (!W.includes(s) && W.every((q) => abstand(q.g, s.g) >= min)) W.push(s); } for (const s of W) { if (schon.has(s.name.de)) s.name = stueckname(r, ge, schon); schon.add(s.name.de); AUS.push(s); } console.log(ge.padEnd(10), n, 'Versuche,', E.length, 'Stücke:', W.map((s) => `${s.note.toFixed(2)} ${s.name.de}`).join(' · ')); }
-  const f = new URL('../../app/src/features/genesis/musik/musik_start.js', import.meta.url); writeFileSync(f, `// Automatisch erzeugt (node tools/test/musik.test.mjs --sammlung) – die Stücke, mit denen die Welt beginnt. Der Komponist hat sie selbst\n// entwickelt; jedes ist sein Erbgut, nicht sein Klang. Was seither dazukommt, liegt in der Bibliothek auf dem Gerät.\nexport const START = [\n${AUS.map((s) => JSON.stringify({ id: s.id, name: s.name, note: s.note, ort: s.ort, f: s.f, gen: s.gen, g: s.g })).join(',\n')}\n];\n`); console.log(AUS.length, 'Stücke,', (statSync(f).size / 1024).toFixed(0), 'KB'); process.exit(0);
+  const [sek = 40, wie = 5] = ZAHL, NUR = process.argv.slice(process.argv.indexOf(MODUS) + 1).filter((x) => GENRES_MUSIK.includes(x)), schon = new Set(), r = D.rng(2026 + NUR.length), AUS = NUR.length ? START.filter((s) => !NUR.includes(s.g.ge)) : []; for (const s of AUS) schon.add(s.name.de);
+  for (const ge of NUR.length ? NUR : GENRES_MUSIK) { const K = new Komponist({ rnd: D.rng(D.same('start', ge)) }), t = performance.now(); let n = 0; while (performance.now() - t < sek * 1000) { await K.schritt(ge); n++; } const E = K.von(ge).sort((a, b) => b.note - a.note), W = []; for (const min of [0.5, 0.36, 0.24, 0.1]) for (const s of E) { if (W.length >= wie) break; if (!W.includes(s) && W.every((q) => abstand(q.g, s.g) >= min)) W.push(s); } for (const s of W) { if (schon.has(s.name.de)) s.name = stueckname(r, ge, schon); schon.add(s.name.de); AUS.push(s); } console.log(ge.padEnd(10), n, 'Versuche,', E.length, 'Stücke:', W.map((s) => `${s.note.toFixed(2)} ${s.name.de}`).join(' · ')); }
+  AUS.sort((a, b) => GENRES_MUSIK.indexOf(a.g.ge) - GENRES_MUSIK.indexOf(b.g.ge)); const f = new URL('../../app/src/features/genesis/musik/musik_start.js', import.meta.url); writeFileSync(f, `// Automatisch erzeugt (node tools/test/musik.test.mjs --sammlung) – die Stücke, mit denen die Welt beginnt. Der Komponist hat sie selbst\n// entwickelt; jedes ist sein Erbgut, nicht sein Klang. Was seither dazukommt, liegt in der Bibliothek auf dem Gerät.\nexport const START = [\n${AUS.map((s) => JSON.stringify({ id: s.id, name: s.name, note: s.note, ort: s.ort, f: s.f, gen: s.gen, g: s.g })).join(',\n')}\n];\n`); console.log(AUS.length, 'Stücke,', (statSync(f).size / 1024).toFixed(0), 'KB'); process.exit(0);
 }
-
-// ─────────────────────────────────────────────────────────────── Nachbau der Tonknoten ──
-
-class Regler { constructor(v = 0) { this.v = v; } get value() { return this.v; } set value(x) { if (!Number.isFinite(x)) throw new Error(`Regler: ${x}`); this.v = x; } _p(x, t) { if (!Number.isFinite(x) || !Number.isFinite(t)) throw new Error(`Regler: ${x} um ${t}`); this.v = x; return this; } setValueAtTime(x, t) { return this._p(x, t); } linearRampToValueAtTime(x, t) { return this._p(x, t); } exponentialRampToValueAtTime(x, t) { if (!(x > 0)) throw new Error(`exponentiell auf ${x}`); return this._p(x, t); } setTargetAtTime(x, t, k) { if (!(k >= 0)) throw new Error(`Zeitkonstante ${k}`); return this._p(x, t); } cancelScheduledValues() { return this; } }
-class Knoten { constructor(c, art) { this.art = art; this.nach = new Set(); this.von = new Set(); c.alle.add(this); } connect(z) { if (!z) throw new Error('verbinden ohne Ziel'); this.nach.add(z); z.von?.add(this); return z; } disconnect(z) { if (z) { if (!this.nach.has(z)) throw new Error('war nicht verbunden'); this.nach.delete(z); z.von?.delete(this); } else { for (const q of this.nach) q.von?.delete(this); this.nach.clear(); } } }
-class Kontext {
-  constructor(sr = 48000) { this.sampleRate = sr; this.state = 'running'; this.t = 0; this.alle = new Set(); this.Q = new Set(); this.destination = new Knoten(this, 'aus'); this.listener = {}; this.gestartet = 0; }
-  get currentTime() { return this.t; } _k(art, R = {}) { const k = new Knoten(this, art); for (const n in R) k[n] = new Regler(R[n]); return k; }
-  createGain() { return this._k('gain', { gain: 1 }); } createBiquadFilter() { return this._k('filter', { frequency: 350, Q: 1, gain: 0, detune: 0 }); } createStereoPanner() { return this._k('seite', { pan: 0 }); } createDynamicsCompressor() { return this._k('verdichter', { threshold: -24, knee: 30, ratio: 12, attack: 0.003, release: 0.25 }); } createWaveShaper() { return this._k('kurve'); } createConvolver() { return this._k('hall'); } createPanner() { return this._k('ort', { positionX: 0, positionY: 0, positionZ: 0 }); }
-  createBuffer(k, n, sr) { if (!(n > 0) || !(sr >= 8000 && sr <= 96000)) throw new Error(`Puffer ${k} ${n} ${sr}`); const F = Array.from({ length: k }, () => new Float32Array(n)); return { numberOfChannels: k, length: n, sampleRate: sr, duration: n / sr, getChannelData: (i) => F[i], copyToChannel: (d, i) => F[i].set(d) }; }
-  _quelle(art, R) { const k = this._k(art, R), c = this; k.start = (t = 0) => { if (k.an || !(t >= 0)) throw new Error('falsch gestartet'); k.an = true; k.t0 = Math.max(t, c.t); c.Q.add(k); c.gestartet++; }; k.stop = (t = 0) => { if (!k.an || !(t >= 0)) throw new Error('falsch angehalten'); k.ende = Math.max(t, c.t); }; return k; }
-  createBufferSource() { return this._quelle('puffer', { playbackRate: 1, detune: 0 }); } createOscillator() { return this._quelle('schwinger', { frequency: 440, detune: 0 }); }
-  weiter(dt) { this.t += dt; let n = 0; for (const q of [...this.Q]) { const e = Math.min(q.ende ?? Infinity, q.art === 'puffer' && !q.loop ? q.t0 + q.buffer.duration / Math.max(0.05, q.playbackRate.value) : Infinity); if (e <= this.t) { this.Q.delete(q); q.onended?.(); } else if (q.t0 <= this.t) n++; } return n; }
-  get haengend() { return [...this.alle].filter((k) => k.nach.size || k.von.size).length; }
-}
-function scape(c) { const master = c.createGain(); master.connect(c.destination); const input = c.createGain(), slots = [0, 1].map(() => { const conv = c.createConvolver(), g = c.createGain(); conv.connect(g); g.connect(master); return { conv, g, kind: null, linked: false }; }); return { ctx: c, master, reverb: { input, ok: true, slots, kind: null } }; }
 
 // ─────────────────────────────────────────────────────────────── Stücke und Partitur ──
 

@@ -39,6 +39,8 @@ export class Werkbank {
   _liegt(k) { const q = this.T.get(k); if (!q?.fertig) return null; this.T.delete(k); this.T.set(k, q); return q.fertig; }
   /** Schon da? Dann sofort: die Aufnahme, eine andere Aufnahme desselben Tons oder der Ersatz; sonst null */
   da(i, m, nr = 0) { const w = wer(i, m); for (let j = 0; j < 3 && this.A.da; j++) { const q = this._wo(w, m, nr + j), G = q && this._liegt(`a|${q.k}`); if (G) { if (j) this.ton(i, m, nr).catch(() => {}); return G; } if (!q) break; } return this._liegt(`e|${schluessel(w, m)}`); }
+  /** Wie da, nimmt zur Not auch einen Nachbarton (bis weit Halbtöne daneben), der schon bereitliegt. Der richtige wird für das nächste Mal geholt */
+  nah(i, m, nr = 0, weit = 7) { const G = this.da(i, m, nr); if (G) return G; this.ton(i, m, nr).catch(() => {}); if (namen(i)) return null; for (let d = 1; d <= weit; d++) for (const x of [m - d, m + d]) { const N = this.da(i, x, nr); if (N) return N; } return null; }
   /** Besorgt mehrere Töne [[Instrument, Tonhöhe]…]. Was nach geduld ms noch fehlt, wird vorläufig gerechnet: Musik beginnt dann schlicht statt gar nicht */
   async toene(L, geduld = 6500) { let u; const alle = Promise.all(L.map(([i, m]) => this.ton(i, m).catch(() => null))), spaet = new Promise((r) => { u = setTimeout(r, geduld, 'spaet'); }), wie = await Promise.race([alle, spaet]); clearTimeout(u); if (wie === 'spaet') await Promise.all(L.filter(([i, m]) => !this.da(i, m)).map(([i, m]) => this._ersatz(wer(i, m), m).catch(() => null))); }
   _schlank() { if (this.bytes < GRENZE) return; for (const [k, q] of this.T) { if (!q.fertig || q.fertig.fest) continue; this.bytes -= q.fertig.n; this.T.delete(k); if (this.bytes < GRENZE * 0.8) break; } }
@@ -62,8 +64,8 @@ export class Werkbank {
   /** Die Partitur eines Erbguts, Noten als Zahlenfeld (spiele.js: FELD) */
   noten(g) { return this.tu({ tu: 'noten', g }); }
   zuechte(o) { return this.tu({ tu: 'zuechte', ...o }, 'zucht'); }
-  /** Eine kurze Geste (gesten.js), fertig gemischt. Bleibt liegen, bis der Platz gebraucht wird. o: { art, grund, skala, was } @returns {Promise<AudioBuffer|null>} */
-  geste(o) { return this._holG(`g|geste ${o.art} ${o.was || ''} ${o.grund} ${o.skala}|0`, async () => { const P = await this.tu({ tu: 'geste', ...o }); return P && mischung(this, P, { raum: P.raum, nass: P.nass, sr: 24000, nach: 2.2 }); }); }
+  /** Eine kurze Geste (gesten.js), fertig gemischt. Die Zeichen bleiben immer liegen, das Geläut zum Richtfest nur, bis der Platz gebraucht wird. o: { art, grund, skala, was } @returns {Promise<AudioBuffer|null>} */
+  geste(o) { return this._holG(`${o.art === 'fest' ? 'g' : 'z'}|geste ${o.art} ${o.was || ''} ${o.grund} ${o.skala}|0`, async () => { const P = await this.tu({ tu: 'geste', ...o }); return P && mischung(this, P, { raum: P.raum, nass: P.nass, sr: 24000, nach: 2.2 }); }); }
   /** Ein gemeinsames Lied (gemeinsam.js: chor). Dauert länger, darum nur mit eigenem Faden. @returns {Promise<{ b, dauer, silben, schlaege }|null>} */
   async chor(o) { return this.ohne ? null : this._begleitet(await this.tu({ tu: 'chor', ...o }, 'zucht')); }
   /** Das Lied einer Person (lied.js) */

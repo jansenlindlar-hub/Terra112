@@ -60,8 +60,8 @@ export class OwnSound {
   _musik(dt, app) {
     if (this.stumm || !this.da) return; const K = this.kapelle, sp = app.genesis?.spiel, P = app.player.pos; if ((this._m = (this._m || 0) - dt) > 0) return; const d = 0.25; this._m = d; this.pause -= d; this._dichte(d); if (!this._bereit && this.t > 9 && (!K.jetzt || K.jetzt.laeuft)) this._bereite();
     // Spricht jemand oder summt ein Rätsel, tritt die Musik zurück; bei einem Zeichen auch, aber nur kurz
-    const redet = sp?.stimme?.redet || this.singt; let frage = false; if (sp?.R) for (const r of sp.R.values()) if (r.art === 'lied' && !r.fertig && Math.hypot(P.x - r.H.x, P.z - r.H.z) < 22) frage = true; K.senke(frage ? 0.12 : redet ? 0.34 : this.t < (this.zeichenBis || 0) ? 0.4 : 1);
-    if (this.szene_) { K.nah(1); if (!K.spielt && this.pause <= 0) { const s = this.komponist.waehle(this.szene_, { ausser: this.zuletzt }); if (s) { this._los(s, { ein: 0.4, ueber: 1.5 }); this.pause = 1; } } return; }
+    const redet = sp?.stimme?.redet || this.singt; let frage = false; if (sp?.R) for (const r of sp.R.values()) if (r.art === 'lied' && !r.fertig && Math.hypot(P.x - r.H.x, P.z - r.H.z) < 22) frage = true; K.senke(frage ? 0.12 : redet ? 0.34 : this.t < (this.zeichenBis || 0) ? this.neben : 1);
+    if (this.szene_) { K.nah(1); if (!K.spielt && this.pause <= 0) { const s = this.komponist.waehle(this.szene_, { ausser: this.zuletzt }); if (s) { this._los(s, { grund: this.pc, ein: 0.4, ueber: 1.5, nur: this.spielart.nur, trieb: this.spielart }); this.pause = 1; } } return; }
     if (this.wunsch_) { K.nah(1); const W = this.wunsch_; if (K.spielt || W.laedt) return; if (W.bis && this.t < W.bis - 25) { const s = this.komponist.waehle(aus(W.G), { ausser: this.zuletzt }); if (s) { this._los(s, { grund: this.pc, ein: 1.5 }); return; } } this.wunsch_ = null; this.pause = Math.max(this.pause, zw(...PAUSE.ort)); }
     const wo = app.world.own?.orte?.wo?.(P.x, P.z), o = wo && wo.l < 1.95 ? wo.o : null, wach = o && !!sp?.s?.wach?.[o.id], fest = o && sp?.leben?.fest?.o === o.id && sp.leben.fest.bis > sp.leben.t; if (o && wach) this._abend(d, app, o);
     if (this.war && (!o || o.id !== this.war)) { K.nah(0); if ((this.fort = (this.fort || 0) + d) > 3.5) { K.halt(3); this.war = null; this.fort = 0; this.pause = Math.max(this.pause, zw(...PAUSE.fort)); } return; } this.fort = 0;
@@ -76,7 +76,11 @@ export class OwnSound {
   /** Musik lauter, leiser, aus: 0…1, unabhängig von allen Geräuschen */
   musikLaut(v) { this.mv = klemm(Number(v) || 0, 0, 1); this.kapelle.laut(GRUND * (this.szene_ ? 1.35 : 1) * this.mv); }
   /** Für besondere Szenen, etwa ein Rennen: spielt ohne Pause Stücke dieser Art, bis null kommt */
-  szene(genre) { if ((this.szene_ || null) === (genre || null)) return; this.szene_ = genre || null; this.wunsch_ = null; this.war = null; this.kapelle.halt(genre ? 1 : 3); this.pause = genre ? 0 : 12; this.musikLaut(this.mv); }
+  szene(genre) { if ((this.szene_ || null) === (genre || null)) return; this.szene_ = genre || null; this.spielart = { nur: null, eile: 1, hoch: 0 }; this.wunsch_ = null; this.war = null; this.kapelle.halt(genre ? 1 : 3); this.pause = genre ? 0 : 12; this.musikLaut(this.mv); }
+  /** Wie eine Szene gespielt wird. nur: Set der Rollen, die dabei sind (satz.js), oder null; eile: Faktor aufs Tempo; hoch: Halbtöne. Bleibt für alle Stücke der Szene */
+  treibe({ nur = null, eile = 1, hoch = 0 } = {}) { if (!this.szene_) return; this.spielart = { nur, eile, hoch }; this.kapelle.nur(nur); this.kapelle.treibe({ eile, hoch }); }
+  /** Der Akkord, der gerade klingt (0…11), oder null: für Zeichen, die in die Musik passen sollen */
+  get akkord() { return this.kapelle.jetzt?.akkord || null; }
   /** Gefällt mir (1) oder nicht (−1): das Stück, das gerade läuft, oder eines mit dieser Kennung */
   herz(v, id = null) { const s = id || this.kapelle.spielt?.id; return s ? this.komponist.herz(s, v) : false; }
   get spielt() { return this.kapelle.spielt; }
@@ -88,18 +92,18 @@ export class OwnSound {
    */
   async wunsch({ stimmung = 'ruhig', dauer = 0 } = {}) {
     if (this.stumm && this.s.unten?.an) return this.s.unten.wunsch({ stimmung, dauer }); const K = this.kapelle; dauer = klemm(Number(dauer) || 0, 0, 3600); if (stimmung === 'still') { this.wunsch_ = null; this.war = null; this.frei = false; K.halt(3); this.pause = dauer || 120; return null; } const G = STIMMUNGEN[stimmung]; if (!G) return null; const W = (this.wunsch_ = { G, bis: dauer ? this.t + dauer : 0, laedt: true }); this.war = null; this.frei = false; this.szene_ = null; K.halt(2.5);
-    const ge = aus(G); let s = null; for (let i = 0; !this.da && i < 40; i++) await new Promise((r) => setTimeout(r, 100)); if (R() < 0.7) s = await Promise.race([this.komponist.frisch(ge, { dauer: dauer && dauer < 170 ? dauer : null, skala: this.skala }).catch(() => null), new Promise((r) => { setTimeout(r, 4500, null); })]); if (this.wunsch_ !== W) return null; W.laedt = false; s ||= this.komponist.waehle(ge, { ausser: this.zuletzt, skala: this.skala }) || this.komponist.waehle('eden'); if (!s || this.stumm) { this.wunsch_ = null; return null; } K.nah(1); this._los(s, { grund: this.pc, ein: 1.2, ueber: 2 }); await K.jetzt?.bereit; return { id: s.id, name: s.name, genre: s.genre, dauer: K.jetzt?.dauer || 0 };
+    const ge = aus(G); let s = null; for (let i = 0; !this.da && i < 40; i++) await new Promise((r) => setTimeout(r, 100)); if (R() < 0.7) s = await Promise.race([this.komponist.frisch(ge, { dauer: dauer && dauer < 170 ? dauer : null, skala: this.skala }).catch(() => null), new Promise((r) => { setTimeout(r, 4500, null); })]); if (this.wunsch_ !== W) return null; W.laedt = false; s ||= this.komponist.waehle(ge, { ausser: this.zuletzt, skala: this.skala }) || this.komponist.waehle('eden'); if (!s || this.stumm) { this.wunsch_ = null; return null; } K.nah(1); this._los(s, { grund: this.pc, ein: 1.2, ueber: 2 }); await K.jetzt?.bereit; if (this.wunsch_ !== W) return null; return { id: s.id, name: s.name, genre: s.genre, dauer: K.jetzt?.dauer || 0 };
   }
 
-  /** Rechnet die Zeichen im Voraus, eins nach dem anderen, in der Tonart der Welt */
-  async _bereite() { this._bereit = true; const { ZEICHEN } = await import('./musik/gesten.js'); for (const art of ZEICHEN) { if (this.stumm) return; await this._zeichen(art).catch(() => null); } }
+  /** Rechnet die Zeichen im Voraus, eins nach dem anderen, in der Tonart der Welt, und holt, was der erste Fund braucht (glocke.js) */
+  async _bereite() { this._bereit = true; const [{ VORRAT }, { ZEICHEN }] = await Promise.all([import('./musik/glocke.js'), import('./musik/gesten.js')]); for (const [i, m] of VORRAT) { if (this.stumm) return; await this.bank.ton(i, m).catch(() => null); } for (const art of ZEICHEN) { if (this.stumm) return; await this._zeichen(art).catch(() => null); } }
   _zeichen(art) { return this.bank.geste({ art, grund: this.pc, skala: this.skala }); }
   /**
    * Ein kurzes Zeichen, dass etwas geschehen ist: eine kleine Geste des Orchesters. Musik tritt so lange zurück.
-   * @param {string} art fund | geschafft | neu | portal | gefahr @param {object} o { v: Stärke 0…1 } @returns {Promise<number>} Dauer in Sekunden, 0: gerade ging es nicht
+   * @param {string} art fund | geschafft | neu | portal | gefahr @param {object} o { v: Stärke 0…1, neben: wie laut die Musik daneben bleibt 0…1 } @returns {Promise<number>} Dauer in Sekunden, 0: gerade ging es nicht
    */
-  async zeichen(art, { v = 1 } = {}) {
-    const c = this.c; if (c.state !== 'running') return 0; const wo = this.stumm && this.s.unten?.an ? this.s.unten.innen : this.s.master, b = await this._zeichen(art).catch(() => null); if (!b || c.state !== 'running') return 0; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 0.9 * klemm(Number(v) || 0, 0, 1.5) * Math.sqrt(0.25 + 0.75 * this.mv); s.connect(g); g.connect(wo); this.zeichenBis = this.t + b.duration * 0.55; s.start(); s.onended = () => { s.disconnect(); g.disconnect(); }; return b.duration;
+  async zeichen(art, { v = 1, neben = 0.4 } = {}) {
+    const c = this.c; if (c.state !== 'running') return 0; const wo = this.stumm && this.s.unten?.an ? this.s.unten.innen : this.s.master, b = await this._zeichen(art).catch(() => null); if (!b || c.state !== 'running') return 0; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 0.9 * klemm(Number(v) || 0, 0, 1.5) * Math.sqrt(0.25 + 0.75 * this.mv); s.connect(g); g.connect(wo); this.zeichenBis = this.t + b.duration * 0.55; this.neben = klemm(neben, 0, 1); s.start(); s.onended = () => { s.disconnect(); g.disconnect(); }; return b.duration;
   }
 
   /** Jemand singt sein Lied. wo: () => [x, y, z]. @returns {Promise<number>} Dauer in Sekunden */
