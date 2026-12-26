@@ -135,9 +135,9 @@ man es wiedererkennt. Der Ort bestimmt die Tonart, die Sonnenhöhe die Leiter. E
 | Klänge zugleich, im Mittel / höchstens | 11 / 14 | 15 / 35 |
 
 - **Melodie gegen Umriss:** r = 0,58 über Land, 0,68 in der Luft (0 hieße: kein Zusammenhang). Schritte eines Themas bei der Wiederkehr r = 0,81, zwischen verschiedenen Themen 0,05.
-- **Neben dem Fahrtwind** (Chrome, Tour „Gleiten“ in der Welt von GENESIS): Der Wind allein hat −21 LUFS. Solange Musik spielt, nimmt `audio/soundscape.js` ihn um 7 dB zurück (Ereignis `tour:musik`),
+- **Neben dem Fahrtwind** (Chrome, Tour „Gleiten“ in der Welt von GENESIS): Der Wind allein hat −21 LUFS. Solange Musik spielt, nimmt `audio/soundscape.js` ihn um 7 dB zurück (Ereignis `tour:musik`), so langsam, wie die Musik kommt und geht,
   denn sonst verschwänden leise Stellen darin. Beides zusammen hatte in der ersten Minute im Mittel −15 LUFS, im Vorspiel −22, auf dem Höhepunkt −13.
-- **Kosten:** Das `update` braucht im Mittel 0,1 bis 0,2 ms, höchstens 9 ms. Ausgepackt liegen 40 bis 46 MB, 16 s nach dem Ende der Tour keines mehr.
+- **Kosten:** Das `update` braucht im Mittel 0,1 bis 0,3 ms; einzelne Aufrufe brauchten auf dem ausgelasteten Prüfrechner bis 22 ms. Ausgepackt liegen 40 bis 46 MB, 16 s nach dem Ende der Tour keines mehr.
 - **Ohne Aufnahmen** (kein Netz beim ersten Mal) spielt der frühere, gerechnete Klang (`journeys/music-synth.js`). Bei jedem Beginn wird neu gefragt.
 
 Neu züchten: `node tools/test/musik.test.mjs --reise [Sekunden je Fach] [Stücke je Fach]`.
