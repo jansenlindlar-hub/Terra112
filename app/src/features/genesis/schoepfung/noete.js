@@ -11,7 +11,7 @@ import { WT } from './werkteile.js';
 const M = (s) => new Set(s.split(' '));
 /** Welche Dinge was können. Für Erfindungen antworten ihre Teile, für alles andere sein Rezept oder Bauwerk */
 export const KANN = {
-  wasser: { r: M('brunnenhaus laufbrunnen wasserfall teich quelltopf wassermuehle'), b: M('brunnen'), gibt: M('wasser trinkwasser'), st: M('wasser') },
+  wasser: { r: M('brunnenhaus laufbrunnen wasserfall teich quelltopf wassermuehle'), b: M('brunnen garten'), gibt: M('wasser trinkwasser'), st: M('wasser') },
   licht: { r: M('lampe standlaterne leuchtpilz kerze lagerfeuer ofen stern mond sonne leuchtboje ampel'), b: M('leuchtturm'), gibt: M('licht leuchten'), st: M('licht neon glut lava'), merk: ['leuchtet', 'brennt', 'glimmt'] },
   feuer: { r: M('lagerfeuer ofen'), b: M(''), gibt: M('waerme'), st: M('glut lava'), merk: ['brennt'] },
   essen: { r: M('brot pizza burger donut banane erdbeere karotte melone apfel torte kuerbis eistuete baeckerei cafe gasthaus'), b: M('garten'), gibt: M('nahrung'), st: M('') },
@@ -24,7 +24,7 @@ export function kannD(d, was, tiefe = 0) {
 }
 export const NOETE = {
   durst: { wer: 'tier', was: 'wasser', r: 26, wege: ['bauen', 'fuehren'] },
-  hunger: { wer: 'beide', was: 'essen', r: 20, wege: ['bauen', 'bringen'], ding: { r: 'brot', gr: 1.3 } },
+  hunger: { wer: 'mensch', was: 'essen', r: 20, wege: ['bauen', 'bringen'], ding: { r: 'brot', gr: 1.3 } },
   allein: { wer: 'tier', was: 'gleich', r: 17, wege: ['bauen', 'fuehren'] },
   verirrt: { wer: 'tier', was: 'mutter', r: 13, wege: ['fuehren', 'holen'] },
   kalt: { wer: 'mensch', was: 'feuer', r: 13, wege: ['bauen', 'bringen'], ding: { r: 'kerze', gr: 0.5, brennt: 1 } },
@@ -37,7 +37,7 @@ export const NAMEN = Object.keys(NOETE);
 export const VERLIERBAR = ['buch', 'schluessel', 'krone', 'ring', 'teleskop', 'gitarre', 'hut', 'schirm', 'pokal', 'uhr', 'anker', 'muschel'];
 
 /**
- * Fehlt es (noch)? U: Umgebung { nass(x, z, r), neu(was, x, z, r): kann das hier etwas, das nicht GENESIS selbst hingestellt hat?, gleich(w, r), wesen(i), habeDing(d, x, z, r) }, n: { t, w, zu, ding }, q: wem { x, z }
+ * Fehlt es (noch)? U: Umgebung { nass(x, z, r): Süßwasser, neu(was, x, z, r): kann das hier etwas, das nicht GENESIS selbst hingestellt hat?, gleich(w, r), wesen(i), habeDing(d, x, z, r) }, n: { t, w, zu, ding }, q: wem { x, z }
  * @returns {string|null} null: Es fehlt; sonst, wie es dazu kam: 'bauen', 'fuehren', 'bringen', 'holen'
  */
 export function gestillt(n, q, U) {

@@ -15,10 +15,11 @@ export const einfach = (d) => !!d.b && !d.an && !d.teil && !d.k && !d.aus && !(d
 
 /** Setzt einen Gedanken in die Welt: als Wesen, als Fahrzeug, als Teil des Wassers oder als Bauwerk. @returns {{ w?, b?, n }|null} */
 export function setze(S, d, extra = {}, { still = false, wo = null } = {}) {
+  if (!wo && !still && !S.unten) wo = S.bauer?.wunschort?.(d) || null;
   const L = lebt(d), F = L ? null : fahrbar(d); if (L || F) {
     const n = klemm(d.zahl || 1, 1, 24), e = { ...d }; if (n > 1) { delete e.zahl; delete e.form; } const schar = L?.schwarm && n === 1 && !d.gr ? L.schwarm : 1, G = [], von = wo || S.platzFuer(e, L || F); for (let i = 0; i < Math.min(24, n * schar); i++) { const a = i * 2.399963, r = i ? (1.2 + halb(e) * 1.5) * Math.sqrt(i) : 0, w = S.wesen.erschaffe(e, von.x + Math.sin(a) * r, von.z + Math.cos(a) * r, { yaw: S.zumSpieler(von.x, von.z) + (i ? (Math.random() - 0.5) * 1.4 : 0) }); if (extra.starr) { w.modus = 'bleibt'; w.t = 1e9; } if (extra.tanzt) { w.modus = 'tanzt'; w.t = 1e9; } if (extra.schlaeft) { w.modus = 'bleibt'; w.t = 1e9; } if (extra.lieb) w.mut = 1; if (extra.wild) w.mut = 0.2; if (extra.name) w.ruf = extra.name; G.push(w); } S.letzt = { w: G[0].i }; return { w: G[0], n: G.length };
   }
-  if (REZEPTE[d.r]?.wasserstelle && d.r === 'teich' && !d.an && !d.st) { const g = S.gewaesser(d); if (g) return { g, n: 1 }; }
+  if (REZEPTE[d.r]?.wasserstelle && d.r === 'teich' && !d.an && !d.st) { const g = S.gewaesser(d, wo); if (g) return { g, n: 1 }; }
   const b = S.bauh.ding({ d, W: wo ? S.platzAn(d, wo.x, wo.z) : null, sel: still ? 1 : 0 }); if (!b) return null; S.letzt = { b: b.i }; S.bauh.letzt = b.i; return { b, n: 1 };
 }
 
