@@ -16,6 +16,7 @@ import { base } from '../../render/materials/common.js';
 import { bodenU, maske, wiesenfarbe } from './boden.js';
 import { BOE_GLSL, RAUSCH_GLSL, gewand, lage } from './stoff.js';
 import { wald } from './haine.js';
+import { zweigOrt } from './laub.js';
 
 const Z = 8, SCHRITT = 12, VOLL = 560, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), glatt = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, bruch = (x) => x - Math.floor(x);
 const streu = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -121,7 +122,7 @@ if (vB.z > 0.5) { float t = clamp(vB.x, 0.0, 1.0), sp = vB.z - 1.0, w = 0.38 * s
 `, SEEBLATT = /* glsl */ `
 if (vB.z < 0.5) { float r = length(vB.xy), a = atan(vB.y, vB.x), px = max(fwidth(r), 1e-5); diffuseColor.a = mix(clamp(0.5 + (0.985 - r) / px, 0.0, 1.0), 1.0, smoothstep(0.12, 0.34, px)); diffuseColor.rgb *= mix(1.0, (1.0 + 0.20 * smoothstep(0.75, 1.0, abs(fract(a * 2.3873) - 0.5) * 2.0) * smoothstep(1.0, 0.2, r)) * (1.0 - 0.22 * smoothstep(0.9, 0.98, r)), 1.0 - smoothstep(0.03, 0.12, px)); }
 `, WEDEL = /* glsl */ `
-{ vec4 la = texture2D(tLaub, (vec2(3.0, 1.0) + clamp(vec2(0.5 + 0.494 * vB.x, 0.994 * vB.y), 0.004, 0.996)) / vec2(4.0, 2.0)); diffuseColor.a = la.a; diffuseColor.rgb *= la.r * 1.72; }
+{ vec4 la = texture2D(tLaub, ${zweigOrt(7, 'vec2(0.5 + 0.494 * vB.x, 0.994 * vB.y)')}); diffuseColor.a = la.a; diffuseColor.rgb *= la.r * 1.72; }
 `;
 
 export class Rasen {

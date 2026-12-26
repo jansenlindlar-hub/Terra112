@@ -24,7 +24,7 @@ export function huelle(art, spitz, r) {
   for (let i = 0; i <= r; i++) H[i] = min(1.2, H[i] + 0.02); HUELLE.set(k, H); return H;
 }
 
-/** Angabe eines Zweigs. k: Kachel des Bilds (features/genesis/laub.js) */
+/** Angabe eines Zweigs. k: Kachel des Bilds (features/genesis/laub.js), fern: ein ganzer Ast statt des Zweigs, für große Tafeln */
 export const zweig = (k, zufall, fern) => k * 8 + (fern ? 2 : 0) + (zufall * 7 % 1 > 0.5 ? 1 : 0);
 /** So lang wird ein einzelnes Blatt an einer Pflanze dieser Höhe [m]: an Kräutern eine Spanne und mehr, an Bäumen eine Hand */
 export const handlang = (hoehe) => 0.17 + 0.26 * exp(-hoehe / 2.2);
@@ -33,7 +33,7 @@ export const handlang = (hoehe) => 0.17 + 0.26 * exp(-hoehe / 2.2);
  * trägt, hat eben große Blätter, wie eine Banane, und ein Schopf aus Schwertern ist eine Lilie.
  * hoehe: der Pflanze [m], lang: des Blatts [m], schmal: Breite durch Länge, viele: Zahl der Laubblätter, die länger sind als eine Hand
  * fern: grobes Netz mit vergrößerten Blättern
- * @returns {object} { art, rest: 0…63 } – bei Zweigen Kachel · 8 + 2, wenn vier auf einer Fläche liegen, + 1, wenn gespiegelt; sonst die Kante
+ * @returns {object} { art, rest: 0…63 } – bei Zweigen Kachel · 8 und die Angaben aus zweig(), sonst die Kante
  */
 export function deute({ bluete, hoehe, lang, schmal, kante, spitz, zufall, viele = 999, fern = false }) {
   const rand = round(63 * klemm(kante, 0, 1)); if (bluete) return { art: BLUETE, rest: rand }; if (lang <= handlang(hoehe) || viele < (hoehe < 4 ? 60 : 28)) return { art: SPREITE, rest: rand };
