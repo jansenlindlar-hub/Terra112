@@ -12,7 +12,7 @@ import { Werkbank } from './musik/werkbank.js';
 import { Kapelle } from './musik/kapelle.js';
 import { Komponist } from './musik/komponist.js';
 import { umfang } from './musik/instrumente.js';
-import { STIMMUNGEN } from './musik/stile.js';
+import { GENRES_MUSIK, STIMMUNGEN } from './musik/stile.js';
 import { Raumhall } from './musik/hallweg.js';
 import { Ortsklang } from './musik/ortsklang.js';
 import { Glocke } from './musik/glocke.js';
@@ -46,7 +46,7 @@ export class OwnSound {
   async _sammlung() { try { const { START } = await import('./musik/musik_start.js'); for (const s of START) this.komponist._auf(s, false); await this.komponist.beginne(); this.da = true; } catch (e) { console.info('[musik] Sammlung', e?.message || e); } }
 
   /** Tonart und Leiter der Welt gelten für alles, was hier klingt */
-  setWorld(snap) { this.snap = snap; const K = snap.klang; this.pc = (7 + (snap.seed % 12)) % 12; this.skala = K.skala?.length ? K.skala : [0, 2, 4, 7, 9]; this.wasser = (K.patches || []).filter((p) => p.rolle === 'wasser'); for (const p of this.wasser) if (!this.bufs.has(p.id)) this.jobs.push(p); this._bereit = false; }
+  setWorld(snap) { this.snap = snap; const K = snap.klang; this.pc = (7 + (snap.seed % 12)) % 12; this.skala = K.skala?.length ? K.skala : [0, 2, 4, 7, 9]; this.wasser = (K.patches || []).filter((p) => p.rolle === 'wasser'); for (const p of this.wasser) if (!this.bufs.has(p.id)) this.jobs.push(p); this._bereit = this._kueste = false; this.gegend = null; this.bank.zeichenWeg(this.pc, this.skala); }
 
   // ──────────────────────────────────────────────────────────────────── Wasser am Ufer ──
 
@@ -67,7 +67,9 @@ export class OwnSound {
   /** Das nächste Stück dieses Ortes. Jeder Ort hat zwei, drei eigene, die immer wiederkehren, und ab und zu ein neues */
   _fuer(o) { const n = (this.folge[o.id] = (this.folge[o.id] ?? -1) + 1), ge = this._genre(o, n), L = this.komponist.von(ge).filter((s) => (this.komponist.herzen[s.id] || 0) >= 0).sort((a, b) => (a.id < b.id ? -1 : 1)); if (!L.length) return null; const h = streu(o.id); return n % 4 === 3 ? this.komponist.waehle(ge, { ausser: this.zuletzt }) : L[(h + (n % 3) * 7) % L.length]; }
   /** Und was passt unterwegs? Nachts anderes als am Tag, hoch oben anderes als am Wasser */
-  _fuerWeg(app) { const dunkel = (app.world.own?.dunkel ?? 0) > 0.5, hoch = (app.player.agl || 0) > 90, meer = Number.isFinite(app._sea) && app._sea < 120; return this.komponist.waehle(dunkel ? aus(['nacht', 'kosmos', 'stille', 'versunken']) : hoch ? aus(['kosmos', 'eden', 'fantasie', 'held']) : meer ? aus(['versunken', 'eden', 'stille', 'eis']) : aus(['eden', 'stille', 'fantasie', 'eden', 'kosmos']), { ausser: this.zuletzt, skala: this.skala }); }
+  _fuerWeg(app) { const dunkel = (app.world.own?.dunkel ?? 0) > 0.5, hoch = (app.player.agl || 0) > 90, meer = Number.isFinite(app._sea) && app._sea < 120; return this.komponist.waehle(this.gegend && R() < (dunkel ? 0.4 : 0.65) ? this.gegend : dunkel ? aus(['nacht', 'kosmos', 'stille', 'versunken']) : hoch ? aus(['kosmos', 'eden', 'fantasie', 'held']) : meer ? aus(['kueste', 'kueste', 'versunken', 'eden', 'stille']) : aus(['eden', 'stille', 'fantasie', 'eden', 'kosmos']), { ausser: this.zuletzt, skala: this.skala }); }
+  /** Die Klangsprache der Gegend (musik/stile.js), etwa 'kueste': Unterwegs spielt dort meist, was zu ihr gehört. null: keine eigene. Gilt, bis eine andere Welt kommt */
+  heimat(genre) { this.gegend = GENRES_MUSIK.includes(genre) ? genre : null; }
   _los(s, o) { this.zuletzt = s.id; this.kapelle.spiele(s, o); }
   _musik(dt, app) {
     if (this.stumm || !this.da) return; const K = this.kapelle, sp = app.genesis?.spiel, P = app.player.pos; if ((this._m = (this._m || 0) - dt) > 0) return; const d = 0.25; this._m = d; this.pause -= d; this._dichte(d); if (!this._bereit && this.t > 9 && (!K.jetzt || K.jetzt.laeuft)) this._bereite();

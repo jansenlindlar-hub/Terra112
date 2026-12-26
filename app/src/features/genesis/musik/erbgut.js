@@ -6,7 +6,7 @@
 // wiederzuerkennen, auch wenn es jetzt anders klingt.
 
 import { klemm, misch, rng, same } from './dsp.js';
-import { FORMELN, LEITERN, RAEUME, RUHE, STILE, TAKTE, WEGE, ZELLEN } from './stile.js';
+import { FORMELN, LEITERN, RAEUME, STILE, TAKTE, THEMEN, WEGE, ZELLEN } from './stile.js';
 import { FRUEHER, INSTRUMENTE, TROMMELN, haelt, namen, sitz, umfang } from './instrumente.js';
 
 const mod = (a, n) => ((a % n) + n) % n, runde = (x, n = 2) => Number(Number(x).toFixed(n)), zwischen = (r, [a, b]) => a + (b - a) * r();
@@ -106,8 +106,8 @@ export function wuerfle(r, { genre = 'eden', skala = null, grund = null, dauer =
   g.pl = { A: aus(r, PLAENE), B: aus(r, PLAENE), C: aus(r, PLAENE) }; g.bo = { A: aus(r, BOEGEN), B: aus(r, BOEGEN).map((x) => x + aus(r, [0, 2, 3])), C: aus(r, BOEGEN).map((x) => x + aus(r, [-3, 0, 2])) };
   g.h = harmonien(r, g, sty, u); g.dr = {}; if (sty.dr.length > 1) { g.dr.B = aus(r, sty.dr); if (ge === 'rennen') g.dr = { C: aus(r, sty.dr) }; } g.ra = [wahl(r, sty.R), runde(zwischen(r, sty.n))]; g.ru = runde(sty.ru * (0.7 + 0.6 * r())); g.zu = sty.ru ? 0.6 : 0.3; if (sty.sw) g.sw = runde(sty.sw * (0.6 + 0.8 * r())); if (sty.kurz) g.ku = sty.kurz; if (sty.thema) thematisch(g); g.st = besetze(r, g, ge, sty, T); if (sty.thema) for (const st of g.st) if (st.r === 'mel') st.o = haelt(st.i) && umfang(st.i)[0] < 50 ? 61 : 73; return g;
 }
-/** Die sicheren Zimmer haben ein einziges Thema (stile.js: RUHE). Es wechselt nur, wer es spielt, und was dabei fehlt */
-function thematisch(g) { g.th = 1; g.m = 'ionisch'; g.p = null; g.k = '3/4'; g.ph = 4; g.o = 73; g.h = { ...Object.fromEntries(['A', 'B', 'C'].map((k) => [k, RUHE[k].h.map(([s, f, b]) => [s, f, 1, b])])), V: RUHE.A.h.slice(0, 4).map(([s, f, b]) => [s, f, 1, b]), N: [[3, 0, 1, 3], [0, 0, 1, 2], [1, 1, 1, 1], [0, 0, 1, 0]] }; g.f = [['V', 4, 0.38], ['A', 8, 0.52], ['B', 8, 0.6], ['C', 8, 0.82], ['B', 8, 0.62], ['N', 4, 0.32]]; g.dr = {}; }
+/** Die sicheren Zimmer haben ein einziges Thema und die Küste das ihre (stile.js: THEMEN). Es wechselt nur, wer es spielt, wie es sich aufbaut und was dabei fehlt */
+function thematisch(g) { const X = THEMEN[STILE[g.ge].thema], je = (L) => L.map(([s, f, b]) => [s, f, 1, b]); g.th = 1; g.m = 'ionisch'; g.p = null; g.k = '3/4'; g.ph = 4; g.o = 73; g.h = { A: je(X.A.h), B: je(X.B.h), C: je(X.C.h), V: X.V ? kopie(X.V) : je(X.A.h.slice(0, 4)), N: kopie(X.N) }; g.f = kopie(X.F[g.s % X.F.length]); g.dr = {}; if (X.mo) g.mo = kopie(X.mo); }
 
 // ──────────────────────────────────────────────────────────────────────────────────────────── Die Tiefe ──
 /** Die Tiefe hat kein Stück, sondern Schichten (unruhe.js). Ihr Erbgut sagt, woraus. u: d Dichte [Metall, Höhe, Traube, Puls], f Farben [Metall, Kehle, Holz], gr Gruppen der Jagd, ri ihr Lauf, jt Tempo */
