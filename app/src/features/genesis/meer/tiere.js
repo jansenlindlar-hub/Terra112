@@ -7,13 +7,14 @@
 // ist das Meer überall belebt, ohne dass mehr gerechnet würde.
 
 import * as THREE from '../../../../vendor/three.min.js';
+import { zug } from '../../../render/stroemung.js';
 import { quallenStoff, tierStoff } from './stoffe.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), glatt = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, { sin, cos, sqrt, min, max, abs, hypot, random, floor } = Math, TAU = 6.283185307;
 // Arten der Schwärme: Zahl, Länge [m], Höhe des Leibs, Streifen, Leuchten, Töne (Nummern aus acht), Weite der Wolke, Tempo [m/s], Tiefe von … bis [m], art 0 lose, 1 Kugel, 2 Zug
 const SCHWARM = [
-  { n: 96, l: 0.17, hoch: 0.8, st: 0, gl: 0.1, ton: [7], weit: [2.6, 1.1, 2.6], v: 1.25, T: [2, 40], art: 1 }, { n: 64, l: 0.24, hoch: 1.35, st: 0.75, gl: 0.12, ton: [0, 4], weit: [3.4, 1, 3.4], v: 0.75, T: [1.8, 20], art: 0 }, { n: 60, l: 0.3, hoch: 1.05, st: 0.4, gl: 0.15, ton: [1], weit: [1.6, 0.9, 4.4], v: 1.5, T: [3, 34], art: 2 }, { n: 44, l: 0.13, hoch: 1.15, st: 0, gl: 0.2, ton: [2, 3, 5], weit: [2.2, 0.8, 2.2], v: 0.6, T: [1.6, 16], art: 0 },
-  { n: 40, l: 0.44, hoch: 1.5, st: 0.9, gl: 0.1, ton: [4, 6], weit: [2.6, 1.3, 3.2], v: 0.9, T: [5, 30], art: 2 }, { n: 56, l: 0.15, hoch: 0.95, st: 0, gl: 1, ton: [6, 2], weit: [4.6, 2.4, 4.6], v: 0.55, T: [18, 90], art: 0 }, { n: 60, l: 0.2, hoch: 0.75, st: 0, gl: 0.5, ton: [7, 5], weit: [2.4, 1.6, 3.4], v: 1.4, T: [9, 60], art: 1 },
+  { n: 96, l: 0.3, hoch: 0.8, st: 0, gl: 0.1, ton: [7], weit: [3.2, 1.4, 3.2], v: 1.25, T: [2, 40], art: 1 }, { n: 64, l: 0.42, hoch: 1.35, st: 0.75, gl: 0.12, ton: [0, 4], weit: [4.2, 1.2, 4.2], v: 0.75, T: [1.8, 20], art: 0 }, { n: 60, l: 0.52, hoch: 1.05, st: 0.4, gl: 0.15, ton: [1], weit: [2.2, 1.2, 5.4], v: 1.5, T: [3, 34], art: 2 }, { n: 44, l: 0.26, hoch: 1.15, st: 0, gl: 0.2, ton: [2, 3, 5], weit: [2.2, 0.8, 2.2], v: 0.6, T: [1.6, 16], art: 0 },
+  { n: 40, l: 0.78, hoch: 1.5, st: 0.9, gl: 0.1, ton: [4, 6], weit: [3.4, 1.7, 4.4], v: 0.9, T: [5, 30], art: 2 }, { n: 56, l: 0.28, hoch: 0.95, st: 0, gl: 1, ton: [6, 2], weit: [4.6, 2.4, 4.6], v: 0.55, T: [18, 90], art: 0 }, { n: 60, l: 0.34, hoch: 0.75, st: 0, gl: 0.5, ton: [7, 5], weit: [2.4, 1.6, 3.4], v: 1.4, T: [9, 60], art: 1 },
 ];
 /** Große Tiere: Zahl, Länge [m], Gang (stoffe.js · uGang), Tempo, Halbmesser der Runde, Tiefe von … bis, Schlag je Sekunde, wie hoch über dem Grund (Anteil) */
 const GROSS = {
@@ -95,7 +96,7 @@ export class Tiere {
   _quallen(dt, { P, blick, dunkel }, nah) {
     const Q = this.qualle; if (!Q) return; const O = Q.F.aO.array, V = Q.F.aV.array, ab = 15 - 11.5 * dunkel; let n = 0; for (const q of Q.D) {
       if (q.k > 0 && hypot(q.x - P.x, q.z - P.z) > 36) q.k = 0; if (q.k <= 0) { if (!nah || this._z() > dt * 2.2) continue; const s = this._platz(P, blick, 6, 28, [max(3, ab), 400], 1.9); if (!s) continue; q.x = s[0]; q.z = s[1]; const o = max(2, ab * 0.7), u = s[2] - 1.2; if (u < o) continue; q.y = this.sea - klemm((this.sea - P.y) + (this._z() - 0.5) * 16, o, u); q.k = 0.01; }
-      q.k = min(1, q.k + dt * 0.5); q.w += dt * 0.12; const sx = sin(q.w) * 0.12, sz = cos(q.w * 0.83) * 0.12, pu = max(0, sin(this.t * 1.5 + q.ph)); q.x += sx * dt; q.z += sz * dt; q.y += (0.16 * pu - 0.075) * dt; if (q.y > this.sea - 1) q.y = this.sea - 1; O.set([q.x, q.y, q.z, q.g * glatt(0, 1, q.k)], n * 4); V.set([sx, sz, q.ph, q.ton], n * 4); n++;
+      q.k = min(1, q.k + dt * 0.5); q.w += dt * 0.12; const sx = sin(q.w) * 0.12, sz = cos(q.w * 0.83) * 0.12, pu = max(0, sin(this.t * 1.5 + q.ph)); q.x += (sx + zug.x) * dt; q.z += (sz + zug.z) * dt; q.y += (0.16 * pu - 0.075) * dt; if (q.y > this.sea - 1) q.y = this.sea - 1; O.set([q.x, q.y, q.z, q.g * glatt(0, 1, q.k)], n * 4); V.set([sx, sz, q.ph, q.ton], n * 4); n++;
     }
     Q.g.instanceCount = n; Q.m.visible = n > 0; if (n) Q.F.aO.needsUpdate = Q.F.aV.needsUpdate = true;
   }

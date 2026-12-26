@@ -9,12 +9,19 @@ import { atmo } from '../../render/atmosphere.js';
 import { lage } from './stoff.js';
 
 const misch = (a, b, t) => a + (b - a) * t, glatt = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, NULL = { misch: 0, dichte: 0, sat: 1, hell: 1, bluete: 0, rand: 0, drall: 0, welle: 0 };
+/**
+ * Wie Sonne und Himmel zueinander stehen. Unter freiem Himmel bekommt eine waagrechte Fläche in der Sonne drei- bis fünfmal so viel Licht wie dieselbe Fläche im
+ * Schatten; je tiefer die Sonne, desto weniger. Mit den Werten für die Straßen der Erde, wo Fassaden den Schatten aufhellen, waren es hier nur 1,4-mal so viel:
+ * Alles lag im selben Licht. kraft: Faktor auf die Sonne, fuell: auf das Himmelslicht, lokal: wie weit das Auge Schatten von selbst aufhellt
+ */
+const TAG = { kraft: 2.1, fuell: 0.7, lokal: 0.55, kontrast: 1.09 };
 
 /**
- * Eine zu hohe Sonne macht jede Landschaft flach. Hier steht sie nie steiler als gut dreißig Grad: Die Schatten bleiben lang, das
- * Licht streift über Gras und Hügel. Auf- und Untergang und die Nacht bleiben, wie sie sind
+ * Eine zu hohe Sonne macht jede Landschaft flach, eine zu tiefe legt halbe Täler in den Schatten der Hügel. Hier steigt sie am Morgen zügig und steht am Tag
+ * zwischen zwanzig und gut dreißig Grad: Die Schatten bleiben lang, das Licht streift über Gras und Hügel, und die Wiese liegt in der Sonne. Auf- und
+ * Untergang und die Nacht bleiben, wie sie sind
  */
-const schoen = (a) => (a < 12 ? a : 12 + 22 * (1 - Math.exp(-(a - 12) / 30)));
+const schoen = (a) => (a < 5 ? a : 5 + 28.5 * (1 - Math.exp(-(a - 5) / 9.5)));
 
 export class Luft {
   constructor() { this.k = 0; this.g = null; this.ort = null; this.S = { ...NULL, dunst: [0.7, 0.8, 0.9], sonne: 30 }; this.R = { ...NULL, haze: 0.4, decke: 0.3, nebel: 0, fahl: 0, dunst: lage.dunst.slice(), tint: [1, 0.96, 0.9] }; this.t = 0; }
@@ -24,10 +31,10 @@ export class Luft {
    */
   _gegend(base, dt, fest) {
     const R = this.R, U = lage.mut[0] * (fest ? 0.25 : 1), W = lage.mut[1] * (1 - U), F = fest ? 1 : 0, tief = 1 - glatt(4, 17, base.sunAlt), q = 1 - Math.exp(-dt * 0.4), nacht = 1 - glatt(-7, 1, base.sunAlt);
-    const soll = { misch: 0.06 + 0.2 * U + 0.12 * W - 0.035 * F, dichte: 0.000085 + 0.00016 * U + 0.00006 * W + 0.00003 * tief, sat: 1.13 - 0.12 * U + 0.04 * W + 0.08 * F, hell: 0.97 - 0.04 * U + 0.42 * nacht + 0.1 * F, bluete: 0.012 + 0.03 * W + 0.02 * tief + 0.035 * F, rand: 0.06 * U, drall: 0, welle: 0, haze: 0.3 + 0.5 * base.haze + 0.4 * U, decke: misch(Math.min(0.42, Math.max(0.2, base.clouds * 0.6)), 0.58, U), nebel: 0.03 * U, fahl: 0.2 * U - 0.12 * (1 - U) };
+    const soll = { misch: 0.06 + 0.2 * U + 0.12 * W - 0.035 * F, dichte: 0.00004 + 0.00009 * U + 0.00004 * W + 0.00003 * tief, sat: 1.13 - 0.12 * U + 0.04 * W + 0.08 * F, hell: 0.97 - 0.04 * U + 0.42 * nacht + 0.1 * F, bluete: 0.012 + 0.03 * W + 0.02 * tief + 0.035 * F, rand: 0.06 * U, drall: 0, welle: 0, haze: 0.18 + 0.4 * base.haze + 0.3 * U, decke: misch(Math.min(0.34, Math.max(0.16, base.clouds * 0.5)), 0.46, U), nebel: 0.02 * U, fahl: 0.12 * U - 0.12 * (1 - U) };
     for (const n in soll) R[n] += (soll[n] - R[n]) * q; for (let i = 0; i < 3; i++) { R.dunst[i] += (misch(misch(misch(lage.dunst[i], [0.44, 0.64, 0.64][i], U), [1, 0.68, 0.6][i], W * 0.7), [1, 0.8, 0.56][i], 0.65 * F) - R.dunst[i]) * q; R.tint[i] += (base.tint[i] * misch(misch(1, [0.88, 0.97, 1][i], U), [1, 0.88, 0.8][i], W) * misch(1, [1.05, 0.92, 0.76][i], F) - R.tint[i]) * q; }
-    // Nebel liegt über den Talsohlen: dicht am Morgen und Abend, tagsüber nur ein Hauch
-    const M = atmo.uMist.value; this.t += dt; const dicht = 0.0006 + 0.0030 * tief * (1 - 0.4 * nacht) + 0.0024 * U + 0.0008 * F; M.x += (dicht * (1 - 0.6 * this.k) - M.x) * q; M.y += (lage.sohle + 1 - M.y) * (M.y ? 1 - Math.exp(-dt * 0.25) : 1); M.z = 0.085; M.w = this.t * 0.012; lage.nacht = nacht;
+    // Nebel liegt über den Talsohlen: dicht am Morgen und Abend und nach Regen, tagsüber nur ein Hauch
+    const M = atmo.uMist.value; this.t += dt; const dicht = 0.0002 + 0.0022 * tief * (1 - 0.4 * nacht) + 0.0011 * U + 0.0008 * F + 0.0016 * atmo.uWet.value; M.x += (dicht * (1 - 0.6 * this.k) - M.x) * q; M.y += (lage.sohle + 1 - M.y) * (M.y ? 1 - Math.exp(-dt * 0.25) : 1); M.z = 0.085; M.w = this.t * 0.012; lage.nacht = nacht;
   }
   /**
    * Die Sonne des Auftakts. Draußen über dem Meer steht sie fast voraus und legt ihre Bahn aufs Wasser; bis man ans Ufer kommt, ist sie
@@ -43,7 +50,7 @@ export class Luft {
     for (const n of ['haze', 'decke', 'nebel', 'fahl']) S[n] = R[n]; for (let i = 0; i < 3; i++) S.tint[i] = R.tint[i];
     // Der Ort schwindet schneller, als man ihn verlässt: Farbe und Licht folgen k, die Übergänge selbst sind weich
     const klar = this.ort?.genre.a === 'eis' ? 0.45 : this.ort?.genre.a === 'stille' ? 0.36 : 0.85, Z = g ? { misch: g.dicht * 1.25 * klar, dichte: (0.00035 + 0.0011 * g.dicht + 0.0052 * g.nebel * g.nebel + 0.0012 * g.nebel) * klar, sat: Math.max(0.62, g.sat + (g.id === 'stille' ? 0.34 : 0)), hell: g.hell * (g.id === 'stille' ? 1.34 : 1), bluete: g.bluete, rand: g.rand, drall: g.drall, welle: g.welle } : R; for (const n in NULL) L[n] += (misch(R[n], Z[n], k) - L[n]) * q; for (let i = 0; i < 3; i++) L.dunst[i] += (misch(R.dunst[i], g ? g.dunst[i] * (g.id === 'stille' ? [1.06, 0.97, 0.88][i] : 1) : R.dunst[i], glatt(0, 0.35, k)) - L.dunst[i]) * q; const hs = !g ? hoch : g.sonne < 0 ? g.sonne : Math.asin(Math.sin(g.sonne * 0.01745) * Math.max(-0.4, Math.min(1, base.sunAlt / 24))) * 57.3; L.sonne += (misch(hoch, hs, k) - L.sonne) * (g ? q : 1 - Math.exp(-dt * 2.5));      // wo es immer Nacht ist, bleibt es Nacht; sonst geht auch hier die Sonne unter
-    for (const n in NULL) S[n] = L[n]; if (this.f > 0.002 && lage.heim) S.sunAz = this._festsonne(S.sunAz, dt); S.dunst = L.dunst; S.sunAlt = L.sonne; if (g && g.sonne < 0 && S.uhr !== undefined) S.uhr = misch(S.uhr, S.uhr < 12.5 ? 0.5 : 24.5, glatt(0.1, 0.7, k)); if (g && k > 0.01) { S.fahl *= 1 - k; S.nebel *= 1 - k; S.decke = misch(S.decke, g.sonne < 0 ? 0.12 : 0.3, k * 0.8); S.haze = misch(S.haze, 0.3, k); for (let i = 0; i < 3; i++) S.tint[i] = misch(S.tint[i], g.tint[i], k); } else if (this.k < 0.003 && !wo) { this.g = null; this.ort = null; }
+    for (const n in NULL) S[n] = L[n]; { const tag = glatt(0, 9, L.sonne); for (const n in TAG) S[n] = misch(n === 'kontrast' ? 1.05 : 1, TAG[n], tag); } if (this.f > 0.002 && lage.heim) S.sunAz = this._festsonne(S.sunAz, dt); S.dunst = L.dunst; S.sunAlt = L.sonne; if (g && g.sonne < 0 && S.uhr !== undefined) S.uhr = misch(S.uhr, S.uhr < 12.5 ? 0.5 : 24.5, glatt(0.1, 0.7, k)); if (g && k > 0.01) { S.fahl *= 1 - k; S.nebel *= 1 - k; S.decke = misch(S.decke, g.sonne < 0 ? 0.12 : 0.3, k * 0.8); S.haze = misch(S.haze, 0.3, k); for (let i = 0; i < 3; i++) S.tint[i] = misch(S.tint[i], g.tint[i], k); } else if (this.k < 0.003 && !wo) { this.g = null; this.ort = null; }
   }
 }
 
