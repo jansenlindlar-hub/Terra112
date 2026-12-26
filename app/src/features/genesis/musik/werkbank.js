@@ -66,6 +66,8 @@ export class Werkbank {
   zuechte(o) { return this.tu({ tu: 'zuechte', ...o }, 'zucht'); }
   /** Eine kurze Geste (gesten.js), fertig gemischt. Die Zeichen bleiben immer liegen, das Geläut zum Richtfest nur, bis der Platz gebraucht wird. o: { art, grund, skala, was } @returns {Promise<AudioBuffer|null>} */
   geste(o) { return this._holG(`${o.art === 'fest' ? 'g' : 'z'}|geste ${o.art} ${o.was || ''} ${o.grund} ${o.skala}|0`, async () => { const P = await this.tu({ tu: 'geste', ...o }); return P && mischung(this, P, { raum: P.raum, nass: P.nass, pg: P.pg, sr: 24000, nach: 2.2 }); }); }
+  /** Eine andere Welt hat eine andere Tonart: Zeichen, die nicht zu ihr passen, werden vergessen */
+  zeichenWeg(grund, skala) { const e = ` ${grund} ${skala}|0`; for (const k of [...this.G.keys()]) if (k[0] === 'z' && !k.endsWith(e)) this.G.delete(k); }
   /** Ein gemeinsames Lied (gemeinsam.js: chor). Dauert länger, darum nur mit eigenem Faden. @returns {Promise<{ b, dauer, silben, schlaege }|null>} */
   async chor(o) { return this.ohne ? null : this._begleitet(await this.tu({ tu: 'chor', ...o }, 'zucht')); }
   /** Das Lied einer Person (lied.js) */

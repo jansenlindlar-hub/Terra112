@@ -11,7 +11,7 @@
 // Dasselbe Erbgut ergibt immer dieselben Noten. Darum genügt es, ein, zwei Kilobyte aufzuheben statt einer Aufnahme.
 
 import { gauss, glatt, klemm, misch, rng, same } from './dsp.js';
-import { LEITERN, RUHE, STILE, TAKTE } from './stile.js';
+import { LEITERN, STILE, TAKTE, THEMEN } from './stile.js';
 import { SCHLAEGE } from './farben.js';
 import { SCHAUER, STICHE, TROMMELN, daempft, familie, haelt, klingt, loeschen, namen, pult, sitz, umfang } from './instrumente.js';
 import { pruefe } from './erbgut.js';
@@ -122,7 +122,7 @@ export function packe(P) { const n = P.N.length, F = new Float32Array(n * 8); P.
 /** Die Melodie eines Teils in Schlägen; jeder Buchstabe hat seine eigene, die beim Wiederkommen dieselbe ist. @returns {Array} [[Beginn, Dauer, Tonhöhe, Betonung, Atem danach?]…] */
 function weise(C, S) {
   const { g, T, sty } = C, k = `${S.b}|${S.n}|${S.dr}`; let M = C.weisen.get(k); if (M) return M; const o = g.o, r = rng(same(g.s, 'weise', S.b));
-  if (g.th && RUHE[S.b]) { const base = 12 * Math.round((o - 7 - g.g) / 12) + g.g + S.dr; M = RUHE[S.b].m.filter((x) => x[0] < S.l).map(([a, d, h], i, L) => [a, d, base + h, gewicht(T, a), !L[i + 1] || L[i + 1][0] - a - d > 0.3]); C.weisen.set(k, M); return M; }
+  const fest = g.th && THEMEN[sty.thema]?.[S.b]?.m; if (fest) { const base = 12 * Math.round((o - 7 - g.g) / 12) + g.g + S.dr; M = fest.filter((x) => x[0] < S.l).map(([a, d, h], i, L) => [a, d, base + h, gewicht(T, a), !L[i + 1] || L[i + 1][0] - a - d > 0.3]); C.weisen.set(k, M); return M; }
   const mo = g.mo[S.b === 'A' || g.mo.length < 2 ? 0 : S.b === 'B' ? 1 : g.mo.length > 2 ? 2 : 1], l = mo.reduce((a, x) => a + x[0], 0), pl = g.pl[S.b] || g.pl.A, E = [], n = Math.max(1, Math.round(S.l / l)), arc = g.bo?.[S.b] || [0, 2, 4, 0];
   for (let j = 0; j < n; j++) { const last = j === n - 1, half = n >= 4 && j === n / 2 - 1, [op, kk] = last ? ['k', 0] : pl[j % pl.length] || ['g', 0], U = einheit(mo, op, kk, l), z0 = o + (arc[Math.floor((j / n) * arc.length)] || 0) * 1.75 + (op === 's' ? kk * 1.7 : 0); let h = 0; U.forEach(([a, d, s], i) => { if (i) h += s; const x = j * l + a; if (x >= S.l - 0.05) return; const A = C.akBei(S.t + x), e = last && i === U.length - 1; E.push({ t: x, d: Math.min(d, S.l - x), s, neu: !i, ziel: z0 + klemm(h, -5, 5) * 1.5, w: gewicht(T, x), A, S: A.S, G: S.G, atem: i === U.length - 1 && (j % 2 === 1 || last || d >= T.l * 0.5), ende: e ? (sty.offen || g.h[S.b]?.[g.h[S.b].length - 1]?.[0] ? 'offen' : 'zu') : half && i === U.length - 1 ? 'offen' : null }); }); }
   const L = suche(E, { P: S.P, lo: o - 9, hi: o + 12, r, weit: sty.weit }); M = E.map((e, i) => [e.t, e.d, L[i], e.w, e.atem]).filter((x) => x[2] !== undefined); C.weisen.set(k, M); return M;
