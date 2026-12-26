@@ -696,7 +696,7 @@ Ein Geist der Klavier spielt → «Geist mit einem Klavier davor»
 Ein Skelett das tanzt → «Skelett» [tanzt=1]
 Eine Zombie-Armee → «Sechs Zombies» [schar=1]
 Bau einen Friedhof bei Nacht → «Friedhof» ; zeit [was=nacht]
-Bau ein Spukschloss auf einem Hügel → «Berg mit einer unheimlichen Burg obenauf»
+Bau ein Spukschloss auf einem Hügel → «Unheimliche Burg» [lage={art:berg}]
 Eine Kürbislaterne → «Laterne aus lauter Kürbissen»
 Ein Labyrinth aus Hecken → «Labyrinth aus lauter Hecken»
 Ein Rätsel für mich → aufgabe [was=raetsel schwer=0]
@@ -1137,3 +1137,71 @@ Erfinde ein Seeungeheuer → neuartig «Seeschlange» [was=ding]
 Erfinde eine Kugel, die leuchtet, wenn man sie dreht → erfindung [tut=[leuchten] mit=glimmkugel]
 Erfinde etwas, das noch nie jemand gesehen hat → erfindung
 Erfinde eine Rakete, die mit Wasser fliegt → neuartig «Rakete» [was=ding]
+Mach etwas Musik → musik [was=ruhig]
+Mach etwas Licht → «Laterne»
+Bau etwas Kleines → einfall
+Mach etwas Ruhiges → einfall
+Mach was du willst → erfindung
+Mach etwas Wind → wetter [was=sturm stark=0]
+Mach etwas gegen den Regen → wetter [was=klar stark=0]
+Mach etwas gegen die Kälte → «Lagerfeuer» [lage={art:mir,wo:vorn}] ; wetter [was=klar stark=0]
+Mach etwas gegen die Zombies → duell «Zombie» [d2=Zombie]
+Bau was Cooles → einfall
+Bau mir was zum Spielen → ort [plan=spielplatz]
+Mach was mit Tieren → ort [plan=zoo]
+Bau etwas auf den Berg → «Burg» [lage={art:berg}]
+Ich will etwas essen → «Torte» [lage={art:mir,wo:vorn}]
+Ich brauche Hilfe → frage [was=kannst]
+Ich will etwas trinken → «Laufbrunnen» [lage={art:mir,wo:vorn}]
+Gib mir etwas zu tun → aufgabe [was=quest]
+Ich möchte etwas Neues sehen → einfall
+Mach etwas mit dem Drachen → «Drache»
+Kannst du mir was bauen → erfindung
+Baue etwas unter Wasser → «Tempel» [lage={art:grund}]
+Ich habe Hunger → «Torte» [lage={art:mir,wo:vorn}]
+Ich habe Durst → «Springbrunnen» [lage={art:mir,wo:vorn}]
+Mach Musik → musik [was=ruhig]
+Mach Licht → «Laterne»
+Mach Wind → wetter [was=sturm stark=0]
+Mach Regen → wetter [was=regen stark=0]
+Mach Feuer → «Lagerfeuer»
+Baue eine Stadt unter Wasser → «Fünf Häuser unter Wasser» [lage={art:grund}]
+Bau eine Burg auf den Berg → «Burg» [lage={art:berg}]
+Mach Tiere → «Zwei Rehe» ; «Zwei Hasen» ; «Fuchs»
+Mach etwas zu essen → «Apfel» [lage={art:mir,wo:vorn}]
+Mach etwas Feuer → «Lagerfeuer»
+Mach etwas Nebel → wetter [was=nebel stark=0]
+Mach etwas Regen → wetter [was=regen stark=0]
+Mach mir etwas Schatten → «Baum»
+Mach etwas Rauch → einfall
+Bau etwas Großes → einfall
+Bau etwas aus Holz → «Baumstamm»
+Mach das Feuer an → «Lagerfeuer» ; aendere [M={brennt:1} wer=lagerfeuer]
+Feuer → «Lagerfeuer»
+Mach Feuer an → «Lagerfeuer» ; aendere [M={brennt:1} wer=lagerfeuer]
+Mach mal Feuer → «Lagerfeuer»
+Mach Rauch → «Wolke»
+Mach Schatten → «Baum»
+Mach Schnee → wetter [was=schnee stark=0]
+Mach Dampf → «Wolke»
+Bau ein Haus unter Wasser → «Haus unter Wasser» [lage={art:grund}]
+Bau eine Burg unter Wasser → «Burg» [lage={art:grund}]
+Eine Burg unter Wasser → «Burg» [lage={art:grund}]
+Bau ein Schiffswrack auf dem Meeresgrund → «Segelschiff» [wort=Schiffswrack lage={art:grund}]
+Setz eine Statue unter Wasser → «Marmoradler» [starr=1 lage={art:grund}]
+Bau einen Turm im Meer → «Turm» [lage={art:wasser}]
+Bau eine Höhle unter Wasser → «Höhle» [lage={art:grund}]
+Bau einen Tempel unter Wasser → «Tempel» [lage={art:grund}]
+Bau eine Ruine am Meeresgrund → «Haus» [wort=Ruine lage={art:grund}]
+Build a castle under water → «Burg» [lage={art:grund}]
+Ein Hai unter Wasser → «Hai» [lage={art:grund}]
+Kann ich unter Wasser atmen → reise [ziel={art:meer}]
+Ich will unter Wasser schwimmen → reise [ziel={art:meer}]
+Bring mich unter Wasser → reise [ziel={art:meer}]
+Wie komme ich unter Wasser → wo [wort=wasser]
+Mach es unter Wasser heller → zeit [was=heller]
+Bau ein Korallenriff unter Wasser → «Korallenriff» [lage={art:grund}]
+Ein Garten unter Wasser → «Garten» [lage={art:grund}]
+Setz den Turm unter Wasser → versetze [wer=turm lage={art:grund}]
+Ein Leuchtturm auf dem Meeresgrund → «Leuchtturm» [lage={art:grund}]
+Eine Schatztruhe auf dem Meeresgrund → «Schatztruhe» [lage={art:grund}]

@@ -42,6 +42,7 @@ const NACHWORT = { davor: 'vorn', daneben: 'seite', dahinter: 'hinten', drauf: '
 export function lageAus(T, H, o = {}, versetzt = false) {
   const ohne = (a, b) => [...T.slice(0, a), ...T.slice(b)], s = T.join(' '); let m;
   if ((m = /\b(ganz |sehr )?(weit weg|weiter weg|in (die|der) ferne|am horizont|ans andere ende|far away|further away|in the distance)\b/.exec(s))) return { T: s.replace(m[0], ' ').split(' ').filter(Boolean), lage: { art: 'fern' } };
+  if ((m = /(?:^| )(?:(?:ganz )?tief )?(?:unter ?wasser|unterm meer|unter dem meer(?:esspiegel)?|(?:am|auf dem|auf den) (?:meeresgrund|meeresboden)|am grund (?:des meeres|vom meer|des sees)|in der tiefsee|under ?water|under the sea|on the (?:sea ?bed|sea ?floor|ocean floor|bottom of the sea))(?= |$)/.exec(s)) && s.length > m[0].length + 3) return { T: s.replace(m[0], ' ').split(' ').filter(Boolean), lage: { art: 'grund' } };
   for (let i = 0; i < T.length; i++) {
     const t = T[i]; if (!(t in WOHIN)) continue; let j = i + 1; if (t === 'in' && T[j] === 'front') { j++; } if ((t === 'next' || t === 'front') && T[j] === 'to') j++; if (T[j] === 'of') j++; if (t === 'on' && T[j] === 'top') { j++; if (T[j] === 'of') j++; } const wo = T[i + 1] === 'front' ? 'vorn' : WOHIN[t];
     if (['mir', 'mich', 'uns', 'me', 'us'].includes(T[j]) && t !== 'um') return { T: ohne(i, j + 1), lage: { art: 'mir', wo } };

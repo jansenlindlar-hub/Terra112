@@ -157,6 +157,20 @@ Bis diese Werte vorliegen, ist jede Aussage über die Geschwindigkeit auf einem 
 """
 
 
+ARTEN = """## Ziel, Schätzung, gemessen
+
+| Was | Art |
+|---|---|
+| 30 stabile Bilder je Sekunde im Sparprofil (33,3 ms je Bild) | **Ziel** aus dem Auftrag, auf keinem Telefon geprüft |
+| 60 Bilder je Sekunde im starken Profil (16,7 ms je Bild) | **Ziel** aus dem Auftrag, auf keinem Telefon geprüft |
+| Grafikspeicher | **Schätzung**, gezählt an den WebGL-Aufrufen |
+| Zeichenbefehle, Dreiecke, Programme, Texturen, hochgeladene Megabyte | **gemessen**, gilt für jedes Gerät |
+| Rechenzeit im Hauptfaden und im Rechenfaden der Bauhütte | **gemessen** auf diesem Computer; ein Telefon ist anders schnell |
+| Bildzeiten | **gemessen**, aber mit Software-Grafik: nur zum Vergleich der beiden Spalten |
+| Zeit auf der Grafikkarte | **offen**, hier gibt es keine; gestoppt ist stattdessen, wie lange der Prozessor an den Bildpunkten rechnet |
+"""
+
+
 def bericht(o):
     A, B = (json.load(open(datei(m, o.stufe), encoding='utf-8')) for m in (o.alt, o.neu)); k = lambda x: f'{round(x / 1000)}k'; T = []; d = lambda a, b: '–' if not a else f'{round(100 * (b - a) / a):+d} %'
     for a in ANSICHTEN:
@@ -167,6 +181,7 @@ def bericht(o):
     Z = [f"# Messung\n\nVergleich zweier Stände unter gleichen Bedingungen. Geschrieben von `tools/messen/messen.py bericht {o.alt} {o.neu}` aus den Zahlen in `tools/messen/werte/`.\n",
          f"| | {o.alt} | {o.neu} |\n|---|---|---|\n| Commit | `{A['commit']}` | `{B['commit']}` |\n| Gemessen am | {A['am']} | {B['am']} |\n| Stufe | {A['stufe']} | {B['stufe']} |\n",
          f"Fenster 390 × 844 bei zwei Bildpunkten je Punkt; gezeichnet werden innen {innen[0]} × {innen[1]} Punkte, daraus wird ein Bild von {innen[2]} × {innen[3]}. Der Auflösungsregler steht still.\n\n**Grafik: SwiftShader, also Software auf {B['kerne']} Prozessorkernen, die sich die Messung mit anderer Arbeit teilt.** Zeichenbefehle, Dreiecke, Programme, Texturen und Speicher gelten für jedes Gerät. Bildzeiten taugen nur zum Vergleich der beiden Spalten und streuen um rund zehn Prozent.\n",
+         ARTEN,
          "## Bildzeit (Software-Grafik)\n\nMillisekunden bis zum letzten Bildpunkt: Median / 95. / 99. Perzentil. Hauptfaden: Anteil am Median, den JavaScript und das Absetzen der Befehle brauchen. JS: Rechenzeit, wenn alle Zeichenbefehle ins Leere gehen (Median / 95. Perzentil).\n", f"| Ansicht | {o.alt} | {o.neu} | Median | Hauptfaden | JS vorher | JS jetzt |\n|---|---|---|---|---|---|---|"]
     drei = lambda x: f"{x['zeit']['median']:.0f} / {x['zeit']['p95']:.0f} / {x['zeit']['p99']:.0f}"; js = lambda x: f"{x['js']['median']} / {x['js']['p95']}" if x['js']['n'] else '–'
     for t, x, y in T: Z.append(f"| {t} | {p(x, drei)} | {p(y, drei)} | {d(x['zeit']['median'], y['zeit']['median']) if x and y else '–'} | {p(x, lambda q: str(q['anteil']))} → {p(y, lambda q: str(q['anteil']))} % | {p(x, js)} | {p(y, js)} |")

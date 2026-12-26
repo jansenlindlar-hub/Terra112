@@ -60,6 +60,18 @@ Gespielt hat ein Programm mit denselben Eingaben wie ein Mensch: Stick, Umsehen,
   0.12.1 wird übernommen.
 @@WEBKIT@@
 
+## Beim Prüfen gefunden und behoben
+
+* **Wiese:** Lief man schnell, fehlte vor den Füßen für einige Bilder ein ganzes Feld Gras, weil der Vorrat der feinsten Halme voll war. In einer
+  Probe mit 434 Aktualisierungen war er 260-mal voll. Aufgefallen ist es erst im Film der Fahrt. Jetzt wächst der Rest in der nächsten Sorte weiter
+  (`rasen.test.mjs`).
+* **Regelung:** Blieb ein Gerät dauerhaft unter elf Bildern je Sekunde, hielt die Regelung jedes Bild für einen Ausreißer und nahm nichts zurück. Das
+  zeigte die Messung mit arbeitender Regelung. Jetzt gelten fünf sehr langsame Bilder hintereinander als Überlast (`entlastung.test.mjs`).
+* **Erfinder:** Vier frei formulierte Wünsche ergaben Bauwerke, die mit dem Wunsch nichts zu tun hatten. Jetzt liest er Zweck und Kraft aus dem Satz,
+  und jedes Teil im Bauwerk arbeitet für den Zweck (`erfinder.test.mjs`).
+* **Angesetzte Beine und Räder** benutzten dieselben Gelenke wie der lebendige Körper: Ein Hai mit Beinen fiel auseinander.
+* **Eisen** rostete in Orange. Es ist jetzt dunkel und matt, der Rost braun.
+
 ## Nicht geprüft
 
 * Ein echtes iPhone: Bilder je Sekunde, Wärme, Akku, Speichergrenze. Dafür gibt es im Spiel die Messfahrt (Menü, GENESIS, „Kalkküste“).
