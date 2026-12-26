@@ -166,7 +166,8 @@ mitgelieferten Stücke: Von den Tönen der Rätsel lagen 48 % außerhalb der Ton
 
 - **Speicher:** Ein Stück braucht ausgepackt 18 bis 38 MB (im Mittel 28), jeder Ton in der Abtastrate seiner Datei. Töne bleiben unter 46 MB, Geräusche unter
   24 MB, beide zusammen unter 60 MB; was am längsten niemand brauchte, wird vergessen. Die fünf Zeichen (rund 6 MB) bleiben liegen, an der Küste noch vier (rund 6 MB); eine andere Welt vergisst sie. Beim Abstieg gibt die Weltmusik ihren Speicher her.
-- **Klänge zugleich:** im Mittel 18, höchstens 45 (mit Ausklang), vor dem Umbau 10 und 28.
+- **Klänge zugleich:** im Mittel 18, höchstens 45 (mit Ausklang), vor dem Umbau 10 und 28. Am Hafen, mit Meer, drei Quellen und einer Weise darüber, im Mittel 36,
+  höchstens 62.
 - **Rechenzeit:** Komponieren, Partituren und Ersatztöne laufen im eigenen Faden. Im Hauptprogramm kostet die Musik im
   Mittel unter 0,1 ms je Aufruf; einzelne Aufrufe (ein Akkord mit vielen Einsätzen) brauchten auf dem Prüfrechner bis 12 ms.
 - **Netz:** 11,8 MB, geholt nach Bedarf (ein Stück braucht rund zehn Instrumente, 3 bis 5 MB). Liegen die Dateien im Vorrat der App, geht alles ohne Netz.
@@ -187,4 +188,6 @@ den richtigen Längen. Lautheit und Klang wurden mit den echten Klassen in Chrom
 - Kein Mensch hat die Mischung beurteilt, weder am Telefon noch mit Kopfhörern. Auf dem iPhone selbst wurde nichts geprüft.
 - Die Instrumente haben meist eine Lautstärkestufe; lauter heißt heller und stärker, nicht anders gestrichen.
 - Der Chor singt zwei Silben, keine Worte. Die Lieder der Bewohner sind weiter gerechnete Stimmen, nur die Begleitung ist aufgenommen.
-- Reisemusik (`features/journeys/`) und der Auftakt sind noch mit gerechneten Instrumenten entstanden.
+- Reisemusik (`features/journeys/`) und der Auftakt sind noch mit gerechneten Instrumenten entstanden, Geschirr am Café und die Glocke der Straßenbahn
+  (`audio/spatial.js`) sind weiter gerechnet.
+- Die Klänge der Orte stammen aus kurzen Aufnahmen (fünf Sekunden). Schleifen werden daraus gewoben; wer lange an derselben Stelle steht, könnte sie erkennen.
