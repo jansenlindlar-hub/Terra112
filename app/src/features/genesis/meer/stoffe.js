@@ -1,33 +1,28 @@
 // Stoffe des Meeres. Einer für alles, was fest sitzt – Gestein, Korallen, Schwämme, Tang, Seegras, Wracks –, einer für alles, was schwimmt, einer für
 // Quallen. Je weniger Schattierer, desto weniger ruckelt es, wenn man zum ersten Mal abtaucht.
 //
-// Die Haut entsteht aus zwei, drei Rauschwerten am Ding selbst: Kelche an den Ästen, Windungen, Poren, Adern. Bewegt wird alles von derselben Dünung;
+// Die Haut entsteht aus zwei, drei Rauschwerten am Ding selbst: Kelche an den Ästen, Windungen, Poren, Adern. Bewegt wird alles von derselben Strömung (render/stroemung.js);
 // wer hindurchschwimmt, schiebt Gras und Tang zur Seite. In der Tiefe, wo vom Tageslicht nur Blau bleibt, strahlt vieles in seiner eigenen Farbe.
 
 import * as THREE from '../../../../vendor/three.min.js';
 import { base } from '../../../render/materials/common.js';
 import { ATMO_GLSL, SEE_GLSL, atmo } from '../../../render/atmosphere.js';
+import { STROM_GLSL } from '../../../render/stroemung.js';
 import { gewand } from '../stoff.js';
 
-/** Für alle: Zeit, wer hier taucht (Ort, Halbmesser), Stärke der Dünung */
-export const meerU = { uMeerT: { value: 0 }, uTaucher: { value: new THREE.Vector4(0, -1e4, 0, 1) }, uDuenung: { value: 1 } };
-
-const DUENUNG = /* glsl */ `
-uniform float uMeerT, uDuenung; uniform vec4 uTaucher;
-// Versatz durch die Dünung (waagrecht), in Metern bei voller Weichheit
-vec2 gwDuenung(vec3 p) { float a = dot(p.xz, vec2(0.11, 0.07)); return (vec2(0.85, 0.5) * sin(uMeerT * 0.9 - a) + vec2(-0.16, 0.27) * sin(uMeerT * 1.63 - dot(p.xz, vec2(-0.21, 0.33)) + p.y * 0.5) + vec2(0.22, 0.1)) * uDuenung; }
-`;
+/** Für alle: wer hier taucht (Ort, Halbmesser) */
+export const meerU = { uTaucher: { value: new THREE.Vector4(0, -1e4, 0, 1) } };
 /** Wie tief liegt dieser Punkt, und wie dunkel ist es hier? */
 const TIEFE = 'float ti = clamp((uDive.x > 0.5 ? uDive.y : uSee.x) - vTerraWPos.y, 0.0, 60.0);';
 
 // ─────────────────────────────────────────────────────────── Was fest sitzt ──
 
-const RIFF_PARS = `attribute vec4 aW;\nvarying vec3 vO;\nvarying vec4 vW;\n${DUENUNG}`;
+const RIFF_PARS = `attribute vec4 aW;\nvarying vec3 vO;\nvarying vec4 vW;\nuniform vec4 uTaucher;\n${STROM_GLSL}`;
 const RIFF_BEGIN = /* glsl */ `
 vec3 transformed = position; vO = position; vW = aW;
 #ifdef USE_INSTANCING
 { float m2 = dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), m = sqrt(m2); vO *= m; if (aW.x > 0.004) {
-  vec3 w = (instanceMatrix * vec4(position, 1.0)).xyz; vec2 d = gwDuenung(w + vec3(0.0, position.y * 2.0, 0.0)) * (0.13 * aW.x * m); vec3 v = vec3(d.x, -dot(d, d) * 0.5 / max(position.y * m, 0.15), d.y);
+  vec3 w = (instanceMatrix * vec4(position, 1.0)).xyz; vec2 d = terraDuenung(w) * (0.13 * aW.x * m); vec3 v = vec3(d.x, -dot(d, d) * 0.5 / max(position.y * m, 0.15), d.y);
   // Wer hindurchschwimmt, schiebt es beiseite
   vec3 t = w - uTaucher.xyz; float l = length(t); if (l < uTaucher.w) v += t * vec3(1.0, 0.25, 1.0) / max(l, 0.05) * (uTaucher.w - l) * min(1.0, aW.x * 1.6) * 0.75;
   transformed += (transpose(mat3(instanceMatrix)) * v) / m2; } }
@@ -78,10 +73,10 @@ export const tierStoff = (ton, gang) => gewand(base({ vertexColors: true, side: 
  * Wasseroberfläche gezeichnet, darum sieht man sie auch von oben
  */
 export const quallenStoff = (ton) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...atmo, ...meerU, uTon: ton },
-  vertexShader: /* glsl */ `attribute vec4 aW, aO, aV; uniform vec3 uTon[8]; varying vec4 vQ; varying vec3 vN, vP, vC; ${DUENUNG}
+  vertexShader: /* glsl */ `attribute vec4 aW, aO, aV; uniform vec3 uTon[8]; varying vec4 vQ; varying vec3 vN, vP, vC; ${STROM_GLSL}
 void main() {
-  float ph = uMeerT * (1.5 + 0.6 * fract(aV.w * 7.3)) + aV.z, pu = 0.5 + 0.5 * sin(ph), gl = 1.0 - step(0.01, aW.x), arm = max(-position.y, 0.0); vec3 q = position;
-  q.xz *= mix(1.0, 1.12 - 0.3 * pu * smoothstep(0.4, 0.0, q.y), gl); q.y *= mix(1.0, 0.84 + 0.26 * pu, gl); q.xz += aW.x * arm * (0.16 * vec2(sin(uMeerT * 0.8 + aV.z + arm * 2.1 + position.x * 5.0), cos(uMeerT * 0.7 + aV.z * 1.7 + arm * 1.8 + position.z * 5.0)) - 0.3 * aV.xy);
+  float ph = uStromT * (1.5 + 0.6 * fract(aV.w * 7.3)) + aV.z, pu = 0.5 + 0.5 * sin(ph), gl = 1.0 - step(0.01, aW.x), arm = max(-position.y, 0.0); vec3 q = position;
+  q.xz *= mix(1.0, 1.12 - 0.3 * pu * smoothstep(0.4, 0.0, q.y), gl); q.y *= mix(1.0, 0.84 + 0.26 * pu, gl); q.xz += aW.x * arm * (0.16 * vec2(sin(uStromT * 0.8 + aV.z + arm * 2.1 + position.x * 5.0), cos(uStromT * 0.7 + aV.z * 1.7 + arm * 1.8 + position.z * 5.0)) + 0.12 * terraDuenung(aO.xyz - vec3(0.0, arm * 2.0, 0.0)) - 0.3 * aV.xy);
   vec3 w = aO.xyz + q * aO.w; w.xz += aV.xy * position.y * aO.w * 0.35; vP = w; vN = normal; vC = uTon[int(fract(aV.w) * 7.99)]; vQ = vec4(gl, position.y, atan(position.z, position.x), pu); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`,
   fragmentShader: /* glsl */ `varying vec4 vQ; varying vec3 vN, vP, vC; ${ATMO_GLSL}${SEE_GLSL}

@@ -61,6 +61,8 @@ export const atmo = {
   uSeeT: { value: new THREE.Vector3(0.01, 0.06, 0.1) },
   uSeeS: { value: new THREE.Vector3(0.62, 0.15, 0.115) },
   uNass: { value: new THREE.Vector4(0, 0.4, 0, 0) },       // Nasser Saum am Meer (render/nass.js): Spiegel [m], Wellenhöhe [m], 1 = es gibt ein Meer (gilt für ein Bild)
+  uStrom: { value: new THREE.Vector4(0, 0, 1, 0) },        // Strömung unter Wasser (render/stroemung.js): Weg des Zugs x, z [m], Stärke der Dünung, Wasserspiegel [m]
+  uStromT: { value: 0 },
   uMist: { value: new THREE.Vector4(0, 0, 0.1, 0) },       // Bodennebel (features/genesis/luft.js): Dichte an der Sohle [1/m] (0 = aus, so auf der Erde), Höhe der Sohle [m], 1/Höhe der Schicht, Zug
   uAmbSat: { value: 0.36 }, // Sättigung des Streulichts: Der Himmel bleibt blau, das Licht im Schatten wird es nicht
 };
@@ -225,14 +227,16 @@ float terraNet(vec2 p, float t) {
 }
 // Eigenes Licht kommt nicht von oben: Hebt für alles, was t Meter tief selbst leuchtet, auf, was terraWater ihm als Sonnenlicht abzieht
 vec3 terraEigen(float t) { return uDive.x > 0.5 ? exp(min(t, 40.0) * uDiveA) : vec3(1.0); }
+// Das Lichtnetz, das die Wellen auf den Grund zeichnen: ein Faktor auf das Sonnenlicht. Es folgt der gebrochenen Sonne und verschwimmt in der Tiefe. o: Normale nach
+// oben – auf flachen, beschienenen Flächen steht es scharf, an Wänden und unter Überhängen bleibt nur ein Schimmer
+float terraNetz(vec3 wpos, float o) {
+  float deep = uDive.y - wpos.y; if (uDive.w < 0.01 || deep > 45.0) return 1.0; vec2 cp = wpos.xz + uDiveSun.xz / max(uDiveSun.y, 0.3) * deep;
+  return max(0.0, 1.0 + uDive.w * exp(-deep * 0.05) * smoothstep(0.0, 1.2, deep) * mix(0.25, 1.0, smoothstep(0.1, 0.65, o)) * (4.4 * terraNet(cp * 0.42, uTime) - 0.6));
+}
 vec3 terraWater(vec3 col, vec3 wpos) {
   vec3 d = wpos - cameraPosition; float dist = length(d); vec3 v = d / max(dist, 0.001);
   float deep = max(uDive.y - wpos.y, 0.0);
   col *= exp(-deep * uDiveA);
-  if (uDive.w > 0.01 && deep < 45.0) {
-    vec2 cp = wpos.xz + uDiveSun.xz / max(uDiveSun.y, 0.3) * deep;
-    col *= 1.0 + uDive.w * exp(-deep * 0.055) * smoothstep(0.0, 1.2, deep) * (2.6 * terraNet(cp * 0.42, uTime) - 0.42);
-  }
   vec3 t = exp(-dist * (uDiveB + uDive.z));
   float up = clamp(0.5 + 0.5 * v.y, 0.0, 1.0);
   vec3 sc = uDiveCol * (mix(0.30, 1.75, up * up) + 1.5 * pow(max(dot(v, uDiveSun.xyz), 0.0), 7.0) * uDive.w);
@@ -314,12 +318,14 @@ vec3 terraTiefe(vec3 g, float t, vec3 v, out vec3 T) {
 }
 // Das Lichtnetz der Wellen auf dem Grund
 float terraLichtnetz(vec2 p, float t, float l) { return t > 9.0 || l > 160.0 ? 1.0 : 1.0 + uSee.z * terraNet(p * 0.55, uTime * 1.6) * smoothstep(0.05, 0.6, t) * (1.0 - smoothstep(4.0, 9.0, t)) * (1.0 - smoothstep(70.0, 160.0, l)); }
+float tNetz = 1.0;    // Lichtnetz der Wellen auf diesem Punkt: Faktor auf das Sonnenlicht
 float tSee = 0.0;     // so sehr wirkt dieser Punkt nur noch wie Wasser: Dann liegt er auch im Licht wie eine ruhige Fläche
 `;
 const SEE = /* glsl */ `
-if (uSee.y > 0.5 && vTerraWPos.y < uSee.x && !terraUnten(vTerraWPos)) {
+if (terraUnten(vTerraWPos)) tNetz = terraNetz(vTerraWPos, normalize(vTerraN).y);
+else if (uSee.y > 0.5 && vTerraWPos.y < uSee.x) {
   vec3 tV = vTerraWPos - cameraPosition, tT; float tL = length(tV), tD = uSee.x - vTerraWPos.y;
-  diffuseColor.rgb = terraTiefe(diffuseColor.rgb * terraLichtnetz(vTerraWPos.xz, tD, tL), tD, tV / max(tL, 0.01), tT); totalEmissiveRadiance *= tT; tSee = 1.0 - tT.g;
+  tNetz = terraLichtnetz(vTerraWPos.xz, tD, tL); diffuseColor.rgb = terraTiefe(diffuseColor.rgb, tD, tV / max(tL, 0.01), tT); tNetz = mix(1.0, tNetz, tT.g); totalEmissiveRadiance *= tT; tSee = 1.0 - tT.g;
 }
 `;
 // Dunst liegt nur über dem Wasser: Der Weg durch die Luft endet dort, wo der Blick eintaucht
@@ -351,6 +357,7 @@ export function patchMaterial(material, extra = {}) {
     // (render/post.js) mittelt daraus eine weiche Kante. Ohne Gedächtnis bleibt es bei der Schwelle.
     fs = fs.replace('#include <alphatest_fragment>', '#ifdef USE_ALPHATEST\nif (uDither.y > 0.5) { if (diffuseColor.a < alphaTest + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uDither.x * 0.61803399) - 0.5) * 0.55) discard; diffuseColor.a = 1.0; }\nelse {\n#include <alphatest_fragment>\n}\n#endif');
     if (LIGHTS_NEAR) fs = fs.replace('#include <lights_fragment_begin>', LIGHTS_NEAR);
+    if (!extra.film) fs = fs.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse *= tNetz; reflectedLight.directSpecular *= tNetz;');
     // Streulicht: Spiegelungen zeigen den Himmel so blau, wie er ist; das diffuse Licht im Schatten kommt in einer
     // Straße aber zum großen Teil von Wänden und Boden – entsättigt, sonst werden Schatten unnatürlich blau.
     fs = fs.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectDiffuse )\n{ const vec3 tL = vec3(0.2126, 0.7152, 0.0722); irradiance = mix(vec3(dot(irradiance, tL)), irradiance, uAmbSat) * tSkyVis + (uBounce * 0.55 + uCanyon) * (1.0 - tSkyVis);\n' +

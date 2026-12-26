@@ -11,6 +11,7 @@
 
 import * as THREE from '../../vendor/three.min.js';
 import { atmo, ATMO_GLSL } from '../render/atmosphere.js';
+import { stroeme, STROM_GLSL } from '../render/stroemung.js';
 import { clamp, damp, smoothstep } from '../core/math.js';
 
 const N = 420, B = 90, BOX = 26;
@@ -26,12 +27,14 @@ export class Dive {
     const seed = new Float32Array(N * 3); for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
     // Schwebeteilchen: wie der Regen ein Würfel, der mitwandert, während jedes Teilchen an seinem Ort bleibt
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(seed, 3));
-    this.u = { uCam: { value: new THREE.Vector3() }, uTime: atmo.uTime, uPx: { value: 600 }, uCol: atmo.uDiveCol, uLevel: { value: 0 } };
+    this.u = { uCam: { value: new THREE.Vector3() }, uTime: atmo.uTime, uPx: { value: 600 }, uCol: atmo.uDiveCol, uLevel: { value: 0 }, uStrom: atmo.uStrom, uStromT: atmo.uStromT, uGlut: { value: 0 }, uTauch: { value: new THREE.Vector4(0, 0, 0, 0) } };
     this.dust = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false,
-      vertexShader: `uniform vec3 uCam; uniform float uTime; uniform float uPx; uniform float uLevel; varying float vA;
-        void main() { vec3 s = position; vec3 p = s * ${BOX}.0 + vec3(sin(uTime * 0.13 + s.z * 40.0), uTime * -0.03 + sin(uTime * 0.21 + s.x * 30.0) * 0.4, cos(uTime * 0.11 + s.y * 50.0)); p = mod(p - uCam, ${BOX}.0) - ${BOX / 2}.0 + uCam;
-          vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; float sz = 0.018 * (0.5 + s.x) * uPx / -mv.z; gl_PointSize = clamp(sz, 1.0, 7.0); vA = clamp(sz, 0.0, 1.0) * smoothstep(${BOX / 2}.0, 6.0, -mv.z) * smoothstep(0.4, 1.4, -mv.z) * step(p.y, uLevel); }`,
-      fragmentShader: 'uniform vec3 uCol; varying float vA; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(uCol * 3.2 + 0.03, smoothstep(0.5, 0.1, d) * vA * 0.55);' + END }));
+      vertexShader: `uniform vec3 uCam; uniform float uTime, uPx, uLevel, uGlut; uniform vec4 uTauch; varying float vA, vG; ${STROM_GLSL}
+        void main() { vec3 s = position; vec3 p = s * ${BOX}.0 + vec3(uStrom.x, uStromT * -0.03 + sin(uStromT * 0.21 + s.x * 30.0) * 0.4, uStrom.y); p = mod(p - uCam, ${BOX}.0) - ${BOX / 2}.0 + uCam; p.xz += terraDuenung(p) * (0.35 + 0.3 * s.y);
+          vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; float sz = 0.018 * (0.5 + s.x) * uPx / -mv.z; vec3 t = p - uTauch.xyz;
+          vG = uGlut * step(0.45, fract(s.z * 17.0)) * (min(1.0, uTauch.w * 0.45) * exp(-dot(t, t) * 0.09) + 0.10 * pow(0.5 + 0.5 * sin(uTime * (0.6 + s.y) + s.x * 50.0), 6.0));          // Plankton, das aufleuchtet, wo jemand hindurchzieht
+          gl_PointSize = clamp(sz * (1.0 + 1.6 * vG), 1.0, 8.0); vA = clamp(sz, 0.0, 1.0) * smoothstep(${BOX / 2}.0, 6.0, -mv.z) * smoothstep(0.4, 1.4, -mv.z) * step(p.y, uLevel); }`,
+      fragmentShader: 'uniform vec3 uCol; varying float vA, vG; void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(uCol * 3.2 + 0.03 + vec3(0.10, 0.75, 0.85) * vG * 2.6, smoothstep(0.5, 0.1, d) * vA * min(1.0, 0.5 + vG));' + END }));
     // Luftblasen: steigen von der Figur auf, werden größer und zerstreuen sich
     this.bp = new Float32Array(B * 3); this.bs = new Float32Array(B); this.life = new Float32Array(B); this.seed = new Float32Array(B).map(() => Math.random());
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(this.bp, 3)); b.setAttribute('aS', new THREE.BufferAttribute(this.bs, 1));
@@ -50,6 +53,7 @@ export class Dive {
           vec3 v = normalize(vP - cameraPosition); float l = length(vP - cameraPosition), f = 1.0 - smoothstep(20.0, 160.0, l) * 0.8; vec2 p = vP.xz; float e = 0.5;
           vec2 a = p * 0.32 + uTime * vec2(0.13, 0.09), b = p * 0.95 - uTime * vec2(0.17, 0.11); float na = terraNoise(a), nb = terraNoise(b);
           vec2 g = (vec2(terraNoise(a + vec2(e, 0.0)), terraNoise(a + vec2(0.0, e))) - na) * 0.85 + (vec2(terraNoise(b + vec2(e, 0.0)), terraNoise(b + vec2(0.0, e))) - nb) * 0.5;
+          if (l < 14.0) { vec2 c = p * 2.7 + uTime * vec2(-0.41, 0.33); float nc = terraNoise(c); g += (vec2(terraNoise(c + vec2(e, 0.0)), terraNoise(c + vec2(0.0, e))) - nc) * 0.55 * smoothstep(14.0, 4.0, l); }          // dicht unter der Oberfläche sieht man auch ihr Kräuseln
           vec3 n = normalize(vec3(g.x * f, -1.0, g.y * f)); float c = max(dot(-v, n), 0.0);
           // Außerhalb des hellen Kreises spiegelt sie das Wasser darunter: so hell, wie es in die gespiegelte Richtung streut. Flach gesehen ist das dieselbe Farbe wie die Ferne – keine Kante
           vec3 r = refract(v, n, 1.333); float open = dot(r, r) > 0.01 ? 1.0 : 0.0, ab = 0.5 + 0.5 * reflect(v, n).y; vec3 col = uDiveCol * mix(0.30, 1.75, ab * ab);
@@ -87,14 +91,17 @@ export class Dive {
       if (selbst) this._kamera(dt, cam, player); else { this.halt = 0; player.wasser = undefined; }          // Führt gerade jemand anders (Touren, Spiele), stellt er Figur und Kamera selbst
       level = player.erd ? NaN : this._spiegel(player.world, cam.position.x, cam.position.z, this.halt > 0.004 ? undefined : level);
     }
-    const under = Number.isFinite(level) && this._linse(cam, level), nass = under || this.halb, D = atmo.uDive.value, low = this.engine.level === 'low'; if (!Number.isFinite(level)) { this.halb = false; atmo.uLinie.value.z = 0; }
+    stroeme(dt, atmo.uWind.value, level); const under = Number.isFinite(level) && this._linse(cam, level), nass = under || this.halb, D = atmo.uDive.value, low = this.engine.level === 'low'; if (!Number.isFinite(level)) { this.halb = false; atmo.uLinie.value.z = 0; }
     this.on = under; D.x = nass ? 1 + Math.min(1.5, Math.max(0, level - cam.position.y - 2) * 0.062) : 0; this.roof.visible = this.dust.visible = nass; this.bubbles.visible = nass || this._alive > 0;
     if (!Number.isFinite(level)) return;
     D.y = level; const depth = Math.max(0, level - cam.position.y), st = env.state, sun = st.lightDir, light = 0.045 + 0.95 * smoothstep(-6, 30, st.sunAlt), fresh = this.fresh ? 1 : 0;
     // Brechung: Unter Wasser steht die Sonne steiler, als sie am Himmel steht
     const s = Math.hypot(sun.x, sun.z) / 1.333, y = Math.sqrt(Math.max(0.05, 1 - s * s)), h = Math.hypot(sun.x, sun.z) || 1; this.sunDir.set((sun.x / h) * s, y, (sun.z / h) * s);
-    const vis = clamp(st.sunAlt / 12, 0, 1) * (atmo.uSunGlint.value ?? 1); D.z = fresh ? 0.032 : 0.008; D.w = vis; atmo.uDiveSun.value.set(this.sunDir.x, this.sunDir.y, this.sunDir.z, low ? 0 : vis * Math.exp(-depth * 0.02));
-    atmo.uDiveCol.value.setRGB(0.036 * Math.exp(-depth * 0.11), 0.27 * Math.exp(-depth * 0.034), 0.36 * Math.exp(-depth * 0.026)).multiplyScalar(light * 0.8); if (fresh) atmo.uDiveCol.value.multiply(FRESH);
+    const vis = clamp(st.sunAlt / 12, 0, 1) * (atmo.uSunGlint.value ?? 1); D.w = vis;
+    // Trübung: Süßwasser ist trüb, das Meer am Ufer auch, weil die Brandung Sand aufwirbelt; draußen wird es klar. In eigenen Welten ist es klar wie in den Tropen und trägt ihren Ton
+    const eigen = !!player?.world.own, tief = eigen ? level - player.world.bed(cam.position.x, cam.position.z) : 9; D.z = fresh ? 0.032 : eigen ? 0.004 + 0.022 * Math.exp(-Math.max(0, tief) / 2.4) : 0.008; atmo.uDiveA.value.copy(eigen ? KLAR_A : MEER_A); atmo.uDiveB.value.copy(eigen ? KLAR_B : MEER_B);
+    this.u.uGlut.value = low ? 0 : Math.max(st.night || 0, smoothstep(12, 28, depth)); if (player) this.u.uTauch.value.set(player.pos.x, player.pos.y + 0.4 * player.hoehe, player.pos.z, Math.hypot(player.vel.x, player.vel.y, player.vel.z)); atmo.uDiveSun.value.set(this.sunDir.x, this.sunDir.y, this.sunDir.z, low ? 0 : vis * Math.exp(-depth * 0.02));
+    if (eigen) { const F = atmo.uSeeF.value; atmo.uDiveCol.value.setRGB((0.026 + 0.2 * F.x) * Math.exp(-depth * 0.1), (0.15 + 0.23 * F.y) * Math.exp(-depth * 0.04), (0.25 + 0.3 * F.z) * Math.exp(-depth * 0.021)); } else atmo.uDiveCol.value.setRGB(0.036 * Math.exp(-depth * 0.11), 0.27 * Math.exp(-depth * 0.034), 0.36 * Math.exp(-depth * 0.026)); atmo.uDiveCol.value.multiplyScalar(light * 0.8); if (fresh) atmo.uDiveCol.value.multiply(FRESH);
     this.color.copy(atmo.uDiveCol.value).multiplyScalar(0.665 * Math.max(1, D.x));          // so hell ist das Streulicht waagrecht (render/atmosphere.js)
     this.u.uCam.value.copy(cam.position); this.u.uPx.value = px; this.u.uLevel.value = level; this.roof.position.set(cam.position.x, level, cam.position.z);
     this._bubbles(dt, player, level);
@@ -113,7 +120,9 @@ export class Dive {
   /** Eintauchen und Auftauchen: ein Schwall Blasen */
   splash() { this._burst = 40; }
 }
-const FRESH = new THREE.Color(1.6, 0.85, 0.45);
+const FRESH = new THREE.Color(1.6, 0.85, 0.45), V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+/** Was ein Meter Wasser dem Licht nimmt [1/m] (rot, grün, blau), von oben herab (A) und auf dem Weg zum Auge (B): gewöhnliches Meer und klares, tropisches */
+const MEER_A = V3(0.125, 0.034, 0.026), MEER_B = V3(0.17, 0.055, 0.045), KLAR_A = V3(0.07, 0.024, 0.017), KLAR_B = V3(0.085, 0.04, 0.032);
 /** Scheibe mit herabhängendem Rand, beides nur von innen gesehen */
 function skirted(r, h, n) {
   const p = [0, 0, 0], ix = []; for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; p.push(x, 0, z, x, -h, z); if (i) { const b = i * 2 - 1; ix.push(0, b, b + 2, b, b + 1, b + 2, b + 2, b + 1, b + 3); } }

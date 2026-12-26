@@ -12,6 +12,7 @@
 
 import * as THREE from '../../../vendor/three.min.js';
 import { base } from '../../render/materials/common.js';
+import { STROM_GLSL } from '../../render/stroemung.js';
 import { Siedlung } from './siedlung.js';
 import { Rasen } from './rasen.js';
 import { einstimmen } from './farbklang.js';
@@ -43,12 +44,12 @@ function richte(I, p, n) {
 const NUR_NAH = (r, m, c, sc) => { m.alle = m.count; if (m.nah >= 0 && sc.right - sc.left < 100) m.count = Math.min(m.count, m.nah); }, WIEDER = (r, m) => { m.count = m.alle; };
 const rein = (msh, M, o, n, nah) => { const A = msh.instanceMatrix.array; let i = n; if (nah) { i = msh.nah++; if (i < n) A.copyWithin(n * 16, i * 16, i * 16 + 16); } for (let k = 0; k < 16; k++) A[i * 16 + k] = M[o + k]; };
 
-const WIND_PARS = 'uniform float uTime;\nuniform float uWind;\nuniform float uSea;\nuniform vec4 uKind;\nvarying vec4 vLok;\n';     // uKind: Höhe, Nachgiebigkeit, Leuchten, Wuchs · vLok: Stelle am Ding selbst, Höhe 0…1
+const WIND_PARS = STROM_GLSL + 'uniform float uTime;\nuniform float uWind;\nuniform float uSea;\nuniform vec4 uKind;\nvarying vec4 vLok;\n';     // uKind: Höhe, Nachgiebigkeit, Leuchten, Wuchs · vLok: Stelle am Ding selbst, Höhe 0…1
 const MESH_BEGIN = /* glsl */ `
 vec3 transformed = vec3(position) * uKind.w; vLok = vec4(position, clamp(position.y / max(uKind.x, 0.01), 0.0, 1.0));
 { vec3 ip = instanceMatrix[3].xyz; float ph = dot(ip.xz, vec2(0.13, 0.17)), q = clamp(position.y / max(uKind.x, 0.01), 0.0, 1.2); q *= q;
-  float wet = step(ip.y, uSea - 0.6), wv = mix(sin(uTime * 1.25 + ph) * 0.6 + sin(uTime * 2.7 + ph * 2.1 + position.y * 0.6) * 0.3, sin(uTime * 0.55 + ph * 0.6 - position.y * 0.5) + 0.4 * sin(uTime * 0.9 + ph), wet);
-  transformed.xz += vec2(0.8, 0.6) * (wv * q * uKind.x * mix(0.055 * uKind.y * uWind, 0.16 * (0.3 + uKind.y), wet)); }   // unter Wasser wiegt die Dünung, nicht der Wind
+  if (ip.y < uSea - 0.6) { vec2 d = terraDuenung(ip + position * 0.7) * (q * uKind.x * 0.13 * (0.3 + uKind.y)); mat3 M = mat3(instanceMatrix); transformed += transpose(M) * vec3(d.x, 0.0, d.y) / max(dot(M[0], M[0]), 1e-6); }          // unter Wasser wiegt die Strömung (render/stroemung.js), nicht der Wind
+  else transformed.xz += vec2(0.8, 0.6) * ((sin(uTime * 1.25 + ph) * 0.6 + sin(uTime * 2.7 + ph * 2.1 + position.y * 0.6) * 0.3) * q * uKind.x * 0.055 * uKind.y * uWind); }
 `;
 // Oberfläche. Große Blätter und Körper wären glatte Flächen: Adern und Flecken geben ihnen Haut. Innen und am Fuß ist es dunkler, und
 // Blätter lassen die Sonne durch (stoff.js). uForm: Radius, Pflanze 0/1, schwebt am Himmel 0…1, Maß (m je Einheit). Was schwebt, sieht man von unten: Es ist dünn wie ein Segel, und die Sonne scheint hindurch

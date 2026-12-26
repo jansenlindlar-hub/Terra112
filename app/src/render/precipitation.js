@@ -2,6 +2,7 @@
 // Die Tropfen bleiben dabei ortsfest (Modulo-Trick) – man läuft durch sie hindurch.
 
 import * as THREE from '../../vendor/three.min.js';
+import { atmo } from './atmosphere.js';
 
 const COUNT = 1500;
 const BOX = new THREE.Vector3(46, 30, 46);
@@ -65,7 +66,7 @@ export class Precipitation {
     u.uTime.value += dt;
     u.uCam.value.copy(camera.position);
     u.uPx.value = pxScale;
-    const snowing = snow > 0.03, raining = !snowing && rain > 0.03;
+    const unten = atmo.uDive.value.x > 0.5, snowing = snow > 0.03 && !unten, raining = !unten && snow <= 0.03 && rain > 0.03;          // unter Wasser fällt nichts
     this.rain.visible = raining;
     this.snow.visible = snowing;
     if (raining) { u.uSpeed.value = 24 + Math.max(0, rain - 1) * 14; u.uLen.value = 0.7 + rain * 0.7; u.uAlpha.value = Math.min(0.5, 0.12 + rain * 0.22) * light; }

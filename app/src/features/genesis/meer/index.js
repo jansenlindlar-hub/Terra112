@@ -25,7 +25,7 @@ const Z = 16, G = 8, REC = 13, klemm = (x, a, b) => (x < a ? a : x > b ? b : x),
 const wurf = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // Sorten: nah und grob bis [m], Sicht unter Wasser und von oben [m], Höchstzahl nah, grob, fern · hart: Hindernis (Anteil am Halbmesser), dicht: wie viele Netze
 const SORTEN = [
-  { name: 'stock', dicht: STOECKE, nah: 9, grob: 25, weit: 60, oben: 84, max: [5, 22, 190], hart: 0.6 }, { name: 'garten', dicht: GAERTEN, nah: 6.5, grob: 21, weit: 34, oben: 34, max: [10, 46, 0], hart: 0 }, { name: 'glut', dicht: 1, nah: 7, grob: 40, weit: 44, oben: 0, max: [10, 60, 0], hart: 0 },
+  { name: 'stock', dicht: STOECKE, nah: 9, grob: 25, weit: 60, oben: 84, max: [5, 24, 150], hart: 0.6 }, { name: 'garten', dicht: GAERTEN, nah: 6.5, grob: 21, weit: 34, oben: 34, max: [9, 56, 0], hart: 0 }, { name: 'glut', dicht: 1, nah: 7, grob: 40, weit: 44, oben: 0, max: [10, 60, 0], hart: 0 },
   { name: 'brocken', dicht: 1, nah: 0, grob: 0, weit: 46, oben: 60, max: [0, 0, 90], hart: 0.8 }, { name: 'tang', dicht: 1, nah: 17, grob: 58, weit: 58, oben: 70, max: [70, 190, 0], hart: 0 },
 ], [STOCK, GARTEN, GLUT, BROCKEN, TANG] = SORTEN.keys(), GRAS_MAX = 1700, GRAS_WEIT = 38, BAUZEIT = 135;
 /** Je Halbmeter Breite: Stücke, die ganz vorn in der Liste stehen, werfen Schatten in die enge Karte (render/engine.js); alle übrigen sind zu weit weg */
@@ -91,8 +91,8 @@ export class Meer {
     const { h, sea, reich } = this, A = [], L = {}; let k = 0; const r = () => wurf(cx, cz, 5000 + k++), x0 = cx * Z, z0 = cz * Z; if (sea - min(h(x0, z0), h(x0 + Z, z0), h(x0, z0 + Z), h(x0 + Z, z0 + Z), h(x0 + Z / 2, z0 + Z / 2)) < 0.9) return new Float32Array(0);
     const setz = (x, z, art, i, s, R, H, sink, y = h(x, z)) => { const e = 0.8, nx = (h(x - e, z) - h(x + e, z)) / (2 * e), nz = (h(x, z - e) - h(x, z + e)) / (2 * e), l = 1 / sqrt(1 + nx * nx + nz * nz), t = 0.72 + 0.5 * r(), w = (r() - 0.5) * 0.36; let nr = 0; while (this.S[nr].s !== SORTEN[art] || this.S[nr].i !== i) nr++; A.push(x, y - sink, z, s, r() * 6.2832, nx * l, nz * l, nr, t * (1 + w), t, t * (1 - w), R, H); };
     const probe = (n, f) => { for (let j = 0; j < n; j++) { const x = x0 + r() * Z, z = z0 + r() * Z, y = h(x, z), T = sea - y, a = r(), b = r(), c = r(); if (T < 1.1) continue; if (this.freiAn && !this.freiAn(x, z, 1.5)) continue; const s = hypot(h(x + 2, z) - y, h(x, z + 2) - y) / 2; f(x, z, T, s, leben(x, z, T, s, L), a, b, c); } }, dicht = 0.62 + 0.38 * reich;
-    probe(6, (x, z, T, s, L, a, b, c) => { const p = L.riff * dicht * (1 - 0.6 * klemm(s - 0.9, 0, 1)); if (a > p) { if (a > 0.93 && T > 3) setz(x, z, BROCKEN, 0, 0.5 + 1.5 * b * b, 1.1, 0.7, 0.25 + s * 0.4); return; } const g = min(0.62 + 0.75 * b * b + 0.25 * a, (T - 0.7) / 2.5); if (g < 0.36) return; setz(x, z, STOCK, floor(c * STOECKE), g, 2.1, 1.7, 0.1 + 0.5 * s * g); });
-    probe(11, (x, z, T, s, L, a, b, c) => { if (T > 19) { if (a < 0.28 + 0.62 * L.tief * dicht) setz(x, z, GLUT, 0, 0.6 + 0.9 * b, 1, 0.8, 0.05); return; } const p = 0.85 * L.riff * dicht + 0.10 * (1 - L.gras) * (1 - 0.7 * L.rinne); if (a < p) setz(x, z, GARTEN, floor(c * GAERTEN), min(0.55 + 0.75 * b, (T - 0.4) / 1.2), 0.9, 0.8, 0.06); });
+    probe(10, (x, z, T, s, L, a, b, c) => { const p = L.riff * dicht * (1 - 0.6 * klemm(s - 0.9, 0, 1)); if (a > p) { if (a > 0.93 && T > 3) setz(x, z, BROCKEN, 0, 0.5 + 1.5 * b * b, 1.1, 0.7, 0.25 + s * 0.4); return; } const g = min(0.6 + 0.85 * b * b + 0.25 * a, (T - 0.7) / 2.5); if (g < 0.36) return; setz(x, z, STOCK, floor(c * STOECKE), g, 2.1, 1.7, 0.1 + 0.5 * s * g); });
+    probe(17, (x, z, T, s, L, a, b, c) => { if (T > 19) { if (a < 0.28 + 0.62 * L.tief * dicht) setz(x, z, GLUT, 0, 0.6 + 0.9 * b, 1, 0.8, 0.05); return; } const p = 0.85 * L.riff * dicht + 0.10 * (1 - L.gras) * (1 - 0.7 * L.rinne); if (a < p) setz(x, z, GARTEN, floor(c * GAERTEN), min(0.55 + 0.75 * b, (T - 0.4) / 1.2), 0.9, 0.8, 0.06); });
     probe(14, (x, z, T, s, L, a, b) => { if (a < L.tang * 0.9) setz(x, z, TANG, 0, klemm(T * (0.62 + 0.34 * b), 2.5, 17), 0.2, 1, 0.05); else if (a > 0.985 && L.tief > 0.2) setz(x, z, BROCKEN, 0, 1 + 2.4 * b, 1.1, 0.7, 0.5 + s * 0.6); });
     return Float32Array.from(A);
   }
@@ -108,7 +108,7 @@ export class Meer {
   gast(p) { this.taucher = p; }
 
   update(dt, cam, eilig = false) {
-    if (!this.o) return; this.t += dt; meerU.uMeerT.value += dt; if (!globalThis.__auftakt?.deckt || eilig) this._hole(); if (this._riese && this.tiere?.fische) { const a = this._riese; this._riese = null; this.tiere.netz('riese', erfunden(a)); }
+    if (!this.o) return; this.t += dt; if (!globalThis.__auftakt?.deckt || eilig) this._hole(); if (this._riese && this.tiere?.fische) { const a = this._riese; this._riese = null; this.tiere.netz('riese', erfunden(a)); }
     const neu = this.o.suche(eilig ? 5 : 0.8); if (neu.length) this.nachOrt?.(neu); const p = this.taucher, unter = atmo.uDive.value.x > 0.5, T = meerU.uTaucher.value; this.unten = unter; if (p) T.set(p.pos.x, p.pos.y + 0.4 * p.hoehe, p.pos.z, 0.9 + 0.55 * p.hoehe); else T.set(0, -1e4, 0, 1);
     // Fern vom Wasser ist nichts davon zu sehen
     const c = cam.position, hoch = c.y - this.sea, an = hoch < 75 && (unter || this._wasserNah(c)); this.gruppe.visible = an; if (!an) return; cam.getWorldDirection(this._d);
