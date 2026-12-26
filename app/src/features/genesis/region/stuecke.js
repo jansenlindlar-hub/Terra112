@@ -11,7 +11,7 @@ const weit = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), gross = (s) => String(s
 /** Richtung bergab an einer Stelle; so zeigt die Vorderseite (+z) eines Baus ins Tal oder zum Wasser */
 export const talwaerts = (h, x, z, e = 7) => Math.atan2(h(x - e, z) - h(x + e, z), h(x, z - e) - h(x, z + e));
 
-/** @returns {Array<{ id, d, x, z, dreh, y?, name? }>} d: Gedanke (schoepfung/gedanke.js) */
+/** @returns {Array<{ id, d, x, z, dreh, y?, name?, eben? }>} d: Gedanke (schoepfung/gedanke.js) · eben: [Meter nach vorn, Halbmesser, Saum] des ebenen Bodens, wenn er kleiner ist als der Bau */
 export function stuecke(p, h, meer = 0) {
   const { O } = p, L = [], rein = (id, d, x, z, dreh = 0, mehr = {}) => L.push({ id, d, x, z, dreh, ...mehr }), teil = (r, volk, m = {}) => ({ r, lt: { volk, saat: p.saat % 9973, ...m } }), viertel = (id, art, q, R, n, volk, saat, frei = [], mehr = {}) => rein(id, { r: 'viertel', siedl: { art, saat, R, n, volk, ...(frei.length ? { frei } : {}) } }, q.x, q.z, 0, { name: q.name, ...mehr });
   if (O.dorf) { const q = O.dorf, m = [[0, 0, 5.4]]; for (const s of p.netz.S) for (const [i, P] of s.P.entries()) if (i % 4 === 0 && Math.hypot(P[0] - q.x, P[1] - q.z) < 34) m.push([P[0] - q.x, P[1] - q.z, 1.5]); viertel('dorf', 'dorf', q, 31, 11, 'kalk', p.saat + 1, m.slice(0, 12)); rein('brunnen', teil('brunnenhaus', 'kalk'), q.x, q.z, 0.3, { name: { de: `Brunnen von ${q.name.kurz}`, en: `Well of ${q.name.kurz}` } }); }
@@ -20,7 +20,7 @@ export function stuecke(p, h, meer = 0) {
   if (O.turm) rein('turm', { b: 'leuchtturm', g: { s: p.saat % 997, hoch: 1.15 } }, O.turm.x, O.turm.z, talwaerts(h, O.turm.x, O.turm.z), { name: O.turm.name });
   if (O.bruch) rein('bruch', teil('steinbruch', 'kalk', { r: 10 }), O.bruch.x, O.bruch.z, talwaerts(h, O.bruch.x, O.bruch.z, 12), { name: O.bruch.name });
   if (O.saline) rein('saline', teil('salzgarten', 'steg', { r: 12 }), O.saline.x, O.saline.z, talwaerts(h, O.saline.x, O.saline.z), { name: O.saline.name });
-  if (O.hoehle) rein('hoehle', teil('hoehlentor', 'steg'), O.hoehle.x, O.hoehle.z, O.hoehle.dreh, { y: Math.max(h(O.hoehle.x, O.hoehle.z), meer + 1.4), name: O.hoehle.name });
+  if (O.hoehle) rein('hoehle', teil('hoehlentor', 'steg'), O.hoehle.x, O.hoehle.z, O.hoehle.dreh, { y: Math.max(h(O.hoehle.x, O.hoehle.z), meer + 1.4), name: O.hoehle.name, eben: [-1.3, 2.1, 1.5] });
   if (O.quelle) rein('quelle', teil('quelltopf', 'kalk'), O.quelle.x, O.quelle.z, Math.atan2((O.dorf || O.quelle).x - O.quelle.x, (O.dorf || { z: O.quelle.z + 1 }).z - O.quelle.z), { name: O.quelle.name });
   if (O.weide) rein('weide', teil('hofscheune', 'kalk', { r: 8 }), O.weide.x, O.weide.z, Math.atan2(O.dorf.x - O.weide.x, O.dorf.z - O.weide.z), { name: O.weide.name });
   if (O.meer) { viertel('meer', 'meer', O.meer, 25, 9, 'meer', p.saat + 5, [], { y: h(O.meer.x, O.meer.z) }); // Bojen vom Land hinaus: dort geht es hinunter

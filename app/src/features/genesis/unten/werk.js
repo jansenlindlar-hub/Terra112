@@ -2,7 +2,8 @@
 // Nets“ – in jeder Zelle, durch die eine Oberfläche geht, sitzt genau ein Punkt, und Nachbarn werden verbunden. Das gibt
 // ruhige, runde Formen mit wenig Dreiecken. Die Normalen kommen aus der Dichte selbst, darum bleibt auch Grobes weich.
 
-import { Netz, STUFE } from './netz.js';
+import { STUFE } from './netz.js';
+import { netzAus } from './karst.js';
 import { baueHaus } from './hausbau.js';
 import { dichte, lot, steine } from './masse.js';
 
@@ -27,5 +28,5 @@ export function stueck(N, cx, cz, C, h) {
 export function hausRoh(h, y, fein) { const B = baueHaus(h, y, { fein }); return { fest: B.fest.roh(), schleier: B.schleier.roh(), aussen: B.aussen.roh(), stuecke: [...B.stuecke], flecken: B.flecken, kisten: B.kisten, uhren: B.uhren, scheiben: B.scheiben, tanks: B.tanks, blaetter: B.blaetter.map((b) => ({ ...b, t: b.t.id })), leuchten: B.leuchten.map((l) => ({ ...l, l: h.lampen.indexOf(l.l) })) }; }
 
 if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) {
-  let N = null, key = ''; globalThis.onmessage = ({ data: m }) => { const k = `${m.seed}/${m.e}/${JSON.stringify(m.saele || [])}/${(m.erbe || []).length}`; if (k !== key) { key = k; N = new Netz(m.seed, m.e, m.saele || [], m.erbe || []); } let r = null; const mit = []; try { if (m.haus) { const q = N.knoten(m.i, m.j); r = hausRoh(q.haus, q.y + STUFE, m.fein); for (const f of [r.fest, r.schleier, r.aussen]) mit.push(f.p.buffer, f.n.buffer, f.m.buffer, f.c.buffer, f.u.buffer, f.i.buffer, f.g.buffer); } else { r = stueck(N, m.i, m.j, m.C, m.h); if (r) mit.push(r.p.buffer, r.n.buffer, r.a.buffer, r.i.buffer); } } catch (e) { console.info('[genesis] Stein', String(e?.stack || e)); } globalThis.postMessage({ i: m.i, j: m.j, e: m.e, nr: m.nr, haus: !!m.haus, r }, mit); };
+  let N = null, key = ''; globalThis.onmessage = ({ data: m }) => { const k = `${m.seed}/${m.e}/${JSON.stringify(m.saele || [])}/${(m.erbe || []).length}/${m.karst ? 1 : 0}`; if (k !== key) { key = k; N = netzAus(m); } let r = null; const mit = []; try { if (m.haus) { const q = N.knoten(m.i, m.j); r = hausRoh(q.haus, q.y + STUFE, m.fein); for (const f of [r.fest, r.schleier, r.aussen]) mit.push(f.p.buffer, f.n.buffer, f.m.buffer, f.c.buffer, f.u.buffer, f.i.buffer, f.g.buffer); } else { r = stueck(N, m.i, m.j, m.C, m.h); if (r) mit.push(r.p.buffer, r.n.buffer, r.a.buffer, r.i.buffer); } } catch (e) { console.info('[genesis] Stein', String(e?.stack || e)); } globalThis.postMessage({ i: m.i, j: m.j, e: m.e, nr: m.nr, haus: !!m.haus, r }, mit); };
 }

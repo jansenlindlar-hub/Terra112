@@ -9,7 +9,7 @@ import { bachlauf, weg } from './wege.js';
 import { LAND, rahmen } from '../region/bauteile.js';
 
 /** Ein einzelnes Bauteil einer Region als Ding, das man sich auch wünschen kann */
-const landteil = (S, g, art, volk) => { S.K.glatt = true; const m = { r: LAND[art].platz[1] * 0.8, ...(g.lt || {}) }, k = rahmen(S, { volk: m.volk || volk, saat: m.saat || 7 }); S.oben = LAND[art].baue(S, m, k); };
+const landteil = (S, g, art, volk) => { S.K.glatt = true; const m = { r: LAND[art].platz[1] * 0.8, ...(g.lt || {}), ...(g.weg ? { P: g.weg } : {}) }, k = rahmen(S, { volk: m.volk || volk, saat: m.saat || 7 }); S.oben = LAND[art].baue(S, m, k); };
 import { baueErfindung, erfinde } from './erfinder.js';
 import { zufall } from '../bauhuette/werkzeug.js';
 
@@ -45,6 +45,14 @@ export const NATUR = {
   hofscheune: D('Hof mit Pferch', 'Farmyard with a pen', 'm', 'bauernhof* bauernhoefe* pferch* koppel* viehhof*', 9, (S, g) => landteil(S, g, 'scheune', 'kalk'), { bau: 1 }),
   wegtafel: D('Wegtafel', 'Path sign', 'f', 'wegtafel*', 1.4, (S, g) => landteil(S, g, 'wegweiser', 'kalk'), { bau: 1 }),
   tierrast: D('Schildkrötenrast', 'Turtle landing', 'f', 'schildkroetenrast* tierrast*', 5, (S, g) => landteil(S, g, 'rast', 'kalk'), { bau: 1 }),
+  schuetz: D('Schütz', 'Sluice', 'n', 'schuetz schleuse* schleusentor*', 2.4, (S, g) => landteil(S, g, 'schuetz', 'kalk'), { bau: 1 }),
+  schuetztafel: D('Schütztafel', 'Sluice board', 'f', 'schuetztafel*', 1.2, (S, g) => landteil(S, g, 'schuetztafel', 'kalk'), { bau: 1 }),
+  geroell: D('Einsturz', 'Rockfall', 'm', 'geroell* einsturz* steinschlag*', 5, (S, g) => landteil(S, g, 'geroell', 'kalk'), { bau: 1 }),
+  brocken: D('Felsbrocken', 'Boulder', 'm', 'felsbrocken* brocken', 1, (S, g) => landteil(S, g, 'brocken', 'kalk'), { bau: 1 }),
+  leiter: D('Leiter', 'Ladder', 'f', 'leiter leitern', 1, (S, g) => landteil(S, g, 'leiter', 'steg'), { bau: 1 }),
+  kanalrinne: D('Kanal', 'Canal', 'm', 'kanal kanaele wasserkanal* wasserrinne*', 4, (S, g) => landteil(S, g, 'kanalrinne', 'kalk'), { bau: 1 }),
+  standlaterne: D('Wegleuchte', 'Path lamp', 'f', 'wegleuchte* standlaterne* laternenpfahl*', 1.2, (S, g) => landteil(S, g, 'standlaterne', 'kalk'), { bau: 1 }),
+  bohlensteg: D('Bohlensteg', 'Plank bridge', 'm', 'bohlensteg* bohlenbruecke*', 2.4, (S, g) => landteil(S, g, 'bohlensteg', 'steg'), { bau: 1 }),
   viertel: D('Dorf am Hang', 'Hillside village', 'n', 'hangdorf* haengedorf* viertel siedlungen quartier*', 20, () => { /* baut der Siedler: siedeln.js über fuegen.js */ }, { gelaende: 1, gitter: 1, bau: 1 }),
   weg: D('Weg', 'Path', 'm', 'pfad* wanderweg* trampelpfad*', 6, (S, g) => weg(S, g.weg || [[-5, 0, 0], [0, 1, 0], [5, 0, 0]], g.lt ? { volk: g.lt.volk } : { streifen: true }), { gelaende: 1 }),
   bach: D('Bach', 'Brook', 'm', 'bach baeche bachlauf*', 6, (S, g) => bachlauf(S, g.weg || Array.from({ length: 12 }, (_, i) => [Math.sin(i * 0.8), i * 1.1 - 6, 0.05, 1.3])), { gelaende: 1 }),

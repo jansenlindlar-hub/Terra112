@@ -4,6 +4,7 @@
 // Der Boden kommt aus demselben Netz, auf dem man geht (netz.js): Was man sieht, stimmt mit dem überein, was einen trägt.
 
 import { aufGang, klemm, wurf } from './netz.js';
+import { schicht } from './karst.js';
 
 const misch = (a, b, t) => a + (b - a) * t;
 /** Glattes Rauschen im Raum, −1…1 */
@@ -32,7 +33,7 @@ export function lot(N, M, x, z, o) { N.schnitt(x, z, o, M); if (o.innen) { o.unt
 export function dichte(o, x, y, z, S, e) {
   const p = o.p < 3 ? 2.3 : 5, H = o.H + 0.5, m = o.y + H * 0.5 - 0.25, q = Math.abs(y - m) / (H * 0.5), u = klemm((o.R - o.d) / o.R, 0, 3), k = (u ** p + q ** p) ** (1 / p); let f = Math.min(o.R, H * 0.5) * (1 - k); const boden = y - o.unten, frei = klemm((boden - 0.15) / 1.7, 0, 1), r = o.roh;
   // Gewachsener Fels wirft Falten und Nasen; gehauener Fels zeigt die Kanten der Spitzhacke
-  if (f > -1.6 && f < 2.4) { const a = rau3(x * 0.42, y * 0.55, z * 0.42, 11), b = rau3(x * 1.05, y * 1.3, z * 1.05, 23), c = rau3(x * 2.4, y * 2.4, z * 2.4, 37), band = Math.abs(((y * 0.62 + 0.55 * rau3(x * 0.13, y * 0.1, z * 0.13, 5)) % 1 + 1) % 1 - 0.5) * 2; f += frei * (misch(0.2, 0.72, r) * a + misch(0.2, 0.36, r) * b + misch(0.13, 0.13, r) * c + misch(0.02, 0.24, r) * (band - 0.5)); if (e === 2) { const h = 1 - Math.abs(rau3(x * 0.6, y * 0.6, z * 0.6, 61)); f -= frei * 0.55 * h ** 7; } }
+  if (f > -1.6 && f < 2.4) { const a = rau3(x * 0.42, y * 0.55, z * 0.42, 11), b = rau3(x * 1.05, y * 1.3, z * 1.05, 23), c = rau3(x * 2.4, y * 2.4, z * 2.4, 37), band = Math.abs(((y * 0.62 + 0.55 * rau3(x * 0.13, y * 0.1, z * 0.13, 5)) % 1 + 1) % 1 - 0.5) * 2; if (o.karst) f += frei * (0.34 * a * r + 0.2 * b * r + 0.1 * c + 0.06 * (1 - r) * b - schicht(x, y, z) * (0.25 + 0.75 * r)); else f += frei * (misch(0.2, 0.72, r) * a + misch(0.2, 0.36, r) * b + misch(0.13, 0.13, r) * c + misch(0.02, 0.24, r) * (band - 0.5)); if (e === 2) { const h = 1 - Math.abs(rau3(x * 0.6, y * 0.6, z * 0.6, 61)); f -= frei * 0.55 * h ** 7; } }
   const s = 0.5; { const h = klemm(0.5 + (0.5 * (boden - f)) / s, 0, 1); f = misch(boden, f, h) - s * h * (1 - h) * 0.6; }
   for (const t of S) { const dx = x - t[1], dz = z - t[3], R = t[5]; let g; const l = Math.sqrt(dx * dx + dz * dz); if (l > R * 2.6 + 0.8) continue; if (t[0] === 0) { const v = klemm((y - t[2]) / (t[4] - t[2]), 0, 1), ta = 1 + 1.3 * (Math.abs(v - 0.46) * 2) ** 3.2; g = l - R * ta * (1 + 0.13 * Math.sin(y * 2.1 + t[6] * 20) + 0.1 * Math.sin(Math.atan2(dz, dx) * 5 + y)); } else if (t[0] === 3) { const v = y - t[2] - R * 0.25; g = Math.sqrt(dx * dx * 0.8 + v * v * 1.7 + dz * dz) - R * (1 + 0.25 * rau3(x * 1.7, y * 1.7, z * 1.7, 71)); } else { const v = (y - t[2]) / (t[4] - t[2]); if (v < -0.4 || v > 1.12) continue; g = l - R * Math.max(0, 1 - v) ** 0.8 * (1 + 0.16 * Math.sin(y * 9 + t[6] * 40)) + (v > 1 ? (v - 1) * 2 : 0); g *= 0.86; } const w = 0.22, h = klemm(0.5 + (0.5 * (g - f)) / w, 0, 1); f = misch(g, f, h) - w * h * (1 - h); }
   return f;
