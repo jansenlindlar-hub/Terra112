@@ -17,7 +17,7 @@
 // Farben, die Gruppen der Jagd. Jede Tiefe kann darum anders klingen.
 
 import { hz, klemm, rng } from './dsp.js';
-import { SCHAUER, STICHE, TROMMELN, haelt, namen, umfang } from './instrumente.js';
+import { haelt, namen, umfang } from './instrumente.js';
 import { SCHLAEGE } from './farben.js';
 import { RUHE } from './stile.js';
 

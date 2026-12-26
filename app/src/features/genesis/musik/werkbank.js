@@ -10,7 +10,7 @@ import { ECHT, GERAEUSCHE } from './geraeusche.js';
 import { namen, schluessel, wer } from './instrumente.js';
 import { mischung } from './spiele.js';
 
-export const GRENZE = 46e6, GRENZE_G = 24e6;                                                 // so viel Speicher dürfen ausgepackte Töne und Geräusche belegen (Bytes)
+export const GRENZE = 46e6, GRENZE_G = 24e6, GRENZE_ALLE = 60e6;                             // so viel Speicher dürfen ausgepackte Töne, Geräusche und beide zusammen belegen (Bytes)
 export class Werkbank {
   /** @param {AudioContext} ctx @param {object} o { aufnahmen: eigene Quelle (Prüfungen) } */
   constructor(ctx, { aufnahmen = null } = {}) { this.c = ctx; this.A = aufnahmen || new Aufnahmen(ctx); this.nr = 0; this.wartet = new Map(); this.f = {}; this.T = new Map(); this.G = new Map(); this.bytes = this.bytesG = 0; this.ohne = typeof Worker === 'undefined'; this.reihe = Promise.resolve(); this.zu = false; }
@@ -43,12 +43,12 @@ export class Werkbank {
   nah(i, m, nr = 0, weit = 7) { const G = this.da(i, m, nr); if (G) return G; this.ton(i, m, nr).catch(() => {}); if (namen(i)) return null; for (let d = 1; d <= weit; d++) for (const x of [m - d, m + d]) { const N = this.da(i, x, nr); if (N) return N; } return null; }
   /** Besorgt mehrere Töne [[Instrument, Tonhöhe]…]. Was nach geduld ms noch fehlt, wird vorläufig gerechnet: Musik beginnt dann schlicht statt gar nicht */
   async toene(L, geduld = 6500) { let u; const alle = Promise.all(L.map(([i, m]) => this.ton(i, m).catch(() => null))), spaet = new Promise((r) => { u = setTimeout(r, geduld, 'spaet'); }), wie = await Promise.race([alle, spaet]); clearTimeout(u); if (wie === 'spaet') await Promise.all(L.filter(([i, m]) => !this.da(i, m)).map(([i, m]) => this._ersatz(wer(i, m), m).catch(() => null))); }
-  _schlank() { if (this.bytes < GRENZE) return; for (const [k, q] of this.T) { if (!q.fertig || q.fertig.fest) continue; this.bytes -= q.fertig.n; this.T.delete(k); if (this.bytes < GRENZE * 0.8) break; } }
+  _schlank() { const g = Math.min(GRENZE, GRENZE_ALLE - this.bytesG); if (this.bytes < g) return; for (const [k, q] of this.T) { if (!q.fertig || q.fertig.fest) continue; this.bytes -= q.fertig.n; this.T.delete(k); if (this.bytes < g * 0.8) break; } }
   /** Gibt den Speicher aller Töne frei (sie kommen wieder, wenn sie gebraucht werden) */
   leere() { for (const [k, q] of this.T) if (q.fertig && !q.fertig.fest) { this.bytes -= q.fertig.n; this.T.delete(k); } }
 
   // ──────────────────────────────────────────────────────────────── Räume und Geräusche ──
-  _holG(k, f) { let q = this.G.get(k); if (q) return q; q = f().then((b) => { q.fertig = b; if (b && k[0] === 'g') { q.n = b.length * b.numberOfChannels * 4; q.wann = this.c.currentTime; this.bytesG += q.n; if (this.bytesG > GRENZE_G) this._schlankG(); } return b; }); this.G.set(k, q); q.catch(() => this.G.delete(k)); return q; }
+  _holG(k, f) { let q = this.G.get(k); if (q) return q; q = f().then((b) => { q.fertig = b; if (b && k[0] === 'g') { q.n = b.length * b.numberOfChannels * 4; q.wann = this.c.currentTime; this.bytesG += q.n; if (this.bytesG > GRENZE_G) this._schlankG(); this._schlank(); } return b; }); this.G.set(k, q); q.catch(() => this.G.delete(k)); return q; }
   /** Wie ein Raum antwortet (stile.js: RAEUME, raeume.js). gross: Größe, sr: Abtastrate, wenn es nicht die der App ist */
   raum(name, gross = 1, sr = this.c.sampleRate) { return this._holG(`r|${name}|${gross}|${sr}`, () => this.tu({ tu: 'raum', name, sr, gross }).then((R) => R && this._puffer(R.D, R.sr))); }
   _fassung(name, v) { return `g|${name}|${ECHT[name] ? v % ECHT[name].length : v}`; }
@@ -72,5 +72,5 @@ export class Werkbank {
   async lied(o) { return this._begleitet(await this.tu({ tu: 'lied', ...o })); }
   /** Stimme und Begleitung in einem Puffer: Die Kehlen sind gerechnet, die Harfe daneben ist eine Aufnahme */
   async _begleitet(L) { if (!L || this.zu) return null; const b = L.P ? await mischung(this, L.P, { sr: L.sr, nass: 0, pg: L.pg, nach: 1.5 }).catch(() => null) : null; if (b) { const x = b.getChannelData(0), y = b.getChannelData(1), d = L.d, n = Math.min(d.length, x.length); for (let i = 0; i < n; i++) d[i] += (x[i] + y[i]) * 0.5; } return { b: this._puffer([L.d], L.sr), dauer: L.d.length / L.sr, silben: L.silben, schlaege: L.schlaege || [] }; }
-  ende() { this.zu = true; for (const k in this.f) { clearTimeout(this.f[k]?.uhr); this.f[k]?.terminate(); this.f[k] = null; } for (const q of this.wartet.values()) q.ja(null); this.wartet.clear(); this.T.clear(); this.G.clear(); this.bytes = 0; }
+  ende() { this.zu = true; for (const k in this.f) { clearTimeout(this.f[k]?.uhr); this.f[k]?.terminate(); this.f[k] = null; } for (const q of this.wartet.values()) q.ja(null); this.wartet.clear(); this.T.clear(); this.G.clear(); this.bytes = this.bytesG = 0; }
 }

@@ -90,6 +90,8 @@ export class OwnSound {
   treibe({ nur = null, eile = 1, hoch = 0 } = {}) { if (!this.szene_) return; this.spielart = { nur, eile, hoch }; this.kapelle.nur(nur); this.kapelle.treibe({ eile, hoch }); }
   /** Der Akkord, der gerade klingt (0…11), oder null: für Zeichen, die in die Musik passen sollen */
   get akkord() { return this.kapelle.jetzt?.akkord || null; }
+  /** Die Töne (0…11), die das ganze laufende Stück über passen, oder null */
+  get leiter() { return this.kapelle.jetzt?.leiter || null; }
   /** Gefällt mir (1) oder nicht (−1): das Stück, das gerade läuft, oder eines mit dieser Kennung */
   herz(v, id = null) { const s = id || this.kapelle.spielt?.id; return s ? this.komponist.herz(s, v) : false; }
   get spielt() { return this.kapelle.spielt; }
