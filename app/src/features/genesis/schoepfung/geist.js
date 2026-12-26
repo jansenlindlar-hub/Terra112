@@ -10,6 +10,8 @@
 import { zufall } from '../bauhuette/werkzeug.js';
 import { FORMEN, HIMMEL, Suche, WIRKUNGEN, aehnlich, bauart, nenne, pruefePlan } from './erfinder.js';
 import { WT } from './werkteile.js';
+import { pruefe } from './gedanke.js';
+import { REZEPTE } from './wissen.js';
 import { Netz, aufgabe } from './netz.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), WERKE = 60, PROTOKOLL = 40, PROBEN = 28, PROBE_MS = 1.5;
@@ -39,6 +41,11 @@ export class Geist {
 
   // ──────────────────────────────────────────────────────────── Nachdenken ──
   /** Was der Ort hergibt: Himmel und Wind aus dem, was GENESIS für die Gegend vorsieht */
+  /** Ein Wort, das ihm noch niemand erklärt hat: Aus seinem Klang wird ein Wesen aus mehreren, jedes Mal dasselbe. „Ein … ist ein …“ deutet es jederzeit um */
+  erfinde(wort, eig = {}) {
+    let h = 2166136261; for (const c of String(wort).toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const r = zufall(h | 1), T = Object.keys(REZEPTE).filter((k) => { const R = REZEPTE[k]; return R.lebt && !R.leut && ['geht', 'fliegt'].includes(R.lebt.art) && R.h > 0.6 && R.h < 3.2 && !['wild', 'unheimlich'].includes(R.lebt.c); }).sort(), nimm = (L) => L[Math.floor(r() * L.length)], a = nimm(T), rest = T.filter((k) => k !== a), k = { kopf: nimm(rest) }; if (r() < 0.45) k.schwanz = nimm(rest); if (r() < 0.35) k.fluegel = 1; else if (r() < 0.3) k.horn = 1; if (r() < 0.3) k.haut = nimm(rest);
+    return pruefe({ r: a, k, gr: Number((0.7 + 1.1 * r()).toFixed(2)), ...eig });
+  }
   umwelt() { const p = this.S.place, H = p?.himmel || {}; return { wind: 1, regen: 1, sonne: 1, nebel: (H.nebel || 0) > 0.15 ? 1 : 0.4 }; }
   /** Sucht nebenbei einen Entwurf; gib(plan|null) */
   gruebeln(wunsch, gib, { versuche = 30 } = {}) { this.L.push({ s: new Suche(wunsch, this.umwelt(), zufall((this.saat + this.n * 7919 + this.L.length * 131 + Math.floor(Math.random() * 1e6)) | 0), { gewicht: (t, f, u) => this.gewicht(t, f, u), gedaechtnis: this.werke, versuche, netz: this.bewaehrt, lernt: false }), gib }); }

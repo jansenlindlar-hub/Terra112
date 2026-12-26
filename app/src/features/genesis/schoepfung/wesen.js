@@ -15,7 +15,7 @@ import { Anbord } from './anbord.js';
 import { bildgroesse } from '../bauhuette/fernsicht.js';
 
 const PI = Math.PI, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), nahe = (a, b, k) => a + (b - a) * k, wink = (a) => Math.atan2(Math.sin(a), Math.cos(a)), R = Math.random;
-const HOECHST = 48, NAH = 58, WEIT = 620;
+const HOECHST = 96, NAH = 58, WEIT = 620;
 
 /** Der Leib einer Art: Netz nah und fern, geteilt von allen, die so aussehen */
 class Leib {
@@ -35,8 +35,8 @@ export class Wesen {
   get place() { return this.S.place; }
 
   // ──────────────────────────────────────────────────────────────── Merken ──
-  zustand() { return { nr: this.nr, L: this.L.filter((w) => !w.kurz).slice(-HOECHST).map((w) => ({ i: w.i, d: w.d, x: Number(w.x.toFixed(1)), z: Number(w.z.toFixed(1)), hx: Number(w.hx.toFixed(1)), hz: Number(w.hz.toFixed(1)), n: w.ruf || undefined, m: w.modus === 'folgt' ? 'folgt' : undefined, w: w.welt, f: w.fest })) }; }
-  lies(j) { for (const w of [...this.L]) this._raus(w); this.L = []; if (!j || !Array.isArray(j.L)) return; const z = (x) => klemm(Number(x) || 0, -1e6, 1e6); this.nr = klemm(Number(j.nr) || 1, 1, 1e7) | 0; for (const q of j.L.slice(-HOECHST)) { const d = pruefe(q?.d); if (!d || !gang(d)) continue; const w = this._neu(d, z(q.x), z(q.z), Number.isInteger(q.w) ? klemm(q.w, 0, 2) : /^(o|w\d{1,5})$/.test(q.w) ? q.w : 'o'); w.i = klemm(Number(q.i) || this.nr++, 1, 1e7) | 0; w.hx = z(q.hx); w.hz = z(q.hz); if (typeof q.n === 'string') w.ruf = q.n.slice(0, 24); if (q.m === 'folgt') w.modus = 'folgt'; if (typeof q.f === 'string') w.fest = q.f.slice(0, 16); w.da = 1; this.L.push(w); } }
+  zustand() { return { nr: this.nr, L: this.L.filter((w) => !w.kurz).slice(-HOECHST).map((w) => ({ i: w.i, d: w.d, x: Number(w.x.toFixed(1)), z: Number(w.z.toFixed(1)), hx: Number(w.hx.toFixed(1)), hz: Number(w.hz.toFixed(1)), n: w.ruf || undefined, e: w.eigen || undefined, m: w.modus === 'folgt' ? 'folgt' : undefined, w: w.welt, f: w.fest })) }; }
+  lies(j) { for (const w of [...this.L]) this._raus(w); this.L = []; if (!j || !Array.isArray(j.L)) return; const z = (x) => klemm(Number(x) || 0, -1e6, 1e6); this.nr = klemm(Number(j.nr) || 1, 1, 1e7) | 0; for (const q of j.L.slice(-HOECHST)) { const d = pruefe(q?.d); if (!d || !gang(d)) continue; const w = this._neu(d, z(q.x), z(q.z), Number.isInteger(q.w) ? klemm(q.w, 0, 2) : /^(o|w\d{1,5})$/.test(q.w) ? q.w : 'o'); w.i = klemm(Number(q.i) || this.nr++, 1, 1e7) | 0; w.hx = z(q.hx); w.hz = z(q.hz); if (typeof q.n === 'string') w.ruf = q.n.slice(0, 24); if (typeof q.e === 'string') w.eigen = q.e.slice(0, 24); if (q.m === 'folgt') w.modus = 'folgt'; if (typeof q.f === 'string') w.fest = q.f.slice(0, 16); w.da = 1; this.L.push(w); } }
   verlasse() { this.absteigen(); this.bord.raeume(); for (const w of this.L) this._raus(w); for (const l of this.A.values()) l.dispose(); this.A.clear(); }
 
   // ─────────────────────────────────────────────────────────────── Erschaffen ──
@@ -65,7 +65,7 @@ export class Wesen {
   _lebe(w, dt, P, d, dunkel, cam) {
     const l = w.l, S = this.S; w.t -= dt; const fern = Math.hypot(w.hx - w.x, w.hz - w.z), redet = S.spiel.redet?.wesen === w; let ziel = null, tempo = l.v, dreh = 1; if (l.fahrzeug) { w.v = nahe(w.v, 0, Math.min(1, dt * 2)); w.y = nahe(w.y, this._boden(w), Math.min(1, dt * 2)); w.hoch = 0; return; } if (l.art === 'steht') { w.v = 0; w.y = this._boden(w); if (d < 14) w.yaw += wink(Math.atan2(P.x - w.x, P.z - w.z) - w.yaw) * Math.min(1, dt * 0.8); return; }
     if (redet || w.modus === 'bleibt') { w.v = nahe(w.v, 0, Math.min(1, dt * 4)); if (redet || d < 9) w.yaw += wink(Math.atan2(P.x - w.x, P.z - w.z) - w.yaw) * Math.min(1, dt * 3); this._hoehe(w, dt, 0); return; } if (w.modus === 'tanzt') { w.v = 0; w.yaw += dt * 2.4; w.huepf = Math.abs(Math.sin(this.t * 6)) * 0.22 * w.h; this._hoehe(w, dt, 0); if (w.t < 0) { w.modus = 'streift'; w.huepf = 0; } return; }
-    if (w.modus === 'folgt') { const r = 3 + w.h * 1.6; if (d > r) { ziel = [P.x, P.z]; tempo = Math.min(l.v * (d > 24 ? 3.2 : d > r * 2.2 ? 1.9 : 1.1), 14); } if (d > 130) { const a = S.app.rig.bearing + PI + (R() - 0.5); w.x = P.x + Math.sin(a) * 22; w.z = P.z - Math.cos(a) * 22; } }
+    if (w.modus === 'folgt') { const r = 3 + w.h * 1.6; if (d > r) { const lauf = 2.2 + 3.2 * Math.sqrt(w.h); ziel = [P.x, P.z]; tempo = Math.min(Math.max(l.v * (d > 24 ? 3.2 : d > r * 2.2 ? 1.9 : 1.1), d > 24 ? lauf : d > r * 2.2 ? lauf * 0.55 : 0), 14); } if (d > 130) { const a = S.app.rig.bearing + PI + (R() - 0.5); w.x = P.x + Math.sin(a) * 22; w.z = P.z - Math.cos(a) * 22; } }
     else if (w.modus === 'zieht') { ziel = [w.zx, w.zz]; tempo = l.v * (w.eile || 1); if (Math.hypot(w.zx - w.x, w.zz - w.z) < 2 + w.h * 0.5) { ziel = null; tempo = 0; } } else if (w.modus === 'kommt') { ziel = [P.x, P.z]; tempo = l.v * 2.4; if (d < 3.5 + w.h * 1.5) { w.modus = 'bleibt'; w.t = 14; } } else if (w.modus === 'flieht') { const a = Math.atan2(w.x - P.x, w.z - P.z); ziel = [w.x + Math.sin(a) * 20, w.z + Math.cos(a) * 20]; tempo = l.v * 2.6; if (w.t < 0) w.modus = 'streift'; }
     else { // streifen, ruhen, erschrecken, heranschleichen
       const schnell = S.app.player.speed > 3.2; if (l.c === 'scheu' && d < 9 + w.h * 2 && (schnell || d < 5) && w.mut < 0.9) { w.modus = 'flieht'; w.t = 3.5; return; }
@@ -95,7 +95,7 @@ export class Wesen {
     if (l.reit) nah.push({ x: w.x, y: w.y + w.h * 0.6, z: w.z, r: r + 0.6, was: l.fahrzeug ? 'schEin' : 'schReiten', tu: () => this.aufsteigen(w) }); else if (l.rede) nah.push({ x: w.x, y: w.y + 1.2, z: w.z, r, was: 'spReden', tu: () => S.rede(w) }); else nah.push({ x: w.x, y: w.y + w.h * 0.5, z: w.z, r, was: 'schStreicheln', tu: () => this.streicheln(w) });
   }
   streicheln(w) { const S = this.S; w.mut = Math.min(1, w.mut + 0.3); w.modus = 'bleibt'; w.t = 5; S.laut(w, 'froh'); S.spiel.sage(S.fuell(w.l.c === 'scheu' && w.mut < 0.9 ? 'schScheu' : 'schMag', this.ruf(w)), 3600); S.geist?.merke(w.d, 0.35, 'nah'); if (w.mut > 0.95 && w.modus !== 'folgt') { w.modus = 'folgt'; } setTimeout(() => { if (w.modus === 'bleibt') w.modus = w.mut > 0.9 ? 'folgt' : 'streift'; }, 5200); }
-  ruf(w) { return w.ruf || w.name[getLanguage() === 'de' ? 'de' : 'en']; }
+  ruf(w) { return w.ruf || w.eigen || w.name[getLanguage() === 'de' ? 'de' : 'en']; }
 
   /** „Folge mir“, „bleib“, „tanz“ */
   befehl(was, wen = null) { const P = this.S.app.player.pos, w = this.naechstes(P.x, P.z, wen ? 400 : 60, wen); if (!w) return null; if (was === 'folgen') w.modus = 'folgt'; else if (was === 'bleiben') { w.modus = 'bleibt'; w.t = 1e9; } else if (was === 'gehen') { w.modus = 'flieht'; w.t = 9; w.hx = w.x + (w.x - P.x) * 4; w.hz = w.z + (w.z - P.z) * 4; } else if (was === 'tanzen' || was === 'springen') { w.modus = 'tanzt'; w.t = 8; } else if (was === 'singen') this.S.laut(w, 'froh'); return w; }
