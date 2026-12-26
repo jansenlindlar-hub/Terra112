@@ -27,9 +27,9 @@ export const NOETE = {
   hunger: { wer: 'beide', was: 'essen', r: 20, wege: ['bauen', 'bringen'], ding: { r: 'brot', gr: 1.3 } },
   allein: { wer: 'tier', was: 'gleich', r: 17, wege: ['bauen', 'fuehren'] },
   verirrt: { wer: 'tier', was: 'mutter', r: 13, wege: ['fuehren', 'holen'] },
-  kalt: { wer: 'mensch', was: 'feuer', r: 13, wege: ['bauen', 'bringen'], ding: { r: 'kerze', gr: 1.1, brennt: 1 } },
+  kalt: { wer: 'mensch', was: 'feuer', r: 13, wege: ['bauen', 'bringen'], ding: { r: 'kerze', gr: 0.5, brennt: 1 } },
   still: { wer: 'mensch', was: 'klang', r: 20, wege: ['bauen', 'bringen'], ding: { r: 'gitarre', gr: 1.2 } },
-  dunkel: { wer: 'mensch', was: 'licht', r: 16, wege: ['bauen', 'bringen'], ding: { r: 'lampe', gr: 0.5 } },
+  dunkel: { wer: 'mensch', was: 'licht', r: 16, wege: ['bauen', 'bringen'], ding: { r: 'standlaterne' } },
   verloren: { wer: 'mensch', was: 'ding', r: 4, wege: ['bringen', 'bauen'] },
 };
 export const NAMEN = Object.keys(NOETE);
