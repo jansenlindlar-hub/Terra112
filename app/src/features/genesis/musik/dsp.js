@@ -8,6 +8,8 @@ import { rng } from '../../../core/math.js';
 export { rng };
 export const TAU = Math.PI * 2, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), misch = (a, b, t) => a + (b - a) * t, glatt = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const hz = (m) => 440 * 2 ** ((m - 69) / 12), db = (x) => 10 ** (x / 20), inDb = (v) => 20 * Math.log10(Math.max(1e-9, v));
+/** Aus Stärke (0…1) und Pegel (dB) einer Note wird ein Faktor */
+export const staerke = (v, l) => v ** 1.35 * db(l);
 /** Eine Zahl aus beliebigen Zutaten, für Zufall, der jedes Mal derselbe ist */
 export function same(...L) { let h = 2166136261; for (const x of L) { const s = String(x); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h = Math.imul(h ^ (h >>> 13), 1274126177); } return h >>> 0; }
 export const gauss = (r) => Math.sqrt(-2 * Math.log(1 - r() * 0.999999)) * Math.cos(TAU * r());
