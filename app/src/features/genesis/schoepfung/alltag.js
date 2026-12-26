@@ -2,7 +2,7 @@
 // Farben r b y w s n u o l p t. Ein eigenes Rezept mit demselben Wort geht immer vor (verstand.js · tafel).
 
 export const ALLTAG = {
-  'b:burg': 'maerchenschloss traumschloss maerchenburg',
+  ruderboot: 'fischerboot fischerboote fischerbooten fischkutter',
   loch: 'falle fallgrube grube graben',
   antenne: 'wetterstation funkstation radarstation sendemast',
   stadt: 'skyline grossstadt metropole',
@@ -23,7 +23,7 @@ export const ALLTAG = {
   kommode: 'nachttisch nachtschrank schubladenschrank sideboard',
   schrank: 'garderobe spind vitrine kleiderkasten kuechenschrank haengeschrank',
   regal: 'buecherregal buecherwand weinregal schuhregal ablage',
-  lampe: 'laterne leuchte strassenlampe gaslaterne scheinwerfer flutlicht stehlampe kronleuchter luester nachttischlampe neonroehre',
+  lampe: 'laterne leuchte strassenlampe gaslaterne stehlampe nachttischlampe neonroehre',
   taschenlampe: 'stirnlampe lupenlampe grubenlampe',
   ofen: 'kachelofen kamin kaminofen backsteinofen heizung heizkoerper hochofen brennofen',
   herd: 'backofen kochplatte gasherd induktionsfeld',
@@ -159,7 +159,7 @@ export const ALLTAG = {
   kutsche: 'pferdekutsche droschke streitwagen',
   haus: 'villa bungalow reihenhaus einfamilienhaus wohnhaus ferienhaus mehrfamilienhaus altbau anwesen herrenhaus hausboot tinyhouse sauna schrebergarten rohbau',
   hochhaus: 'wolkenkratzer buerogebaeude wohnblock plattenbau buerohaus',
-  'b:burg': 'ritterburg wasserburg',
+  'b:burg': 'maerchenschloss traumschloss maerchenburg ritterburg wasserburg',
   'b:palast': 'residenz',
   'b:kirche': 'basilika synagoge abtei',
   hotel: 'pension jugendherberge motel resort',
@@ -262,7 +262,7 @@ export const ALLTAG = {
   koenig: 'kaiser fuerst graf herzog sultan zar scheich',
   prinzessin: 'koenigin kaiserin graefin fuerstin herzogin',
   monster: 'ungeheuer bestie ungetuem kreatur schleimmonster',
-  geist: 'gespenst poltergeist spuk phantom',
+  geist: 'schattenwesen schattengestalt gespenst poltergeist spuk phantom',
   berg: 'gipfel gebirge felswand klippe huegel everest matterhorn zugspitze alpen',
   fels: 'stein kieselstein findling felsblock',
   teich: 'wassergraben burggraben tuempel see weiher pfuetze fischteich lagune bergsee',
