@@ -3,14 +3,16 @@
 // Mühlrad dreht sich wieder, ein Stein fällt, etwas ist entdeckt.
 //
 // Jede Geste ist eine kleine Partitur in der Tonart der Welt und wird wie jedes Stück gespielt (spiele.js: mischung), nur eben im Voraus:
-// Wenn der Augenblick da ist, liegt sie fertig bereit. Alle sind gleich gebaut wie eine Phrase – etwas hebt an, kommt an und klingt nach –,
-// und unter jeder liegt ein Akkord, damit kein Ton allein steht.
+// Wenn der Augenblick da ist, liegt sie fertig bereit (zeichen.js). Alle sind gleich gebaut wie eine Phrase – etwas hebt an, kommt an und klingt nach –,
+// und unter jeder liegt ein Akkord, damit kein Ton allein steht. Welche Töne darin vorkommen, sagt die Tönung (stile.js): Neben einem Mollstück
+// steht keine Dur-Terz. Was alle ein, zwei Minuten geschieht, gibt es in mehreren Fassungen, denn dasselbe Signal stört beim zehnten Mal nur noch.
 
 import { SCHLAEGE } from './farben.js';
 import { klemm, rng, same } from './dsp.js';
 import { namen, sitz, umfang } from './instrumente.js';
 import { begrenzeStimmen, trommelt } from './satz.js';
-import { LEITERN, THEMEN } from './stile.js';
+import { THEMEN, TOENUNG } from './stile.js';
+import { ZEICHEN } from './zeichen.js';
 
 const mod = (a, n) => ((a % n) + n) % n;
 /** Sammelt Spuren und Noten. spur(Instrument, dB, { h, an, b, kurve }) → (Beginn, Dauer, Tonhöhe oder Name, Stärke). Was ein Instrument nicht hat, spielt es eine Oktave daneben */
@@ -20,10 +22,8 @@ function blatt(saat) {
     fertig(dauer, raum, nass, pg = 0) { N.sort((a, b) => a[0] - b[0]); return { ...begrenzeStimmen({ dauer, spuren, N }), raum, nass, pg }; },
   };
 }
-/** Die Töne der Welt: Terz, Sexte, None – was es in ihrer Leiter gibt */
-function farben(skala) { const S = new Set((skala || []).map((x) => mod(x, 12))), hat = (...L) => L.find((x) => S.has(x)); return { S, terz: hat(4, 3) ?? 4, dur: S.has(4) || !S.has(3), none: hat(2) ?? 2, sexte: hat(9, 8, 7) ?? 9 }; }
-/** Alle Töne der Leiter von a bis b (Halbtöne über dem Grundton): der Weg eines Harfenlaufs */
-const lauf = (F, a, b) => { const L = []; for (let x = a; x <= b; x++) if (F.S.has(mod(x, 12)) || mod(x, 12) === 0) L.push(x); return L; };
+/** Alle Töne einer Tönung von a bis b (Halbtöne über dem Grundton): der Weg eines Harfenlaufs */
+const lauf = (F, a, b) => { const L = []; for (let x = a; x <= b; x++) if (F.S.includes(mod(x, 12))) L.push(x); return L; };
 /** Wann ein anschwellender Schlag beginnen muss, damit er bei t am lautesten ist */
 const vor = (n, t) => t - SCHLAEGE[n][1];
 
@@ -37,12 +37,26 @@ const GESTEN = {
   },
   /** Geschafft: ein kurzer Weg nach Hause, die Hörner steigen auf den Schlusston */
   geschafft(B, g, F) {
-    const st = B.spur('streicher', -7, { h: 0.6, an: 0.12, rolle: 'flaeche', kurve: [[0, 0.7], [1.3, 1.25], [3.6, 0.5]] }), ho = B.spur('horn', -2.5, { h: 0.68, kurve: [[0, 0.8], [1.35, 1.3], [3.6, 0.6]] }), ge = B.spur('geigen', -5, { h: 0.7, an: 0.05, kurve: [[0, 0.7], [1.35, 1.2], [3.6, 0.5]] }), b = B.spur('baesse', -5, { h: 0.45, an: 0.08, rolle: 'bass' }), h = B.spur('harfe', -9, { h: 0.7 }), pa = B.spur('pauken', -5, { h: 0.6 }), tr = B.spur('trommel', -8, { h: 0.8 }), T = 60 + (g > 5 ? g - 12 : g), Q = 0.62, dom = F.dur ? [-5, -1, 2, 7] : [-2, 2, 5, 10];
-    [-7, -3 - (F.dur ? 0 : 1), 0, 5].forEach((x) => st(0, Q, T + x, 0.6, 2)); dom.forEach((x) => st(Q, Q, T + x, 0.64, 3)); [-5, 0, F.terz, 7, 12].forEach((x) => st(2 * Q, 2.3, T + x, 0.72, 1)); ho(0, Q, T - 5, 0.62, 2); ho(Q, Q, T + F.none, 0.66, 3, 1.5); ho(2 * Q, 2.2, T + F.terz, 0.76, 1, 0.6); ge(0, Q, T + 12, 0.55, 2); ge(Q, Q, T + 12 + F.none, 0.6, 3, 2); ge(2 * Q, 2.2, T + 12 + F.terz, 0.7, 1, F.terz - F.none);
-    b(0, Q, T - 24 + 5, 0.6, 2); b(Q, Q, T - 24 + (F.dur ? 7 : 10), 0.62, 3, 2); b(2 * Q, 2.4, T - 24, 0.7, 1, F.dur ? 5 : 2); lauf(F, -5, 24).slice(-12).forEach((x, i, L) => h(2 * Q - 0.5 + (0.5 * i) / L.length, 2, T + x, 0.3 + 0.02 * i)); pa(2 * Q, 2, 36 + mod(g, 12) + (mod(g, 12) < 2 ? 12 : 0), 0.7); tr(Math.max(0, vor('schwell', 2 * Q)), 2, 'schwell', 0.3); tr(2 * Q, 2, 'gran', 0.55); tr(2 * Q, 2, 'dreieck', 0.4); return B.fertig(3.9, 'saal', 0.34);
+    const st = B.spur('streicher', -7, { h: 0.6, an: 0.12, rolle: 'flaeche', kurve: [[0, 0.7], [1.3, 1.25], [3.6, 0.5]] }), ho = B.spur('horn', -2.5, { h: 0.68, kurve: [[0, 0.8], [1.35, 1.3], [3.6, 0.6]] }), ge = B.spur('geigen', -5, { h: 0.7, an: 0.05, kurve: [[0, 0.7], [1.35, 1.2], [3.6, 0.5]] }), b = B.spur('baesse', -5, { h: 0.45, an: 0.08, rolle: 'bass' }), h = B.spur('harfe', -9, { h: 0.7 }), pa = B.spur('pauken', -5, { h: 0.6 }), tr = B.spur('trommel', -8, { h: 0.8 }), T = 60 + (g > 5 ? g - 12 : g), Q = 0.62;
+    // Nach Hause: in Dur über vierte und fünfte Stufe, in Moll ebenso, aber ohne deren Terz, über die sich die Mollleitern nicht einig sind; wo es finster ist, endet es auf der leeren Quinte
+    const [A, D, h1, h2, h3, u] = { hell: [[-7, -3, 0, 5], [-5, -1, 2, 7], -5, 2, 4, 7], dunkel: [[-7, 0, 5, 7], [-5, 2, 5, 7], -5, 2, 3, 7], finster: [[-7, 0, 5, 7], [-2, 5, 10, 12], -5, -2, 0, 10] }[F.art];
+    A.forEach((x) => st(0, Q, T + x, 0.6, 2)); D.forEach((x) => st(Q, Q, T + x, 0.64, 3)); [...new Set([-5, 0, h3 || 7, 7, 12])].forEach((x) => st(2 * Q, 2.3, T + x, 0.72, 1)); ho(0, Q, T + h1, 0.62, 2); ho(Q, Q, T + h2, 0.66, 3, 1.5); ho(2 * Q, 2.2, T + h3, 0.76, 1, 0.6); ge(0, Q, T + 12, 0.55, 2); ge(Q, Q, T + 12 + h2, 0.6, 3, h2); ge(2 * Q, 2.2, T + 12 + h3, 0.7, 1, h3 - h2);
+    b(0, Q, T - 24 + 5, 0.6, 2); b(Q, Q, T - 24 + u, 0.62, 3, u - 5); b(2 * Q, 2.4, T - 24, 0.7, 1, u === 7 ? 5 : 2); lauf(F, -5, 24).slice(-12).forEach((x, i, L) => h(2 * Q - 0.5 + (0.5 * i) / L.length, 2, T + x, 0.3 + 0.02 * i)); pa(2 * Q, 2, 36 + mod(g, 12) + (mod(g, 12) < 2 ? 12 : 0), 0.7); tr(Math.max(0, vor('schwell', 2 * Q)), 2, 'schwell', 0.3); tr(2 * Q, 2, 'gran', 0.55); tr(2 * Q, 2, 'dreieck', 0.4); return B.fertig(3.9, 'saal', 0.34);
   },
-  /** Etwas Neues ist in der Welt: Kehlen und Glas öffnen sich, es glitzert herab */
-  neu(B, g, F) {
+  /** Etwas Neues ist in der Welt. Kehlen und Glas öffnen sich, und es glitzert herab; oder es wächst Ton um Ton in den Holzbläsern; oder Hörner heben es an */
+  neu(B, g, F, nr) {
+    if (nr === 1) {
+      const T = 60 + (g > 6 ? g - 12 : g), st = B.spur('streicher', -8.5, { h: 0.52, an: 0.6, rolle: 'flaeche', kurve: [[0, 0.4], [1.5, 1.15], [3.5, 0.35]] }), b = B.spur('baesse', -9, { h: 0.4, an: 0.3, rolle: 'bass' }), kl = B.spur('klarinette', -5.5, { h: 0.6, an: 0.05 }), fl = B.spur('floete', -6.5, { h: 0.66, an: 0.06, kurve: [[1.4, 0.8], [2, 1.1], [3.6, 0.4]] }), pz = B.spur('pizzicato', -7, { h: 0.6 }), m = B.spur('marimba', -8, { h: 0.62 }), h = B.spur('harfe', -8, { h: 0.68 }), hg = B.spur('handglocken', -11, { h: 0.75 }), X = 1.5; b(0, 3.5, T - 24, 0.55); for (const x of [-12, -5, 0, F.terz]) st(0.04, 3.4, T + x, 0.56);
+      // Zwei Töne, drei, vier: Jedes Mal kommt oben einer dazu
+      for (const [t0, L, d] of [[0.06, [0, 7], 0.3], [0.48, [0, 7, 12], 0.32], [0.98, [0, 7, 12, 12 + F.none], 1.9]]) L.forEach((x, i) => { const t = t0 + i * 0.12; pz(t, 0.5, T - 12 + x, 0.44); m(t, 1, T + x, 0.42 + 0.03 * i); if (i === L.length - 1) kl(t, d, T + x, 0.52); });
+      fl(X, 0.62, T + 12 + F.terz, 0.55, 2); fl(X + 0.62, 1.5, T + 19, 0.6, 1, 7 - F.terz); [-12, -5, 0, F.terz, 7, 12, 12 + F.terz, 19].forEach((x, i) => h(X + i * 0.045, 2.4, T + x, 0.36 + 0.015 * i)); [[0.1, 24 + F.terz], [0.62, 31], [1.06, 24]].forEach(([t, x], i) => hg(X + t, 3, T + x, 0.42 - 0.05 * i)); return B.fertig(3.7, 'garten', 0.42, 6.2);
+    }
+    if (nr === 2) {
+      const T = 60 + (g > 5 ? g - 12 : g), X = 1.46, ho = B.spur('horn', -3.5, { h: 0.6, an: 0.2, kurve: [[0, 0.45], [X, 1.2], [3.6, 0.35]] }), ce = B.spur('celli', -6, { h: 0.55, an: 0.2 }), tm = B.spur('tremolo', -11, { h: 0.62, an: 0.5, rolle: 'flaeche', kurve: [[0, 0.2], [X, 1.1], [3.4, 0.2]] }), st = B.spur('streicher', -7.5, { h: 0.56, an: 0.16, rolle: 'flaeche', kurve: [[0, 0.5], [X, 1.1], [3.6, 0.35]] }), b = B.spur('baesse', -8, { h: 0.42, an: 0.25, rolle: 'bass' }), h = B.spur('harfe', -8, { h: 0.7 }), gl = B.spur('glockenspiel', -13, { h: 0.9 }), c = B.spur('celesta', -10, { h: 0.8 }), tr = B.spur('trommel', -8, { h: 0.7 }), O = [-12, 0, F.terz, 7, 12 + F.none];
+      // Zwei Hörner gehen auseinander, unter ihnen ein Teppich, der heller wird; dann steht der Akkord
+      b(0, X, T - 24, 0.5, 2); b(X, 2.1, T - 24, 0.6, 1); for (const x of [-12, -5]) st(0, X, T + x, 0.5, 2); for (const x of [12, 19]) tm(0, X + 1.7, T + x, 0.5); ho(0, 0.76, T - 5, 0.5, 2); ho(0.76, 0.7, T, 0.55, 3, 5); ho(X, 2, T + F.terz, 0.64, 1, F.terz); ho(0.76, 0.7, T - 5, 0.48, 2); ho(X, 2, T, 0.56, 1, 5); ce(0, 0.76, T - 12, 0.5, 2); ce(0.76, 0.7, T - 12 + F.none, 0.5, 3, F.none); ce(X, 2, T - 5, 0.55, 1, 5 - F.none); for (const x of O) st(X, 2.1, T + x, 0.6, 1);
+      lauf(F, -5, 24).forEach((x, i, L) => h(X - 0.62 + (0.6 * i) / L.length, 2.2, T + x, 0.28 + 0.014 * i)); [[0.03, 24 + F.none], [0.24, 24 + F.terz], [0.62, 31]].forEach(([t, x], i) => { gl(X + t, 2, T + 12 + x, 0.4 - 0.04 * i); c(X + t, 2, T + x, 0.44 - 0.04 * i); }); tr(Math.max(0, vor('schwell', X)), 2, 'schwell', 0.26); tr(X, 2, 'granleise', 0.4); return B.fertig(3.7, 'saal', 0.4, 2.2);
+    }
     const ch = B.spur('choru', -5, { h: 0.62, an: 0.6, rolle: 'flaeche', kurve: [[0, 0.35], [1.3, 1.2], [3.4, 0.4]] }), st = B.spur('streicher', -10, { h: 0.55, an: 0.7, rolle: 'flaeche', kurve: [[0, 0.3], [1.4, 1.1], [3.5, 0.4]] }), gs = B.spur('glas', -11, { h: 0.8, an: 0.5 }), h = B.spur('harfe', -8, { h: 0.7 }), c = B.spur('celesta', -8, { h: 0.85 }), tr = B.spur('trommel', -10, { h: 0.8 }), T = 60 + (g > 6 ? g - 12 : g); [0, 7, 12, 12 + F.none].forEach((x) => ch(0, 3.2, T + x, 0.6)); [-12, -5, F.terz, 12].forEach((x) => st(0.1, 3.2, T + x, 0.55)); gs(0.5, 2.8, T + 24, 0.5); gs(0.9, 2.4, T + 19, 0.42);
     lauf(F, -5, 24).slice(0, 14).forEach((x, i, A) => h(0.3 + 0.95 * (i / A.length) ** 0.85, 2.4, T + x, 0.26 + 0.018 * i)); [24 + F.terz, 24 + F.none, 24, 19, 12 + F.terz].forEach((x, i) => c(1.35 + i * 0.17, 2, T + x, 0.5 - 0.045 * i)); tr(0, 3, 'windspiel', 0.3); return B.fertig(3.7, 'kristall', 0.4, 4.5);
   },
@@ -79,18 +93,22 @@ const GESTEN = {
   rad_dreht(B, g, F) {
     const T = 60 + (g > 5 ? g - 12 : g), w = B.spur('ortwerk', -8, { h: 0.8 }), p = B.spur('ortwasser', -11, { h: 0.8 }), pz = B.spur('pizzicato', -5, { h: 0.6 }), m = B.spur('marimba', -5, { h: 0.65 }), h = B.spur('harfe', -8, { h: 0.68 }), fa = B.spur('fagott', -7, { h: 0.55, an: 0.05 }), st = B.spur('streicher', -8, { h: 0.56, an: 0.3, rolle: 'flaeche', kurve: [[0, 0.4], [2.6, 1.1], [4.6, 0.4]] }), b = B.spur('baesse', -8, { h: 0.42, an: 0.15, rolle: 'bass' }), A = [0, 7, 12, F.terz + 12, 12, 7]; w(0, 2, 'achse1', 0.6); w(1.05, 2, 'achse2', 0.4);
     let t = 0.55, d = 0.5; for (let i = 0; i < 12; i++) { const x = A[i % 6]; pz(t, 0.6, T - 12 + (i % 6 ? x : 0), 0.5 + 0.02 * i); m(t, 1, T + x, 0.45 + 0.02 * i); if (i % 3 === 0) { p(t, 1, i % 2 ? 'platsch2' : 'platsch1', 0.4); h(t, 1.6, T + x + 12, 0.36); } t += d; d = Math.max(0.17, d * 0.86); }
-    [-12, -5, 0, F.terz].forEach((x) => st(1.2, 3.2, T + x, 0.55)); b(1.2, 3.2, T - 24, 0.55); [[0, 0.34], [2, 0.17], [4, 0.34], [7, 1.3]].reduce(([z, v], [x, l], i) => { fa(z, l, T - 12 + x, 0.55, i ? 1 : 2, v === null ? 0 : x - v); return [z + l, x]; }, [2.35, null]); lauf(F, 0, 24).slice(-7).forEach((x, i) => h(t - 0.1 + i * 0.05, 2, T + x, 0.34 + 0.02 * i)); return B.fertig(4.7, 'garten', 0.32, 3.3);
+    [-12, -5, 0, F.terz].forEach((x) => st(1.2, 3.2, T + x, 0.55)); b(1.2, 3.2, T - 24, 0.55); [[0, 0.34], [F.none, 0.17], [F.terz, 0.34], [7, 1.3]].reduce(([z, v], [x, l], i) => { fa(z, l, T - 12 + x, 0.55, i ? 1 : 2, v === null ? 0 : x - v); return [z + l, x]; }, [2.35, null]); lauf(F, 0, 24).slice(-7).forEach((x, i) => h(t - 0.1 + i * 0.05, 2, T + x, 0.34 + 0.02 * i)); return B.fertig(4.7, 'garten', 0.32, 3.3);
   },
   /** Ein Stein fällt: Es poltert, der Boden antwortet, und danach ist etwas offen */
   stein_faellt(B, g, F) {
     const T = 48 + (g > 6 ? g - 12 : g), w = B.spur('ortwerk', -5, { h: 0.85 }), tr = B.spur('trommel', -5, { h: 0.6 }), pz = B.spur('pizzicato', -7, { h: 0.5 }), k = B.spur('klavier', -8, { h: 0.45 }), ba = B.spur('baesse', -5, { h: 0.42, an: 0.05, rolle: 'bass', kurve: [[0, 1.2], [1, 0.8], [3, 0.3]] }), st = B.spur('streicher', -11, { h: 0.5, an: 0.5, rolle: 'flaeche', kurve: [[0.6, 0.2], [1.6, 1], [3, 0.3]] }), h = B.spur('harfe', -9, { h: 0.6 }); w(0.02, 2, 'schutt1', 0.8); w(0.5, 2, 'schutt2', 0.45); w(0.03, 1, 'poller1', 0.8); w(0.34, 1, 'poller1', 0.45);
     tr(0.02, 3, 'gran', 0.75); tr(0.34, 2, 'bass', 0.4); [[0, 0.02], [-5, 0.18], [-12, 0.36]].forEach(([x, t]) => { pz(t, 1, T + x, 0.6); k(t, 2.4, T + x, 0.45); }); ba(0.02, 2.6, T - 12, 0.7); [0, 7, 12, 12 + F.none].forEach((x) => st(0.7, 2, T + 12 + x, 0.5)); [0, 7, 12].forEach((x, i) => h(1.15 + i * 0.11, 2, T + 12 + x, 0.36)); return B.fertig(3, 'stein', 0.36, 2.8);
   },
-  /** Etwas ist entdeckt, das niemand gezeigt hat: Der Anfang des Themas, als hielte man den Atem an, dann geht der Raum auf */
-  entdeckt(B, g, F) {
-    const T = 60 + (g > 5 ? g - 12 : g), h = B.spur('harfe', -6, { h: 0.66 }), kl = B.spur('klarinette', -5.5, { h: 0.6, an: 0.06 }), ho = B.spur('horn', -7, { h: 0.55, an: 0.3, kurve: [[1.2, 0.4], [2.2, 1.1], [4.2, 0.3]] }), st = B.spur('streicher', -8, { h: 0.55, an: 0.5, rolle: 'flaeche', kurve: [[0, 0.3], [1.5, 0.9], [2.4, 1.1], [4.4, 0.3]] }), ch = B.spur('choru', -9, { h: 0.56, an: 0.6, rolle: 'flaeche', kurve: [[1, 0.2], [2.4, 1.1], [4.4, 0.3]] }), b = B.spur('baesse', -9, { h: 0.4, an: 0.3, rolle: 'bass' }), c = B.spur('celesta', -8, { h: 0.82 }), vi = B.spur('vibraphon', -9, { h: 0.7 }), O = [-15, -12, -8, 0];
-    [-12, -5, 0].forEach((x) => st(0, 1.5, T + x, 0.5, 2)); [-24, -12, -5, 0, F.none, 7].forEach((x, i) => h(0.02 + i * 0.05, 2.4, T + x, 0.34 + 0.02 * i)); [[-5, 0.34], [0, 0.5], [2, 0.34], [9, 1.9]].reduce(([t, v], [x, d], i) => { kl(t, d, T + 12 + x, 0.52 + 0.03 * i, (i ? 1 : 0) | (i < 3 ? 2 : 0), v === null ? 0 : x - v); vi(t, 2, T + 12 + x, 0.4); return [t + d, x]; }, [0.3, null]);
-    O.forEach((x) => st(1.48, 2.7, T + x, 0.58, 1)); b(0, 1.45, T - 24, 0.5); b(1.48, 2.7, T + O[0] - 12, 0.55); O.slice(1).forEach((x) => ch(1.5, 2.6, T + 12 + x, 0.5)); ho(1.5, 2.5, T + O[1] + 12, 0.5); [9, 7, 4, 2, 0].forEach((x, i) => c(1.62 + i * 0.13, 2, T + 24 + x, 0.46 - 0.05 * i)); return B.fertig(4.3, 'weite', 0.36, 5.5);
+  /**
+   * Etwas ist entdeckt, das niemand gezeigt hat: Drei kurze Töne, als hielte man den Atem an, der vierte bleibt stehen, und um ihn geht der Raum auf. In Dur ist das der Anfang
+   * des Themas der Küste über der sechsten Stufe, in Moll öffnet es sich zur dritten, im Finsteren stehen nur Quarten. Drei Besetzungen, drei Rhythmen
+   */
+  entdeckt(B, g, F, nr) {
+    const T = 60 + (g > 5 ? g - 12 : g), X = 1.48, [M, O, D] = { hell: [[-5, 0, 2, 9], [-15, -12, -8, 0], [9, 7, 4, 2, 0]], dunkel: [[-5, 0, 2, 7], [-9, -5, 0, 2], [12, 7, 5, 3, 2]], finster: [[-5, 0, 3, 5], [-7, -2, 0, 5], [12, 10, 7, 5, 3]] }[F.art], [wer, dazu, dach, auf] = [['klarinette', 'vibraphon', 'celesta', 'horn'], ['oboe', 'harfe', 'handglocken', 'floete'], ['geige', 'marimba', 'glockenspiel', 'blech']][nr], R = [[0.34, 0.5, 0.34], [0.28, 0.34, 0.56], [0.5, 0.34, 0.34]][nr];
+    const h = B.spur('harfe', -6, { h: 0.66 }), me = B.spur(wer, [-5.5, -6, -6][nr], { h: 0.6, an: 0.06 }), dz = B.spur(dazu, [-9, -7, -8][nr], { h: 0.7 }), ho = B.spur(auf, [-7, -9, -9][nr], { h: 0.55, an: 0.3, kurve: [[1.2, 0.4], [2.2, 1.1], [4.2, 0.3]] }), st = B.spur('streicher', -8, { h: 0.55, an: 0.5, rolle: 'flaeche', kurve: [[0, 0.3], [1.5, 0.9], [2.4, 1.1], [4.4, 0.3]] }), ch = B.spur(nr === 1 ? 'chor' : 'choru', -9, { h: 0.56, an: 0.6, rolle: 'flaeche', kurve: [[1, 0.2], [2.4, 1.1], [4.4, 0.3]] }), b = B.spur('baesse', -9, { h: 0.4, an: 0.3, rolle: 'bass' }), c = B.spur(dach, [-8, -11, -13][nr], { h: 0.82 });
+    [-12, -5, 0].forEach((x) => st(0, X + 0.02, T + x, 0.5, 2)); [-24, -12, -5, 0, F.none, 7].forEach((x, i) => h(0.02 + i * 0.05, 2.4, T + x, 0.34 + 0.02 * i)); [...R, 1.9].reduce(([t, v], d, i) => { const x = M[i]; me(t, d, T + 12 + x, 0.52 + 0.03 * i, (i ? 1 : 0) | (i < 3 ? 2 : 0), v === null ? 0 : x - v); dz(t, 2, T + 12 + x, 0.4); return [t + d, x]; }, [0.3, null]);
+    O.forEach((x) => st(X, 2.7, T + x, 0.58, 1)); b(0, X - 0.03, T - 24, 0.5); b(X, 2.7, T + O[0] - 12, 0.55); O.slice(1).forEach((x) => ch(X + 0.02, 2.6, T + 12 + x, 0.5)); ho(X + 0.02, 2.5, T + (nr === 1 ? O[3] + 24 : O[1] + 12), 0.5); (nr === 1 ? [...D].reverse() : nr === 2 ? [D[4], D[2], D[0], D[3], D[1]] : D).forEach((x, i) => c(X + 0.14 + i * 0.13, 2, T + 24 + x, 0.46 - 0.05 * i)); return B.fertig(4.3, 'weite', 0.36, 5.5);
   },
   /** Auf Reisen beginnt etwas Neues, während ein Stück spielt: nur Quinten und Oktaven, keine Terz, damit es über jedem Akkord stimmt. Ein ferner Gong, tiefe Harfe, Glas */
   schwelle(B, g) {
@@ -113,7 +131,8 @@ function richtfest(B, g, F, was) {
   else if (art === 'fanfare') { const ho = B.spur('horn', -3, { h: 0.7 }), tp = B.spur('trompete', -8, { h: 0.65 }), pa = B.spur('pauken', -4, { h: 0.6 }); for (const [t, L, d] of [[0.96, [0, 7, 12], 0.24], [1.24, [0, 7, 12], 0.24], [1.52, [0, F.terz, 7, 12], 0.7], [2.3, [0, 7, 12, 12 + F.terz], 0.3], [2.64, [0, 7, 12, 19], 3.4]]) L.forEach((x, j) => { ho(t, d, T + x, 0.66); if (j > 1) tp(t, d, T + (x > 14 ? x : 12 + x), 0.56); }); for (const [t, v] of [[0.96, 0.6], [1.24, 0.45], [1.52, 0.7], [2.3, 0.5], [2.64, 0.85]]) pa(t, 2, 36 + mod(g, 12) + (mod(g, 12) < 2 ? 12 : 0), v); tr(Math.max(0, vor('schwell', 2.64)), 4, 'schwell', 0.45); tr(2.64, 4, 'crash', 0.4); } else [[0, 0], [7, 0.16], [12, 0.32], [12 + F.terz, 0.5], [19, 0.7]].forEach(([x, t], j) => { ro(1 + t, 5, T + (x > 16 ? x : 12 + x), 0.5 - 0.03 * j); gl(1.02 + t * 1.1, 3, T + 36 + x, 0.46); });
   ro(5.4, 4, T + 12, 0.34); gl(5.62, 3, T + 48, 0.3); return B.fertig(8.2, 'weite', 0.36, 4);
 }
-/** Was überall vorkommt, liegt immer bereit; die Zeichen der Küste erst, wenn die Welt eine hat, die der Reisen nur auf einer (reise.js). Sie stehen wie deren Stücke in Dur, damit das Thema dasselbe bleibt */
-export const KUESTENZEICHEN = ['wasser_kommt', 'rad_dreht', 'stein_faellt', 'entdeckt'], REISEZEICHEN = ['schwelle', 'ankunft'], ZEICHEN = Object.keys(GESTEN).filter((a) => !KUESTENZEICHEN.includes(a) && !REISEZEICHEN.includes(a));
-/** @param {object} o { art: eines der Zeichen oder fest, grund: 0…11, skala: Halbtöne der Welt, was: Bauwerk (bei fest) } @returns {object} Partitur, dazu raum und nass (Hall), pg: dB, damit alle Gesten gleich laut sind */
-export function geste({ art, grund = 0, skala = null, was = 'haus' }) { const S = KUESTENZEICHEN.includes(art) ? LEITERN.ionisch : skala?.length ? skala : [0, 2, 4, 7, 9], g = mod(Math.round(grund), 12), B = blatt(same('geste', art, g, was)), F = farben(S); return art === 'fest' ? richtfest(B, g, F, was) : (GESTEN[art] || GESTEN.fund)(B, g, F); }
+/**
+ * @param {object} o { art: eines der Zeichen (zeichen.js) oder fest, grund: 0…11, farbe: Tönung (stile.js), nr: Fassung, was: Bauwerk (bei fest) }
+ * @returns {object} Partitur, dazu raum und nass (Hall), pg: dB, damit alle Gesten gleich laut sind
+ */
+export function geste({ art, grund = 0, farbe = 'hell', nr = 0, was = 'haus' }) { const g = mod(Math.round(grund), 12), k = !ZEICHEN[art]?.fest && TOENUNG[farbe] ? farbe : 'hell', B = blatt(same('geste', art, g, was)), F = { art: k, ...TOENUNG[k] }; return art === 'fest' ? richtfest(B, g, F, was) : (GESTEN[art] || GESTEN.fund)(B, g, F, mod(nr, ZEICHEN[art]?.n || 1)); }

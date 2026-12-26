@@ -9,6 +9,14 @@ export const LEITERN = {
   ionisch: [0, 2, 4, 5, 7, 9, 11], dorisch: [0, 2, 3, 5, 7, 9, 10], phrygisch: [0, 1, 3, 5, 7, 8, 10], lydisch: [0, 2, 4, 6, 7, 9, 11], mixolydisch: [0, 2, 4, 5, 7, 9, 10], aeolisch: [0, 2, 3, 5, 7, 8, 10], lokrisch: [0, 1, 3, 5, 6, 8, 10],
   harmonisch: [0, 2, 3, 5, 7, 8, 11], melodisch: [0, 2, 3, 5, 7, 9, 11], hijaz: [0, 1, 4, 5, 7, 8, 10], doppelt: [0, 1, 4, 5, 7, 8, 11], ganzton: [0, 2, 4, 6, 8, 10], achtton: [0, 1, 3, 4, 6, 7, 9, 10], lydmoll: [0, 2, 4, 6, 7, 9, 10], dorischhoch: [0, 2, 3, 6, 7, 9, 10],
 };
+/**
+ * Zeichen (gesten.js) erklingen neben einem Stück, das sie nicht kennen. Darum gibt es sie in drei Tönungen, und jede benutzt nur, was fast alle Leitern ihrer Art gemeinsam
+ * haben: hell passt zu jedem Dur, dunkel zu jedem Moll, finster kommt ohne Terz aus und passt zu allem, was mit einer kleinen Sekunde beginnt.
+ * terz, none: was in Akkorden und Linien an ihrer Stelle steht (Halbtöne über dem Grundton)
+ */
+export const TOENUNG = { hell: { S: [0, 2, 4, 7, 9], terz: 4, none: 2 }, dunkel: { S: [0, 2, 3, 5, 7], terz: 3, none: 2 }, finster: { S: [0, 3, 5, 7, 10], terz: 5, none: 3 } };
+/** Welche Tönung zu einer Leiter gehört. Fehlen Terz und kleine Sekunde, ist sie hell */
+export function toenung(leiter) { const S = new Set(leiter || []); return S.has(1) && !S.has(2) ? 'finster' : S.has(3) && !S.has(4) ? 'dunkel' : 'hell'; }
 /** Wohin eine Stufe gern geht: Stufe → { Stufe: Gewicht }. offen: Schlüsse, die weiterwollen; zu: Stufen vor dem Grundton */
 export const WEGE = {
   ionisch: { 0: { 3: 3, 5: 3, 4: 1.6, 1: 1.6, 2: 1 }, 1: { 4: 4, 3: 1, 0: 0.4 }, 2: { 5: 3, 3: 3 }, 3: { 0: 2.4, 4: 3, 1: 1.6, 5: 0.6 }, 4: { 0: 2.6, 5: 2.6, 3: 1.2 }, 5: { 3: 3, 1: 2, 2: 1.2, 4: 1.4 }, 6: { 0: 1, 5: 1 }, offen: [4, 4, 1, 3], zu: [4, 4, 3] },

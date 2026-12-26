@@ -8,7 +8,8 @@ import assert from 'node:assert/strict';
 import { Aufnahmen } from '../../app/src/features/genesis/musik/aufnahmen.js';
 import { rng } from '../../app/src/features/genesis/musik/dsp.js';
 import { pruefe } from '../../app/src/features/genesis/musik/erbgut.js';
-import { REISEZEICHEN, ZEICHEN, geste } from '../../app/src/features/genesis/musik/gesten.js';
+import { geste } from '../../app/src/features/genesis/musik/gesten.js';
+import { zeichenVon } from '../../app/src/features/genesis/musik/zeichen.js';
 import { umfang } from '../../app/src/features/genesis/musik/instrumente.js';
 import { START as WELT } from '../../app/src/features/genesis/musik/musik_start.js';
 import { Reise } from '../../app/src/features/genesis/musik/reise.js';
@@ -117,5 +118,5 @@ test('In der Welt von GENESIS schweigt deren Musik, solange eine Tour ihre eigen
 });
 
 test('Schwelle und Ankunft: eigene Gesten, die das Spiel nicht mit den Zeichen der Welt verwechselt', () => {
-  assert.deepEqual(REISEZEICHEN, ['schwelle', 'ankunft']); for (const a of REISEZEICHEN) { assert.ok(!ZEICHEN.includes(a)); for (let g = 0; g < 12; g++) { const P = geste({ art: a, grund: g, skala: [0, 2, 3, 5, 7, 8, 10] }); assert.ok(P.N.length > 12 && P.dauer > 4); const pcs = new Set(P.N.filter((q) => P.spuren[q[4]].i !== 'trommel').map((q) => mod(q[2] - g, 12))); if (a === 'schwelle') assert.deepEqual([...pcs].sort((x, y) => x - y), [0, 7], 'Die Schwelle hat eine Terz'); else assert.ok(pcs.has(3) && !pcs.has(4), 'Die Ankunft steht im falschen Geschlecht'); } }
+  assert.deepEqual(zeichenVon('reise'), ['schwelle', 'ankunft']); for (const a of zeichenVon('reise')) { assert.ok(!zeichenVon().includes(a)); for (let g = 0; g < 12; g++) { const P = geste({ art: a, grund: g, farbe: 'dunkel' }); assert.ok(P.N.length > 12 && P.dauer > 4); const pcs = new Set(P.N.filter((q) => P.spuren[q[4]].i !== 'trommel').map((q) => mod(q[2] - g, 12))); if (a === 'schwelle') assert.deepEqual([...pcs].sort((x, y) => x - y), [0, 7], 'Die Schwelle hat eine Terz'); else assert.ok(pcs.has(3) && !pcs.has(4), 'Die Ankunft steht im falschen Geschlecht'); } }
 });

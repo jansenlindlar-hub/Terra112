@@ -9,9 +9,10 @@
 // Himmelskörper, dem man nahe ist – auf den Bruchteil eines Halbtons genau.
 
 import { Kapelle } from './kapelle.js';
-import { LEITERN } from './stile.js';
+import { LEITERN, toenung } from './stile.js';
 import { START } from './reise_start.js';
 import { leihe } from './werkbank.js';
+import { Zeichenkasten, zeichenVon } from './zeichen.js';
 
 /** So laut im Verhältnis zu allem anderen (Stücke haben −20 LUFS); die Kamera blickt so viele Sekunden voraus; so weit schaut die Musik voraus (s); so oft schreibt sie neu (s) */
 const LAUT = 0.62, BLICK = 4.5, SICHT = 9, NEU = 3;
@@ -27,7 +28,7 @@ export class Reise {
   /** @param {object} o { ctx, ziel: AudioNode, zufall: 0…1, stuecke: eigene Sammlung (Prüfungen) } */
   constructor({ ctx, ziel, zufall = Math.random, stuecke = START }) { this.c = ctx; this.ziel = ziel; this.r = zufall; this.S = stuecke; this.an = false; this.v = 0.9; this.ort_ = 0; this.nr = 0; this.t = 0; this._frisch(); }
   _frisch() { this.lage = null; this.unsicher = 0; this.u = 0; this.pause = 0; this.war = null; this.w = []; this.f = []; this.ton = null; this.hoehe = null; }
-  _leihe() { if (this.leihe) return; this.leihe = leihe(this.c); this.kapelle = new Kapelle({ ctx: this.c, ziel: this.ziel, bank: this.leihe.bank }); this.kapelle.laut(LAUT * this.v); }
+  _leihe() { if (this.leihe) return; this.leihe = leihe(this.c); this.kapelle = new Kapelle({ ctx: this.c, ziel: this.ziel, bank: this.leihe.bank }); this.kapelle.laut(LAUT * this.v); this.kasten = new Zeichenkasten({ bank: this.leihe.bank, tonart: () => ({ grund: this.stimmung?.grund ?? this.grund ?? 0, farbe: toenung(LEITERN[this.skala || 'ionisch']) }) }); this.kasten.lege(zeichenVon('reise')); }
 
   /** Sind die Aufnahmen zu haben? Ohne Streicher und Harfe beginnt hier nichts. @returns {Promise<boolean>} */
   async bereit(geduld = 8000) { this._leihe(); let u; const spaet = new Promise((r) => { u = setTimeout(r, geduld, null); }), L = await Promise.race([Promise.all([['harfe', 62], ['streicher', 62], ['streicher', 45]].map(([i, m]) => this.leihe.bank.ton(i, m).catch(() => null))), spaet]); clearTimeout(u); return !!L?.every((G) => G?.echt); }
@@ -38,13 +39,12 @@ export class Reise {
   start(ein = 6) { clearTimeout(this.uhr); this._leihe(); if (this.an) return; this.an = true; this.ein = ein; this._frisch(); this.kapelle.laut(LAUT * this.v); }
   /** Hört auf. aus: Ausklingen (s). War eben erst eine Schwelle, ist man angekommen, und das bekommt seinen Akkord */
   halt(aus = 8) { if (!this.an) return; this.an = false; if (aus >= 4 && this.t - (this.schwelleT ?? -99) < 8) this._geste('ankunft', 1); this.kapelle.halt(aus); clearTimeout(this.uhr); this.uhr = setTimeout(() => this._ab(), aus * 1000 + 9000); }
-  _ab() { this.kapelle?.ende(); const L = this.leihe; this.kapelle = this.leihe = null; if (L) setTimeout(() => L.zurueck(), 1500); }
+  _ab() { this.kapelle?.ende(); const L = this.leihe; this.kapelle = this.leihe = this.kasten = null; if (L) setTimeout(() => L.zurueck(), 1500); }
 
   /** Eine Schwelle der Reise: ein neuer Abschnitt, die Umlaufbahn, das Ende. v: Stärke, 0.3 ist üblich */
   schwelle(v = 0.3) { if (!this.an) return; this.schwelleT = this.t; this._geste('schwelle', v / 0.3); }
-  /** Spielt eine Geste (gesten.js) in der Tonart des Augenblicks. Was nicht gleich bereitliegt, kommt zu spät und bleibt weg */
-  async _geste(art, v) { const c = this.c, t0 = c.currentTime, K = this.kapelle, b = await this._zeichen(art).catch(() => null); if (!b || c.state !== 'running' || c.currentTime - t0 > 0.8 || !K) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = 2 ** ((this.stimmung?.fein || 0) / 12); g.gain.value = 0.7 * v * this.v; s.connect(g); g.connect(this.ziel); s.onended = () => { s.disconnect(); g.disconnect(); }; s.start(); }
-  _zeichen(art) { return this.leihe.bank.geste({ art, grund: this.stimmung?.grund ?? this.grund, skala: LEITERN[this.skala || 'ionisch'] }); }
+  /** Spielt ein Zeichen in der Tonart des Augenblicks. Was nicht gleich bereitliegt, kommt zu spät und bleibt weg */
+  async _geste(art, v) { const c = this.c, t0 = c.currentTime, Z = await this.kasten?.hol(art); if (!Z || c.state !== 'running' || c.currentTime - t0 > 0.8) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = Z.b; s.playbackRate.value = 2 ** ((this.stimmung?.fein || 0) / 12); g.gain.value = 0.7 * v * this.v; s.connect(g); g.connect(this.ziel); s.onended = () => { s.disconnect(); g.disconnect(); }; s.start(); }
 
   /**
    * In jedem Bild. s: { sunAlt: Sonnenhöhe (Grad), height: m über Grund, breath: 0…1|null, ton: Hertz des Himmelskörpers|null (dann ist man im All),
@@ -52,7 +52,7 @@ export class Reise {
    */
   takt(dt, s) {
     if (!this.an) return; this.t += dt; if ((this.u += dt) < 0.25) return; const d = this.u; this.u = 0; const K = this.kapelle, A = K.jetzt; this._lage(s, d); this._stimme(s, A); if (A?.laeuft && s.breath !== null && s.breath !== undefined) A.B.atem(s.breath);
-    if (!A) { if (this.war) { this.war = null; this.pause = RUHE[0] + (RUHE[1] - RUHE[0]) * this.r(); } if ((this.pause -= d) <= 0) this._beginne(s); return; } this.war = A;
+    if (!A) { if (this.war) { this.war = null; this.pause = RUHE[0] + (RUHE[1] - RUHE[0]) * this.r(); } if ((this.pause -= d) <= 0) this._beginne(s); return; } this.war = A; if (A.laeuft) this.kasten.takt(d);
     if (this.neu && (A.laeuft || this.t - this.seit > 12)) { this._beginne(s); return; } if (A.laeuft && s.sample) this._schau(A, s);
   }
 
@@ -74,7 +74,7 @@ export class Reise {
   }
   _beginne(s) {
     const q = this._waehle(), wechsel = this.neu; this.neu = false; this.seit = this.t; if (!q) { this.pause = 30; return; } this.w = []; this.f = []; this.bis = 0; this.alt = -99; const { grund, fein } = this.stimmung; if (s.sample) this._sieh(s, 0.8, SICHT);
-    this.kapelle.spiele(q, { grund, ein: this.ein ?? (wechsel ? 3 : 2), ueber: HINUEBER, trieb: { fein }, land: { w: this.w, f: this.f } }); this.ein = null; for (const art of ['schwelle', 'ankunft']) this._zeichen(art).catch(() => {});
+    this.kapelle.spiele(q, { grund, ein: this.ein ?? (wechsel ? 3 : 2), ueber: HINUEBER, trieb: { fein }, land: { w: this.w, f: this.f } }); this.ein = null;
   }
 
   /** Schaut so weit voraus, wie gleich gespielt wird, höchstens vier Stellen auf einmal, denn jeder Blick kostet das Land ein paar Abfragen. verzug: So lange dauert es noch, bis das Stück beginnt */

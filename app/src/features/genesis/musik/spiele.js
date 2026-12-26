@@ -22,7 +22,7 @@ const hoeher = (A, h) => { const f = (x) => (((x + h) % 12) + 12) % 12; return h
 export class Buehne {
   /** @param {BaseAudioContext} c @param {AudioNode} ziel @param {object} P { spuren, F } @param {object} o { bank, nass: Hallanteil, eq: [dB unten, dB oben], pg: dB gesamt, nur: Set der Rollen oder null } */
   constructor(c, ziel, P, { bank, nass = 0.25, eq = null, pg = 0, nur = null }) {
-    this.c = c; this.P = P; this.F = P.F; this.n = P.F.length / FELD; this.bank = bank; this.nass = nass; this.R = nur; this.k = []; this.lebt = new Map(); this.start = 0; this.wdh = new Map(); const mk = (x) => { this.k.push(x); return x; };
+    this.c = c; this.P = P; this.F = P.F; this.n = P.F.length / FELD; this.bank = bank; this.nass = nass; this.R = nur; this.k = []; this.lebt = new Map(); this.start = 0; this.wdh = new Map(); this.ersatz = 0; const mk = (x) => { this.k.push(x); return x; };
     this.aus = mk(c.createGain()); this.aus.gain.value = 10 ** (pg / 20); this.aus.connect(ziel); this.summe = mk(c.createGain()); const lo = mk(c.createBiquadFilter()), hi = mk(c.createBiquadFilter()); lo.type = 'lowshelf'; lo.frequency.value = 210; lo.gain.value = eq?.[0] || 0; hi.type = 'highshelf'; hi.frequency.value = 2400; hi.gain.value = eq?.[1] || 0; this.summe.connect(lo); lo.connect(hi); hi.connect(this.aus);
     this.hall = mk(c.createConvolver()); this.hall.normalize = false; this.hall.connect(this.summe);
     this.S = P.spuren.map((s) => this._spur(s));
@@ -56,7 +56,7 @@ export class Buehne {
   kurven(bis) { const jetzt = this.c.currentTime; for (const s of this.S) while (s.j < s.K.length && (s.K[s.j - 1]?.[0] ?? -1) < bis) { const [x, f] = s.K[s.j++], t = Math.max(jetzt, this.start + x); s.a.gain.linearRampToValueAtTime(f, t); s.f.frequency.linearRampToValueAtTime(offen(s.h, f), t); } }
   /** Spielt Note k. @returns {boolean} lag der Ton bereit? */
   note(k) {
-    const F = this.F, o = k * FELD, c = this.c, a = F[o], d = F[o + 1], m = F[o + 2], v = F[o + 3], si = F[o + 4], ende = F[o + 5], mk = F[o + 6], s = this.P.spuren[si], S = this.S[si], z = `${si}|${m}`, nr = this.wdh.get(z) || 0, G = this.bank.da(s.i, m, nr); if (!G) return false; this.wdh.set(z, nr + 1);
+    const F = this.F, o = k * FELD, c = this.c, a = F[o], d = F[o + 1], m = F[o + 2], v = F[o + 3], si = F[o + 4], ende = F[o + 5], mk = F[o + 6], s = this.P.spuren[si], S = this.S[si], z = `${si}|${m}`, nr = this.wdh.get(z) || 0, G = this.bank.da(s.i, m, nr); if (!G) return false; this.wdh.set(z, nr + 1); if (!G.echt) this.ersatz++;
     const jetzt = c.currentTime, t0 = this.start + a; if (t0 < jetzt - 0.25) return true; const halt = haelt(s.i) && G.e > 0, bind = halt && mk & VON, t = Math.max(t0 - (bind ? BINDEN * 0.4 : 0), jetzt + 0.004), q = c.createBufferSource(), h = c.createGain(), x = h.gain, l = staerke(v, s.l) * G.v * (G.stereo ? 1 : 1.18), r = namen(s.i) ? 1 : (440 * 2 ** ((m - 69) / 12)) / G.f, los = loeschen(s.i); q.buffer = G.b; q.playbackRate.setValueAtTime(r, t);
     if (bind && F[o + 7]) { q.playbackRate.setValueAtTime(r * 2 ** (-klemm(F[o + 7], -5, 5) * 0.24 / 12), t); q.playbackRate.linearRampToValueAtTime(r, t + BINDEN * 1.1); }
     if (halt) { q.loop = true; q.loopStart = G.a; q.loopEnd = G.e; } let e = t0 + (halt || daempft(s.i) ? d : 60), nach = 60; const an = bind ? BINDEN : halt ? Math.min(s.an || 0.012, d * 0.5) : 0.003; x.setValueAtTime(0, t); if (halt && d > 0.7) { x.linearRampToValueAtTime(l * (bind ? 0.86 : 0.8), t + an); if (d > an * 2.6) x.linearRampToValueAtTime(l, t0 + d * 0.45); x.linearRampToValueAtTime(l * (mk & NACH ? 0.84 : 0.72), t0 + d); } else x.linearRampToValueAtTime(l, t + an);
@@ -127,9 +127,9 @@ export class Ablauf {
 
 /**
  * Rechnet eine Partitur in einen Puffer, so schnell das Gerät kann (nicht im Hauptfaden). @param {Werkbank} bank @param {object} P { dauer, spuren, F }
- * @param {object} o { raum, nass, sr, pg: dB, nach: Ausklang (s) } @returns {Promise<AudioBuffer|null>} null, wo es keinen stillen Kontext gibt
+ * @param {object} o { raum, nass, sr, pg: dB, nach: Ausklang (s) } @returns {Promise<{ b: AudioBuffer, echt: boolean }|null>} echt: ganz aus Aufnahmen; null, wo es keinen stillen Kontext gibt
  */
 export async function mischung(bank, P, { raum = 'saal', nass = 0.3, sr = 32000, pg = 0, nach = 3 } = {}) {
   if (typeof OfflineAudioContext === 'undefined') return null; const c = new OfflineAudioContext(2, Math.ceil((P.dauer + nach) * sr), sr), aus = c.createGain(); aus.connect(c.destination); const B = new Buehne(c, aus, P, { bank, nass, pg }), [ir] = await Promise.all([bank.raum(raum, 1, sr), bank.toene(B.toene())]); if (ir) B.hall.buffer = ir;
-  B.beginne(0); B.kurven(P.dauer + nach); for (let k = 0; k < B.n; k++) B.note(k); const e = P.dauer + nach; aus.gain.setValueAtTime(1, Math.max(0, e - 0.6)); aus.gain.linearRampToValueAtTime(0, e); return c.startRendering();
+  B.beginne(0); B.kurven(P.dauer + nach); for (let k = 0; k < B.n; k++) B.note(k); const e = P.dauer + nach; aus.gain.setValueAtTime(1, Math.max(0, e - 0.6)); aus.gain.linearRampToValueAtTime(0, e); return { b: await c.startRendering(), echt: !B.ersatz };
 }
