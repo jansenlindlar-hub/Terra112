@@ -68,12 +68,26 @@ export const bauart = (p) => [...p.k.map(([a, b, f]) => `${p.n[a]}>${f}>${p.n[b]
 export const aehnlich = (a, b) => { const A = new Set(a), B = new Set(b); let g = 0; for (const x of A) if (B.has(x)) g++; return g / Math.max(1, A.size + B.size - g); };
 /** Einzelnoten, jede für sich lesbar. Kosten in Dreiecken */
 export function benote(p, O, gedaechtnis = []) { const r = O.E.map((e) => e.r).sort((a, b) => b - a), kosten = p.n.reduce((s, t) => s + WT[t].kosten, 3000 + 700 * p.n.length), wasser = p.k.filter((e) => e[2] === 'wasser').length, A = bauart(p); return { silhouette: klemm(1 - Math.abs(Math.log((O.H / (2 * O.R)) / (p.form === 'turm' ? 2.2 : p.form === 'stamm' ? 1.1 : 0.62))) * 0.7, 0, 1) * 0.7 + 0.3 * klemm((r[0] / (r[1] || 1) - 1) * 3, 0, 1), anschluss: klemm(1 - O.mangel.length * 0.5, 0, 1), umgebung: klemm(0.4 + 0.2 * p.n.filter((t) => WT[t].braucht.some((b) => HIMMEL.includes(b))).length, 0, 1), spielwert: klemm(0.16 * p.n.length + 0.12 * wasser + (p.k.some((e) => e[2] === 'drehung') ? 0.2 : 0), 0, 1), neu: 1 - Math.max(0, ...gedaechtnis.map((g) => aehnlich(A, g))), kosten }; }
-/** @param {{ tut: string[], von?: string[], form?: string, gr?: number }} wunsch */
-export function erfinde(wunsch, umwelt, rnd, { gewicht = null, gedaechtnis = [], versuche = 26, vorauswahl = null } = {}) {
-  const U = { wind: 1, regen: 1, sonne: 1, nebel: 0.4, ...umwelt }; if (wunsch.von?.length) for (const h of HIMMEL) if (!wunsch.von.includes(h)) U[h] = 0; const ziele = (wunsch.tut || []).filter((z) => WIRKUNGEN.includes(z)); if (!ziele.length) ziele.push(WIRKUNGEN[Math.floor(rnd() * WIRKUNGEN.length)]); let best = null; const alle = [];
-  for (let i = 0; i < versuche; i++) { const G = verkette(ziele, i > versuche * 0.8 ? { wind: 1, regen: 1, sonne: 1, nebel: 1 } : U, rnd, { gewicht, hoechst: HOECHST - (i % 3) }); if (!G) continue; const F = Object.keys(FORMEN).filter((f) => !wunsch.form || f === wunsch.form), form = F[Math.floor(rnd() * F.length)], trag = FORMEN[form][Math.floor(rnd() * FORMEN[form].length)], s = 1 + Math.floor(rnd() * 1e6), p = { v: VERSION, n: G.n, k: G.k, form, trag, saat: s, gr: Number(klemm(wunsch.gr || 1, 0.85, 1.2).toFixed(2)) }; if (vorauswahl && !vorauswahl(p, i)) continue; const O = setze(G, form, zufall(s), p.gr); if (!O) continue; const N = benote(p, O, gedaechtnis); alle.push({ p, N }); if (O.mangel.length) continue; const w = 0.9 * N.silhouette + 0.5 * N.umgebung + 0.7 * N.spielwert + 1.1 * N.neu - 0.000012 * N.kosten; p.R = Number((O.R + 1.2).toFixed(1)); p.H = Number(O.H.toFixed(1)); if (!best || w > best.w) best = { p, w, N }; }
-  return best ? { plan: best.p, noten: best.N, wert: best.w, entwuerfe: alle } : null;
+/**
+ * Die Suche nach einem Entwurf, Versuch für Versuch, damit sie nebenbei laufen kann. wunsch: { tut: Wirkungen, von: Quellen, form, gr }.
+ * gewicht(teil, fluss, fuer): was sich bewährt hat; vorauswahl(plan, i): lohnt das genaue Prüfen? (geist.js)
+ */
+export class Suche {
+  constructor(wunsch, umwelt, rnd, { gewicht = null, gedaechtnis = [], versuche = 26, vorauswahl = null } = {}) {
+    Object.assign(this, { wunsch, rnd, gewicht, gedaechtnis, versuche, vorauswahl, i: 0, best: null, alle: [], ketten: 0 }); this.U = { wind: 1, regen: 1, sonne: 1, nebel: 0.4, ...umwelt }; if (wunsch.von?.length) for (const h of HIMMEL) if (!wunsch.von.includes(h)) this.U[h] = 0; this.ziele = (wunsch.tut || []).filter((z) => WIRKUNGEN.includes(z)); if (!this.ziele.length) this.ziele = [WIRKUNGEN[Math.floor(rnd() * WIRKUNGEN.length)]];
+  }
+  get fertig() { return this.i >= this.versuche; }
+  /** Ein Versuch: Kette, Form, Anordnung, Noten */
+  schritt() {
+    const { rnd, wunsch } = this, i = this.i++, G = verkette(this.ziele, i > this.versuche * 0.8 ? { wind: 1, regen: 1, sonne: 1, nebel: 1 } : this.U, rnd, { gewicht: this.gewicht, hoechst: HOECHST - (i % 3) }); this.ketten++; if (!G) return; const F = Object.keys(FORMEN).filter((f) => !wunsch.form || f === wunsch.form), form = F[Math.floor(rnd() * F.length)], trag = FORMEN[form][Math.floor(rnd() * FORMEN[form].length)], s = 1 + Math.floor(rnd() * 1e6), p = { v: VERSION, n: G.n, k: G.k, form, trag, saat: s, gr: Number(klemm(wunsch.gr || 1, 0.85, 1.2).toFixed(2)) }; if (this.vorauswahl && !this.vorauswahl(p, this)) return;
+    const O = setze(G, form, zufall(s), p.gr); if (!O) { this.alle.push({ p, w: -1 }); return; } const N = benote(p, O, this.gedaechtnis), w = wert(N); this.alle.push({ p, N, w: O.mangel.length ? -0.5 : w }); if (O.mangel.length) return; p.R = Number((O.R + 1.2).toFixed(1)); p.H = Number(O.H.toFixed(1)); if (!this.best || w > this.best.w) this.best = { p, w, N };
+  }
+  get ergebnis() { const b = this.best; return b ? { plan: b.p, noten: b.N, wert: b.w, entwuerfe: this.alle } : null; }
 }
+/** Eine Zahl aus den Einzelnoten, nur zum Sortieren */
+export const wert = (N) => 0.9 * N.silhouette + 0.5 * N.umgebung + 0.7 * N.spielwert + 1.1 * N.neu - 0.000012 * N.kosten;
+/** Alles auf einmal, für Rechenfaden und Prüfungen */
+export function erfinde(wunsch, umwelt, rnd, o = {}) { const s = new Suche(wunsch, umwelt, rnd, o); while (!s.fertig) s.schritt(); return s.ergebnis; }
 /** Ein gespeicherter Plan aus fremder Hand: nur, was es gibt */
 export function pruefePlan(x) { if (!x || typeof x !== 'object' || !Array.isArray(x.n)) return null; const n = x.n.slice(0, HOECHST + 1).filter((t) => WT[t]); if (!n.length || n.length !== x.n.length) return null; const k = (Array.isArray(x.k) ? x.k : []).slice(0, 14).filter((e) => Array.isArray(e) && Number.isInteger(e[0]) && Number.isInteger(e[1]) && n[e[0]] && n[e[1]] && WT[n[e[0]]].gibt.includes(e[2]) && WT[n[e[1]]].braucht.includes(e[2])).map((e) => [e[0], e[1], e[2]]), form = FORMEN[x.form] ? x.form : 'stiege', trag = FORMEN[form].includes(x.trag) ? x.trag : FORMEN[form][0], z = (v, a, b, d) => (Number.isFinite(Number(v)) ? klemm(Number(v), a, b) : d); return { v: VERSION, n, k, form, trag, saat: z(x.saat, 0, 1e7, 7) | 0, gr: z(x.gr, 0.85, 1.2, 1), R: z(x.R, 2, 30, 8), H: z(x.H, 1, 40, 10) }; }
 
