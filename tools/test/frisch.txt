@@ -1,0 +1,230 @@
+# Sätze, die beim Bauen des Verstands vorher niemand benutzt hat. Geschrieben in einem Zug, so wie man mit GENESIS spricht, dann einmal gelesen und von
+# Hand beurteilt, bevor irgendetwas verbessert wurde. Richtig heißt: Es entsteht das Gewünschte samt dem, was es ausmacht. Danach sind die Fehler
+# behoben worden; als Probe taugen diese Sätze deshalb nicht mehr. Für eine neue Zahl braucht es neue Sätze.
+#   node tools/woerter/lesbar.mjs --datei tools/test/frisch.txt    zeigt, wie sie heute gelesen werden
+
+# Probe 1, 26. Dezember 2026: 60 Sätze, knapp vier von fünf richtig (nicht einzeln mitgeschrieben)
+Bau mir ein Baumhaus auf dem höchsten Baum
+Erschaffe eine Armee von Skeletten mit Schwertern
+Ich möchte dass ein riesiger Wal durch den Himmel schwimmt
+Mach dass es Süßigkeiten regnet
+Eine Stadt auf dem Rücken einer Schildkröte
+Bau eine Brücke aus Eis über das Wasser
+Lass die Sterne vom Himmel fallen
+Ein schwarzer Drache der eine Burg bewacht
+Mach einen Friedhof mit Geistern und Nebel
+Ein kleines Mädchen mit einem Hund an der Leine
+Bau einen Freizeitpark mit Achterbahn und Riesenrad
+Erschaffe ein Monster das aus Pizza besteht
+Ich will gegen einen Riesen kämpfen
+Zeig mir den Eingang zur Unterwelt
+Baue unter Wasser eine Stadt aus Glas
+Ein Orchester aus Tieren
+Mach einen Vulkan der Schokolade spuckt
+Ein fliegendes Schiff mit goldenen Segeln
+Erfinde etwas das es noch nie gab
+Mach die Musik gruselig
+Ich brauche ein Auto
+Ein rosa Elefant der auf einem Ball balanciert
+Bau ein Schloss für die Prinzessin
+Hundert Schmetterlinge
+Ein Zug der durch die Luft fährt
+Eine Schatzsuche
+Mach mir einen Freund
+Ein Haus das auf Hühnerbeinen läuft
+Eine Armee von Pinguinen mit Zylindern
+Ein Wasserfall der nach oben fließt
+Ein sprechender Baum
+Ein Ritterturnier
+Bring mir einen Drachen auf dem ich reiten kann
+Setz mich auf den Drachen
+Ein Roboter der tanzt und singt
+Eine Weltraumstation
+Mach ein Labyrinth aus Hecken
+Baue den Eiffelturm
+Ein Oktopus der acht Schwerter hält
+Eine Höhle voller Kristalle und Fledermäuse
+Mach aus dem Baum einen Roboter
+Alle Bäume sollen aus Gold sein
+Ein Tornado aus Blumen
+Die Sonne soll untergehen
+Ein Pirat mit Holzbein und Papagei
+Ein Schneemann der in der Wüste steht
+Wo ist mein Drache
+Mach den Drachen freundlich
+Eine Hochzeit am Strand
+Erzähl mir eine Geschichte
+Ein Fahrrad mit Flügeln
+Zwei Ritter die kämpfen
+Ein Kampf zwischen einem Drachen und einem Riesen
+Ein Regenbogen aus Feuer
+Eine Katze so groß wie ein Haus
+Ein Dorf voller Zwerge
+Mach dass alles brennt
+Ein Koch der eine Pizza hält
+Eine Frau mit einem Baby im Arm
+Ein Superheld mit Umhang der fliegt
+
+# Probe 2: 48 von 60 richtig, 26. Dezember 2026
+Ein Vater mit seinem Sohn
+Zwei Kinder spielen Fußball
+Ein Engel mit goldenen Flügeln
+Ein Teufel mit Dreizack
+Ein Mann in Badehose am Strand
+Eine Nonne mit einem Maschinengewehr
+Ein Kind auf den Schultern eines Riesen
+Ein Hund mit drei Köpfen
+Eine Schlange die um einen Baum gewickelt ist
+Ein Roboter aus Schrott
+Ein Haus aus Glas mit Pool
+Eine Villa am Meer
+Bau mir eine Garage mit einem Sportwagen
+Ein Hubschrauber der landet
+Ein Kreuzfahrtschiff
+Eine Rakete die startet
+Ein Elefant im Porzellanladen
+Eine Kuh die lila ist
+Ein grüner Hund mit gelben Punkten
+Ein durchsichtiger Fisch
+Ein Mann der schläft
+Eine Frau die tanzt
+Mach dass der Hund bellt
+Der Drache soll Feuer spucken
+Lass es Nacht werden
+Ich will im Weltall sein
+Spiel etwas Trauriges
+Ein Schwert aus Feuer
+Ein Schild mit einem Löwen drauf
+Eine Statue von mir
+Ein Denkmal für meinen Hund
+Mach einen Regenbogen über das Schloss
+Eine Brücke zum Mond
+Ein Baum der Geld wächst
+Ein Brunnen aus dem Milch fließt
+Eine Kiste voller Gold
+Ein Schrank voller Bücher
+Ein Tisch mit vier Stühlen
+Ein Frühstück
+Eine riesige Torte mit Kerzen
+Ein Tiger der durch einen Feuerreifen springt
+Ein Spinnennetz mit einer riesigen Spinne
+Ein Grab mit meinem Namen
+Ein Friedhof bei Nacht
+Mach es richtig gruselig
+Überrasch mich
+Was kannst du
+Bau weiter
+Ein Dschungel mit Affen
+Eine Insel nur für mich
+Ein UFO entführt eine Kuh
+Drei Schweinchen und ein Wolf
+Rotkäppchen
+Schneewittchen und die sieben Zwerge
+Ein Ritter ohne Kopf
+Die Titanic
+Der Eiffelturm aus Gold
+Ein Pokémon
+Ein schwebender Stein mit einem Schwert
+Eine Katze mit Flügeln und Heiligenschein
+
+# Probe 3: 83 von 100 richtig, 26. Dezember 2026
+Bau mir einen Leuchtturm mit Wendeltreppe
+Ich hätte gerne ein Piratenschiff das in der Luft schwebt
+Mach mir einen Wald aus Pilzen
+Eine Brücke über den Fluss
+Setz mir eine Hütte an den See
+Ein Dorf voller Zwerge
+Kannst du eine Pyramide aus Eis bauen
+Ein Vulkan der Lava spuckt
+Mach dass es Nacht wird
+Ich will auf einem Drachen reiten
+Bau ein Labyrinth
+Ein Schloss auf einer Wolke
+Gib dem Elefanten eine Brille
+Mach den Turm höher
+Stell daneben einen Brunnen
+Ich brauche ein Boot
+Ein Geisterhaus mit Fledermäusen
+Zeig mir die Unterwelt
+Lass uns tauchen gehen
+Ein riesiger Tintenfisch im Meer
+Ein Ninja mit zwei Schwertern
+Eine Katze die wie ein Tiger aussieht
+Bau eine Achterbahn
+Ein Freizeitpark mit Riesenrad
+Ich will gegen einen Riesen kämpfen
+Mach mir eine Quest
+Gib mir ein Rätsel
+Versteck einen Schatz
+Ein Hund mit Flügeln
+Ein Pferd aus Feuer
+Eine Stadt unter dem Meer
+Ein Roboter der tanzt
+Eine Armee aus Skeletten
+Ein Haus wie ein Schuh
+Ein Baum auf dem Geld wächst
+Ein Auto mit Raketenantrieb
+Ein Zug der fliegen kann
+Lass es schneien
+Ein Regenbogen über dem Haus
+Mach alles rosa
+Ein Portal in eine andere Dimension
+Eine Welt aus Süßigkeiten
+Bring mich nach Hause
+Ein Einhorn das Regenbogen pupst
+Ein Friedhof mit Zombies
+Eine Disko
+Ein Fußballstadion
+Ein Bauernhof mit Kühen und Schweinen
+Der Drache soll mich verfolgen
+Ein Pinguin mit Schlittschuhen
+Baue mir ein Baumhaus
+Ein großer See mit Enten
+Ein Strand mit Palmen und Liegestühlen
+Ein alter Mann mit langem weißem Bart
+Ein Mädchen mit rotem Luftballon
+Eine Hexe auf einem Besen
+Ein Zirkus mit Löwen
+Ein Leuchtturm der wirklich leuchtet
+Ein Haus mit drei Stockwerken
+Eine Treppe in den Himmel
+Mach den Hund größer
+Färbe die Burg schwarz
+Lösch das wieder
+Eine Höhle mit Kristallen
+Ein Wasserfall mitten in der Wüste
+Ein Turm aus Knochen
+Ein Raumschiff das gelandet ist
+Aliens die Picknick machen
+Ein Sofa mitten im Wald
+Ein Kühlschrank voller Bier
+Eine Statue von mir
+Ein Gorilla mit Boxhandschuhen
+Ein Flugzeug
+Ein Kran
+Ein Bagger
+Ein Eisbär auf einer Eisscholle
+Ein Kraken der ein Schiff festhält
+Ein Gewitter mit Blitzen
+Mach spannende Musik
+Ein Schneemann mit Hut
+Ein Lagerfeuer mit Baumstämmen
+Eine Kirche mit Glockenturm
+Eine Windmühle auf einem Hügel
+Ein Ritter der eine Prinzessin rettet
+Eine Meerjungfrau auf einem Felsen
+Ein Tor aus Gold
+Eine Mauer um das Dorf
+Ein Garten mit Rosen
+Ein Teich mit Seerosen
+Bau etwas Verrücktes
+Überrasch mich
+Was kannst du alles bauen
+Ein Känguru mit Boxhandschuhen
+Ein Hai mit Beinen
+Eine Schlange mit zwei Köpfen
+Ein Pilz so groß wie ein Haus
+Ein Haus aus Glas auf Stelzen
+Eine Bibliothek mit fliegenden Büchern
+Ein Garten in dem alles leuchtet
+Ein schwarzes Loch

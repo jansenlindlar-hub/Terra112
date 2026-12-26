@@ -48,7 +48,7 @@ export const TUN = {
   },
   reise(S, a) { let z = a.ziel; if (z.art === 'welt') z = { art: 'welt', i: S.welten.erfinde(S.weltWunsch(z)).i }; if (z.art === 'ding') { const q = S.finde(z.was); if (!q?.b) return { text: t('schWoNix') }; z = { art: 'ding', i: q.b.i }; } if (S.unten && (z.art === 'heim' || z.art === 'ort')) z = { art: 'oben' }; setTimeout(() => S.portale.reise(z), 500); return { text: t('schReise') }; },
   welt(S, a) { return TUN.portal(S, { ziel: { art: 'welt', wunsch: a.wunsch, arten: a.arten, dinge: a.dinge } }); },
-  ort(S, a) { S.bauer?.neuerOrt({ sm: a.sm, plan: a.plan || null, mit: a.mit || null, dino: a.dino || 0, lage: a.lage || null }); return { text: t(a.plan ? 'schOrtPlan' : 'schOrt') }; },
+  ort(S, a) { S.bauer?.neuerOrt({ sm: a.sm, plan: a.plan || null, mit: a.mit || null, dino: a.dino || 0, lage: a.lage || null, thema: a.thema || null }); return { text: t(a.plan ? 'schOrtPlan' : 'schOrt') }; },
   wetter(S, a) { S.wetter.setze(a.was, a.stark); const k = { regen: 'regen', schnee: 'schnee', gewitter: 'sturm', sturm: 'sturm', nebel: 'nebel', klar: 'sonne', nordlicht: 'regenbogen', sternschnuppen: 'regenbogen' }[a.was] || 'wolken'; return { text: t(`schWetter_${k}`) }; },
   zeit(S, a) { if (a.was === 'halt' || a.was === 'lauf') { S.wetter.halt(a.was === 'halt'); return { text: t(a.was === 'halt' ? 'schZeitHalt' : 'schZeitLauf') }; } if (a.was === 'dunkler' || a.was === 'heller') { S.wetter.stufe(a.was === 'dunkler'); return { text: t(a.was === 'dunkler' ? 'schDunkler' : 'schHeller') }; } S.wetter.uhr({ nacht: 23.5, morgen: 6.4, tag: 12.5, abend: 19.2 }[a.was] ?? 12); return { text: t('schZeit') }; },
   aufgabe(S, a) { return S.aufgabe(a); },

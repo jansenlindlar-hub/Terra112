@@ -13,6 +13,10 @@ Die Datei ordnet deutsche und englische Hauptwörter den Dingen zu, die GENESIS 
 3. Collaborative Interlingual Index (CILI), Francis Bond und andere, https://github.com/globalwordnet/cili
    Lizenz: Creative Commons Namensnennung 4.0 (CC BY 4.0)
 
+4. wordfreq, Robyn Speer, https://github.com/rspeer/wordfreq
+   Lizenz der Häufigkeitsdaten: Creative Commons Namensnennung, Weitergabe unter gleichen Bedingungen 4.0 (CC BY-SA 4.0)
+   Daraus stammt nur die Auswahl häufiger Wörter, die kein Ding benennen (Eintrag „kein“); die Häufigkeiten selbst stehen nicht in der Datei.
+
 Was geändert wurde: Aus den Begriffsnetzen wurde je Wort nur übernommen, welches Bauwerk, Tier oder Ding von TERRA ihm am nächsten steht. Erklärungen,
 Beispiele und alle übrigen Angaben fehlen. Schimpfwörter und Wörter für Gewalt und Sexuelles wurden entfernt. Wie die Datei entsteht, steht in
 tools/woerter/README.md.

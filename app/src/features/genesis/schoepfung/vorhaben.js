@@ -11,6 +11,7 @@ import { makeName } from '../../../evolve/library.js';
 import { STOFFE } from './formen.js';
 import { halb, pruefe } from './gedanke.js';
 import { REZEPTE } from './wissen.js';
+import { gestalte, waehleThema } from './themen.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), TAU = Math.PI * 2;
 export const wuerfel = (s) => { let a = (s >>> 0) || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -135,7 +136,7 @@ export function wunder(saat) { const r = wuerfel(saat), t = nimm(r, RIESEN.filte
  * @returns {{ saat, plan, zw, n: { de, en }, R, lage, teile: [{ d?, tut?, x, z, dreh }], acker, tier, mensch, raetsel, not: [], musik, k: string[] }} teile[0] ist die Mitte
  */
 export function entwirfOrt(saat, X = {}) {
-  let best = null, bn = -1e9; for (let v = 0; v < 12; v++) { const e = _entwurf((saat + v * 7919) >>> 0, X), n = neuheit(e.k, X.war || []) * 2 + (X.mag ? 0.35 * Math.tanh(e.k.reduce((s, k) => s + (X.mag(k) || 0), 0) * 0.3) : 0); if (n > bn) { bn = n; best = e; } } return best;
+  let best = null, bn = -1e9; for (let v = 0; v < 12; v++) { const s1 = (saat + v * 7919) >>> 0, r1 = wuerfel(s1 ^ 0x7e3a), e0 = _entwurf(s1, X), th = X.thema || (!X.plan && !X.sm && !X.dino && !X.mit?.length && r1() < 0.8 ? waehleThema(r1, X.zug && X.zug !== 'kueste' ? X.zug : null, e0.plan) : null), e = th ? gestalte(e0, th, r1) : e0, n = neuheit(e.k, X.war || []) * 2 + (X.mag ? 0.35 * Math.tanh(e.k.reduce((s, k) => s + (X.mag(k) || 0), 0) * 0.3) : 0); if (n > bn) { bn = n; best = e; } } return best;
 }
 /** 1: nichts davon gab es zuletzt, 0: alles schon einmal so. Derselbe Plan zählt doppelt */
 export const neuheit = (k, war) => { if (!war.length) return 1; let s = 0; for (const [i, w] of war.slice(-16).reverse().entries()) { const W = new Set(w); s = Math.max(s, ((k.filter((x) => W.has(x)).length + (W.has(k[0]) ? k.length * 0.6 : 0)) / (k.length * 1.6)) * 0.95 ** i); } return 1 - s; };

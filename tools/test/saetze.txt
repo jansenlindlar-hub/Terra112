@@ -12,7 +12,7 @@ mach einen Fluss → bach [breit=1]
 mach mir einen Bach durch das Dorf → bach [breit=0]
 ich hätte gern einen Wald mit Rehen → «Wald» [bei=Drei Rehe]
 setz eine Eule auf den Turm → «Eule» [lage={art:ding,was:turm,wo:oben}]
-bau eine Brücke über das Wasser → «Brücke»
+bau eine Brücke über das Wasser → «Brücke» [lage={art:ufer}]
 mach ein Labyrinth aus Hecken → «Labyrinth aus lauter Hecken»
 ich brauche eine Leiter → «Leiter»
 stell mir einen Kühlschrank hin → «Kühlschrank»
@@ -269,7 +269,7 @@ Bau einen Satelliten → «Satellit»
 Lass ein Erdbeben kommen → beben
 Mach einen Tornado → «Wirbelsturm»
 Mach einen Sandsturm → wetter [was=sturm stark=0]
-Bau eine Oase in der Wüste → «Oase»
+Bau eine Oase in der Wüste → «Oase mit Kakteen ringsum»
 Mach Palmen an den Strand → «Drei Palmen» [mz=1 lage={art:ufer}]
 Bau ein Riesenrad aus Neon → «Neonriesenrad»
 Ein Karussell mit Einhörnern → «Karussell» [bei=Drei Einhörner]
@@ -620,10 +620,10 @@ Ein Schwein das im Schlamm liegt → «Schwein»
 Ein Huhn das goldene Eier legt → automat [gibt=Goldenes Ei traeger=huhn]
 Bau eine riesige Statue von einem Löwen → «Riesiger Marmorlöwe» [starr=1]
 Eine Kirche mit Glocke → «Kirche mit einer Glocke daneben»
-Ein Haus mit drei Stockwerken → «Haus»
+Ein Haus mit drei Stockwerken → «Haus mit drei Stockwerken»
 Ein Wolkenkratzer aus Glas → «Glaswolkenkratzer»
 Ein Iglu mit einem Eisbär davor → «Iglu mit einem Eisbären davor»
-Eine Oase in der Wüste → «Oase»
+Eine Oase in der Wüste → «Oase mit Kakteen ringsum»
 Ein Kaktus mit Sombrero → «Kaktus mit einem Zylinderhut auf dem Kopf»
 Ein Cowboy auf einem Pferd → «Pferd mit einem Cowboy auf dem Rücken»
 Indianerzelte → «Zelt» [wort=Indianerzelte]
@@ -658,7 +658,7 @@ Mach mal Gewitter → wetter [was=gewitter stark=0]
 Lass es blitzen und donnern → wetter [was=gewitter stark=0]
 Ich will Schnee → wetter [was=schnee stark=0]
 Mach einen Regenbogen → «Regenbogen»
-Bau eine Brücke über den Fluss → «Brücke»
+Bau eine Brücke über den Fluss → «Brücke» [lage={art:ufer}]
 Bau eine Mauer um das Dorf → «Mauer» [lage={art:ding,was:dorf,wo:um}]
 Pflanze einen Apfelbaum → «Apfelbaum»
 Pflanze zehn Bäume → «Zehn Bäume»
@@ -843,7 +843,7 @@ Darf ich mitfahren → reiten
 Ich will Auto fahren → reiten [was=auto]
 Ich möchte mit dem Schiff fahren → reiten [was=schiff]
 Wie komme ich auf den Berg → wo [was=berg wort=berg]
-Baue mir eine Brücke über das Wasser → «Brücke»
+Baue mir eine Brücke über das Wasser → «Brücke» [lage={art:ufer}]
 Ich will auf die andere Seite → drueben
 Ich will ins Haus rein → hin «Haus» [was=haus]
 Mach die Tür auf → auskunft [was=tuer]
