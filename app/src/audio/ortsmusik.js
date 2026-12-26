@@ -5,7 +5,7 @@
 // zurückkommt, hört an diesem Ort wieder dieselbe Tonart.
 //
 // Geladen wird erst, wenn man eine Weile da ist. Macht etwas anderes die Musik – eine Tour, die Welt von GENESIS –, klingt das Stück aus, und
-// aller Speicher wird frei.
+// der Speicher wird frei, soweit ihn nicht der Nächste übernimmt (werkbank.js: leihe).
 
 const zw = (a, b) => a + (b - a) * Math.random(), aus = (L) => L[Math.floor(Math.random() * L.length)];
 /** So laut im Verhältnis zu allem anderen (Stücke haben −20 LUFS): Sie liegt unter dem Ort, nicht auf ihm. Sekunden bis zum ersten Stück und zwischen zweien */
@@ -24,9 +24,9 @@ export class Ortsmusik {
     this.laedt = true; this._hol().then((T) => { this.laedt = false; if (!T || T !== this.T) return; const q = T.komponist.waehle(genre(s), { ausser: this.zuletzt }) || T.komponist.waehle('eden'); if (!q) { this.pause = 300; return; } this.zuletzt = q.id; T.kapelle.nah(1); T.kapelle.spiele(q, { grund: this.grund, ein: 5 }); }).catch((e) => { this.laedt = false; this.pause = 300; console.info('[musik]', e?.message || e); });
   }
   async _hol() {
-    if (this.T) return this.T; const nr = (this.nr = (this.nr || 0) + 1), [{ Werkbank }, { Kapelle }, { Komponist }, { START }] = await Promise.all([import('../features/genesis/musik/werkbank.js'), import('../features/genesis/musik/kapelle.js'), import('../features/genesis/musik/komponist.js'), import('../features/genesis/musik/musik_start.js')]); if (nr !== this.nr) return null;
-    const bank = new Werkbank(this.s.ctx), kapelle = new Kapelle({ ctx: this.s.ctx, ziel: this.s.master, bank }); kapelle.laut(LAUT); return (this.T = { bank, kapelle, komponist: new Komponist({ start: START }) });
+    if (this.T) return this.T; const nr = (this.nr = (this.nr || 0) + 1), [{ leihe }, { Kapelle }, { Komponist }, { START }] = await Promise.all([import('../features/genesis/musik/werkbank.js'), import('../features/genesis/musik/kapelle.js'), import('../features/genesis/musik/komponist.js'), import('../features/genesis/musik/musik_start.js')]); if (nr !== this.nr) return null;
+    const L = leihe(this.s.ctx), kapelle = new Kapelle({ ctx: this.s.ctx, ziel: this.s.master, bank: L.bank }); kapelle.laut(LAUT); return (this.T = { leihe: L, bank: L.bank, kapelle, komponist: new Komponist({ start: START }) });
   }
   /** Ausklingen lassen und alles zurückgeben */
-  ende() { this.nr = (this.nr || 0) + 1; this.laedt = false; this.lief = false; const T = this.T; if (!T) return; this.T = null; this.pause = zw(...ERST); T.kapelle.halt(3); setTimeout(() => { T.kapelle.ende(); T.bank.ende(); }, 3400); }
+  ende() { this.nr = (this.nr || 0) + 1; this.laedt = false; this.lief = false; const T = this.T; if (!T) return; this.T = null; this.pause = zw(...ERST); T.kapelle.halt(3); setTimeout(() => { T.kapelle.ende(); T.leihe.zurueck(); }, 3400); }
 }

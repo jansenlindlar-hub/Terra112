@@ -8,7 +8,7 @@
 // Von außen kann man verlangen: Musik einer Stimmung (wunsch), ein kurzes Zeichen, dass etwas geschehen ist (zeichen), Musik ohne Pausen für
 // eine Szene wie ein Rennen (szene) und einzelne Töne für Bauwerke, die klingen (spielton).
 
-import { Werkbank } from './musik/werkbank.js';
+import { leihe } from './musik/werkbank.js';
 import { Kapelle } from './musik/kapelle.js';
 import { Komponist } from './musik/komponist.js';
 import { umfang } from './musik/instrumente.js';
@@ -39,7 +39,7 @@ export class OwnSound {
   /** @param {object} scape Soundscape der App  @param {object} snap Schnappschuss der Welt  @param {object} o { lager: { hol, leg }, laut: Musik 0…1, stand: Gedächtnis des Komponisten, neu: (stueck) => void, sprache: () => 'de' | 'en' } */
   constructor(scape, snap, { lager = null, laut = 1, stand = null, neu = null, sprache = null } = {}) {
     this.sprache = sprache; this.s = scape; const c = (this.c = scape.ctx); this.out = c.createGain(); this.out.gain.value = 0; this.out.connect(scape.master); this.room = c.createGain(); this.room.gain.value = 0.55; this.room.connect(scape.reverb?.input || scape.master); this.bufs = new Map(); this.jobs = []; this.t = 0; scape.eigen = this;
-    this.bank = new Werkbank(c); this.kapelle = new Kapelle({ ctx: c, ziel: scape.master, bank: this.bank }); this.kapelle.laut(GRUND * laut); this.mv = laut; this.komponist = new Komponist({ lager, bank: this.bank, neu: (s) => this.neuesStueck?.(s) }); this.neuesStueck = neu; if (stand) this.komponist.lies(stand); this.pause = 7; this.dichtT = 75; this.war = null; this.folge = {}; this.hall = new Raumhall(scape, this.bank); this.abendT = zw(20, 60); this._sammlung();
+    this.leihe = leihe(c); this.bank = this.leihe.bank; this.kapelle = new Kapelle({ ctx: c, ziel: scape.master, bank: this.bank }); this.kapelle.laut(GRUND * laut); this.mv = laut; this.komponist = new Komponist({ lager, bank: this.bank, neu: (s) => this.neuesStueck?.(s) }); this.neuesStueck = neu; if (stand) this.komponist.lies(stand); this.pause = 7; this.dichtT = 75; this.war = null; this.folge = {}; this.hall = new Raumhall(scape, this.bank); this.abendT = zw(20, 60); this._sammlung();
     this.out.gain.setTargetAtTime(0.85, c.currentTime, 2.5); this.setWorld(snap);
   }
   /** Die mitgelieferten Stücke und die, die seither dazugekommen sind */
@@ -72,7 +72,9 @@ export class OwnSound {
   heimat(genre) { this.gegend = GENRES_MUSIK.includes(genre) ? genre : null; }
   _los(s, o) { this.zuletzt = s.id; this.kapelle.spiele(s, o); }
   _musik(dt, app) {
-    if (this.stumm || !this.da) return; const K = this.kapelle, sp = app.genesis?.spiel, P = app.player.pos; if ((this._m = (this._m || 0) - dt) > 0) return; const d = 0.25; this._m = d; this.pause -= d; this._dichte(d); if (!this._bereit && this.t > 9 && (!K.jetzt || K.jetzt.laeuft)) this._bereite();
+    if (this.stumm || !this.da) return; const K = this.kapelle, sp = app.genesis?.spiel, P = app.player.pos; if ((this._m = (this._m || 0) - dt) > 0) return; const d = 0.25; this._m = d;
+    // Eine Tour bringt ihre eigene Musik mit (features/journeys). So lange schweigt die der Welt, und danach lässt sie sich etwas Zeit
+    if (app.guide?.active && app.guide.musicOn) { if (K.jetzt) K.halt(3); this.war = null; this.frei = false; this.pause = PAUSE.fort[1]; return; } this.pause -= d; this._dichte(d); if (!this._bereit && this.t > 9 && (!K.jetzt || K.jetzt.laeuft)) this._bereite();
     // Spricht jemand oder summt ein Rätsel, tritt die Musik zurück; bei einem Zeichen auch, aber nur kurz
     const redet = sp?.stimme?.redet || this.singt; this.farbe?.takt(this.t, !this.szene_ && !redet && this.t > (this.zeichenBis || 0)); let frage = false; if (sp?.R) for (const r of sp.R.values()) if (r.art === 'lied' && !r.fertig && Math.hypot(P.x - r.H.x, P.z - r.H.z) < 22) frage = true; K.senke(frage ? 0.12 : redet ? 0.34 : this.t < (this.zeichenBis || 0) ? this.neben : 1);
     if (this.szene_) { K.nah(1); if (!K.spielt && this.pause <= 0) { const s = this.komponist.waehle(this.szene_, { ausser: this.zuletzt }); if (s) { this._los(s, { grund: this.pc, ein: 0.4, ueber: 1.5, nur: this.spielart.nur, trieb: this.spielart }); this.pause = 1; } } return; }
@@ -174,5 +176,5 @@ export class OwnSound {
   /** Unter der Erde schweigt die Musik der Welt und gibt ihren Speicher her; was gerade noch klingt, klingt aus */
   leise(an) { this.stumm = an; if (an) this.hall.gib(); this.out.gain.setTargetAtTime(an ? 0 : 0.85, this.c.currentTime, an ? 0.6 : 2.5); this.wunsch_ = null; if (an) { this.farbe?.ruf(null); this.kapelle.halt(1.5); this.war = null; this.frei = false; this.aufhoeren?.(); this.bautoene?.clear(); this.bank.leere(); } else this.pause = zw(5, 12); }
 
-  stop() { if (this.s.eigen === this) this.s.eigen = null; this.hall.gib(); this.out.gain.setTargetAtTime(0, this.c.currentTime, 0.8); this.stumm = true; this.aufhoeren?.(); this.orte?.ende(); this.kapelle.ende(); setTimeout(() => { try { this.out.disconnect(); this.room.disconnect(); } catch { /* schon weg */ } this.bank.ende(); }, 5000); }
+  stop() { if (this.s.eigen === this) this.s.eigen = null; this.hall.gib(); this.out.gain.setTargetAtTime(0, this.c.currentTime, 0.8); this.stumm = true; this.aufhoeren?.(); this.orte?.ende(); this.kapelle.ende(); setTimeout(() => { try { this.out.disconnect(); this.room.disconnect(); } catch { /* schon weg */ } this.leihe.zurueck(); }, 5000); }
 }
