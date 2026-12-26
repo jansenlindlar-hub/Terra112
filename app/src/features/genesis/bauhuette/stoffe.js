@@ -117,13 +117,28 @@ const eigen = (gem, W) => ({ ...gem, uBau: { value: 0 }, uFl: { value: 0.02 }, u
 /** Mittlere Helligkeit je Lage in der Reihenfolge der sechzehn */
 function mittel16(V, namen) { const o = v3(16); for (let i = 0; i < 16; i++) o[i].setScalar(0.2); const L = ['fels', 'fels2', 'wurzel', 'erde', 'quader', 'ziegel', 'putz', 'dielen', 'bretter', 'holz', 'fliesen', 'marmor', 'stoff', 'eisen', 'rost', 'tapete']; namen.forEach((n, i) => { const m = V.mitt[i]; if (m) o[L.indexOf(n)].set(...m); }); return o; }
 
+/** Diagnose für die Prüfszene (pruefung/): grau, kenn oder streif. Gilt nur für Stoffe, die danach entstehen; im Spiel kostet es nichts */
+let ANSICHT = '';
+export function pruefAnsicht(a) { ANSICHT = { grau: 'PR_GRAU', kenn: 'PR_KENN', streif: 'PR_STREIF' }[a] || ''; }
+const PRUEF = /* glsl */ `
+#ifdef PR_GRAU
+  diffuseColor.rgb = vec3(0.42) * mix(0.55, 1.0, vAo); tRough = 0.95; tMetal = 0.0; tNormalW = vec3(0.0); totalEmissiveRadiance = vec3(0.0);
+#endif
+#ifdef PR_KENN
+  { float L = floor(vS.x + 0.5); diffuseColor.rgb = vec3(0.0); tMetal = 0.0; tNormalW = vec3(0.0); totalEmissiveRadiance = 0.12 + 0.75 * fract(vec3(0.17, 0.53, 0.91) + L * vec3(0.379, 0.617, 0.283)); }
+#endif
+#ifdef PR_STREIF
+  { vec3 nN = normalize(bN + tNormalW), l = normalize(vec3(0.94, 0.16, 0.3)), h = normalize(l + bV); float d = max(0.0, dot(nN, l)), s = pow(max(0.0, dot(nN, h)), mix(160.0, 6.0, tRough)) * (1.0 - tRough) * 1.6; diffuseColor.rgb = vec3(0.0); tMetal = 0.0; totalEmissiveRadiance = vec3(0.02 + 0.62 * d * mix(0.4, 1.0, ao) + s); }
+#endif
+`;
+
 /** Der Stoff für die Oberwelt: gleiches Licht, gleicher Dunst wie alles andere dort, nachts dazu die Fackeln des Bauwerks */
 export function obenStoff(V) {
   const gem = { tFa: { value: V.farbe }, tFo: { value: V.form }, uMitt: { value: mittel16(V, OBEN) }, uWeit: { value: WEITE.slice() }, uMoos: { value: 0.5 }, uGlut: { value: 0 }, uUhrB: { value: 0 }, uLa: { value: v4(NLAMPEN) }, uLf: { value: v3(NLAMPEN) } };
-  const mach = (U, side) => patchMaterial(base({ side, roughness: 0.85 }), { key: `gen-bau-${side === THREE.DoubleSide ? 2 : 1}`, uniforms: U, vertexPars: ATTR + 'uniform float uUhrB;\n', vertexBegin: 'vec3 nB = normalize(normal), transformed = bauOrt(position, nB, uUhrB);\nvT = mat3(modelMatrix) * vT; objectNormal = nB;\n#ifndef FLAT_SHADED\nvNormal = normalize(normalMatrix * nB);\n#endif\n', fragmentPars: `precision highp sampler2DArray;\n${LNO}uniform sampler2DArray tFa, tFo; uniform float uFuss, uUhrB; uniform vec4 uLa[${NLAMPEN}]; uniform vec3 uLf[${NLAMPEN}]; varying vec3 vC, vT, vU, vP; varying vec4 vS; varying float vAo;\n${WERK}`,
+  const mach = (U, side) => patchMaterial(base({ side, roughness: 0.85 }), { key: `gen-bau-${side === THREE.DoubleSide ? 2 : 1}${ANSICHT}`, uniforms: U, vertexPars: ATTR + 'uniform float uUhrB;\n', vertexBegin: 'vec3 nB = normalize(normal), transformed = bauOrt(position, nB, uUhrB);\nvT = mat3(modelMatrix) * vT; objectNormal = nB;\n#ifndef FLAT_SHADED\nvNormal = normalize(normalMatrix * nB);\n#endif\n', fragmentPars: `${ANSICHT ? `#define ${ANSICHT}\n` : ''}precision highp sampler2DArray;\n${LNO}uniform sampler2DArray tFa, tFo; uniform float uFuss, uUhrB; uniform vec4 uLa[${NLAMPEN}]; uniform vec3 uLf[${NLAMPEN}]; varying vec3 vC, vT, vU, vP; varying vec4 vS; varying float vAo;\n${WERK}`,
     fragmentColor: /* glsl */ `{ vec3 bN = normalize(vTerraN), bV = cameraPosition - vTerraWPos, al, n, em; float dist = length(bV), ao, ra, me; bV /= dist;${side === THREE.DoubleSide ? ' if (!gl_FrontFacing) bN = -bN;' : ''} werk(vTerraWPos, bN, bV, vT, dist, uUhrB, al, ao, ra, me, n, em);
   for (int i = 0; i < ${NLAMPEN}; i++) { vec4 q = uLa[i]; if (q.w <= 0.0) continue; vec3 l = q.xyz - vTerraWPos; float d = length(l); if (d < q.w) em += al * uLf[i] * max(0.0, dot(n, l / d) * 0.85 + 0.15) * pow(1.0 - d / q.w, 1.6) / (0.7 + d * d * 0.09); }
-  diffuseColor.rgb = al * ao; tSkyVis = vAo; tRough = ra; tMetal = me; tNormalW = n - bN; totalEmissiveRadiance += em; }\n` });
+  diffuseColor.rgb = al * ao; tSkyVis = vAo; tRough = ra; tMetal = me; tNormalW = n - bN; totalEmissiveRadiance += em;${ANSICHT ? PRUEF : ''} }\n` });
   return { gem, bau(W) { const U = eigen(gem, W); return { U, stein: mach(U, THREE.FrontSide), tuch: mach(U, THREE.DoubleSide) }; } };
 }
 

@@ -5,8 +5,11 @@
 // Farben: [Helligkeit, Buntheit, Ton] in OKLCH, Ton in Umdrehungen (0,08 rot · 0,15 orange · 0,29 gelb · 0,4 grün · 0,55 türkis · 0,73 blau ·
 // 0,83 violett · 0,97 rosa). Reihenfolge wie farbklang.js · K: tief, wiese, duerr, bluete, bluete2, fels, kluft, sand, erde, hoehe.
 
-/** Landformen: { p: Schritt je Größenstufe, amp: Höhe in Metern, eben: Darunter ist Fläche (Lava, Eis, Wolken), meer: Höhe des Wassers oder null } */
+import { AMP_KUESTE, LAND_KUESTE } from '../region/land.js';
+
+/** Landformen (ganz: ein fertiges Land statt eines Schritts je Größenstufe): { p: Schritt je Größenstufe, amp: Höhe in Metern, eben: Darunter ist Fläche (Lava, Eis, Wolken), meer: Höhe des Wassers oder null } */
 export const LANDFORM = {
+  kueste: { ganz: LAND_KUESTE, amp: AMP_KUESTE },
   huegel: { p: 'dazu = a * b * 0.9\nwx = 0.4 * a\nwz = 0.4 * b', amp: 420 },
   berge: { p: 'r = 1 - abs(a * b) * 1.7\ndazu = r * 0.62 - 0.18 + 0.15 * gross\nwx = 0.5 * b\nwz = 0.35 * a', amp: 760 },
   duenen: { p: 'dazu = (1 - abs(a)) * (0.42 - 0.1 * i) + 0.18 * b\nwx = 0.9 * b\nwz = 0.2 * a', amp: 190 },
@@ -23,6 +26,7 @@ const S = (h, c, t) => [h, c, t];
  * flora: [Dichte der eigenen Arten, Ton, Zug, Helligkeit], streu: was dort wächst [Ding, je Hektar, Größe], tiere, wahr: Wahrzeichen, musik, sprung
  */
 export const ZUG = {
+  kueste: { n: ['Kalkküste', 'Limestone Coast'], adj: ['felsige', 'rocky'], land: 'kueste', fest: 1, meer: 0, F: [S(0.42, 0.085, 0.355), S(0.6, 0.105, 0.325), S(0.73, 0.085, 0.262), S(0.66, 0.13, 0.02), S(0.78, 0.1, 0.24), S(0.77, 0.026, 0.225), S(0.46, 0.028, 0.2), S(0.86, 0.045, 0.215), S(0.4, 0.045, 0.16), S(0.62, 0.06, 0.29)], tint: [1.01, 1, 0.98], haze: 1.5, decke: 0.3, nebel: 0.01, uhr: null, flora: [0.7, 0.33, 0.4, 1], streu: [[{ r: 'fels' }, 0.35, 0.8]], tiere: ['krabbe', 'schaf', 'papagei', 'delfin'], wahr: [], musik: 'schoen' },
   eis: { n: ['Eiswelt', 'Ice World'], adj: ['eisige', 'icy'], land: 'berge', eben: 1.4, F: [S(0.78, 0.03, 0.66), S(0.94, 0.012, 0.66), S(0.97, 0.006, 0.6), S(0.86, 0.05, 0.62), S(0.9, 0.04, 0.6), S(0.62, 0.02, 0.68), S(0.42, 0.04, 0.68), S(0.95, 0.01, 0.6), S(0.6, 0.02, 0.6), S(0.98, 0.004, 0.6)], tint: [0.88, 0.97, 1.08], haze: 1.6, decke: 0.42, nebel: 0.03, uhr: 10.4, wetter: 'schnee', kahl: 1, flora: [0.12, 0.62, 0.8, 1.15], streu: [[{ r: 'kristall', st: 'eis' }, 0.5, 1], [{ r: 'tanne', st: 'schnee' }, 5, 1.1], [{ r: 'fels', st: 'eis' }, 0.8, 1]], tiere: ['pinguin', 'robbe', 'eisdrache', 'yeti', 'wolf', 'schneemann'], wahr: [{ b: 'burg', st: 'eis' }, { r: 'iglu' }, { b: 'pyramide', st: 'eis' }], musik: 'still' },
   wueste: { n: ['Wüstenwelt', 'Desert World'], adj: ['wüste', 'desert'], land: 'duenen', F: [S(0.6, 0.07, 0.19), S(0.78, 0.09, 0.21), S(0.85, 0.08, 0.22), S(0.74, 0.11, 0.18), S(0.82, 0.1, 0.2), S(0.6, 0.08, 0.15), S(0.4, 0.07, 0.13), S(0.87, 0.075, 0.21), S(0.55, 0.08, 0.16), S(0.76, 0.09, 0.19)], tint: [1.08, 0.98, 0.84], haze: 2.6, decke: 0.08, nebel: 0.02, uhr: 16.2, kahl: 1, flora: [0.05, 0.2, 0.7, 0.9], streu: [[{ r: 'kaktus' }, 3.2, 1.2], [{ r: 'fels', st: 'sand' }, 0.7, 1.1], [{ r: 'palme' }, 0.4, 1.1]], tiere: ['kamel', 'skorpion', 'loewe', 'schlange', 'adler'], wahr: [{ b: 'pyramide' }, { r: 'sphinx' }, { b: 'tempel', st: 'sand' }], musik: 'fremd' },
   lava: { n: ['Lavawelt', 'Lava World'], adj: ['glühende', 'burning'], land: 'berge', eben: 2.2, glut: 1, F: [S(0.2, 0.02, 0.06), S(0.27, 0.025, 0.07), S(0.32, 0.035, 0.09), S(0.56, 0.17, 0.11), S(0.48, 0.16, 0.08), S(0.26, 0.015, 0.06), S(0.2, 0.05, 0.08), S(0.3, 0.05, 0.09), S(0.2, 0.03, 0.06), S(0.34, 0.02, 0.06)], tint: [1.25, 0.72, 0.5], haze: 5.5, decke: 0.72, nebel: 0.1, uhr: 19.0, wetter: 'asche', kahl: 1, flora: [0, 0, 0, 0.5], streu: [[{ r: 'fels', st: 'kohle' }, 2.2, 1.5], [{ r: 'kristall', st: 'lava' }, 0.35, 1]], tiere: ['drache', 'phoenix', 'golem', 'teufel', 'skorpion'], wahr: [{ r: 'vulkan' }, { b: 'burg', st: 'obsidian' }, { b: 'turm', st: 'obsidian' }], musik: 'dunkel' },

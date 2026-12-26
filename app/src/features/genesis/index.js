@@ -157,5 +157,6 @@ export async function install(app) {
   (document.getElementById('gates') || box).append(b); if (!box.isConnected && moods) moods.before(box);
   if (!app.features?.journeys) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../journeys/journeys.css', import.meta.url).href; document.head.append(l); }
   const link = document.createElement('link'); link.rel = 'stylesheet'; link.href = new URL('./genesis.css', import.meta.url).href; document.head.append(link); auftakt(app, g);
+  if (/[?&]pruefung=/.test(location.search)) import('./pruefung/index.js').then((m) => m.pruefung(app, g));                       // nur für Vergleichsbilder und Messungen
   return g;
 }

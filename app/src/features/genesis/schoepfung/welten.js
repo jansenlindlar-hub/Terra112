@@ -7,7 +7,7 @@
 // Wie das Land geformt ist, rechnen Prozessor (Gehen, Bewuchs) und Grafikkarte (Wasser) aus demselben Programm.
 
 import { BODEN, LAND, bodenGLSL, bodenJS, frameGround, frameLand, moisture } from '../../../evolve/domains/land.js';
-import { canon, compile, glf, parse, toGLSL } from '../../../evolve/lang.js';
+import { canon, compile, glf, makeSig, parse, toGLSL } from '../../../evolve/lang.js';
 import { zoneOf } from '../../../evolve/world.js';
 import { oklch } from '../../../evolve/color.js';
 import { getLanguage, t } from '../../../ui/i18n.js';
@@ -17,8 +17,11 @@ import { zufall } from '../bauhuette/entwuerfe.js';
 import { AUCH, LANDFORM, ZUG } from './welten_wissen.js';
 import { REZEPTE } from './wissen.js';
 import { name as dingName, pruefe } from './gedanke.js';
+import { KUESTE, einrichten, kuestenWelt } from '../region/kueste.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), warte = (ms) => new Promise((r) => setTimeout(r, ms)), HOECHST = 24;
+/** Ein Land, das als Ganzes geschrieben ist (region/land.js) */
+const GANZ = makeSig({ name: 'landschaft', in: [{ n: 'x', lo: -60, hi: 60 }, { n: 'z', lo: -60, hi: 60 }], out: [{ n: 'hoehe', lo: -1, hi: 1 }] });
 export const zugVon = (w) => (ZUG[w] ? w : AUCH[w] || null);
 
 /** Bodenprogramm in einer Farbe: Muster von GENESIS, Ton aus der Palette. c: linear */
@@ -34,13 +37,13 @@ function gefaerbt(a, W, z) { const dichte = a.dichte * z.flora[0]; return Object
 
 /** Der Schnappschuss einer Welt. basis: die von GENESIS (Klänge, Familie, Arten), streu: fertige Streuarten */
 export function ableiten(basis, W, streu = []) {
-  const Z = W.a.map((k) => ZUG[k]).filter(Boolean), z = Z[0] || ZUG.nacht, y = Z[1] || null, r = zufall(W.s), L = LANDFORM[z.land], q = frameLand(canon(parse(L.p, LAND, null), null)), f = compile(q), I = new Float64Array(2), O = new Float64Array(1);
-  const amp = L.amp * (0.82 + 0.42 * r()), ox = (r() - 0.5) * 60, oz = (r() - 0.5) * 60, k = (0.86 + 0.34 * r()) * 0.001, meer = z.meer !== undefined && z.meer !== null, eben = meer ? -1e5 : z.eben ?? (z.kahl ? 3.4 : -1e5), hub = (meer ? -z.meer : eben > 0 ? 6 : 0.16 * amp);
+  const Z = W.a.map((k) => ZUG[k]).filter(Boolean), z = Z[0] || ZUG.nacht, y = Z[1] || null, r = zufall(W.s), L = LANDFORM[z.land], q = L.ganz ? canon(parse(L.ganz, GANZ, null), null) : frameLand(canon(parse(L.p, LAND, null), null)), f = compile(q), I = new Float64Array(2), O = new Float64Array(1);
+  const fest = !!L.ganz, amp = fest ? L.amp : L.amp * (0.82 + 0.42 * r()), ox = fest ? 0 : (r() - 0.5) * 60, oz = fest ? 0 : (r() - 0.5) * 60, k = fest ? 0.001 : (0.86 + 0.34 * r()) * 0.001, meer = z.meer !== undefined && z.meer !== null, eben = meer ? -1e5 : z.eben ?? (z.kahl ? 3.4 : -1e5), hub = (meer ? -z.meer : eben > 0 ? 6 : 0.16 * amp);
   const js = (x, w) => { I[0] = x * k + ox; I[1] = w * k + oz; f(I, null, O); const h = O[0] * amp + hub; return h > eben ? h : eben; }, glsl = `${toGLSL(q, 'gLandK', 'Land einer abgeleiteten Welt')}\nfloat gLand(vec2 p) { return max(gLandK(p.x * ${glf(k)} + ${glf(ox)}, p.y * ${glf(k)} + ${glf(oz)}) * ${glf(amp)} + ${glf(hub)}, ${glf(eben)}); }`;
-  const F = z.F.map((c) => c.slice()); if (y) { F[3] = y.F[1].slice(); F[4] = y.F[3].slice(); F[9] = y.F[9].slice(); F[5] = [(F[5][0] + y.F[5][0]) / 2, (F[5][1] + y.F[5][1]) / 2, y.F[5][2]]; } for (const c of F) { c[0] = klemm(c[0] + (r() - 0.5) * 0.03, 0.08, 0.99); c[2] += (r() - 0.5) * 0.02; }
+  const F = z.F.map((c) => c.slice()); if (y) { F[3] = y.F[1].slice(); F[4] = y.F[3].slice(); F[9] = y.F[9].slice(); F[5] = [(F[5][0] + y.F[5][0]) / 2, (F[5][1] + y.F[5][1]) / 2, y.F[5][2]]; } if (!fest) for (const c of F) { c[0] = klemm(c[0] + (r() - 0.5) * 0.03, 0.08, 0.99); c[2] += (r() - 0.5) * 0.02; }
   const wiese = [0, 0, 0]; oklch(F[1][0], F[1][1], F[1][2], wiese); const g = frameGround(canon(parse(bodenText(wiese), BODEN, null), null)), zug = { ...z, uhr: z.uhr, wetter: z.wetter || y?.wetter || null };
   const arten = streu.concat(z.flora[0] > 0 ? basis.arten.filter((a) => a.dom !== 'bauwerk' && a.dom !== 'mensch' && !a.geist && (a.art === 'pflanze' || a.reich === 'meer' || r() < 0.3) && (z.sm === 'grusel' || a.stimmung !== 1)).slice(0, 14 - streu.length).map((a) => gefaerbt(a, W, z)) : basis.arten.filter((a) => a.reich === 'meer').slice(0, 3).map((a) => gefaerbt(a, W, { ...z, flora: [0.6] })));
-  return { ...basis, name: W.n[getLanguage() === 'de' ? 'de' : 'en'], seed: W.s, land: { js, glsl, sea: 0, amp, feucht: moisture, zone: (h, s) => zoneOf(h, s, moisture(h, s), amp) }, boden: { glsl: bodenGLSL(g), js: bodenJS(g) }, farben: F, luft: { ...basis.luft, tint: z.tint.slice(), haze: z.haze, clouds: z.decke / 0.62, sunAz: (basis.luft.sunAz + 80 * (r() - 0.5) + 360) % 360, sunAlt: 48 }, arten, stimmung: Array(8).fill(z.sm === 'grusel' ? 1 : 0), orte: [], welt: W.i, zug, kahl: z.kahl ? 1 : 0, eben: eben > 0 ? eben : null, glut: z.glut || 0 };
+  return { ...basis, name: W.n[getLanguage() === 'de' ? 'de' : 'en'], seed: W.s, land: { js, glsl, sea: 0, amp, feucht: moisture, zone: (h, s) => zoneOf(h, s, moisture(h, s), amp) }, boden: { glsl: bodenGLSL(g), js: bodenJS(g) }, farben: F, luft: { ...basis.luft, tint: z.tint.slice(), haze: z.haze, clouds: z.decke / 0.62, sunAz: fest ? 172 : (basis.luft.sunAz + 80 * (r() - 0.5) + 360) % 360, sunAlt: 48 }, arten, stimmung: Array(8).fill(z.sm === 'grusel' ? 1 : 0), orte: [], welt: W.i, zug, kahl: z.kahl ? 1 : 0, eben: eben > 0 ? eben : null, glut: z.glut || 0 };
 }
 
 export class Welten {
@@ -53,7 +56,7 @@ export class Welten {
     const z = ZUG[a[0]], y = ZUG[a[1]], W = { i: `w${this.nr++}`, a, s: s || 1 + Math.floor(Math.random() * 2 ** 30), n: name || (y ? { de: `${y.adj[0][0].toUpperCase()}${y.adj[0].slice(1)} ${z.n[0]}`, en: `${y.adj[1][0].toUpperCase()}${y.adj[1].slice(1)} ${z.n[1]}` } : dinge[0] && !arten.length ? { de: `Welt: ${dingName(dinge[0]).de}`, en: `World: ${dingName(dinge[0]).en}` } : { de: z.n[0], en: z.n[1] }), d: dinge.slice(0, 6), neu: 1, b: 0 }; const nr = this.L.filter((q) => q.n.de.replace(/ [IVX]+$/, '') === W.n.de).length; if (nr) { const R = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII', ' VIII'][Math.min(7, nr)]; W.n = { de: W.n.de + R, en: W.n.en + R }; }
     this.L.push(W); while (this.L.length > HOECHST) { const alt = this.L.shift(); this.S.bauh.vergissWelt(alt.i); for (const w of [...this.S.wesen.L]) if (w.welt === alt.i) this.S.wesen.weg(w); } return W;
   }
-  finde(i) { return this.L.find((W) => W.i === i) || null; }
+  finde(i) { return i === KUESTE ? (this.kueste ||= kuestenWelt()) : this.L.find((W) => W.i === i) || null; }
   get jetzt() { return this.finde(this.S.place?.welt); }
 
   /** Was in dieser Welt wächst, wird gebaut, bevor man ankommt */
@@ -69,7 +72,7 @@ export class Welten {
     try {
       app.input.setMode('none'); await veil.show({ kicker: t(W ? 'schWelt' : 'schHeim'), name: W ? W.n[l] : gen.snap.name, meta: W ? W.a.map((k) => ZUG[k].n[l === 'de' ? 0 : 1]).join(' · ') : '' }); const streu = W ? await this._streu(W) : [], snap = W ? ableiten(gen.snap, W, streu) : gen.snap; S.bauh.verlasseWelt(); sp.raus(); gen.sound?.stimmung?.(W ? ZUG[W.a[0]].musik : null);
       const p = (gen.place = new OwnPlace({ engine: app.engine, snap })); p.eilig = true; p.welt = W ? W.i : null; if (W && snap.kahl) p.flora.kahl?.(); const a = wo || (W && W.an) || p._start; p._start = { ...p._start, ...a }; app.world.enterOwn(p); const kurs = a.be ?? p._start.be ?? 0; app.player.spawn(a.x, a.z, p.collision.ground(a.x, a.z), kurs, 'walk'); app.rig.snap(app.player); app.rig.bearing = kurs; app.rig.pitch = 0.1; sp.wechsel(p); this.da = W; app.player.sprung = Math.max(sp.kann('sprung') ? 1.95 : 1, (W && ZUG[W.a[0]].sprung) || 1);
-      const t0 = performance.now(); while (performance.now() - t0 < 16000 && !(p.terrain.pending < 8 && p.flora.todo.length < 2 && p.terrain.built > 12)) await warte(120); p.eilig = false; app.input.setMode('world'); veil.hide(); this.geht = false; sp.war = null; if (W && !still) setTimeout(() => { if (S.place === p) sp.titelText(W.n[l], t('schWeltSub')); }, 700); S.angekommen(W, von); sp.sichere(true); return true;
+      const t0 = performance.now(); while (performance.now() - t0 < 16000 && !(p.terrain.pending < 8 && p.flora.todo.length < 2 && p.terrain.built > 12)) await warte(120); if (W?.fest) einrichten(S); p.eilig = false; app.input.setMode('world'); veil.hide(); this.geht = false; sp.war = null; if (W && !still) setTimeout(() => { if (S.place === p) sp.titelText(W.n[l], t('schWeltSub')); }, 700); S.angekommen(W, von); sp.sichere(true); return true;
     } catch (e) { console.error('[genesis] Welt', e); this.geht = false; app.input.setMode('world'); veil.hide(); if (W) { sp.sage(t('schWeltFehler'), 6000); return this.hinein(null); } return false; }
   }
 }
