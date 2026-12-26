@@ -506,7 +506,7 @@ Pflanze Sonnenblumen → «Drei Sonnenblumen» [mz=1]
 Mach mir einen Kirschbaum → «Blühender Kirschbaum»
 Lass Gras wachsen → «14 Blumen»
 Mach den Boden aus Lava → welt [wunsch=lava arten=[lava]]
-Färbe die Bäume blau → alles [M={fa:blau} wen={r:baum}]
+Färbe die Bäume blau → natur [was=pflanzen fa=blau]
 Mach die Welt bunter → «14 Blumen» ; «Regenbogen» ; wetter [was=klar stark=0]
 Mach alles kleiner → alles [M={mal:0.6} wen=alles]
 Ich will der König sein → gestalt «König»
@@ -604,7 +604,7 @@ Mach das Dach blau → aendere [M={dach:blau} dach=1]
 Setz dem Schneemann einen Hut auf → aendere [M={an:[{wo:kopf,d:{r:hut}}]} wer=schneemann]
 Häng Lichterketten an den Baum → aendere [M={teil:[lichter]} wer=baum]
 Reiß den Turm ab → weg [was=turm]
-Mach alles wieder normal → himmel ; ich [was=normal] ; wetter [was=klar stark=0] ; zeit [was=lauf]
+Mach alles wieder normal → himmel ; ich [was=normal] ; natur [was=alles] ; wetter [was=klar stark=0] ; zeit [was=lauf]
 Bring mich nach oben → hoch
 Bring mich zum Leuchtturm → reise [ziel={art:ding,was:leuchtturm}]
 Zeig mir den Weg zum Dorf → wo [was=dorf wort=dorf]
@@ -708,3 +708,12 @@ Hallo → frage [was=gruss]
 Danke → lob
 Das ist hässlich → tadel
 Das gefällt mir → lob
+Mach das Wasser golden → natur [was=wasser fa=gold]
+Mach das Meer schwarz → natur [was=wasser fa=schwarz]
+Mach die Bäume golden → natur [was=pflanzen fa=gold]
+Ich will blaues Gras → natur [was=boden fa=blau]
+Ich möchte rotes Wasser → natur [was=wasser fa=rot]
+Mach das Gras lila → natur [was=boden fa=lila]
+Mach das Wasser wieder normal → natur [was=wasser]
+Turn the trees pink → natur [was=pflanzen fa=rosa]
+Mach die Blumen blau → alles [M={fa:blau} wen={r:blume}]

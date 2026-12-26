@@ -61,6 +61,8 @@ if (uNight > 0.01) totalEmissiveRadiance += vec3(0.05, 0.62, 0.72) * (uNight * (
 tRough = mix(mix(0.05, 0.22, smoothstep(80.0, 2600.0, gwL)) + 0.05 * bahn, 0.75, f); tNormalW = vec3(-wg.x, 0.0, -wg.y); gwSpec = 1.0;
 // In der Ferne sieht man vor allem die Wellenflächen, die einem zugewandt sind: Sie spiegeln den hohen, blauen Himmel, nicht den hellen Rand
 tMirror = (1.0 - f) * smoothstep(0.02, 0.5, t) * mix(0.92, 0.46, smoothstep(60.0, 1500.0, gwL)) * mix(1.0, 0.82, bahn); gwHimmel = mix(0.9, 0.0, uMirror) * (1.0 - f);
+// Gewünschte Farbe: Sie steht auch dort im Wasser, wo man sonst nur den Himmel darin sieht
+if (uWunsch.a > 0.01) { float k = uWunsch.a * (1.0 - f) * smoothstep(0.1, 2.5, t); tMirror *= 1.0 - 0.55 * k; gwHimmel *= 1.0 - 0.55 * k; diffuseColor.rgb += uWunsch.rgb * (0.13 * k * (0.75 + 0.5 * n1)); }
 ${lib ? '' : `// Die einfache Stufe kennt keinen Widerschein, und das ferne Meer wäre schwarz: Himmel und Sonne kommen hier als eigenes Licht dazu, flach gesehen am meisten
 { vec3 wn = normalize(vec3(-wg.x, 1.0, -wg.y)), wr = reflect(gwV, wn); totalEmissiveRadiance += (mix(uFogColor, uZenithColor, sqrt(abs(wr.y))) + uSunColor * (9.0 * uSunGlint * pow(max(dot(wr, uSunDir), 0.0), 160.0))) * ((0.02 + 0.98 * pow(1.0 - max(dot(-gwV, wn), 0.0), 5.0)) * (1.0 - f) * mix(0.92, 0.6, smoothstep(60.0, 1500.0, gwL))); }`}`;
 
@@ -74,18 +76,19 @@ wg *= 0.4 + 0.45 * fl; float s = vFluss.w - uTime * 1.15, q = vQuer, z = terraNo
 // Das Gefälle verteilt sich nicht gleichmäßig: Auf eine kurze Stufe folgt ein ruhiger Gumpen. Von weitem bleibt vom Schaum nur seine mittlere Helligkeit, sonst flimmert er
 float stufe = smoothstep(0.5, 0.74, terraNoise(vec2(vFluss.w * 0.31, 4.0 + q * 0.25))), schnell = smoothstep(0.75, 1.9, fl) * (0.12 + 0.88 * stufe), f = smoothstep(0.66, 0.92, z * 0.62 + z2 * 0.5 + 0.12 * stufe) * (0.07 + 0.93 * schnell); f = max(f, (1.0 - smoothstep(0.0, 0.05 + 0.04 * z, t)) * smoothstep(0.5, 0.78, z2) * 0.4); f = mix(f, 0.10 * schnell, smoothstep(12.0, 55.0, gwL)); if (f > 0.01 && gwL < 40.0) f = gwSchaum(wp - dr * uTime * fl * 0.5 + wg, f, gwL);
 diffuseColor.rgb *= vec3(0.80, 0.83, 0.82) * f * 0.85 + vec3(0.014, 0.038, 0.034) * (1.0 - exp(-t * 2.6));
-tRough = mix(mix(0.07, 0.26, smoothstep(8.0, 110.0, gwL)), 0.75, f); tNormalW = vec3(-wg.x, 0.0, -wg.y); gwSpec = 1.0; tMirror = (1.0 - f) * smoothstep(0.0, 0.1, t) * mix(0.9, 0.55, smoothstep(40.0, 400.0, gwL)); gwHimmel = mix(0.9, 0.0, uMirror) * (1.0 - f);`;
+tRough = mix(mix(0.07, 0.26, smoothstep(8.0, 110.0, gwL)), 0.75, f); tNormalW = vec3(-wg.x, 0.0, -wg.y); gwSpec = 1.0; tMirror = (1.0 - f) * smoothstep(0.0, 0.1, t) * mix(0.9, 0.55, smoothstep(40.0, 400.0, gwL)); gwHimmel = mix(0.9, 0.0, uMirror) * (1.0 - f);
+if (uWunsch.a > 0.01) { float k = uWunsch.a * (1.0 - f) * smoothstep(0.0, 0.18, t); tMirror *= 1.0 - 0.5 * k; gwHimmel *= 1.0 - 0.5 * k; diffuseColor.rgb += uWunsch.rgb * (0.12 * k); }`;
 
 export class Wasser {
   /** @param {object} o { scene, far, orte, klar } klar: nah durchsichtig */
   constructor({ scene, far, orte, klar = false }) {
     this.scene = scene; this.orte = orte; this.klar = klar; const netz = (g) => { const n = new THREE.Mesh(g); n.renderOrder = 2; n.frustumCulled = false; n.receiveShadow = true; scene.add(n); return n; };
     this.saum = klar && isPBR(); this.netz = netz(scheibe(klar ? [...(this.saum ? [KLAR - SAUM - 12] : []), KLAR, 200, 600, 1600, 4000, far, 90000] : [0, 60, 200, 600, 1600, 4000, far, 90000])); this.nah = klar ? netz(scheibe([0, 40, KLAR])) : null; this.seen = new THREE.Group(); this.laeufe = new THREE.Group(); scene.add(this.seen, this.laeufe);
-    this.U = { uInsel: { value: Array.from({ length: INSELN }, () => new THREE.Vector4()) } }; this._t = 0; this.sea = 0;
+    this.U = { uInsel: { value: Array.from({ length: INSELN }, () => new THREE.Vector4()) }, uWunsch: { value: new THREE.Vector4() } }; this._t = 0; this.sea = 0;
   }
   setze({ key, land, sea, uniforms, snap }) {
     // Türkis, ein Stück auf den Ton der Welt zu: Violettes Land bekommt tieferes Blau, goldenes ein grüneres Wasser
-    const q = farbklang(snap), c = [0, 0, 0], h = 0.53 + 0.05 * Math.sign(weg(0.53, q.ton)) * Math.min(1, Math.abs(weg(0.53, q.ton)) / 0.2); oklch(0.62, 0.095, h, c); atmo.uSeeF.value.fromArray(c); oklch(0.27, 0.062, tonMisch(h, 0.68, 0.35), c); atmo.uSeeT.value.fromArray(c); this.sea = sea;
+    const q = farbklang(snap), c = [0, 0, 0], h = 0.53 + 0.05 * Math.sign(weg(0.53, q.ton)) * Math.min(1, Math.abs(weg(0.53, q.ton)) / 0.2); oklch(0.62, 0.095, h, c); this.ton = [[...c]]; oklch(0.27, 0.062, tonMisch(h, 0.68, 0.35), c); this.ton.push([...c]); this.sea = sea; this.faerbe(this.wunsch || null);
     const alt = [this.netz.material, this.stoffSee, this.stoffBach, this.nah?.material], o = { land, sea, uniforms }; this.netz.material = this._stoff({ ...o, key: `gw-meer-${key}`, art: 0 }); this.stoffSee = this._stoff({ ...o, key: 'gw-see', art: 1 }); this.stoffBach = this._stoff({ ...o, key: 'gw-bach', art: 3 }); for (const m of this.laeufe.children) m.material = this.stoffBach; if (this.nah) this.nah.material = this._stoff({ ...o, key: `gw-klar-${key}`, art: 2 }); for (const m of this.seen.children) m.material = this.stoffSee; for (const m of alt) m?.dispose?.();
   }
   _stoff({ key, land, sea, uniforms, art }) {
@@ -93,9 +96,11 @@ export class Wasser {
     // Der Film gibt seinen Glanz dazu und nimmt dem, was darunter liegt, so viel, wie er selbst hell ist: Schaum deckt, klares Wasser nicht. In der Deckkraft steht weiter die Spiegelkraft (render/post.js)
     return gewand(base({ roughness: 0.06, ...(film ? { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor } : {}) }), {
       key: `${key}-${lib ? 1 : 0}`, film, uniforms: { ...uniforms, ...this.U, uKl: bodenU.uKl, ...(lib ? { tWaterN: groundLib.uniforms.tWaterN, uGroundLib: groundLib.uniforms.uGroundLib } : {}) }, ...(see ? { vertexPars: `attribute float aTief;\nvarying float vTiefe;\n${bach ? 'attribute vec4 aFluss;\nattribute float aQuer;\nvarying vec4 vFluss;\nvarying float vQuer;\n' : ''}`, vertexMain: `vTiefe = aTief;\n${bach ? 'vFluss = aFluss;\nvQuer = aQuer;\n' : ''}` } : {}),
-      fragmentPars: `${see ? 'varying float vTiefe;\n' : ''}${bach ? 'varying vec4 vFluss;\nvarying float vQuer;\n' : ''}${SCHAUM_GLSL}uniform vec2 uGenFar;\nuniform vec3 uKl[10];\nuniform vec4 uInsel[${INSELN}];\n${lib ? 'uniform sampler2D tWaterN;\nuniform float uGroundLib;\n' : ''}${see ? '' : TIEFE_GLSL + SCHELF_GLSL + BEWUCHS_GLSL + (film ? '' : GRUNDFARBE_GLSL) + land}\n`, fragmentMap: bach ? BACH(lib) : FARBE(sea, lib, art, this.saum && art !== 1), fragmentFinal: art ? '' : 'tEdge = smoothstep(uGenFar.x, uGenFar.y, length(vTerraWPos.xz - cameraPosition.xz));\n' });
+      fragmentPars: `${see ? 'varying float vTiefe;\n' : ''}${bach ? 'varying vec4 vFluss;\nvarying float vQuer;\n' : ''}${SCHAUM_GLSL}uniform vec2 uGenFar;\nuniform vec3 uKl[10];\nuniform vec4 uInsel[${INSELN}];\nuniform vec4 uWunsch;\n${lib ? 'uniform sampler2D tWaterN;\nuniform float uGroundLib;\n' : ''}${see ? '' : TIEFE_GLSL + SCHELF_GLSL + BEWUCHS_GLSL + (film ? '' : GRUNDFARBE_GLSL) + land}\n`, fragmentMap: bach ? BACH(lib) : FARBE(sea, lib, art, this.saum && art !== 1), fragmentFinal: art ? '' : 'tEdge = smoothstep(uGenFar.x, uGenFar.y, length(vTerraWPos.xz - cameraPosition.xz));\n' });
   }
 
+  /** Wunschfarbe des Wassers ([r, g, b] linear) oder seine eigene (null). Flach hell, tief dunkel, wie sonst auch */
+  faerbe(c) { this.wunsch = c; if (!this.ton) return; const h = c ? Math.max(...c) : 1, m = Math.max(h, 0.02), k = Math.min(1, 0.12 + h * 1.6); atmo.uSeeF.value.fromArray(c ? c.map((v) => 0.02 + 0.44 * k * (v / m) ** 0.8) : this.ton[0]); atmo.uSeeT.value.fromArray(c ? c.map((v) => 0.004 + 0.13 * k * (v / m)) : this.ton[1]); this.U.uWunsch.value.set(...(c ? c.map((v) => k * v / m) : [0, 0, 0]), c ? 1 : 0); this.klarheit ||= atmo.uSeeS.value.clone(); atmo.uSeeS.value.copy(this.klarheit); if (c) atmo.uSeeS.value.multiplyScalar(1 + 9 * Math.max(0, 0.25 - h) / 0.25); }
   /** Legt die Flächen der Teiche und Seen. L: Gewässer (meer/gewaesser.js), h: (x, z) → Boden. Unveränderte bleiben liegen */
   fasse(L, h) {
     const alt = new Map(this.seen.children.map((m) => [m.userData.G, m])); for (const G of L) if (!alt.delete(G)) { const m = new THREE.Mesh(teich(G, h), this.stoffSee); m.position.set(G.x, G.spiegel, G.z); m.receiveShadow = true; m.renderOrder = 2; m.matrixAutoUpdate = false; m.updateMatrix(); m.userData.G = G; this.seen.add(m); }
@@ -113,7 +118,7 @@ export class Wasser {
     if (--this._t > 0) return; this._t = 40; for (const m of this.seen.children) { const G = m.userData.G; m.visible = Math.hypot(G.x - cam.x, G.z - cam.z) < SICHT + G.r; }
     if (!this.orte) return; const L = this.orte.alle.filter((o) => o.nass > 0.02).map((o) => [Math.hypot(o.x - cam.x, o.z - cam.z), o]).sort((a, b) => a[0] - b[0]); for (let i = 0; i < INSELN; i++) { const o = L[i]?.[1]; if (o) this.U.uInsel.value[i].set(o.x, o.z, o.R, 0); else this.U.uInsel.value[i].set(0, 0, 0, 0); }
   }
-  dispose() { atmo.uSee.value.y = 0; for (const n of [this.netz, this.nah]) if (n) { this.scene.remove(n); n.geometry.dispose(); n.material.dispose(); } this.scene.remove(this.seen, this.laeufe); for (const m of [...this.seen.children, ...this.laeufe.children]) m.geometry.dispose(); this.stoffSee?.dispose(); this.stoffBach?.dispose(); }
+  dispose() { atmo.uSee.value.y = 0; if (this.klarheit) atmo.uSeeS.value.copy(this.klarheit); for (const n of [this.netz, this.nah]) if (n) { this.scene.remove(n); n.geometry.dispose(); n.material.dispose(); } this.scene.remove(this.seen, this.laeufe); for (const m of [...this.seen.children, ...this.laeufe.children]) m.geometry.dispose(); this.stoffSee?.dispose(); this.stoffBach?.dispose(); }
 }
 
 /** Die Fläche eines Teichs: Ringe, zum Ufer hin enger, mit der Tiefe in jeder Ecke. Sie reicht ein Stück unter das Ufer, damit keine Fuge bleibt */
