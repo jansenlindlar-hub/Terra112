@@ -95,6 +95,7 @@ export const ALLTAG = {
   kuerbis: 'zierkuerbis',
   nuss: 'walnuss haselnuss mandel erdnuss kokosnuss pistazie kastanie',
   brot: 'broetchen baguette toast semmel laib vollkornbrot',
+  honig: 'honigtopf honigglas',
   hut: 'sombrero zylinderhut sombrero strohhut muetze basecap kappe baseballkappe haube',
   schal: 'wollmuetze pudelmuetze stola halstuch',
   tshirt: 'hemd pullover pulli jacke mantel weste bluse trikot anorak regenjacke bademantel sakko hoodie',

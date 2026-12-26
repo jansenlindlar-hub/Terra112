@@ -21,6 +21,7 @@ import { ZUG } from './welten_wissen.js';
 import { REZEPTE } from './wissen.js';
 import { oklch } from '../../../evolve/color.js';
 import { makeName } from '../../../evolve/library.js';
+import { ZWECKE } from './tragen.js';
 
 const TAU = Math.PI * 2, ERST = 35, TAKT = 62, ORTE = 60, ORTE_WELT = 14, FENSTER = 360, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), l = () => (getLanguage() === 'de' ? 'de' : 'en'), eins = (L) => L[Math.floor(Math.random() * L.length)], weit = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rund = (v) => Math.round(v * 10) / 10, saat = () => 1 + Math.floor(Math.random() * 2 ** 30), fuell = (k, ...a) => a.reduce((s, x, i) => s.replaceAll(`{${i}}`, x), t(k)), LEITER = [0, 2, 4, 7, 9, 12, 14, 16], MOLL = [0, 3, 5, 7, 10, 12, 15, 17];
 const FARBE = { klang: [0.75, 0.7, 1], licht: [1, 0.85, 0.5], wasser: [0.5, 0.85, 1], garten: [0.65, 1, 0.55], markt: [1, 0.72, 0.4], wissen: [0.6, 0.75, 1], rast: [1, 0.65, 0.35], spiel: [1, 0.6, 0.8], gedenken: [0.85, 0.88, 1], werk: [1, 0.8, 0.45], wacht: [1, 0.9, 0.7], zauber: [0.8, 0.55, 1], grusel: [0.5, 0.9, 0.55], tor: [0.55, 0.8, 1] };
@@ -122,7 +123,7 @@ export class Bauer {
   // ────────────────────────────────────────────────────────────────────── Vorhaben ──
   _stueck(i) { return Number.isInteger(i) ? this.S.bauh.s.L.find((b) => b.i === i && !b.ab) || null : null; }
   /** Setzt ein Ding oder Wesen, das zu einem Ort gehört. @returns {{ b?, w? }|null} */
-  _setz(o, d, x, z, dreh, { sofort = false, v = 3 } = {}) { const S = this.S; if (lebt(d) || fahrbar(d)) { const w = S.wesen.erschaffe(d, x, z, { yaw: dreh, auftritt: !sofort }); if (REZEPTE[d.r]?.leut && !d.siedl) { const n = makeName(saat(), 2); w.eigen = n[0].toUpperCase() + n.slice(1); } o?.W.push(w.i); return { w }; } const b = S.bauh.ding({ d, W: S.platzAn(d, x, z, dreh), sel: 1, sofort, v }); if (b) o?.B.push(b.i); return b ? { b } : null; }
+  _setz(o, d, x, z, dreh, { sofort = false, v = 3 } = {}) { const S = this.S; if (lebt(d) || fahrbar(d)) { if (REZEPTE[d.r]?.leut && !d.v && !d.siedl) { const zw = ZWECKE.indexOf(o?.zw) + 1; d = { ...d, v: zw * 10 + 1 + Math.floor(Math.random() * 8) }; } const w = S.wesen.erschaffe(d, x, z, { yaw: dreh, auftritt: !sofort }); if (REZEPTE[d.r]?.leut && !d.siedl) { const n = makeName(saat(), 2); w.eigen = n[0].toUpperCase() + n.slice(1); } o?.W.push(w.i); return { w }; } const b = S.bauh.ding({ d, W: S.platzAn(d, x, z, dreh), sel: 1, sofort, v }); if (b) o?.B.push(b.i); return b ? { b } : null; }
   _welt(o, x, z) { const c = Math.cos(o.d), s = Math.sin(o.d); return [o.x + x * c + z * s, o.z - x * s + z * c]; }
   _neuer(p, R, n, zw) { const S = this.S, W = p.weg?.length > 2 ? gerundet(p.weg.map((q) => [...q])) : []; while (W.length > 2 && Math.hypot(W[W.length - 1][0] - p.x, W[W.length - 1][1] - p.z) < R * 0.7) W.pop(); const e = W[W.length - 1] || [S.app.player.pos.x, S.app.player.pos.z], o = { id: `b${this.nr++}`, w: this.welt, x: p.x, z: p.z, R, d: Math.atan2(e[0] - p.x, e[1] - p.z), n, zw, st: 0, reif: 0, r: null, lohn: null, tor: 0, ring: 0, da: 0, m: null, B: [], W: [], weg: W.slice(0, 90), baut: 1 }; this.O.push(o); this._raeume(); return o; }
   /** Zu viele Orte? Der älteste in dieser Welt, den nie jemand betreten hat, verschwindet wieder */

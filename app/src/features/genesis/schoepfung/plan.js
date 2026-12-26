@@ -72,6 +72,8 @@ export class Stift extends Former {
   licht(x, y, z, f = [1, 0.7, 0.35], w = 9) { const p = auf(this.T, x, y, z); this.K.lichter.push([...p, farbe(f, f), w * Math.sqrt(this.T.s), 0.5]); return this; }
   flamme(x, y, z, gross = 0, f = [1, 0.55, 0.2]) { const p = auf(this.T, x, y, z); this.K.lichter.push([...p, farbe(f, f), gross ? 20 : 9, gross ? 1.6 : 1]); return this; }
   punkt(art, x, y, z) { this.K.punkte.push([art, ...auf(this.T, x, y, z)]); return this; }
+  /** Zeichnet ein ganzes Ding aus dem Bestand an die Stelle, an der der Stift gerade steht */
+  rezept(k) { REZEPTE[k]?.f(this, { ...this.g, m: {} }); return this; }
   /** Bauabschnitt: 0 Fundament, 1 Mauern, 2 Dächer, 3 und mehr Schmuck */
   ab(n) { this.K.abschnitt(n); return this; }
 

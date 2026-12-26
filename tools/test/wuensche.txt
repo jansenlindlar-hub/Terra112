@@ -39,7 +39,7 @@ eine Torte auf Rädern | r=torte teil+raeder
 eine Burg auf einer Schildkröte | r=schildkroete an.ruecken=burg
 Eine Burg auf dem Rücken einer Schildkröte | r=schildkroete an.ruecken=burg
 Schildkröte mit einer Burg auf dem Rücken | r=schildkroete an.ruecken=burg
-ein Dinosaurier mit einer Krone auf dem Kopf | r=dinosaurier an.kopf=krone
+ein Dinosaurier mit einer Krone auf dem Kopf | r=dinosaurier tr=krone
 Ein Elefant mit Flügeln | r=elefant k.fluegel=*
 Pferd mit Flügeln | r=pferd k.fluegel=*
 Löwe mit Adlerkopf | r=loewe k.kopf=adler
@@ -87,11 +87,11 @@ Zombiehund | r=hund sm=grusel
 Riesenspinne | r=spinne gr>1.5
 Minidrache | r=drache gr<0.7
 Babyelefant | r=elefant gr<0.7
-ein Clown mit einem roten Ballon | r=clown an.hand=luftballon
+ein Clown mit einem roten Ballon | r=clown tr=luftballon
 Hexe mit Besen | r=hexe
 Zauberer mit Zauberstab | r=zauberer
-Bär mit Hut | r=baer an.kopf=hut
-eine Katze mit Hut und Schwert | r=katze an.kopf=hut
+Bär mit Hut | r=baer tr=hut
+eine Katze mit Hut und Schwert | r=katze tr=hut
 ein Roboter, der tanzt | r=roboter x.tanzt
 Ein Haus, das läuft | r=haus teil+beine
 Ein Drache, der Feuer speit | r=drache brennt
@@ -111,7 +111,7 @@ Insel mit Palmen | r=insel an.oben=palme
 ein Vulkan umgeben von Schneemännern | r=vulkan an.um=schneemann
 ein Baum voller Lichter | r=baum teil+lichter
 Weihnachtsbaum | r=weihnachtsbaum
-Schneemann mit Zylinder | r=schneemann an.kopf=hut
+Schneemann mit Zylinder | r=schneemann tr=hut
 Weihnachtsmann auf einem Rentier | r=hirsch an.ruecken=weihnachtsmann
 Ritter auf einem Drachen | r=drache an.ruecken=ritter
 eine Prinzessin auf einem Einhorn | r=einhorn an.ruecken=prinzessin
@@ -150,7 +150,7 @@ ein 50 Meter hoher Turm | b=turm gr>1.5
 eine 3 Meter große Katze | r=katze gr>2
 ein Hund so groß wie ein Haus | r=hund
 Tyrannosaurus Rex | r=dinosaurier
-ein T-Rex mit Hut | r=dinosaurier an.kopf=hut
+ein T-Rex mit Hut | r=dinosaurier tr=hut
 Werwolf | r=werwolf
 Minotaurus | r=minotaurus
 Meerjungfrau | r=meerjungfrau
@@ -211,7 +211,7 @@ eine gruselige Aufgabe | aufgabe quest
 Spiel ruhige Musik | musik ruhig
 gruselige Musik | musik grusel
 epische Musik | musik episch
-Musik aus | musik still
+Musik aus | ton
 Ich will auf dem Drachen reiten | reiten drache
 reite das Pferd | reiten pferd
 Folge mir | befehl folgen
@@ -226,9 +226,9 @@ Mach den Drachen rot | aendere fa=rot
 Mach es aus Gold | aendere st=gold
 Gib ihm Flügel | aendere teil+fluegel
 Gib dem Haus Augen | aendere teil+augen
-Setz ihm einen Hut auf | aendere an.kopf=hut
-Setz dem Drachen eine Krone auf | aendere an.kopf=krone
-Gib ihm ein Schwert in die Hand | aendere an.hand=schwert
+Setz ihm einen Hut auf | aendere tr=hut
+Setz dem Drachen eine Krone auf | aendere tr=krone
+Gib ihm ein Schwert in die Hand | aendere tr=schwert
 Bau dem Haus Beine an | aendere teil+beine
 Es soll fliegen | aendere teil+fluegel
 Er soll brennen | aendere brennt
@@ -277,7 +277,7 @@ make it night | zeit nacht
 give me a riddle | aufgabe raetsel
 make it bigger | aendere mal
 paint it blue | aendere fa=blau
-give him a hat | aendere an.kopf=hut
+give him a hat | aendere tr=hut
 a robot that breathes fire | r=roboter brennt
 a mushroom house | r=pilzhaus
 crystal dragon | r=drache st=kristall
@@ -331,3 +331,30 @@ ein Thron aus Schwertern | r=thron aus=schwert
 Schokoladenfabrik | r=fabrik st=schokolade
 ein Bett in den Wolken | r=wolke an.oben=bett
 eine Tür im Nirgendwo | r=tuer
+# Was jemand trägt und hält
+Eine Frau mit langen blonden Haaren und rotem Kleid | erschaffe r=frau tr=haare:lang tr=kleid:rot
+Ein Mann mit Bart und grünem Hemd | erschaffe r=mann tr=bart tr=hemd:gruen
+Ein Ritter mit Schwert und Schild | erschaffe r=ritter tr=schwert tr=schild
+Ein Mann mit einer Laterne in der Hand | erschaffe r=mann tr=laterne
+Eine Frau mit Regenschirm | erschaffe r=frau tr=schirm
+Ein Mann im Anzug mit Krawatte und Sonnenbrille | erschaffe r=mann tr=anzug tr=krawatte tr=sonnenbrille
+Eine Frau, die ein Buch liest | erschaffe r=frau tr=buch
+Ein Mann, der einen Hut trägt | erschaffe r=mann tr=hut
+Ein Kind mit drei Luftballons | erschaffe r=kind tr=luftballon
+Ein bärtiger Mann | erschaffe r=mann tr=bart
+Ein Mann ohne Haare | erschaffe r=mann tr=haare:weg
+Ein Hund mit Halsband und Pullover | erschaffe r=hund tr=halsband tr=pullover
+Ein Wolf mit glühenden roten Augen | erschaffe r=wolf tr=augen:rot
+Ein Hase mit einer Karotte im Maul | erschaffe r=hase tr=karotte
+Ein Pferd mit Sattel | erschaffe r=pferd tr=sattel
+Ein Kind mit einem Eis | erschaffe r=kind tr=eistuete
+Zieh dem Mann den Hut aus | aendere tr=hut:weg
+Nimm dem Ritter das Schwert weg | aendere tr=schwert:weg
+Die Frau soll ein blaues Kleid tragen | *
+Mach ihm die Haare blau | aendere tr=haare:blau
+Gib dem Drachen eine Sonnenbrille und einen Schal | aendere tr=sonnenbrille tr=schal
+A woman with a red dress and sunglasses | erschaffe r=frau tr=kleid:rot tr=sonnenbrille
+A knight with a sword and a shield | erschaffe r=ritter tr=schwert tr=schild
+Verkleide mich als Hexe | gestalt r=hexe
+Ich bin ein Ritter | gestalt r=ritter
+Ich will eine Krone tragen | ich

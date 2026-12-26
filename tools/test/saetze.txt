@@ -107,7 +107,7 @@ mach eine Kuh die fliegt → «Kuh mit Flügeln»
 bau ein Schloss aus Süßigkeiten → «Zuckerburg»
 mach einen Baum aus Licht → «Lichtbaum»
 bau einen Roboter der tanzt → «Roboter» [tanzt=1]
-mach mir eine Katze mit Hut → «Katze mit einem Zylinderhut auf dem Kopf»
+mach mir eine Katze mit Hut → «Katze mit Zylinder»
 bau eine Pyramide mit Sphinx davor → «Pyramide mit einer Sphinx davor»
 mach zwanzig Schafe → «20 Schafe»
 stell drei Bäume neben das Haus → «Drei Bäume» [lage={art:ding,was:haus,wo:seite}]
@@ -206,7 +206,7 @@ Das gleiche nochmal in blau → nochmal [zahl=1 fa=blau]
 Mach das Haus doppelt so groß → aendere [M={mal:2} wer=haus]
 Mach ihn so groß wie einen Berg → aendere [M={meter:66}]
 Gib dem Pferd Flügel → aendere [M={k:{fluegel:1}} wer=pferd]
-Setz der Katze eine Krone auf → aendere [M={an:[{wo:kopf,d:{r:krone}}]} wer=katze]
+Setz der Katze eine Krone auf → aendere [M={tr:[{w:krone}]} wer=katze]
 Ich will fliegen können → ich [was=fliegen]
 Mach mich riesig → ich [was=gross]
 Mach mich unsichtbar → ich [was=unsichtbar]
@@ -236,8 +236,8 @@ Mach die Musik aus → ton [was=musik an=0]
 Bau einen Roboter der singt → «Roboter» [singt=1]
 Ein Baum auf dem Kekse wachsen → «Baum mit drei Keksen obenauf»
 Eine Kuh die auf einem Fahrrad fährt → «Fahrrad mit einer Kuh obenauf» [fahrt=1]
-Ein Hai mit Laserkanone → «Hai mit einer Wasserpistole auf dem Rücken»
-Ein Pinguin mit Sonnenbrille und Hut → «Pinguin mit einer Brille auf dem Kopf und mit einem Zylinderhut auf dem Kopf»
+Ein Hai mit Laserkanone → «Hai mit Wasserpistole»
+Ein Pinguin mit Sonnenbrille und Hut → «Pinguin mit Sonnenbrille und Zylinder»
 Eine fliegende Pizza → «Pizza mit Flügeln»
 Ein sprechender Baum → «Baum» [spricht=1]
 Eine Burg aus Lego → «Burg aus lauter Bausteinen»
@@ -374,10 +374,10 @@ Mach eine Horrorgeschichte → geschichte [sm=grusel]
 Erschreck mich → schreck
 Erzähl mir eine Geschichte → geschichte
 Ein Puppenhaus mit echten Puppen → «Haus mit einer Puppe davor und mit Puppen ringsum»
-Ein Clown mit roten Augen → «Clown»
+Ein Clown mit roten Augen → «Clown mit roten Augen»
 Eine Hexe auf einem Besen → «Besen mit einer Hexe obenauf»
 Ein Geisterschiff im Nebel → «Unheimliches Segelschiff» ; wetter [was=nebel stark=0]
-Ein Zombie im Anzug → «Zombie»
+Ein Zombie im Anzug → «Zombie mit Anzug»
 Eine verfluchte Kirche → «Unheimliche Kirche»
 Bau ein Atomkraftwerk → «Kraftwerk»
 Bau eine Pommesbude → «Eiswagen»
@@ -393,16 +393,16 @@ Eine Insel mit einem Vulkan → «Schwebende Insel mit einem Vulkan obenauf»
 Ein Berg mit Schnee → «Schneeberg»
 Bau eine Skischanze → «Skaterampe»
 Mach einen Eisbären auf einer Eisscholle → «Eisberg mit einem Eisbären obenauf»
-Pinguine die Schlittschuh laufen → «Drei Pinguine mit Beinen» [mz=1]
+Pinguine die Schlittschuh laufen → «Drei Pinguine mit Schuhen und mit Beinen» [mz=1]
 Eine Schildkröte mit einem Garten auf dem Panzer → «Schildkröte mit einem Garten auf dem Rücken»
 Ein Elefant im Porzellanladen → «Laden mit einem Elefanten darin» [unklar=porzellan name=porzellanladen]
-Eine Giraffe mit Schal → «Giraffe mit einem Schal und Mütze auf dem Kopf»
+Eine Giraffe mit Schal → «Giraffe mit Schal»
 Ein Krokodil im Teich → «Krokodil» [lage={art:wasser}]
 Ein Löwe im Käfig → «Käfig mit einem Löwen darin»
-Eine Katze die Klavier spielt → «Katze» ; «Klavier»
+Eine Katze die Klavier spielt → «Katze mit einem Klavier davor»
 Ein Affe auf einer Palme → «Palme mit einem Affen obenauf»
 Ein Papagei der spricht → «Papagei» [spricht=1]
-Ein Bär der Honig isst → «Bär» ; «Honigglas»
+Ein Bär der Honig isst → «Bär mit Honigglas»
 Ein Fuchs mit neun Schwänzen → «Fuchs mit Schwanz»
 Ein dreiköpfiger Hund → «Höllenhund»
 Ein Wal der durch die Luft fliegt → «Schwebender Wal»
@@ -423,7 +423,7 @@ Bau ein Hotel am Strand → «Hotel» [lage={art:ufer}]
 Mach einen Wasserfall der leuchtet → «Leuchtender Wasserfall»
 Bau eine Höhle in der ein Drache schläft → «Höhle mit einem Drachen darin»
 Setz mich auf den Drachen → reiten [was=drache]
-Gib dem Mann einen Hut → aendere [M={an:[{wo:kopf,d:{r:hut}}]} wer=mann]
+Gib dem Mann einen Hut → aendere [M={tr:[{w:hut}]} wer=mann]
 Lass den Roboter fliegen → aendere [M={teil:[fluegel]} wer=roboter]
 Mach die Burg aus Eis → «Eisburg»
 Kannst du den Turm höher machen → aendere [M={mal:1.45} wer=turm]
@@ -438,14 +438,14 @@ Bau eine Allee mit Bäumen → «Straße mit Bäumen ringsum»
 Ein Turm aus Büchern → «Turm aus sieben Büchern»
 Ein Berg aus Pizza → «Berg aus lauter Pizzas»
 Eine Armee von Ameisen → «Sechs Ameisen» [schar=1]
-Ein Schneemann mit Zylinder und Schal → «Schneemann mit einem Zylinderhut auf dem Kopf und mit einem Schal und Mütze auf dem Kopf»
+Ein Schneemann mit Zylinder und Schal → «Schneemann mit Zylinder und Schal»
 Ein Pferd mit goldenen Hufen → «Pferd»
 Ein Schwert das leuchtet → «Leuchtendes Schwert im Stein»
 Ein Schild aus Holz → «Holzwappenschild»
-Ein Zauberer mit blauem Umhang → «Zauberer mit einem blauen Umhang auf dem Rücken»
+Ein Zauberer mit blauem Umhang → «Zauberer mit blauem Umhang»
 Ein Ritter auf einem Pferd → «Pferd mit einem Ritter auf dem Rücken»
-Ein Mädchen mit einem Luftballon → «Kind mit einem Luftballon in der Hand»
-Ein alter Mann mit langem Bart → «Großvater»
+Ein Mädchen mit einem Luftballon → «Kind mit Luftballon»
+Ein alter Mann mit langem Bart → «Großvater mit Bart»
 Ein Baby in einer Wiege → «Wiege mit einem Baby darin»
 Eine Familie → «Mann» ; «Frau» ; «Zwei Kinder»
 Eine Oma auf einer Bank → «Parkbank mit einer Großmutter obenauf»
@@ -456,7 +456,7 @@ Ein Bauer auf einem Traktor → «Traktor mit einem Bauer obenauf»
 Drei kleine Schweinchen → «Drei Schweine»
 Sieben Zwerge → «Sieben Zwerge»
 Ein Wolf im Schafspelz → «Wolf»
-Ein Frosch mit Krone → «Frosch mit einer Krone auf dem Kopf»
+Ein Frosch mit Krone → «Frosch mit Krone»
 Eine Schlange die Feuer spuckt → «Brennende Schlange» [feuer=1]
 Ein Tiger mit Flügeln und Hörnern → «Tiger mit Flügeln und mit Horn»
 Ein Schaf aus Wolken → «Schaf aus lauter Wolken»
@@ -527,10 +527,10 @@ Bau ein altes Schiffswrack → «Unheimliches Segelschiff überwachsen» [wort=S
 Lass ein Schiff vorbeifahren → «Segelschiff» [fahrt=1]
 Bau einen Hafen mit Fischerbooten → ort [plan=hafen mit=Ruderboot]
 Eine Meerjungfrau auf einem Felsen → «Felsen mit einer Meerjungfrau obenauf»
-Ein Oktopus mit Zylinderhut → «Krake mit einem Zylinderhut auf dem Kopf»
-Ein Hund mit Sonnenbrille → «Hund mit einer Brille auf dem Kopf»
-Eine Katze mit Umhang → «Katze mit einem Umhang auf dem Rücken»
-Ein Pinguin mit Schal auf einem Schlitten → «Schlitten mit einem Pinguin mit einem Schal und Mütze auf dem Kopf obenauf»
+Ein Oktopus mit Zylinderhut → «Krake mit Zylinder»
+Ein Hund mit Sonnenbrille → «Hund mit Sonnenbrille»
+Eine Katze mit Umhang → «Katze mit Umhang»
+Ein Pinguin mit Schal auf einem Schlitten → «Schlitten mit einem Pinguin mit Schal obenauf»
 Ein Rentier mit roter Nase → «Hirsch»
 Ein Weihnachtsmann mit Schlitten → «Weihnachtsmann mit einem Schlitten daneben»
 Eine Schneekugel mit einem Haus drin → «Schneekugel mit einem Haus darin»
@@ -586,7 +586,7 @@ Ein Monster unter dem Bett → «Himmelbett mit einem Monster darunter»
 Ein Vampir in einem Sarg → «Sarg mit einem Vampir darin»
 Ein Werwolf der den Mond anheult → «Werwolf» ; «Mond»
 Eine Hexe die einen Trank braut → «Hexe» ; «Zaubertrank»
-Ein Kobold mit einem Goldtopf → «Kobold mit einem goldenen Kochtopf daneben»
+Ein Kobold mit einem Goldtopf → «Kobold mit Goldkochtopf»
 Ein Elf im Wald → «Elf» [lage={art:wald}]
 Ein Phönix der aus der Asche steigt → «Phönix»
 Ein Drache der seinen Schatz bewacht → «Drache» ; «Schatztruhe»
@@ -601,7 +601,7 @@ Mach leise Musik an → musik [was=ruhig]
 Spiel was Trauriges → musik [was=traurig]
 Dreh das Haus um → aendere [M={dreh:1} wer=haus]
 Mach das Dach blau → aendere [M={dach:blau} dach=1]
-Setz dem Schneemann einen Hut auf → aendere [M={an:[{wo:kopf,d:{r:hut}}]} wer=schneemann]
+Setz dem Schneemann einen Hut auf → aendere [M={tr:[{w:hut}]} wer=schneemann]
 Häng Lichterketten an den Baum → aendere [M={teil:[lichter]} wer=baum]
 Reiß den Turm ab → weg [was=turm]
 Mach alles wieder normal → himmel ; ich [was=normal] ; natur [was=alles] ; wetter [was=klar stark=0] ; zeit [was=lauf]
@@ -673,7 +673,7 @@ Bau eine Bar am Strand → «Gasthaus» [lage={art:ufer}]
 Mach einen Kürbis zu einer Kutsche → «Kürbis auf Rädern und mit Tür und Fenstern»
 Verwandle den Stein in Gold → «Goldhaufen»
 Mach aus dem Frosch einen Prinzen → «Mann»
-Gib dem Pferd ein Horn → aendere [M={k:{horn:1}} wer=pferd]
+Gib dem Pferd ein Horn → aendere [M={tr:[{w:trompete}]} wer=pferd]
 Mach den Drachen freundlich → aendere [M={lieb:1} wer=drache]
 Mach dem Hund ein Haus → «Hundehütte» [lage={art:ding,was:hund,wo:seite}]
 Bau was Tolles → einfall
@@ -692,7 +692,7 @@ Ein Drache der Eis spuckt → «Eisdrache»
 Ein Phönix aus Eis → «Eisphönix»
 Ein Wolf der leuchtet → «Leuchtender Wolf»
 Ein unsichtbarer Mann → «Mann»
-Ein Geist der Klavier spielt → «Geist» ; «Klavier»
+Ein Geist der Klavier spielt → «Geist mit einem Klavier davor»
 Ein Skelett das tanzt → «Skelett» [tanzt=1]
 Eine Zombie-Armee → «Sechs Zombies» [schar=1]
 Bau einen Friedhof bei Nacht → «Friedhof» ; zeit [was=nacht]
@@ -976,7 +976,7 @@ Mach ein Lagerfeuer am Strand mit Freunden → «Lagerfeuer» [bei=Drei Männer 
 Ich will einen Freizeitpark mit Geisterbahn → ort [plan=freizeitpark mit=Unheimliches Haus+Geist sm=grusel]
 Lass es Süßigkeiten regnen → regnet «Lutscher»
 Bau mir eine Garage für mein Auto → «Scheune»
-Mach eine Kuh mit Sonnenbrille → «Kuh mit einer Brille auf dem Kopf»
+Mach eine Kuh mit Sonnenbrille → «Kuh mit Sonnenbrille»
 Baue eine gläserne Pyramide → «Glaspyramide»
 Ich will einen riesigen Teddybär → «Riesiger Teddybär»
 Kannst du einen Tornado machen → «Wirbelsturm»

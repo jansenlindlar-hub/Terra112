@@ -17,6 +17,7 @@ import { STOFFE as BAUSTOFFE } from './masse.js';
 import { anbauen, hebung } from './anbau.js';
 import { halb, loese } from './gedanke.js';
 import { siedle } from './siedeln.js';
+import { angezogen, leibAus, tragen } from './tragen.js';
 import { zufall } from '../bauhuette/werkzeug.js';
 
 const PI = Math.PI, klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -62,9 +63,9 @@ function ausLauter(Q, was, C) {
 
 /** Was allein schon ein Ding ist: Rezept, Bauwerk oder Plan, in seinem eigenen Maß */
 function kern(d, C, tiefe) {
-  const K = new Baukasten(C.r, { fein: d.b && (tiefe || (d.teil && d.teil.length) || d.aus || d.zahl > 1) ? 0.3 : C.K.fein }), g = { stoff: null, farbe: d.fa || null, stimmung: d.sm || null, gross: 1, hoch: 1, dachst: d.dach || null }, D = { ...C, K, g }, S = new Stift(D), bauStoff = d.b && BAUSTOFFE.includes(d.st); K.glatt = !d.b; S.ab(1);
+  const TR = d.b || d.p ? null : angezogen(d), K = new Baukasten(C.r, { fein: d.b && (tiefe || (d.teil && d.teil.length) || d.aus || d.zahl > 1) ? 0.3 : C.K.fein }), g = { stoff: null, farbe: d.fa || null, stimmung: d.sm || null, gross: 1, hoch: 1, dachst: d.dach || null, ...(TR ? { tr: TR } : {}) }, D = { ...C, K, g }, S = new Stift(D), bauStoff = d.b && BAUSTOFFE.includes(d.st); K.glatt = !d.b; S.ab(1);
   if (d.b) { C.bau(K, d.b, { ...(d.g || {}), stoff: bauStoff ? d.st : null, farbe: FARBE_BAU.includes(d.fa) ? d.fa : null, stimmung: d.sm || null, gross: 1, dachst: d.dach || null }, D); S.oben = 0; } else if (d.p) { json(S, d.p.teile, 0); S.oben = 0; } else { const o = { ...g, m: d.k || {}, erf: d.erf, weg: d.weg, lt: d.lt }, voll = K.p.length; REZEPTE[d.r].f(S, o); if (S.fern && K.p.length === voll) { S.grenze = 0.06; REZEPTE[d.r].f(S, o); } }          // was nur aus kleinen Teilen besteht, soll in der Ferne nicht verschwinden
-   if (d.st && !bauStoff) umstoffen(K, d.st, d.fa); if (d.leuchtet || (d.sm === 'leuchtend' && !d.b)) leuchten(K); const M = vermiss(K, S, S.anker, !!REZEPTE[d.r]?.traeger); if (S.platten) M.platten = S.platten; if (S.naehte) M.naehte = S.naehte; if (S.freihalten) M.freihalten = S.freihalten; if (d.p?.halb && M.R < 0.3) M.R = d.p.halb; return { K, M };
+   if (d.st && !bauStoff) umstoffen(K, d.st, d.fa); if (d.leuchtet || (d.sm === 'leuchtend' && !d.b)) leuchten(K); let M = vermiss(K, S, S.anker, !!REZEPTE[d.r]?.traeger); if (TR) { const S2 = new Stift({ ...D, g: { stoff: null, farbe: null, stimmung: d.sm || null }, lebt: true }); S2.nr = S.nr; S2.frei = true; S2.ab(3); tragen(S2, S.koerper || leibAus(M), TR); M = vermiss(K, S, S.anker, !!REZEPTE[d.r]?.traeger); } if (S.platten) M.platten = S.platten; if (S.naehte) M.naehte = S.naehte; if (S.freihalten) M.freihalten = S.freihalten; if (d.p?.halb && M.R < 0.3) M.R = d.p.halb; return { K, M };
 }
 
 /** Wohin mit B an A? @returns {object} Lage */

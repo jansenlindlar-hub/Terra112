@@ -43,6 +43,7 @@ export class Wesen {
   _neu(d, x, z, welt) { const l = gang(d), g = (d.gr || 1), h = halb({ ...d, an: undefined }); return { i: this.nr++, d, l, name: name(d), x, z, y: 0, hx: x, hz: z, yaw: R() * 6.28, v: 0, phase: R() * 9, uhr: R() * 50, modus: l.fahrzeug ? 'steht' : 'streift', t: R() * 4, zx: x, zz: z, hoch: 0, gr: g, h, welt, da: 0, mut: 0.5 + 0.5 * R() }; }
   /** Setzt ein neues Wesen in die Welt. @returns {object} */
   erschaffe(d, x, z, { kurz = false, yaw = null, rede = null, auftritt = true } = {}) {
+    if (d.r && !d.v && REZEPTE[d.r]?.leut) d = { ...d, v: 1 + Math.floor(Math.random() * 8) };          // jeder Mensch sieht anders aus (tragen.js · aussehen)
     if (this.L.length >= HOECHST) { const P = this.S.app.player.pos, alt = this.L.filter((w) => !w.ruf && w.modus !== 'folgt' && w !== this.ritt?.w).sort((a, b) => Math.hypot(b.x - P.x, b.z - P.z) - Math.hypot(a.x - P.x, a.z - P.z))[0]; if (alt) this.weg(alt); } const w = this._neu(d, x, z, this.S.welt); if (yaw !== null) w.yaw = yaw; w.kurz = kurz; w.rede = rede; w.da = auftritt ? 0 : 1; w.y = this._boden(w); this.L.push(w); return w;
   }
   weg(w) { const i = this.L.indexOf(w); if (i < 0) return; if (this.ritt?.w === w) this.absteigen(); this._raus(w); this.L.splice(i, 1); }
