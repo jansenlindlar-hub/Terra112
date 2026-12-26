@@ -46,6 +46,11 @@ test('Arbeit macht Pausen, das Mühlrad folgt dem Wasser, Tropfen fallen unregel
   const lang = await spiele('muehlrad', 30, 0.2), voll = await spiele('muehlrad', 30, 1); assert.ok(voll.n > 1.8 * lang.n, `${lang.n} → ${voll.n}`); const tr = await spiele('sickern', 60, 1), m = tr.d.reduce((a, b) => a + b, 0) / tr.d.length; assert.ok(tr.n > 25 && tr.n < 90 && Math.max(...tr.d) > 1.6 * mitte(tr.d) && m > 0.5, `${tr.n} Tropfen`); const br = await spiele('brunnen_leer', 90, 1); assert.ok(br.n >= 8 && br.n <= 18, `${br.n}`);
 });
 
+test('Ein Ruckler ist keine Stille: Steht das Spiel still, klingt es weiter, und danach holt niemand Schläge nach', async (t) => {
+  const W = await welt(t); await holen(W, ['kanal', 'werft']); const rufe = () => { W.O.dauer('kanal', 3, 0, 0, 1); W.O.dauer('werft', 5, 1, 0, 1); }; await lauf(W, 6, rufe); const L = W.O.Q.map((q) => q.L); assert.equal(L.length, 2); for (const pause of [0.6, 1.2, 4]) { W.c.weiter(pause); const ab = W.c.schrieb.length; W.O._takt(); assert.ok(L.every((x) => !x.geht && x.ein.gain.value > 0.5), `${pause} s Stillstand, und es verstummt`); const Z = W.c.schrieb.slice(ab).filter((q) => !q.loop).map((q) => q.t0).sort((a, b) => a - b); assert.ok(Z.filter((x) => x < W.c.t + 0.25).length <= 3, `${Z.length} Schläge auf einmal`); await lauf(W, 1, rufe); assert.deepEqual(W.O.Q.map((q) => q.L), L); }
+  await lauf(W, 1); assert.ok(L.every((x) => x.geht), 'Ohne Ruf läuft es weiter');
+});
+
 test('Unsinn, fehlende Dateien und ein angehaltener Kontext richten nichts an', async (t) => {
   const W = await welt(t); for (const a of [['nichts', 0, 0, 0, 1], ['kanal', NaN, 0, 0, 1], ['kanal', 0, 0, 0, 0], ['kanal', 0, 0, 0, NaN], ['kanal', 0, 0, 0, -1], [undefined]]) assert.equal(W.O.dauer(...a), false); assert.equal(W.O.Q.length, 0); W.c.state = 'suspended'; assert.equal(W.O.dauer('kanal', 0, 0, 0, 1), false); W.c.state = 'running'; const vor = W.c.haengend;
   const V = await welt(t, { fehlt: ['ortwasser', 'ortwerk', 'ortmeer'] }); await lauf(V, 6, () => { V.O.dauer('kanal', 1, 0, 0, 1); V.O.dauer('werft', 2, 0, 0, 1); }); assert.equal(V.c.schrieb.length, 0); await lauf(V, 6); assert.equal(V.O.Q.length, 0); const U = await welt(t, { ohne: true }); await lauf(U, 2, () => U.O.dauer('hafen', 1, 0, 0, 1)); assert.equal(U.c.schrieb.length, 0); assert.ok(W.c.haengend <= vor);

@@ -38,7 +38,7 @@ const BANK = { rinne: 'ortwasser', quell: 'ortwasser', pfahl: 'ortwasser', plats
 /** Eine Quelle, solange sie klingt: ihre Knoten, ihr Bett und was sie als Nächstes tut */
 class Laut {
   constructor(o, q, Z) {
-    this.o = o; this.q = q; this.Z = Z; this.v = q.v; this.lebt = new Set(); const c = (this.c = o.c), E = q.E, g = (v) => { const x = c.createGain(); x.gain.value = v; return x; }; this.ein = g(0); this.luft = c.createBiquadFilter(); this.luft.type = 'lowpass'; this.luft.Q.value = 0.3; this.luft.frequency.value = 16000; const p = (this.p = c.createPanner()); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = E.nah; p.rolloffFactor = 1;
+    this.o = o; this.q = q; this.Z = Z; this.v = q.v; this.lebt = new Map(); const c = (this.c = o.c), E = q.E, g = (v) => { const x = c.createGain(); x.gain.value = v; return x; }; this.ein = g(0); this.luft = c.createBiquadFilter(); this.luft.type = 'lowpass'; this.luft.Q.value = 0.3; this.luft.frequency.value = 16000; const p = (this.p = c.createPanner()); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = E.nah; p.rolloffFactor = 1;
     this.ein.connect(this.luft); this.luft.connect(p); p.connect(Z.trocken); this.nass = null; if (Z.nass && E.hall) { this.nass = g(0); this.luft.connect(this.nass); this.nass.connect(Z.nass); } this.ort(true); this.naechst = c.currentTime + zw(0.1, 0.8); this.betten = (E.bett || []).map(([n, tempo, v]) => ({ n, tempo, v, s: null, g: null })); this.wiegeT = 0; for (const n of E.L) o.klang(n);
   }
   /** Rückt nach, wohin die Quelle gewandert ist, und wie weit weg sie ist */
@@ -47,15 +47,15 @@ class Laut {
     const E = q.E, fern = 1 - glatt(0.6, 1, q.d / E.weit); this.luft.frequency.setTargetAtTime(klemm(16000 / (1 + q.d / 30), 1400, 16000), t, 0.2); this.ein.gain.setTargetAtTime(this.geht ? 0 : q.v ** 0.7 * fern * this.o.daempf(E), t, this.geht ? AUS / 4 : 0.35); this.nass?.gain.setTargetAtTime(E.hall * fern / (1 + 0.6 * Math.max(0, q.d - E.nah) / E.nah) ** 0.7, t, 0.3);
   }
   /** Ein Ereignis der Quelle. v: Stärke, tempo: Tonhöhe und Länge, in_: Sekunden später */
-  spiel(n, v, { tempo = 1, in_ = 0 } = {}) { const G = this.o.klang(n); if (!G) return; const c = this.c, s = c.createBufferSource(), g = c.createGain(); s.buffer = G.b; s.playbackRate.value = tempo; g.gain.value = v * G.v; s.connect(g); g.connect(this.ein); s.onended = () => { this.lebt.delete(s); s.disconnect(); g.disconnect(); }; this.lebt.add(s); s.start(Math.max(c.currentTime + 0.005, this.um + in_), G.von); }
+  spiel(n, v, { tempo = 1, in_ = 0 } = {}) { const G = this.o.klang(n); if (!G) return; const c = this.c, s = c.createBufferSource(), g = c.createGain(); s.buffer = G.b; s.playbackRate.value = tempo; g.gain.value = v * G.v; s.connect(g); g.connect(this.ein); s.onended = () => { this.lebt.delete(s); s.disconnect(); g.disconnect(); }; this.lebt.set(s, g); s.start(Math.max(c.currentTime + 0.005, this.um + in_), G.von); }
   _bett(B) { const G = this.o.klang(B.n); if (!G) return; const c = this.c, s = c.createBufferSource(), g = c.createGain(); s.buffer = G.b; s.loop = true; s.loopStart = G.a; s.loopEnd = G.e; s.playbackRate.value = B.tempo; g.gain.value = 0; g.gain.setTargetAtTime(B.v * G.v, c.currentTime, 0.3); s.connect(g); g.connect(this.ein); s.start(0, G.a + R() * (G.e - G.a) * 0.95); B.s = s; B.g = g; B.k = G.v; }
   takt() {
     const t = this.c.currentTime, E = this.q.E; this.v = this.q.v; this.ort(); if (this.geht) return; for (const B of this.betten) if (!B.s) this._bett(B);
     if (E.wiegt && t > this.wiegeT) { this.wiegeT = t + zw(2.6, 4.6); for (const B of this.betten) B.g?.gain.setTargetAtTime(B.v * B.k * zw(0.35, 1), t, 1.3); }
-    if (this.naechst < t - 1) this.naechst = t; for (let i = 0; E.tu && this.naechst < t + VORAUS && i < 8; i++) { this.um = this.naechst; this.naechst += Math.max(0.05, E.tu(this)); }
+    if (this.naechst < t - 0.05) this.naechst = t + zw(0, 0.15); for (let i = 0; E.tu && this.naechst < t + VORAUS && i < 8; i++) { this.um = this.naechst; this.naechst += Math.max(0.05, E.tu(this)); }
   }
   halt() { if (this.geht) return; this.geht = this.c.currentTime; this.ort(); }
-  ab() { for (const s of this.lebt) { s.onended = null; try { s.stop(); } catch { /* lief nie */ } s.disconnect(); } this.lebt.clear(); for (const B of this.betten) if (B.s) { B.s.stop(); B.s.disconnect(); B.g.disconnect(); } for (const x of [this.ein, this.luft, this.p, this.nass]) x?.disconnect(); }
+  ab() { for (const [s, g] of this.lebt) { s.onended = null; try { s.stop(); } catch { /* lief nie */ } s.disconnect(); g.disconnect(); } this.lebt.clear(); for (const B of this.betten) if (B.s) { B.s.stop(); B.s.disconnect(); B.g.disconnect(); } for (const x of [this.ein, this.luft, this.p, this.nass]) x?.disconnect(); }
 }
 
 export class Ortsklang {
@@ -81,11 +81,13 @@ export class Ortsklang {
   _raum(name) { let r = this.R.get(name); if (!r) { const f = this.c.createConvolver(), g = this.c.createGain(); f.normalize = false; g.gain.value = 0.9; f.connect(g); g.connect(this.s.master); r = { f, g }; this.R.set(name, r); this.bank.raum(name).then((b) => { if (b && this.R.get(name) === r) f.buffer = b; }).catch(() => {}); } r.t = this.c.currentTime; return r.f; }
 
   _takt() {
-    const c = this.c; if (c.state !== 'running') return; const t = c.currentTime, K = this.s.kopf, tiefe = !!this.s.unten?.an; for (const q of this.Q) q.d = K ? Math.hypot(q.x - K[0], q.y - K[1], q.z - K[2]) : 0;
+    const c = this.c; if (c.state !== 'running') return; const t = c.currentTime, K = this.s.kopf, tiefe = !!this.s.unten?.an;
+    // Stand das Spiel kurz still, etwa beim Laden, konnte niemand rufen: Diese Zeit zählt nicht, sonst setzte bei jedem Ruckler die halbe Küste aus
+    const luecke = t - (this.war ?? t) - 1.5 * TAKT; this.war = t; if (luecke > 0) for (const q of this.Q) q.t += luecke; for (const q of this.Q) q.d = K ? Math.hypot(q.x - K[0], q.y - K[1], q.z - K[2]) : 0;
     // Wer klingt, bleibt, bis jemand deutlich näher ist: Sonst wechselten zwei gleich ferne Quellen bei jedem Schritt
     const nah = this.Q.filter((q) => t - q.t < STUMM && q.d < q.E.weit && this.daempf(q.E) > 0).sort((a, b) => a.d * (a.L ? 0.85 : 1) - b.d * (b.L ? 0.85 : 1)).slice(0, ZUGLEICH), rein = new Set(nah); let offen = 0; for (const q of this.Q) if (q.L) { const L = q.L; if (!rein.has(q) || (L.Z.wo === 'tiefe') !== tiefe) L.halt(); else L.geht = 0; if (L.geht && t - L.geht > AUS) { L.ab(); q.L = null; } else offen++; }
     for (const q of nah) if (!q.L && offen < ZUGLEICH) { q.L = new Laut(this, q, this._ziel(q.E)); offen++; } for (const q of this.Q) { q.L?.takt(); if (q.L && q.E.raum) { const r = this.R.get(q.E.raum); if (r) r.t = t; } } this.Q = this.Q.filter((q) => q.L || t - q.t < STUMM);
-    for (const [n, r] of this.R) if (t - r.t > 6) { r.f.disconnect(); r.g.disconnect(); this.R.delete(n); } if (!this.Q.length && !this.R.size) { clearInterval(this.uhr); this.uhr = null; }
+    for (const [n, r] of this.R) if (t - r.t > 6) { r.f.disconnect(); r.g.disconnect(); this.R.delete(n); } if (!this.Q.length && !this.R.size) { clearInterval(this.uhr); this.uhr = null; this.war = undefined; }
   }
   ende() { this.tot = true; clearInterval(this.uhr); this.uhr = null; for (const q of this.Q) q.L?.ab(); this.Q = []; for (const r of this.R.values()) { r.f.disconnect(); r.g.disconnect(); } this.R.clear(); }
 }
