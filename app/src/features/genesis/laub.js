@@ -115,6 +115,8 @@ float gwBlatt(out float a, out vec2 q, out vec4 la, out float z) {
   float s = max(sin(3.14159265 * pow(t, a < 1.5 ? 0.9 + 0.05 * sp : 0.6 + 0.06 * sp)), 0.0); s = a < 1.5 ? sqrt(s) * (0.5 + 0.5 * smoothstep(0.0, 0.55, t)) * (1.0 - 0.05 * c * (1.0 + sin(t * 15.0 + z * 6.3))) : max(pow(s, 0.8) * (1.0 - 0.30 * c * fract(t * 11.0)), t < 0.16 ? 0.045 : 0.0);
   float d = s - abs(u); q.x = u / max(s, 0.02); return clamp(0.5 + d / max(fwidth(d), 1e-4), 0.0, 1.0);
 }
+// Kein Blatt wirft mehr Licht zurück, als es bekommt: Was heller wäre, nähert sich sanft der Grenze und behält seinen Ton. Sonst brennen helle Zweige in der Sonne weiß aus
+vec3 gwSatt(vec3 c) { float h = max(c.r, max(c.g, c.b)); return h > 0.5 ? c * ((0.92 - 0.42 * exp(1.19 - 2.38 * h)) / h) : c; }
 `;
 /** Lage eines Punkts q (0 … 1) in Zweig k, für andere Stoffe, die das Bild benutzen */
 export const zweigOrt = (k, q) => `((vec2(${k % KACHELN[0]}.0, ${Math.floor(k / KACHELN[0])}.0) + clamp(${q}, 0.004, 0.996)) * ${ZWEIG_MASS})`;
@@ -124,7 +126,7 @@ export const laubPars = (streut) => `#define LAUB_SCHARF ${streut ? '-0.4' : '0.
 export const LAUB_FARBE = /* glsl */ `
 { float a, z; vec2 q; vec4 la; diffuseColor.a = gwBlatt(a, q, la, z);
   if (a > 2.5) {          // ein Zweig: jedes Blatt darin hat eigene Helligkeit, einen Hauch eigener Farbe und eigene Neigung
-    float w = la.g * 41.0, nah = 1.0 - smoothstep(4.0, 30.0, length(vTerraWPos - cameraPosition)); diffuseColor.rgb *= la.r * 2.05 * mix(vec3(1.08, 1.0, 0.84), vec3(0.94, 1.0, 1.10), la.g); gwDuenn = 0.72 * la.b; tSkyVis *= 0.55 + 0.6 * la.r; tNormalW += vec3(cos(w), 0.2, sin(w)) * (0.55 * nah); gwSpec = mix(0.10, 0.34, nah); tRough = 0.6;
+    float w = la.g * 41.0, nah = 1.0 - smoothstep(4.0, 30.0, length(vTerraWPos - cameraPosition)); diffuseColor.rgb = gwSatt(diffuseColor.rgb * la.r * 2.05 * mix(vec3(1.08, 1.0, 0.84), vec3(0.94, 1.0, 1.10), la.g)); gwDuenn = 0.72 * la.b; tSkyVis *= 0.55 + 0.6 * la.r; tNormalW += vec3(cos(w), 0.2, sin(w)) * (0.55 * nah); gwSpec = mix(0.10, 0.34, nah); tRough = 0.6;
   } else if (a > 0.5) {   // ein einzelnes Blatt: Aus den Ableitungen folgt, wohin es zeigt und wie lang es ist; Adern stehen darin als Relief
     vec3 px = dFdx(vTerraWPos), py = dFdy(vTerraWPos); vec2 tx = dFdx(vBlatt.xy), ty = dFdy(vBlatt.xy); float det = tx.x * ty.y - tx.y * ty.x; vec3 L = (px * ty.y - py * tx.y) / (abs(det) < 1e-9 ? 1e-9 : det), Q = (py * tx.x - px * ty.x) / (abs(det) < 1e-9 ? 1e-9 : det); float lang = clamp(length(L), 0.02, 4.0), x = abs(q.x); L /= max(length(L), 1e-5); Q /= max(length(Q), 1e-5);
     if (a > 1.5) { // Spreite: Mittelrippe, Seitenadern, dazwischen wölbt sie sich
