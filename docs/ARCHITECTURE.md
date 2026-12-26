@@ -169,7 +169,7 @@ Alles liegt unter `features/genesis/`, die Engine unter `evolve/`. Jeder Teil ha
 - `render/atmosphere.js` `uCanyon` – Licht besonnter Fassaden für Punkte, die wenig Himmel sehen (`tSkyVis` aus der Lichtkarte).
 - `data/build/lightmap.js` → `world/lamps.js`, `render/materials/ground.js`, `structures.js` – Lichtkarte je Kachel und Laternenfeld, auch auf „Sparsam“.
 - `features/journeys/` – Touren. `plan.js` Drehbücher, Ort und Licht · `pilot.js` der Flug · `sense.js` was unter der Route liegt ·
-  `music.js`, `instruments.js`, `music-worker.js` die Musik · `space.js` Regie im All · `index.js` Ablauf und Bedienung (`app.guide`).
+  `music.js` die Tourmusik mit aufgenommenen Instrumenten, `planets.js` ihre Himmelskörper, `music-synth.js`, `instruments.js`, `music-worker.js` der Ersatz, solange die Aufnahmen fehlen · `space.js` Regie im All · `index.js` Ablauf und Bedienung (`app.guide`).
 - `features/genesis/` – die Welt von GENESIS in der App: `place.js` (derselbe Vertrag wie `World`: Boden, Kollision, Namen, Kacheln),
   `terrain.js` (Quadtree aus einer Formel), `flora.js` (jede Art als Netz, einfaches Netz und Bild), `sound.js`. `app.genesis`, `app.evolution`.
 - `evolve/` – der Algorithmus selbst, ohne Bezug zur Oberfläche (`docs/evolution.md`); `features/evolve/` zeichnet seine Seite im Menü.
@@ -338,6 +338,7 @@ Zwei Kniffe halten das auf Telefonen günstig:
 | `player:jump`, `player:land`, `player:step`, `player:ceiling` | | Player |
 | `presence:join`, `presence:leave` | Peer-ID | PresenceHub |
 | `journal:changed`, `lanterns:changed` | | Journal, Lanterns |
+| `tour:musik` | `{ an, zeit }`: Neben der Tourmusik tritt der Fahrtwind zurück | JourneyMusic |
 
 ## Erweiterungspunkte
 

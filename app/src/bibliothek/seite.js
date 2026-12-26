@@ -24,7 +24,7 @@ class Bilder {
 export class Lesesaal {
   /** @param {object} o { app, evo, gen } */
   constructor({ app, evo, gen }) { this.app = app; this.evo = evo; this.bib = evo.bib; this.gen = gen; this.B = new Bilder(); this.art = 'werk'; if (!document.getElementById('bb-stil')) document.head.append(Object.assign(document.createElement('style'), { id: 'bb-stil', textContent: STIL })); }
-  _name(e) { const n = e.n && typeof e.n === 'object' ? e.n[getLanguage()] || e.n.de : e.n; return n || (e.a === 'weise' ? wort('bbA_weise') : wort(`bbU_${unterart(e)}`) || wort(`bbA_${e.a}`) || e.a); }
+  _name(e) { const n = e.n && typeof e.n === 'object' ? e.n[getLanguage()] || e.n.de : e.n; return n || (e.a === 'weise' ? wort('bbA_weise') : (e.a === 'stueck' && wort(`bbM_${unterart(e)}`)) || wort(`bbU_${unterart(e)}`) || wort(`bbA_${e.a}`) || e.a); }
   _wann(e) { return e.t > 1.6e12 ? seit(e.t) : t('bbFrueher'); }
 
   // ─────────────────────────────────────────────────────────────────────────── Blättern ──
@@ -44,7 +44,7 @@ export class Lesesaal {
   async _eins(e) {
     const { h, el } = this, oben = this.app.ui.menu.body, wo = oben.scrollTop, alt = [...el.children]; this.still(); const herz = (v, b, o) => h('button', { class: `ghost${e.herz === v ? ' is-on' : ''}`, type: 'button', text: t(v > 0 ? 'bbMag' : 'bbNicht') }), ja = herz(1), nein = herz(-1), setz = (v) => async () => { e.herz = e.herz === v ? 0 : v; ja.classList.toggle('is-on', e.herz === 1); nein.classList.toggle('is-on', e.herz === -1); await this.bib.herz(e.a, e.i, e.herz); if (e.herz && (e.a === 'wesen' || e.a === 'kleid')) this.gen?.garderobe?.herz(e.i, e.herz); if (e.herz && e.a === 'stueck') this.gen?.sound?.herz?.(e.herz, e.i); }; ja.addEventListener('click', setz(1)); nein.addEventListener('click', setz(-1));
     const zurueck = h('button', { class: 'ghost', type: 'button', text: t('bbZurueck'), onclick: () => { this.still(); el.replaceChildren(...alt); oben.scrollTop = wo; } }), hoer = e.a === 'stueck' || (e.a === 'werk' && e.i.startsWith('klang/')) ? h('button', { class: 'cta', type: 'button', text: t('bbHoeren') }) : null; hoer?.addEventListener('click', () => this._hoere(e, hoer)); const nah = h('div'), text = e.a === 'funktion' ? e.d.text : e.a === 'spiel' ? await import('../features/genesis/spiele/spielwort.js').then((m) => m.spielregel(e.d.g, getLanguage())).catch(() => '') : '';
-    el.replaceChildren(zurueck, h('div', { class: 'bb-gross' }, this.B.bild(e, 340)), h('h3', { text: this._name(e) }), h('p', { class: 'muted', text: [wort(`bbU_${unterart(e)}`) || wort(`bbA_${e.a}`), e.v ? fuell('bbVon', e.v) : '', e.e ? fuell('bbEpoche', nf(e.e)) : '', this._wann(e)].filter(Boolean).join(' · ') }), text ? h(e.a === 'spiel' ? 'p' : 'pre', { text }) : '', h('div', { class: 'row' }, hoer, ja, nein), nah); oben.scrollTop = 0;
+    el.replaceChildren(zurueck, h('div', { class: 'bb-gross' }, this.B.bild(e, 340)), h('h3', { text: this._name(e) }), h('p', { class: 'muted', text: [(e.a === 'stueck' && wort(`bbM_${unterart(e)}`)) || wort(`bbU_${unterart(e)}`) || wort(`bbA_${e.a}`), e.v ? fuell('bbVon', e.v) : '', e.e ? fuell('bbEpoche', nf(e.e)) : '', this._wann(e)].filter(Boolean).join(' · ') }), text ? h(e.a === 'spiel' ? 'p' : 'pre', { text }) : '', h('div', { class: 'row' }, hoer, ja, nein), nah); oben.scrollTop = 0;
     const V = await this.bib.verwandte(e.a, e.i, 3).catch(() => []); if (V.length && nah.isConnected) nah.append(h('h3', { text: t('bbNah') }), h('div', { class: 'bb-netz' }, ...V.map((x) => this._karte(x))));
   }
 

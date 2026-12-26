@@ -75,7 +75,7 @@ das Brettspiel „Zwölf Lichter“: oben gegen einen Geist der Familie, unten g
 GENESIS aus Anlässen, echten Bewohnern und Dingen des Orts zusammensetzt und vorher selbst durchspielt. Am Ende entscheidet man,
 und der Ort bleibt verändert.
 
-**Musik.** 98 mitgelieferte Stücke in 20 Klangsprachen, und der Komponist schreibt auf dem Gerät weitere.
+**Musik.** 115 mitgelieferte Stücke in 23 Klangsprachen, dazu 40 für die Touren, und der Komponist schreibt auf dem Gerät weitere.
 
 **Der Algorithmus.** Die Familie rechnet auf mehreren Kernen, stimmt über jede Veränderung ab, erfindet eigene Gattungen und
 schreibt sich eigene Funktionen mit Schleifen. Das Gehirn kann wachsen, wenn ihm sein Platz nicht mehr reicht. Man kann es
