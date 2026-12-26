@@ -8,7 +8,7 @@
 // k (Kontext): { boden(x, z): Höhe der Fläche darunter, stil, rnd, C, meter: Weltmeter je Einheit }
 
 import { auf } from './formen.js';
-import { haengend, rechteck, sockel, tau, vieleck, wulst } from './verfahren.js';
+import { haengend, laubwerk, rechteck, sockel, tau, vieleck, wulst } from './verfahren.js';
 
 const PI = Math.PI, rad = PI / 180, klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
 
@@ -97,7 +97,7 @@ export const TEILE = {
 /** Hängende Laterne mit Licht */
 export function laterne(S, x, y, z, k) { S.w(x, y, z, 0.075, 0.095, 0.2, `glut:${k.stil.licht}`, { frei: 1, n: 6 }); if (!S.fern) { S.w(x, y + 0.2, z, 0.12, 0.02, 0.1, 'eisen', { frei: 1, n: 6 }); S.w(x, y - 0.03, z, 0.09, 0.09, 0.03, 'eisen', { frei: 1, n: 6 }); } S.licht(x, y + 0.1, z, k.stil.licht, 7 / Math.sqrt(S.T.s)); }
 export function fracht(S, x, y, z, k) { for (const [a, b, s] of [[0, 0, 0], [0.62, 0.1, 1], [0.2, 0.55, 0]]) { if (s) { S.dr(x + a, y, z + b, [[0.2, 0], [0.25, 0.14], [0.27, 0.32], [0.25, 0.5], [0.2, 0.64]], 'bretter:#6a4c30', { frei: 1 }); for (const v of [0.12, 0.5]) S.o(x + a, y + v, z + b, 0.252, 0.016, 'eisen'); } else S.q(x + a, y, z + b, 0.52, 0.42 + 0.1 * k.rnd(), 0.48, 'bretter', { frei: 1, d: [0, 40 * k.rnd(), 0] }); } }
-export function busch(S, x, y, z, r, k) { for (let i = 0; i < (S.fern ? 1 : 3); i++) S.k(x + (k.rnd() - 0.5) * r, y + r * (0.35 + 0.3 * k.rnd()), z + (k.rnd() - 0.5) * r, [r * 0.75, r * 0.62, r * 0.75], k.rnd() < 0.25 ? `laub:${k.stil.bluete}` : 'laub:#4a6a24', { wild: 0.16 }); }
+export function busch(S, x, y, z, r, k) { const K = []; for (let i = 0; i < (S.fern ? 1 : 3); i++) K.push([x + (k.rnd() - 0.5) * r, y + r * (0.35 + 0.3 * k.rnd()), z + (k.rnd() - 0.5) * r, r * 0.72]); laubwerk(S, K, 'laub:#4a6a24', { blatt: klemm(r * 0.34, 0.07, 0.15), dicht: 0.7 }); if (!S.fern && k.rnd() < 0.5) for (let i = 0; i < 7; i++) { const a = k.rnd() * 6.28, q = r * (0.5 + 0.5 * k.rnd()), b = 0.05 + 0.05 * r; S.k(x + Math.sin(a) * q, y + r * (0.62 + 0.45 * k.rnd()), z + Math.cos(a) * q, [b, b * 0.7, b], `laub:${k.stil.bluete}`, { wild: 0.2 }); } }
 /** Ein Büschel feiner Halme */
 export function halme(S, x, y, z, h, k, f = [0.15, 0.24, 0.06]) { const n = 7; for (let i = 0; i < n; i++) { const a = k.rnd() * 6.28, q = 0.1 * k.rnd(), H = h * (0.6 + 0.6 * k.rnd()), n2 = a + k.rnd() - 0.5, b = 0.35 * H, P = [[-0.012, -0.05, 0], [0.012, -0.05, 0], [0.008, 0.62, 0.35], [-0.008, 0.62, 0.35], [0, 0.95, 1]].map(([u, v, w]) => [x + Math.sin(a) * q + Math.cos(n2) * u + Math.sin(n2) * b * w, y + (v < 0 ? v : v * H), z + Math.cos(a) * q - Math.sin(n2) * u + Math.cos(n2) * b * w]), N = [-0.3 * Math.sin(n2), 0.86, -0.3 * Math.cos(n2)], c = f.map((v) => v * (0.75 + 0.5 * k.rnd())); if (i === 0) S._neu(x, y, z); const e = P.map((p) => S._e(...p, ...N, c, 24, 0.6)); S.K.i.push(e[0], e[1], e[2], e[0], e[2], e[3], e[3], e[2], e[4]); } }
 /** Wimpel an einer Leine */
