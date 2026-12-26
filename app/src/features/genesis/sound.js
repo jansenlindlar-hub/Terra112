@@ -14,6 +14,7 @@ import { Komponist } from './musik/komponist.js';
 import { umfang } from './musik/instrumente.js';
 import { STIMMUNGEN } from './musik/stile.js';
 import { Raumhall } from './musik/hallweg.js';
+import { Ortsklang } from './musik/ortsklang.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), glatt = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, R = Math.random, zw = (a, b) => a + (b - a) * R(), aus = (L) => L[Math.floor(R() * L.length)];
 /** So laut ist Musik im Verhältnis zu allem anderen (Stücke haben −20 LUFS, am Ausgang also rund −25) */
@@ -109,12 +110,14 @@ export class OwnSound {
   /** Rechnet die Zeichen im Voraus, eins nach dem anderen, in der Tonart der Welt, und holt, was der erste Fund braucht (glocke.js) */
   async _bereite() { this._bereit = true; const [{ VORRAT }, { ZEICHEN }] = await Promise.all([import('./musik/glocke.js'), import('./musik/gesten.js')]); for (const [i, m] of VORRAT) { if (this.stumm) return; await this.bank.ton(i, m).catch(() => null); } for (const art of ZEICHEN) { if (this.stumm) return; await this._zeichen(art).catch(() => null); } }
   _zeichen(art) { return this.bank.geste({ art, grund: this.pc, skala: this.skala }); }
+  /** Rechnet ein Zeichen im Voraus, damit es im rechten Augenblick da ist. Die der Küste liegen von selbst bereit, sobald dort etwas klingt (dauer). @returns {Promise<boolean>} liegt es bereit? */
+  async bereite(art) { return !!(await this._zeichen(art).catch(() => null)); }
   /**
-   * Ein kurzes Zeichen, dass etwas geschehen ist: eine kleine Geste des Orchesters. Musik tritt so lange zurück.
-   * @param {string} art fund | geschafft | neu | portal | gefahr @param {object} o { v: Stärke 0…1, neben: wie laut die Musik daneben bleibt 0…1 } @returns {Promise<number>} Dauer in Sekunden, 0: gerade ging es nicht
+   * Ein kurzes Zeichen, dass etwas geschehen ist: eine kleine Geste des Orchesters. Musik tritt so lange zurück, bei wasser_kommt (11 s) hört sie auf.
+   * @param {string} art fund | geschafft | neu | portal | gefahr, an der Küste auch wasser_kommt | rad_dreht | stein_faellt | entdeckt @param {object} o { v: Stärke 0…1, neben: wie laut die Musik daneben bleibt 0…1 } @returns {Promise<number>} Dauer in Sekunden, 0: gerade ging es nicht
    */
   async zeichen(art, { v = 1, neben = 0.4 } = {}) {
-    const c = this.c; if (c.state !== 'running') return 0; const wo = this.stumm && this.s.unten?.an ? this.s.unten.innen : this.s.master, b = await this._zeichen(art).catch(() => null); if (!b || c.state !== 'running') return 0; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 0.9 * klemm(Number(v) || 0, 0, 1.5) * Math.sqrt(0.25 + 0.75 * this.mv); s.connect(g); g.connect(wo); this.zeichenBis = this.t + b.duration * 0.55; this.neben = klemm(neben, 0, 1); s.start(); s.onended = () => { s.disconnect(); g.disconnect(); }; return b.duration;
+    const c = this.c; if (c.state !== 'running') return 0; const wo = this.stumm && this.s.unten?.an ? this.s.unten.innen : this.s.master, b = await this._zeichen(art).catch(() => null); if (!b || c.state !== 'running') return 0; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 0.9 * klemm(Number(v) || 0, 0, 1.5) * Math.sqrt(0.25 + 0.75 * this.mv); s.connect(g); g.connect(wo); this.zeichenBis = this.t + b.duration * 0.55; this.neben = klemm(neben, 0, 1); if (art === 'wasser_kommt' && !this.stumm) { this.kapelle.halt(1.8); this.war = null; this.frei = false; this.pause = Math.max(this.pause, b.duration + 10); } s.start(); s.onended = () => { s.disconnect(); g.disconnect(); }; return b.duration;
   }
 
   /**
@@ -128,6 +131,13 @@ export class OwnSound {
   }
   /** Ein ausgepackter Ton für spielton; die zuletzt gebrauchten bleiben liegen. null: wird gerade geholt */
   _bauton(i, m) { const [u, o] = umfang(i), M = (this.bautoene ||= new Map()); while (m < u) m += 12; while (m > o) m -= 12; const k = `${i}|${m}`, da = M.get(k); if (da) { M.delete(k); M.set(k, da); return da; } if (da === undefined) { M.set(k, null); this.bank.ton(i, m).then((G) => { if (!G?.echt || this.stumm) { M.delete(k); return; } M.set(k, { ...G, hoehe: m }); for (const x of M.keys()) { if (M.size <= TOENE_DA) break; M.delete(x); } }, () => M.delete(k)); } return null; }
+
+  /**
+   * Ein Geräusch, das an einem Ort andauert (musik/ortsklang.js). In jedem Bild rufen, solange es da ist; bleibt der Ruf aus, blendet es aus.
+   * Höchstens sechs zugleich, die nächsten gewinnen. @param {string} name kanal | quelle | sickern | muehlrad | werft | hafen | steinbruch | brunnen_leer | riff | tangfeld
+   * @param {object} o { x, y, z: Ort in der Welt, v: 0…1 (beim Wasser: wie viel fließt, beim Mühlrad: wie schnell es sich dreht) } @returns {boolean} klingt es gerade?
+   */
+  dauer(name, { x = NaN, y = NaN, z = NaN, v = 1 } = {}) { this.orte ||= new Ortsklang(this.s, this.bank); const da = this.orte.dauer(name, x, y, z, v); if (da && !this._kueste) { this._kueste = true; import('./musik/gesten.js').then(async ({ KUESTENZEICHEN }) => { for (const art of KUESTENZEICHEN) { while (!this.stumm && this.bank.wartet.size) await new Promise((r) => { setTimeout(r, 400); }); if (this.stumm || !(await this.bereite(art))) { this._kueste = false; return; } } }).catch(() => {}); } return da; }
 
   /** Jemand singt sein Lied. wo: () => [x, y, z]. @returns {Promise<number>} Dauer in Sekunden */
   async lied(p, wo = null, sprache = 'de') { return this._singen(`${p.i}|${sprache}`, () => this.bank.lied({ p: { a: p.a, i: p.i, g: p.g, klein: p.klein ? 1 : 0, z: p.z }, skala: this.skala, grund: this.pc, sprache }), wo, 1.15); }
@@ -153,5 +163,5 @@ export class OwnSound {
   /** Unter der Erde schweigt die Musik der Welt und gibt ihren Speicher her; was gerade noch klingt, klingt aus */
   leise(an) { this.stumm = an; if (an) this.hall.gib(); this.out.gain.setTargetAtTime(an ? 0 : 0.85, this.c.currentTime, an ? 0.6 : 2.5); this.wunsch_ = null; if (an) { this.kapelle.halt(1.5); this.war = null; this.frei = false; this.aufhoeren?.(); this.bautoene?.clear(); this.bank.leere(); } else this.pause = zw(5, 12); }
 
-  stop() { if (this.s.eigen === this) this.s.eigen = null; this.hall.gib(); this.out.gain.setTargetAtTime(0, this.c.currentTime, 0.8); this.stumm = true; this.aufhoeren?.(); this.kapelle.ende(); setTimeout(() => { try { this.out.disconnect(); this.room.disconnect(); } catch { /* schon weg */ } this.bank.ende(); }, 5000); }
+  stop() { if (this.s.eigen === this) this.s.eigen = null; this.hall.gib(); this.out.gain.setTargetAtTime(0, this.c.currentTime, 0.8); this.stumm = true; this.aufhoeren?.(); this.orte?.ende(); this.kapelle.ende(); setTimeout(() => { try { this.out.disconnect(); this.room.disconnect(); } catch { /* schon weg */ } this.bank.ende(); }, 5000); }
 }

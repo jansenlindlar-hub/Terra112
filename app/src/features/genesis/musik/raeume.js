@@ -27,6 +27,7 @@ export const BAURAEUME = {
   scheune: { t: 0.7, tief: 1.1, hoch: 0.4, vor: 0.006, masse: [7, 6, 9], wand: 0.52, hell: 3000, dicht: 0.018, spaet: 0.8, nass: 0.28, dumpf: 12000 },
   grab: { t: 2.7, tief: 1.5, hoch: 0.24, vor: 0.012, masse: [4.2, 3, 12], wand: 0.88, hell: 2500, dicht: 0.022, spaet: 1, nass: 0.55, dumpf: 9000 },
   gasse: { t: 0.95, tief: 0.95, hoch: 0.42, vor: 0.008, masse: [3.4, 6, 15], wand: 0.76, hell: 4000, dicht: 0.02, flatter: [0.0198, 0.24], spaet: 0.6, nass: 0.32, dumpf: 14000 },
+  brunnen: { t: 1.7, tief: 1.25, hoch: 0.4, vor: 0.003, masse: [1.5, 11.5, 1.5], wand: 0.88, hell: 3300, dicht: 0.012, flatter: [0.0088, 0.2], echo: [0.067, 0.42], spaet: 0.9, nass: 0.5, dumpf: 12000 },
   rund: { t: 1.4, tief: 0.85, hoch: 0.42, vor: 0.05, hell: 4400, dicht: 0.08, echo: [0.21, 0.34], spaet: 0.6, nass: 0.36, dumpf: 14000 },
 };
 /** Welches Bauwerk welchen Raum hat. Was hier fehlt (Statue, Garten, Wald, Brunnen, Treppe), steht im Freien */

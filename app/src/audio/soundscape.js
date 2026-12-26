@@ -45,8 +45,9 @@ export class Soundscape {
     limit.threshold.value = -14; limit.knee.value = 8; limit.ratio.value = 8; limit.attack.value = 0.004; limit.release.value = 0.25;
     // Unter Wasser kommt nur Tiefes an (world/dive.js); an der Luft ist dieses Filter offen
     this.water = c.createBiquadFilter(); this.water.type = 'lowpass'; this.water.frequency.value = 20000; this.water.Q.value = 0.4;
-    // Wer spricht, hat Vorrang: Alles andere läuft über „leiser“ und macht Platz, solange jemand in der Nähe redet (platz)
-    this.leiser = c.createGain(); this.master.connect(this.leiser); this.leiser.connect(this.water); this.water.connect(limit); limit.connect(c.destination);
+    // Wer spricht, hat Vorrang: Alles andere läuft über „leiser“ und macht Platz, solange jemand in der Nähe redet (platz). Was selbst unter
+    // Wasser klingt, ein Riff etwa, geht am Filter vorbei gleich dorthin
+    this.leiser = c.createGain(); this.master.connect(this.water); this.water.connect(this.leiser); this.leiser.connect(limit); limit.connect(c.destination);
     // Stimmen haben ihren eigenen Weg am Filter des Wassers vorbei: Brummen weg, Sprachhöhen heraus, Leises und Lautes
     // angeglichen, zuletzt der Regler aus den Einstellungen
     this.stimmen = c.createGain(); this.stimmRegler = c.createGain(); this.stimmRegler.gain.value = this._stimmPegel();
@@ -247,7 +248,7 @@ export class Soundscape {
     if (!this.ctx || !this.enabled || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
     const active = s.active ? 1 : 0;
-    const under = active && s.under ? 1 : 0;
+    const under = active && s.under ? 1 : 0; this.unterWasser = under === 1;
     this.water.frequency.setTargetAtTime(under ? 620 : 20000, now, under ? 0.05 : 0.12);
     this.deep.g.gain.setTargetAtTime(under * 0.22, now, 0.3);
     this.helmet?.set(s.space || null, dt);                 // im All: nur der Anzug ist zu hören

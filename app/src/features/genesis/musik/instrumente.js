@@ -31,7 +31,9 @@ export const FRUEHER = { altklavier: 'klavier', spieluhr: 'celesta', glocke: 'ro
 export const INSTRUMENTE = [...Object.keys(ORCHESTER), 'streicher', 'trommel'];
 /** Bänke ohne Tonhöhe: Statt eines Tons nennt eine Note die Nummer eines Namens. stich: Schläge und Anläufe aus vielen Streichern; schauer: gestrichenes Metall, Reiben, Stöhnen */
 export const STICHE = ['schrei', 'riss', 'rau', 'hieb', 'blech', 'sog', 'sogkurz', 'soghoch', 'hinab', 'hinauf', 'gewimmel'], SCHAUER = ['metall1', 'metall2', 'metall3', 'metall4', 'metall5', 'metall6', 'reibe1', 'reibe2', 'reibe3', 'reibe4', 'gongkratz', 'gonglang', 'stoehn1', 'stoehn2', 'stoehn3', 'stoehn4', 'wimmern1', 'wimmern2', 'kratz1', 'kratz2', 'kratz3', 'oberton1', 'oberton2'];
-export const namen = (i) => ({ trommel: TROMMELN, stich: STICHE, schauer: SCHAUER })[i] || null;
+/** Und was an der Küste zu hören ist, soweit es in einem Zeichen mitspielt (gesten.js); alles Übrige daraus spielt ortsklang.js */
+export const WASSER = ['rinne1', 'rinne2', 'gurgel1', 'gurgel3', 'platsch1', 'platsch2', 'platsch4', 'tropf5', 'tropf6', 'tropf7'], WERK = ['achse1', 'achse2', 'achse3', 'schutt1', 'schutt2', 'poller1', 'winde1'];
+export const namen = (i) => ({ trommel: TROMMELN, stich: STICHE, schauer: SCHAUER, ortwasser: WASSER, ortwerk: WERK })[i] || null;
 /** Die Streicher teilen sich die Lage: Wer spielt diesen Ton? */
 export const pult = (m) => (m < 43 ? 'baesse' : m < 55 ? 'celli' : m < 65 ? 'bratschen' : 'geigen');
 /** Der Name, unter dem ein Ton gespielt wird (früher gebräuchliche Namen und die Streicher aufgelöst) */
