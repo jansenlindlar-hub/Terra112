@@ -9,7 +9,7 @@
 //
 // Körnung und Relief kommen aus der Bodenbibliothek der App (Fotos, auf Helligkeit reduziert): nah in voller Feinheit, fern
 // nur noch grob. Am Hang wird von der Seite projiziert – zwei Ebenen, die der Fläche am nächsten liegen, statt gezogener
-// Streifen von oben. Kosten je Punkt: nah höchstens sechs Abrufe (meist zwei), ab 46 m einer oder zwei. Die sparsame Stufe
+// Streifen von oben. Kosten je Punkt: nah höchstens zehn Abrufe (meist vier), ab 46 m zwei bis vier. Die sparsame Stufe
 // (GW_KARG) hat keine Fotos und kommt mit gut halb so vielen Rauschwerten aus.
 //
 // Unter Wasser gilt ein eigener, kürzerer Weg (MEER): Sand mit Rippeln, Seegras und Riffgestein nach der Karte des Grunds (relief.js · tTiefe,
@@ -84,7 +84,8 @@ float gwLum = 0.0, gwRgh = 0.0, gwHoch = 0.0; vec3 gwNrm = vec3(0.0);
 void gwLage(int L, float w, vec2 p, vec2 dx, vec2 dy, float grob) {
   if (w < 0.03) return; vec4 sc = uLayerScale[L]; float fl = float(L), a = max(dot(uLayerAvg[L].rgb, GWL), 0.012), l = 1.0, h = 0.5;
   if (grob < 0.97) { vec2 q = p * sc.xy, ex = dx * sc.xy, ey = dy * sc.xy; vec4 c = textureGrad(tGroundColor, vec3(q, fl), ex, ey), n = textureGrad(tGroundNR, vec3(q, fl), ex, ey); l = mix(dot(c.rgb, GWL) / a, 1.0, grob); h = mix(c.a, 0.5, grob); gwNrm += w * (1.0 - grob) * vec3(n.x * 2.0 - 1.0, 0.0, 1.0 - n.y * 2.0); gwRgh += w * mix(n.z, uLayerAvg[L].a, grob); } else gwRgh += w * uLayerAvg[L].a;
-  if (grob > 0.03) { vec2 k = sc.xy * 0.17; l *= mix(1.0, dot(textureGrad(tGroundColor, vec3(vec2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) * k + 0.3, fl), dx * k, dy * k).rgb, GWL) / a, grob * 0.75); }
+  // Dasselbe Bild noch einmal, sechsmal so groß und gedreht: Horste und Mulden, die das tiefe Licht zeichnet. Aus der Nähe nur ein Hauch, ab zwanzig Metern trägt es allein
+  { vec2 k = sc.xy * 0.17, q = vec2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) * k + 0.3, ex = dx * k, ey = dy * k; float g = max(grob, 0.34); l *= mix(1.0, dot(textureGrad(tGroundColor, vec3(q, fl), ex, ey).rgb, GWL) / a, g * 0.85); if (w > 0.3) { vec4 n = textureGrad(tGroundNR, vec3(q, fl), ex, ey); vec2 m = n.xy * 2.0 - 1.0; gwNrm += w * g * 1.1 * vec3(0.8 * m.x - 0.6 * m.y, 0.0, -(0.8 * m.y + 0.6 * m.x)); } }
   gwLum += w * l; gwHoch += w * h;
 }
 // Eine Wand: Projektion von der Seite. Das kleinste Gewicht fällt weg, es bleiben höchstens zwei Ebenen
@@ -132,7 +133,7 @@ vec3 gwBl = mix(uKl[3], uKl[4], gwWelch); float gwBk = gwBluet * gwWi;
 #ifdef GW_KARG
 gwC = mix(gwC, gwBl, gwBk * 0.62);
 #else
-{ float auf = 1.0 - smoothstep(0.10, 0.34, gwPx), t = 0.62; if (gwBk > 0.01 && auf > 0.01) { vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * gp * 1.9 + 2.6 * vec2(gwC3, terraNoise(gp * 0.31 + 9.0)), i = floor(q), f = q - i - 0.5; float z = terraHash(i); vec2 o = (vec2(terraHash(i + 7.3), z) - 0.5) * 0.56; float d = length(f - o), r = 0.2 + 0.16 * fract(z * 7.0); t = mix(0.62, 0.3 + 0.75 * smoothstep(r, r * 0.55, d) * step(0.34, z), auf); } gwC = mix(gwC, gwBl, gwBk * t); }
+{ float auf = 1.0 - smoothstep(0.10, 0.34, gwPx), t = 0.62; if (gwBk > 0.01 && auf > 0.01) { vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * gp * 1.9 + 2.6 * vec2(gwC3, terraNoise(gp * 0.31 + 9.0)), i = floor(q), f = q - i - 0.5; float z = terraHash(i); vec2 o = (vec2(terraHash(i + 7.3), z) - 0.5) * 0.56; float d = length(f - o), r = 0.2 + 0.16 * fract(z * 7.0); t = mix(0.62, 0.3 + 0.75 * smoothstep(r, r * 0.55, d) * step(0.34, z), auf); t *= mix(0.22, 1.0, smoothstep(5.0, 17.0, gwD)); } gwC = mix(gwC, gwBl, gwBk * t); }
 #endif
 gwC *= 1.0 + 0.13 * gwT; gwC = mix(gwC, roh * dot(gwC, vec3(0.3333)) / max(dot(roh, vec3(0.3333)), 0.05), 0.1);
 // Erde, Fels in Schichten, Sand

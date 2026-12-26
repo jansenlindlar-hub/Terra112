@@ -248,7 +248,7 @@ vec4 history(vec2 uv) {
 void main() {
   vec2 px = vUv * uIn;
   ivec2 i0 = ivec2(floor(px - uJit)), hiI = ivec2(uIn) - 1;
-  vec3 sum = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(1e3), hi = vec3(0.0); float ws = 0.0, wm = 0.0, dmin = 1.0, mirS = 0.0;
+  vec3 sum = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(1e3), hi = vec3(0.0); float ws = 0.0, wm = 0.0, dmin = 1.0, mirS = 0.0, Y[9];
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     ivec2 q = clamp(i0 + ivec2(x, y), ivec2(0), hiI);
     vec4 s = texelFetch(tScene, q, 0);
@@ -257,10 +257,33 @@ void main() {
     vec3 c = enc(max(s.rgb, 0.0));
     if (!(dot(c, vec3(1.0)) < 9.0)) c = vec3(0.0);
     sum += c * w; ws += w; wm = max(wm, w); mirS += clamp(1.0 - s.a, 0.0, 1.0) * w;
-    m1 += c; m2 += c * c; lo = min(lo, c); hi = max(hi, c);
+    m1 += c; m2 += c * c; lo = min(lo, c); hi = max(hi, c); Y[(y + 1) * 3 + x + 1] = dot(c, vec3(0.299, 0.587, 0.114));
     dmin = min(dmin, texelFetch(tDepth, q, 0).x);
   }
+  // Wo war dieser Punkt im letzten Bild?
+  vec4 h = uProjInv * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
+  vec3 rayV = h.xyz / h.w; rayV /= -rayV.z;
+  vec3 W;
+  if (dmin >= 0.99999) { vec3 dw = normalize(mat3(uCamW) * rayV); W = uCamPos + dw * (dw.y < -0.002 ? clamp((uCamPos.y - uGroundY) / -dw.y, 100.0, 90000.0) : 90000.0); }
+  else W = (uCamW * vec4(rayV * -viewZ(dmin), 1.0)).xyz;
+  if (uMover.w > 0.0 && distance(W, uMover.xyz) < uMover.w) W -= uMoverD;       // die Figur fliegt mit der Kamera mit
+  vec4 p = uPrevVP * vec4(W, 1.0);
+  vec2 q = p.xy / p.w * 0.5 + 0.5;
+  bool ok = uReset < 0.5 && p.w > 0.0 && q.x > 0.001 && q.x < 0.999 && q.y > 0.001 && q.y < 0.999;
   vec3 cur = sum / ws; m1 /= 9.0;
+  // Kanten von Dingen, die sich bewegen, haben kein Gedächtnis: Was gerade erst frei wurde, zeigt die Treppen des groben Rasters. Dort – und nur dort –
+  // wird entlang der Kante gemittelt (nach Lottes, FXAA), bis das Gedächtnis übernimmt
+  float jung = 1.0 - smoothstep(1.0, 4.0, ok ? texture2D(tHist, q).a : 0.0);
+  if (jung > 0.02) {
+    float mi = min(Y[4], min(min(Y[1], Y[7]), min(Y[3], Y[5]))), ma = max(Y[4], max(max(Y[1], Y[7]), max(Y[3], Y[5])));
+    if (ma - mi > max(0.02, ma * 0.10)) {
+      vec2 d = vec2((Y[0] + Y[2]) - (Y[6] + Y[8]), (Y[0] + Y[6]) - (Y[2] + Y[8])); d *= 1.0 / (min(abs(d.x), abs(d.y)) + max((Y[0] + Y[2] + Y[6] + Y[8]) * 0.03, 0.008)); d = clamp(d, -5.0, 5.0);
+      vec2 g = 1.0 / vec2(textureSize(tScene, 0)), o = (px - uJit) * g, r1 = 0.5 * g, r2 = uIn * g - r1;
+      vec3 A = 0.5 * (enc(max(texture2D(tScene, clamp(o - d * g * 0.1667, r1, r2)).rgb, 0.0)) + enc(max(texture2D(tScene, clamp(o + d * g * 0.1667, r1, r2)).rgb, 0.0)));
+      vec3 B = 0.5 * A + 0.25 * (enc(max(texture2D(tScene, clamp(o - d * g * 0.5, r1, r2)).rgb, 0.0)) + enc(max(texture2D(tScene, clamp(o + d * g * 0.5, r1, r2)).rgb, 0.0))); float l = dot(B, vec3(0.299, 0.587, 0.114));
+      vec3 C = l < mi || l > ma ? A : B; if (dot(C, vec3(1.0)) < 9.0) cur = mix(cur, C, jung);
+    }
+  }
   vec3 sd = sqrt(max(m2 / 9.0 - m1 * m1, 0.0));
 
   // Verdeckung und Spiegelung gelten für das neue Bild; ihr Rauschen mittelt das Gedächtnis weg
@@ -290,16 +313,6 @@ void main() {
   vec3 sLo = min(enc(litLo) - cur, shift), sHi = max(enc(litHi) - cur, shift);
   lo += min(sLo, 0.0); hi += max(sHi, 0.0);
 
-  // Wo war dieser Punkt im letzten Bild?
-  vec4 h = uProjInv * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
-  vec3 rayV = h.xyz / h.w; rayV /= -rayV.z;
-  vec3 W;
-  if (dmin >= 0.99999) { vec3 dw = normalize(mat3(uCamW) * rayV); W = uCamPos + dw * (dw.y < -0.002 ? clamp((uCamPos.y - uGroundY) / -dw.y, 100.0, 90000.0) : 90000.0); }
-  else W = (uCamW * vec4(rayV * -viewZ(dmin), 1.0)).xyz;
-  if (uMover.w > 0.0 && distance(W, uMover.xyz) < uMover.w) W -= uMoverD;       // die Figur fliegt mit der Kamera mit
-  vec4 p = uPrevVP * vec4(W, 1.0);
-  vec2 q = p.xy / p.w * 0.5 + 0.5;
-  bool ok = uReset < 0.5 && p.w > 0.0 && q.x > 0.001 && q.x < 0.999 && q.y > 0.001 && q.y < 0.999;
   float n = 0.0; vec3 old = curE;
   if (ok) {
     vec4 g = history(q);
