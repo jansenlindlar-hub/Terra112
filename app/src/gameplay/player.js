@@ -341,6 +341,9 @@ export class Player {
       }
     } else this._vertikalFlug(dt, inp, jump, N, floor, steht, traegt);
 
+    // Am Grund eigener Welten steht mehr als Boden: Fels, Wracks und Riffe (features/genesis/meer). Dort erfährt man auch, wer taucht
+    const meer = w.own?.meer; if (meer) { meer.gast(this); if (this.under) meer.schiebe(pos, clamp(0.3 * H, 0.35, 0.95), H, dt); }
+
     this.wasser = this.under ? Math.max(N.spiegel - pos.y, 1.3 * H) : this.overWater && this.mode !== 'glide' && pos.y < N.spiegel - 0.02 ? N.spiegel - pos.y : undefined;       // Unter Wasser liegt der Körper immer ganz im Wasser, auch im flachen
     this.agl = Math.max(0, pos.y - floor);
 

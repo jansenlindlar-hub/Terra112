@@ -53,10 +53,10 @@ export class Terrain {
     }
     if (this._land !== l) { this._land = l; this.rebuild(); }
   }
-  /** Nur dieser Kreis hat sich geändert (ein neuer Ort, ein Bauplatz): Kacheln darin neu bauen */
-  neuIm(x, z, r) {
+  /** Nur dieser Kreis hat sich geändert (ein neuer Ort, ein Bauplatz): Kacheln darin neu bauen. karte: auch die Karte der Umgebung (relief.js) */
+  neuIm(x, z, r, karte = true) {
     const o = this.orte?.alle.find((q) => q.x === x && q.z === z); if (o) r = Math.max(r, o.R * 2.8);          // ein Ort formt das Land weiter hinaus, als sein Kreis reicht (einbettung.js)
-    const go = (n) => { if (x + r < n.x || x - r > n.x + n.size || z + r < n.z || z - r > n.z + n.size) return; n.stamp = -1; if (n.kids) n.kids.forEach(go); }; for (const n of this.roots.values()) go(n); this.orte?.karte?.neu();
+    const go = (n) => { if (x + r < n.x || x - r > n.x + n.size || z + r < n.z || z - r > n.z + n.size) return; n.stamp = -1; if (n.kids) n.kids.forEach(go); }; for (const n of this.roots.values()) go(n); if (karte) this.orte?.karte?.neu();
   }
 
   /** Das Land hat sich geändert: alles neu, die alten Kacheln bleiben stehen, bis die neuen da sind. */

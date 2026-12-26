@@ -15,6 +15,8 @@ import { Luft, Teilchen } from './luft.js';
 import { blickwahl, findeStart } from './ankunft.js';
 import { Gewaesser } from './meer/gewaesser.js';
 import { seegrund } from './meer/grund.js';
+import { Meer } from './meer/index.js';
+import { Meeresorte } from './meer/orte.js';
 import { requestGroundLibrary, updateGroundLibrary } from '../../render/materials/ground-library.js';
 import { t, getLanguage } from '../../ui/i18n.js';
 
@@ -24,9 +26,11 @@ export class OwnPlace {
   /** @param {object} o { engine, snap } snap: Schnappschuss aus evolve/world.js */
   constructor({ engine, snap }) {
     this.engine = engine; this.snap = snap; this.uhr = 10.5; const O = this.orte = new Orte({ engine, land: (x, z) => { const l = this.snap.land; return seegrund(x, z, l.js(x, z), l.sea || 0); } }); O.setze(snap.orte || []); this.baugrund = null;
-    // Das Land in Schichten: Formel, unter Wasser zum Meeresgrund geformt, und Orte, darauf Bauplätze (trocken), darin Teiche und Seen (h)
-    const seen = this._seen = new Gewaesser(), trocken = this.trocken = (x, z) => { const y = O.hoehe(x, z); return this.baugrund ? this.baugrund.hoehe(x, z, y) : y; }, h = this.h = (x, z) => seen.hoehe(x, z, trocken(x, z)); this._wunsch = []; this._gefuellt = 0; this._seeT = 0;
+    // Das Land in Schichten: Formel, unter Wasser zum Meeresgrund geformt, und Orte, darauf Bauplätze (trocken), ebene Plätze unter den Bauwerken am Meeresgrund, darin Teiche und Seen (h)
+    const seen = this._seen = new Gewaesser(), trocken = this.trocken = (x, z) => { const y = O.hoehe(x, z); return this.baugrund ? this.baugrund.hoehe(x, z, y) : y; }, sea = snap.land.sea || 0, eben = (x, z, y) => (y < sea && this.meer ? this.meer.ebne(x, z, y) : y), h = this.h = (x, z) => seen.hoehe(x, z, eben(x, z, trocken(x, z))); this._wunsch = []; this._gefuellt = 0; this._seeT = 0;
     this.terrain = new Terrain({ scene: engine.scene, far: engine.level === 'low' ? 5200 : 9000, orte: O, klar: engine.level !== 'low' }); this.luft = new Luft(); this.teilchen = new Teilchen(engine);
+    this.meer = new Meer({ engine, scene: engine.scene, h, roh: (x, z) => seen.hoehe(x, z, trocken(x, z)), sea, frei: (x, z, r) => O.frei(x, z, r) && seen.frei(x, z, 0.5) && (!this.baugrund || this.baugrund.frei(x, z, 0)) });
+    this.meer.nachOrt = (L) => { for (const o of L) { const r = Meeresorte.sockel(o.art) * 1.7; if (r) { this.terrain.neuIm(o.x, o.z, r, false); this.flora.leereIm(o.x, o.z, r); this._platz = true; } } };
     this.flora = new Flora({ scene: engine.scene, engine, h, seed: snap.seed, laune: (x, z) => this.snap.stimmung?.[this.zone(x, z)] || 0, frei: (x, z, r, rand) => O.frei(x, z, r, rand) && seen.frei(x, z, rand ? 16 : 0.3) && (!this.baugrund || this.baugrund.frei(x, z, rand ? 26 : 0)) });
     const spiegel = (x, z) => seen.bei(x, z)?.spiegel ?? (this.snap.land.sea || 0), flora = this.flora, D = flora.dorf;
     this.collision = {
@@ -44,7 +48,7 @@ export class OwnPlace {
       placeAt: (x, z) => ({ town: this.snap.name, local: this.gegend(x, z) }), streetAt: () => null, addNear() {}, removeNear() {}, addFar() {}, removeFar() {}, clear() {},
       nearby: (x, z) => flora.nearby(x, z).map((b) => ({ kind: 'poi', name: b.k.geist ? `${b.k.a.name} · ${t('genKin')}` : b.k.a.name, x: b.x, y: b.y + 0.35 + b.k.height * 0.05, z: b.z, d: b.d })),
     };
-    this._start = flora.heim = this._findStart(); this._himmel = { ...this.sky, decke: this.sky.clouds * 0.62, nebel: 0, fahl: 0 }; this._z = -1; this._zt = 0;
+    this._start = flora.heim = this._findStart(); this.meer.start = this._start; this._himmel = { ...this.sky, decke: this.sky.clouds * 0.62, nebel: 0, fahl: 0 }; this._z = -1; this._zt = 0;
   }
 
   // ───────────────────────────────────────────────────────────── Wasser ──
@@ -84,7 +88,7 @@ export class OwnPlace {
   enter() { this.apply(this.snap, true); requestGroundLibrary(this.engine.tierId, this.engine.anisotropy); }
 
   /** Neuer Stand: Land, Boden und Arten übernehmen. @param {boolean} calm ohne Wachstumsschau (Ankunft) */
-  apply(snap, calm = false) { const neu = this.snap !== snap && this.snap.land.glsl !== snap.land.glsl, alt = new Set(this.orte.alle); this.snap = snap; const mehr = this.orte.setze(snap.orte || []); this.terrain.setWorld(snap, this.h); if (neu || mehr) { this._seen.setze([], this.trocken); this._fuelle(); } else this.terrain.meer?.fasse(this._seen.liste, this.h); if (mehr && !neu) for (const o of this.orte.alle) if (!alt.has(o)) { this.terrain.neuIm(o.x, o.z, o.R * 1.45); for (const c of this.flora.cells) c.clear(); this.flora.dorf.neuesLand(); } if (neu) this.flora.neuesLand(); this.flora.setKinds(snap.arten, calm); }
+  apply(snap, calm = false) { const neu = this.snap !== snap && this.snap.land.glsl !== snap.land.glsl, alt = new Set(this.orte.alle); this.snap = snap; const mehr = this.orte.setze(snap.orte || []); this.terrain.setWorld(snap, this.h); if (neu || mehr) { this._seen.setze([], this.trocken); this._fuelle(); } else this.terrain.meer?.fasse(this._seen.liste, this.h); if (mehr && !neu) for (const o of this.orte.alle) if (!alt.has(o)) { this.terrain.neuIm(o.x, o.z, o.R * 1.45); for (const c of this.flora.cells) c.clear(); this.flora.dorf.neuesLand(); } if (neu) this.flora.neuesLand(); this.flora.setKinds(snap.arten, calm); this.meer.setze(snap); }
 
   /** Himmel dieser Welt für world/environment.js */
   get sky() { const l = this.snap.luft, w = ((this.uhr - 12.5) / 24) * 6.283185, s = Math.asin(Math.sin(l.sunAlt * 0.0174533) * Math.cos(w)) * 57.29578; return { sunAz: l.sunAz + (w * 57.29578) * 0.9, sunAlt: s, haze: l.haze, tint: l.tint.slice(), clouds: l.clouds }; }
@@ -92,7 +96,7 @@ export class OwnPlace {
   get dunkel() { const h = this.uhr; return h > 12 ? Math.min(1, Math.max(0, (h - 19.4) / 1.6)) : Math.min(1, Math.max(0, (5.6 - h) / 1.4)); }
   /** … und der Himmel, wie er gerade ist: mit der Stimmung der Gegend */
   get himmel() { return this._himmel; }
-  get ready() { return !this.flora.todo.length && this.terrain.built > 24 && this.terrain.pending < 12 && this.flora.cells[0].size > 90 && this.orte.fertig; }
+  get ready() { return !this.flora.todo.length && this.meer.nahFertig && this.terrain.built > 24 && this.terrain.pending < 12 && this.flora.cells[0].size > 90 && this.orte.fertig; }
 
   /**
    * Die Stimmung der Gegend liegt in der Luft: Im Unheimlichen zieht der Himmel zu, Nebel steht zwischen den Bäumen, die Farben
@@ -106,13 +110,15 @@ export class OwnPlace {
 
   update(dt, cam, wind, hurry = false) {
     if ((this._seeT -= dt) < 0) { this._seeT = 0.5; if (this._wunsch.length !== this._gefuellt) this._fuelle(); }          // wer nur an die Liste anhängt, bekommt sein Wasser auch
-    if (this.eilig) { this._laune(0.4, cam.position.x, cam.position.z); updateGroundLibrary(dt); this.terrain.update(cam.position, 9); this.flora.update(dt, cam, null, wind, 9); this.orte.update(dt, cam, this.flora, 9); this.teilchen.update(dt, cam, this.luft, this.h); return; }      // Rückkehr aus der Tiefe: Es ist noch dunkel vor den Augen, jetzt schnell aufbauen
+    if (this.eilig) { this._laune(0.4, cam.position.x, cam.position.z); updateGroundLibrary(dt); this.terrain.update(cam.position, 9); this.flora.update(dt, cam, null, wind, 9); this.orte.update(dt, cam, this.flora, 9); this._see(dt, cam, true); this.teilchen.update(dt, cam, this.luft, this.h); return; }      // Rückkehr aus der Tiefe: Es ist noch dunkel vor den Augen, jetzt schnell aufbauen
     if (hurry) this._laune(5, this._start.x, this._start.z); else this._laune(dt, cam.position.x, cam.position.z);           // beim Laden schon das Wetter des Ankunftsorts
     updateGroundLibrary(dt);
     this.terrain.update(cam.position, hurry ? 14 : 2.2);
     this.flora.update(dt, cam, null, wind, hurry ? 12 : 1.8);
-    this.orte.update(dt, cam, this.flora, hurry ? 14 : 2); this.teilchen.update(dt, cam, this.luft, this.h);
+    this.orte.update(dt, cam, this.flora, hurry ? 14 : 2); this._see(dt, cam, hurry); this.teilchen.update(dt, cam, this.luft, this.h);
   }
+  /** Die Unterwasserwelt. Hat die Suche nach ihren Orten rings um die Ankunft Grund geebnet, wird die Karte der Umgebung einmal nachgeführt */
+  _see(dt, cam, eilig) { this.meer.update(dt, cam, eilig); if (this._platz && this.meer.nahFertig) { this._platz = false; this.orte.karte.neu(); } }
 
-  leave() { this.terrain.dispose(); this.flora.dispose(); this.orte.dispose(); this.teilchen.dispose(); }
+  leave() { this.meer.dispose(); this.terrain.dispose(); this.flora.dispose(); this.orte.dispose(); this.teilchen.dispose(); }
 }

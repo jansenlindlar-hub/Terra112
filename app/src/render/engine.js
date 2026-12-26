@@ -339,7 +339,7 @@ export class Engine {
       r.render(this.scene, cam);
       if (unten) r.setClearColor(0x000000, 1);
     }
-    atmo.uSee.value.y = 0;          // klares Wasser gilt für dieses eine Bild; wer es hat, meldet es im nächsten neu (features/genesis/wasser.js)
+    atmo.uSee.value.y = atmo.uNass.value.z = 0;          // klares Wasser und nasser Saum gelten für dieses eine Bild; wer ein Meer hat, meldet es im nächsten neu (features/genesis/wasser.js)
   }
 
   /** Zeichnet eine eigenständige Szene (Globus, Kosmos) – mit Nachbearbeitung, aber ohne Verdeckung. */

@@ -52,12 +52,15 @@ export const atmo = {
   uMirror: { value: 0 },    // 1 = Wasser und nasse Straßen spiegeln im Bild (render/post.js); sonst zeigen sie nur den Himmel
   uDive: { value: new THREE.Vector4(0, 0, 0.02, 0) },      // Tauchen (world/dive.js): ab 1 = das Auge ist unter Wasser (so stark hat es sich an die Dämmerung gewöhnt), Wasserspiegel [m], Trübung [1/m], Stärke der Lichtmuster
   uDiveCol: { value: new THREE.Color(0.02, 0.16, 0.22) },  // Streulicht des Wassers in Augenhöhe
+  uDiveA: { value: new THREE.Vector3(0.125, 0.034, 0.026) },   // … was ein Meter Wasser dem Licht nimmt: von oben herab, und auf dem Weg zum Auge
+  uDiveB: { value: new THREE.Vector3(0.17, 0.055, 0.045) },
   uDiveSun: { value: new THREE.Vector4(0, 1, 0, 0) },      // Richtung zur Sonne, wie sie unter Wasser steht (gebrochen), Stärke der Lichtstrahlen
   uLinie: { value: new THREE.Vector4(0, 0.3, 0, 0) },      // Wasserlinie vor dem Auge (world/dive.js): Spiegel [m], Abstand der Linse [m], 1 = die Linse steht halb im Wasser
   uSee: { value: new THREE.Vector4(0, 0, 0, 0) },          // Klares Wasser, von oben gesehen (features/genesis/wasser.js): Spiegel [m], 1 = man sieht hindurch (gilt für ein Bild, engine.js), Stärke des Lichtnetzes
   uSeeF: { value: new THREE.Vector3(0.1, 0.4, 0.45) },     // … Farbe des flachen und des tiefen Wassers, und was ein Meter davon schluckt
   uSeeT: { value: new THREE.Vector3(0.01, 0.06, 0.1) },
   uSeeS: { value: new THREE.Vector3(0.62, 0.15, 0.115) },
+  uNass: { value: new THREE.Vector4(0, 0.4, 0, 0) },       // Nasser Saum am Meer (render/nass.js): Spiegel [m], Wellenhöhe [m], 1 = es gibt ein Meer (gilt für ein Bild)
   uMist: { value: new THREE.Vector4(0, 0, 0.1, 0) },       // Bodennebel (features/genesis/luft.js): Dichte an der Sohle [1/m] (0 = aus, so auf der Erde), Höhe der Sohle [m], 1/Höhe der Schicht, Zug
   uAmbSat: { value: 0.36 }, // Sättigung des Streulichts: Der Himmel bleibt blau, das Licht im Schatten wird es nicht
 };
@@ -133,7 +136,7 @@ uniform float uCloudFloor;
 uniform float uMirror;
 uniform vec2 uDither;
 uniform vec4 uDive;
-uniform vec3 uDiveCol;
+uniform vec3 uDiveCol, uDiveA, uDiveB;
 uniform vec4 uDiveSun;
 uniform vec4 uLinie;
 uniform vec4 uMist;
@@ -220,15 +223,17 @@ float terraNet(vec2 p, float t) {
   float a = terraNoise(p + vec2(t * 0.21, -t * 0.13)), b = terraNoise(mat2(0.6, -0.8, 0.8, 0.6) * p * 1.37 - vec2(t * 0.17, t * 0.19) + 5.3);
   float n = 1.0 - abs(a + b - 1.0) * 2.1; n = max(n, 0.0); return n * n * n * n;
 }
+// Eigenes Licht kommt nicht von oben: Hebt für alles, was t Meter tief selbst leuchtet, auf, was terraWater ihm als Sonnenlicht abzieht
+vec3 terraEigen(float t) { return uDive.x > 0.5 ? exp(min(t, 40.0) * uDiveA) : vec3(1.0); }
 vec3 terraWater(vec3 col, vec3 wpos) {
   vec3 d = wpos - cameraPosition; float dist = length(d); vec3 v = d / max(dist, 0.001);
   float deep = max(uDive.y - wpos.y, 0.0);
-  col *= exp(-deep * vec3(0.125, 0.034, 0.026));
+  col *= exp(-deep * uDiveA);
   if (uDive.w > 0.01 && deep < 45.0) {
     vec2 cp = wpos.xz + uDiveSun.xz / max(uDiveSun.y, 0.3) * deep;
     col *= 1.0 + uDive.w * exp(-deep * 0.055) * smoothstep(0.0, 1.2, deep) * (2.6 * terraNet(cp * 0.42, uTime) - 0.42);
   }
-  vec3 t = exp(-dist * (vec3(0.17, 0.055, 0.045) + uDive.z));
+  vec3 t = exp(-dist * (uDiveB + uDive.z));
   float up = clamp(0.5 + 0.5 * v.y, 0.0, 1.0);
   vec3 sc = uDiveCol * (mix(0.30, 1.75, up * up) + 1.5 * pow(max(dot(v, uDiveSun.xyz), 0.0), 7.0) * uDive.w);
   if (uDiveSun.w > 0.01 && dist > 2.0) {
@@ -350,7 +355,7 @@ export function patchMaterial(material, extra = {}) {
     // Straße aber zum großen Teil von Wänden und Boden – entsättigt, sonst werden Schatten unnatürlich blau.
     fs = fs.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n#if defined( RE_IndirectDiffuse )\n{ const vec3 tL = vec3(0.2126, 0.7152, 0.0722); irradiance = mix(vec3(dot(irradiance, tL)), irradiance, uAmbSat) * tSkyVis + (uBounce * 0.55 + uCanyon) * (1.0 - tSkyVis);\n' +
       // unter Wasser kommt das Licht von allen Seiten: Das Wasser selbst leuchtet (die Dämpfung von terraWater ist hier schon herausgerechnet)
-      '  if (uDive.x > 0.5 && vTerraWPos.y < uDive.y) irradiance += uDiveCol * 2.7 * exp(clamp(uDive.y - vTerraWPos.y, 0.0, 30.0) * vec3(0.125, 0.034, 0.026)); }\n#endif');
+      '  if (uDive.x > 0.5 && vTerraWPos.y < uDive.y) irradiance += uDiveCol * 2.7 * exp(clamp(uDive.y - vTerraWPos.y, 0.0, 30.0) * uDiveA); }\n#endif');
     if (extra.fragmentMap) fs = fs.replace('#include <map_fragment>', extra.fragmentMap);
     if (extra.fragmentNormal) fs = fs.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + extra.fragmentNormal);
     fs = fs.replace('#include <color_fragment>', '#include <color_fragment>\n' + (extra.fragmentColor || '') + (extra.film ? '' : SEE));
