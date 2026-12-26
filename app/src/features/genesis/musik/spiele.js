@@ -74,7 +74,7 @@ export class Ablauf {
   /** Was gerade gilt: Grundton und Töne des Akkords (0…11), für Zeichen, die dazu passen sollen */
   get akkord() { const t = this.t; return this.P?.akkorde.find((A) => t >= A.t && t < A.e) || null; }
   _blick() {
-    if (this.zu) return; const B = this.B, bis = this.t + VORAUS; if (this.spaeter.length && !(this._b = ((this._b || 0) + 1) % 2)) this.bank.ton(...this.spaeter.shift()); B.kurven(bis); let n = 0; while (this.j < B.n && B.F[this.j * FELD] < bis && n < HOECHSTENS) { if (!B.note(this.j)) this.bank.ton(this.P.spuren[B.F[this.j * FELD + 4]].i, B.F[this.j * FELD + 2]); this.j++; n++; }
+    if (this.zu) return; const B = this.B, bis = this.t + VORAUS, holt = !this.geht; if (holt && this.spaeter.length && !(this._b = ((this._b || 0) + 1) % 2)) this.bank.ton(...this.spaeter.shift()); B.kurven(bis); let n = 0; while (this.j < B.n && B.F[this.j * FELD] < bis && n < HOECHSTENS) { if (!B.note(this.j) && holt) this.bank.ton(this.P.spuren[B.F[this.j * FELD + 4]].i, B.F[this.j * FELD + 2]); this.j++; n++; }
     if (this.j >= B.n && this.t > this.dauer + 5) { this._ab(); return; } this.uhr = setTimeout(() => this._blick(), n >= HOECHSTENS ? 24 : TAKT);
   }
   /** Lautstärke weich ändern */

@@ -127,8 +127,8 @@ export class OwnSound {
   /** In welchem Bauwerk man steht (musik/raeume.js: BAUKLANG); null: draußen. Dann antwortet alles in diesem Raum */
   raum(was, gross = 1) { if (this.stumm) return false; return this.hall.setz(was, gross); }
 
-  /** Unter der Erde schweigt die Musik der Welt */
-  leise(an) { this.stumm = an; if (an) this.hall.gib(); this.out.gain.setTargetAtTime(an ? 0 : 0.85, this.c.currentTime, an ? 0.6 : 2.5); this.wunsch_ = null; if (an) { this.kapelle.halt(1.5); this.war = null; this.frei = false; this.aufhoeren?.(); setTimeout(() => { if (this.stumm) this.bank.leere(); }, 4000); } else this.pause = zw(5, 12); }
+  /** Unter der Erde schweigt die Musik der Welt und gibt ihren Speicher her; was gerade noch klingt, klingt aus */
+  leise(an) { this.stumm = an; if (an) this.hall.gib(); this.out.gain.setTargetAtTime(an ? 0 : 0.85, this.c.currentTime, an ? 0.6 : 2.5); this.wunsch_ = null; if (an) { this.kapelle.halt(1.5); this.war = null; this.frei = false; this.aufhoeren?.(); this.bank.leere(); } else this.pause = zw(5, 12); }
 
   stop() { if (this.s.eigen === this) this.s.eigen = null; this.hall.gib(); this.out.gain.setTargetAtTime(0, this.c.currentTime, 0.8); this.stumm = true; this.aufhoeren?.(); this.kapelle.ende(); setTimeout(() => { try { this.out.disconnect(); this.room.disconnect(); } catch { /* schon weg */ } this.bank.ende(); }, 5000); }
 }
