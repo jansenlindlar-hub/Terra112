@@ -38,7 +38,7 @@ export function steineWeg() { if (!da) { P = null; return; } da.farbe.dispose();
 
 const LNO = '#define LN(L) ((L) < 3.5 ? (L) : (L) < 9.5 ? (L) - 2.0 : (L) - 3.0)\n', v3 = (n) => Array.from({ length: n }, () => new THREE.Vector3()), v4 = (n) => Array.from({ length: n }, () => new THREE.Vector4());
 /** Eigene Werte eines Bauwerks. gem: was alle teilen */
-const eigen = (gem, W) => ({ ...gem, uBau: { value: 0 }, uFl: { value: 0.02 }, uGl: { value: v4(6) }, uInv: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationY(-(W.d || 0))) }, uMass: { value: W.g?.was === 'plan' ? feinheit(W.g) : 1 }, uFuss: { value: W.y || 0 } });
+const eigen = (gem, W) => ({ ...gem, uBau: { value: 0 }, uFl: { value: 0.02 }, uAtem: { value: new THREE.Vector2() }, uGl: { value: v4(6) }, uInv: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationY(-(W.d || 0))) }, uMass: { value: W.g?.was === 'plan' ? feinheit(W.g) : 1 }, uFuss: { value: W.y || 0 } });
 /** Mittlere Helligkeit je Lage in der Reihenfolge der sechzehn */
 function mittel16(V, namen) { const o = v3(16); for (let i = 0; i < 16; i++) o[i].setScalar(0.2); const L = ['fels', 'fels2', 'wurzel', 'erde', 'quader', 'ziegel', 'putz', 'dielen', 'bretter', 'holz', 'fliesen', 'marmor', 'stoff', 'eisen', 'rost', 'tapete']; namen.forEach((n, i) => { const m = V.mitt[i]; if (m) o[L.indexOf(n)].set(...m); }); return o; }
 

@@ -25,7 +25,7 @@ export const VARY = `varying vec4 vC4, vP4, vS, vU4, vM; varying vec3 vT;
 `;
 
 export const ATTR = /* glsl */ `
-attribute vec4 aC, aS, aB, aM; uniform float uBau, uFl; uniform vec4 uGl[6]; ${VARY}
+attribute vec4 aC, aS, aB, aM; uniform float uBau, uFl; uniform vec2 uAtem; uniform vec4 uGl[6]; ${VARY}
 float bh(vec3 p) { p = fract(p * 0.1031 + 0.071); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 um3(vec3 q, vec3 a, float w) { float c = cos(w), s = sin(w); return q * c + cross(a, q) * s + a * dot(a, q) * (1.0 - c); }
 /** Wo ist dieses Stück gerade? Es steigt neben der Baustelle aus dem Boden, fliegt in einem Bogen heran und setzt sich */
@@ -39,6 +39,7 @@ vec3 bauOrt(vec3 p, inout vec3 n, float uhr) {
   vC4 = vec4(aC.rgb * aC.rgb, aC.a); vP4 = vec4(p, hz); vS = vec4(L, g, K); vU4 = vec4(u, 0.0, aS.y > 208.0 && aS.y < 224.0 ? ge : aM.y); vM = vec4(M, D); vT = T;
   if ((L > 22.5 && L < 23.5) || (L > 32.5 && L < 33.5)) { float k = g; p += n * (sin(uhr * 2.6 + k * 5.0 + z.x) * 0.16 + sin(uhr * 4.3 + k * 9.0) * 0.05) * k; p.y += sin(uhr * 1.7 + k * 3.0 + z.z) * 0.07 * k; }
   else if (L > 23.5 && L < 24.5) { float k = clamp((p.y - z.y + 0.5) * 0.25, 0.0, 1.2); p.xz += vec2(sin(uhr * 1.2 + z.x * 0.7 + p.y * 0.6), cos(uhr * 1.05 + z.z * 0.6)) * 0.055 * k * k; }
+  else if (uAtem.x > 0.0 && ((L > 25.5 && L < 29.5) || (L > 38.5 && L < 39.5) || L > 41.5)) p += n * uAtem.x * (0.5 + 0.5 * sin(uhr * uAtem.y)) * (0.35 + 0.65 * smoothstep(0.0, 0.5, ge)); // atmet
   // Bewegte Glieder. Mitte und Art, dann Achse (Länge: Ausschlag) und Tempo: 0 dreht, 1 schwingt, 2 schwebt, 3 läuft (jedes Bein um
   // seine eigene Hüfte, über Kreuz), 4 flattert (beide Flügel, die Spitzen kommen später), 5 und 6 Wellen durch Leib und Schwanz, 7 rollt (jedes Rad um seine Achse),
   // 8 hängt (jedes Stück an seinem eigenen Punkt; G.x: wie weit es dem Ganzen gerade nachhängt)

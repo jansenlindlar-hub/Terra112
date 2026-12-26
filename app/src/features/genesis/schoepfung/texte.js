@@ -4,7 +4,7 @@ import { extendStrings } from '../../../ui/i18n.js';
 
 extendStrings({
   de: {
-    schReiten: 'Aufsteigen', schAb: 'Absteigen', schLanden: 'Landen', schStreicheln: 'Streicheln', schDurch: 'Hindurch', schEin: 'Einsteigen', schNutzen: 'Benutzen', schLesen: 'Lesen', schOeffnen: 'Öffnen', schSpielen: 'Spielen', schFragen: 'Fragen', schFahren: 'Mitfahren', schSitzen: 'Hinsetzen', schSchlafen: 'Schlafen', schHinein: 'Hineingehen',
+    schReiten: 'Aufsteigen', schAb: 'Absteigen', schLanden: 'Landen', schStreicheln: 'Streicheln', schDurch: 'Hindurch', schEin: 'Einsteigen', schNutzen: 'Benutzen', schLesen: 'Lesen', schOeffnen: 'Öffnen', schSpielen: 'Spielen', schFragen: 'Fragen', schFahren: 'Mitfahren', schSitzen: 'Hinsetzen', schAnBord: 'An Bord gehen', schVonBord: 'Von Bord gehen', schAnBordDa: 'Du bist an Bord. Das Tier geht weiter, und du mit ihm.', schSchlafen: 'Schlafen', schHinein: 'Hineingehen',
     schRitt: 'Du sitzt oben. Lenk wie beim Gehen.', schRittFlug: 'Halt dich fest. Der Knopf rechts trägt euch höher, loslassen heißt gleiten.', schMag: '{0} mag dich.', schScheu: '{0} ist noch scheu. Komm langsam näher.',
     schWelt: 'Eine neue Welt', schHeim: 'Zurück nach Hause', schWeltSub: 'Von GENESIS für dich erschaffen', schWeltFehler: 'Diese Welt lässt sich gerade nicht öffnen.', schTorSub: 'Geh einfach hindurch',
     schZielOrt: 'Ein anderer Ort', schZielErde: 'Die Erde', schZielTief: 'Die Unterwelt', schZielOben: 'Zurück ans Licht', schZielMeer: 'Unter das Meer', schErdeNix: 'Diesen Ort finde ich auf der Erde nicht.',
@@ -19,7 +19,7 @@ extendStrings({
     schWasserNix: 'Hier ist kein tiefes Wasser in der Nähe. Ich bringe dich hin.',
   },
   en: {
-    schReiten: 'Mount', schAb: 'Dismount', schLanden: 'Land', schStreicheln: 'Stroke', schDurch: 'Step through', schEin: 'Get in', schNutzen: 'Use', schLesen: 'Read', schOeffnen: 'Open', schSpielen: 'Play', schFragen: 'Ask', schFahren: 'Ride', schSitzen: 'Sit down', schSchlafen: 'Sleep', schHinein: 'Go inside',
+    schReiten: 'Mount', schAb: 'Dismount', schLanden: 'Land', schStreicheln: 'Stroke', schDurch: 'Step through', schEin: 'Get in', schNutzen: 'Use', schLesen: 'Read', schOeffnen: 'Open', schSpielen: 'Play', schFragen: 'Ask', schFahren: 'Ride', schSitzen: 'Sit down', schAnBord: 'Go aboard', schVonBord: 'Climb down', schAnBordDa: 'You are aboard. The creature walks on, and so do you.', schSchlafen: 'Sleep', schHinein: 'Go inside',
     schRitt: 'You are in the saddle. Steer as if you were walking.', schRittFlug: 'Hold on. The button on the right carries you higher, letting go means gliding.', schMag: '{0} likes you.', schScheu: '{0} is still shy. Come closer slowly.',
     schWelt: 'A new world', schHeim: 'Back home', schWeltSub: 'Made for you by GENESIS', schWeltFehler: 'This world cannot be opened right now.', schTorSub: 'Just walk through',
     schZielOrt: 'Another place', schZielErde: 'The Earth', schZielTief: 'The underworld', schZielOben: 'Back to the light', schZielMeer: 'Beneath the sea', schErdeNix: 'I cannot find that place on Earth.',

@@ -14,7 +14,7 @@ import { pruefAnsicht } from '../bauhuette/stoffe.js';
 /** Schlüsselstellen: Zeit [s], Kamera [m], Blickpunkt [m]. Höhen über dem Meer; „kroete“ und „tor“ hängen am Tier und an der Burg */
 const FAHRT = [
   { t: 0, k: [292, 66, 214], b: [20, 10, -40] }, { t: 5, k: [196, 34, 128], b: [40, 9, -20] },
-  { t: 9, k: ['kroete', 15, 5.2, 13], b: ['kroete', 0, 6, 2] }, { t: 12.5, k: ['kroete', 11, 6.4, -2], b: ['kroete', 0, 7.4, -1] }, { t: 15.5, k: ['kroete', 7.8, 10.6, -7], b: ['kroete', 0, 9.6, 0] },
+  { t: 9, k: ['kroete', 25, 7, 24], b: ['kroete', 0, 9.5, 2] }, { t: 12.5, k: ['kroete', 17.5, 14.2, 3.5], b: ['kroete', 4, 14, -1.5] }, { t: 15.5, k: ['kroete', 9.5, 20.5, 10], b: ['kroete', -0.5, 16.6, -2] },
   { t: 19, k: [38, 4.6, 16], b: [10, 4.4, -30] }, { t: 23, k: ['tor', 5.2, 3.0, 15], b: ['tor', 0, 2.7, 0] }, { t: 27, k: ['tor', 1.5, 1.62, 5.4], b: ['tor', 0, 1.25, -0.6] }, { t: 29, k: ['tor', 0.95, 1.05, 2.9], b: ['tor', -0.25, 0.28, -0.4] },
 ];
 export const DAUER = 29;
