@@ -22,9 +22,11 @@ die Speichergrenze von Safari sind offen. **Den Ton hat niemand gehört;** er is
 
 Alle Zahlen stehen in `docs/messlatte.md` und lassen sich mit `node tools/messen/messlatte.mjs` nachrechnen. Die wichtigsten:
 
-- 356 von 356 Wünschen mit festgelegter Erwartung werden richtig gelesen, dazu gibt es 1 031 durchgesehene freie Sätze.
+- @@WUENSCHE@@ Wünsche mit festgelegter Erwartung werden richtig gelesen, dazu gibt es @@SAETZE@@ durchgesehene freie Sätze.
 - Von 100 Sätzen, die vorher niemand benutzt hatte, waren beim ersten Lesen **83 richtig**, in der Probe davor 48 von 60. Geschrieben und beurteilt
   wurden sie in der Entwicklung, nicht von Spielern. Es bleibt also etwa jeder sechste ungewohnte Satz, bei dem etwas fehlt oder etwas anderes entsteht.
+- Wünsche an den Erfinder („Erfinde etwas, das …“) sind schwerer: 26 von 40 und, nach einer Überarbeitung, 19 von 30 neuen Sätzen waren beim ersten
+  Lesen richtig. Die Fehlschläge beider Proben sind behoben und stehen jetzt in den Tests; für den nächsten neuen Satz gilt etwa zwei von drei.
 - Bei gleicher Rechenzeit sind die Entwürfe des Erfinders mit Erfahrung **19 % besser bewertet** als beim Würfeln (95-%-Bereich 18 bis 21 %). Das kleine Netz
   zur Vorauswahl bringt nur rund ein halbes Prozent und bleibt deshalb aus, bis es im Spiel eine Probe besteht.
 - 400 von selbst gebaute Orte: 93 % sind verschieden bestückt. Vor den Themen waren es 11 %.
@@ -71,6 +73,9 @@ Gespielt hat ein Programm mit denselben Eingaben wie ein Mensch: Stick, Umsehen,
   und jedes Teil im Bauwerk arbeitet für den Zweck (`erfinder.test.mjs`).
 * **Angesetzte Beine und Räder** benutzten dieselben Gelenke wie der lebendige Körper: Ein Hai mit Beinen fiel auseinander.
 * **Eisen** rostete in Orange. Es ist jetzt dunkel und matt, der Rost braun.
+* **Blätter und Blüten** hatten schwarze Spitzen: Wo alle Punkte einer Reihe zusammenfallen, gab es keine Richtung für das Licht. Palmen bestanden aus
+  breiten Lappen; jetzt haben sie Wedel aus einzelnen Fiedern.
+* **„Mach Feuer“** löschte das Lagerfeuer, und „eine Burg unter Wasser“ stand an Land.
 
 ## Nicht geprüft
 

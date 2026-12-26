@@ -168,9 +168,9 @@ fuegen.js (Netz: nah, mittel, fern) mit Rezepten aus *_wissen.js, sachen_*.js, w
   Gerät selbst, einmal oder eine Viertelstunde lang.
 
 **Fernstufen.** Drei Stufen aus demselben Plan: nah, mittel, fern (`S.fern`). Umgeschaltet wird nach Größe im Bild, hin und zurück mit
-verschiedenen Schwellen. **Einen eigenen, schlankeren Schattierer für die Ferne gibt es bewusst nicht:** Verglichen wurden Bildzeiten mit und ohne die
-nahen Rechenschritte; bei Bauwerken unter 80 Bildpunkten war kein Unterschied zu messen, der die Übersetzungszeit eines weiteren Programms und den
-sichtbaren Wechsel gerechtfertigt hätte. Gespart wird dort an Dreiecken und Zeichenbefehlen.
+verschiedenen Schwellen. **Einen eigenen, schlankeren Schattierer für die Ferne gibt es nicht:** Verglichen (`docs/fernstoff.md`) halbiert er die Kosten
+einer Burg unter 80 Bildpunkten, und man sieht den Wechsel nicht. Auf der ganzen Messfahrt wären das aber höchstens 0,3 % eines Bilds, zum Preis eines
+weiteren Programms und zweier Stoffe, die gleich bleiben müssten. Gespart wird dort an Dreiecken und Zeichenbefehlen.
 
 ## Fassung 12: Orte, Spiel, Unterwelt, Bauhütte
 

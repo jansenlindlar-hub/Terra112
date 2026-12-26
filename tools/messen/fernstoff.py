@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Lohnt sich für Bauwerke in der Ferne ein eigener, schlanker Schattierer? Vergleicht ihn mit dem Stoff, der überall gilt.
 
-  fernstoff.py [--stufe medium]        schreibt docs/fernstoff.md
+  fernstoff.py [--stufe medium]        schreibt docs/fernstoff.md, rund neun Minuten
+  fernstoff.py --fahrt                 zählt nur neu, was auf der Messfahrt in der Ferne steht, und schreibt den Bericht
 
 Der schlanke Schattierer steht nur hier und ist nicht Teil der App. Er kennt weder Gewebe noch Rauschen, Fugen, Kanten, Moos und Fackeln, nur Farbe je Stoff,
 Nässe, Glanz von Metall und leuchtende Fenster. Damit er aus der Ferne dieselbe mittlere Farbe trifft, wird er an sechs Burgen eingestellt und an sechs
-anderen geprüft. Gemessen wird dreierlei:
+anderen geprüft. Gemessen wird viererlei:
 
   Kosten       hundertmal dieselbe Burg in kleinen Kacheln, abwechselnd mit beiden Stoffen; Bildpunkte und Entfernung sind wie im Spiel
   Anteil       was davon in einem ganzen Bild des Spiels übrig bleibt; mehr kann kein Schattierer sparen
+  Vorkommen    wie viele Bauwerke auf der Messfahrt in der Fernstufe zu sehen sind und wie viele Bildpunkte sie zusammen füllen
   Unterschied  dasselbe fertige Bild mit beiden Stoffen, dazu zweimal mit demselben, damit man weiß, was allein die Zeit ausmacht
 
 Gerechnet wird mit SwiftShader auf dem Prozessor. Das Verhältnis der beiden Stoffe ist damit ein Anhalt, die Millisekunden sind keiner für ein Telefon."""
@@ -49,7 +51,7 @@ JS = r"""window.__F={
  kosten(px,n){const F=this,t0=performance.now(),zu=F.kacheln(px,n);F.lies(1);const t=performance.now()-t0;zu();return t},
  klassen(){const S=new Map();for(const q of this.netze()){const A=q.geometry.getAttribute('aS').array,I=q.geometry.index.array;for(const i of I){const L=A[i*4]%64;S.set(L,(S.get(L)||0)+1)}}return [...S].sort((a,b)=>b[1]-a[1]).map((q)=>q[0])},
  // Das fertige Bild rund um die Burg
- kasten(px){const F=this,e=F.a.engine,g=e.renderer.getContext(),W=e.renderer.domElement.width,H=e.renderer.domElement.height,v=new F.T.Vector3(F.b.x,F.b.y+10,F.b.z).project(e.camera),n=Math.round(px*1.25),x=Math.round((v.x*0.5+0.5)*W-n/2),y=Math.round((v.y*0.5+0.5)*H-n/2),A=new Uint8Array(n*n*4);g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(x,y,n,n,g.RGBA,g.UNSIGNED_BYTE,A);return {n,A:Array.from(A)}}
+ kasten(px){__terra.step(1/60);/* in demselben Zug zeichnen und lesen: Danach darf der Browser die Leinwand leeren */const F=this,e=F.a.engine,g=e.renderer.getContext(),W=e.renderer.domElement.width,H=e.renderer.domElement.height,v=new F.T.Vector3(F.b.x,F.b.y+10,F.b.z).project(e.camera),n=Math.round(px*1.25),x=Math.round((v.x*0.5+0.5)*W-n/2),y=Math.round((v.y*0.5+0.5)*H-n/2),A=new Uint8Array(n*n*4);g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(x,y,n,n,g.RGBA,g.UNSIGNED_BYTE,A);return {n,A:Array.from(A)}}
 };"""
 
 
@@ -66,11 +68,19 @@ def unterschied(a, b):
     return {'mittel': sum(d) / len(d), 'p95': d[int(.95 * len(d))], 'farbe': [round(y - x, 2) for x, y in zip(ma, mb)]}
 
 
+ZAEHLE = r"""()=>{const a=__terra,e=a.engine,B=a.genesis.spiel.bauh,c=e.camera,H=e.post?.ih||e.renderer.domElement.height,V=c.position,f=Math.tan(c.fov*Math.PI/360);let n=0,px=0;const M=c.projectionMatrix.clone().multiply(c.matrixWorldInverse);for(const b of B.s.L){const R=B.R.get(b.i);if(!R||!R.klein||!(R.weit||R.fern))continue;const p=V.clone().set(b.x,b.y+b.R*0.6,b.z).applyMatrix4(M);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1)continue;const w=2*b.R/Math.hypot(b.x-V.x,b.y-V.y,b.z-V.z)/f/2*H;n++;px+=w*w}return [n,px]}"""
+def fahrt(pw, stand, o, E):
+    """Hält an neun Stellen der Messfahrt an. Welchen Teil seines Quadrats ein Bauwerk füllt, ist an den sechs Prüfburgen gemessen"""
+    s, innen = zur_kueste(pw, stand, o); E['fahrt'] = []; f = st.mean(r['bildpunkte'] for r in E['kosten']) / 78 ** 2
+    for t in (.08, .2, .32, .45, .55, .66, .79, .87, .945): s.js("(t)=>{const P=__terra.genesis.pruefung;P.halt=t;P.t=t*29;if(!P.an)P.fuehre();return __M.lauf(90,0.05,false)}", t); n, q = s.js(ZAEHLE); E['fahrt'].append([t, n, round(q * f)]); print(t, n, round(q * f), flush=True)
+    s.zu()
+
+
 def los(o):
     stand = Stand('jetzt'); E = {'commit': stand.commit, 'stufe': o.stufe, 'px': {}, 'kosten': []}
     try:
         with sync_playwright() as pw:
-            s, innen = zur_kueste(pw, stand, o); s.p.evaluate(JS); s.js("([b,q])=>__F.los(b,q)", [stand.url, SCHLANK]); print('Blick', s.js("()=>{__F.burg(1);const r=__F.frei();return r}"), flush=True)
+            s, innen = zur_kueste(pw, stand, o); E['innen'] = innen; s.p.evaluate(JS); s.js("([b,q])=>__F.los(b,q)", [stand.url, SCHLANK]); print('Blick', s.js("()=>{__F.burg(1);const r=__F.frei();return r}"), flush=True)
             def burg(n, px): s.js("(s)=>{if(__F.b)__F.B.streiche(__F.b);__F.burg(s)}", n); s.js("(px)=>__F.blick(px)", px); bereit(s); schritte(s, 4)
             # 1  Einstellen an sechs Burgen: Farbe je Stoff so, dass die Mitte stimmt
             summe = {}
@@ -85,7 +95,7 @@ def los(o):
                     for k in range(3): m1, m5 = w['schlank nur', 1][1][k], w['schlank nur', .5][1][k]; q[1][k] += z * (w['nur', 1][1][k] - (2 * m5 - m1)); q[2][k] += z * 2 * (m1 - m5)
                 s.js("()=>__F.stoff('wie es ist')")
             fak = {L: [max(0.05, min(3, a / b)) if b > 1e-6 else 1 for a, b in zip(q[1], q[2])] for L, q in summe.items()}; E['stoffe'] = {L: [q[0], [round(v, 3) for v in fak[L]]] for L, q in summe.items()}; print('Farben', E['stoffe'], flush=True)
-            s.js("(F)=>{__F.fak.value.forEach((v)=>v.setScalar(0.8));for(const [L,f] of Object.entries(F))__F.fak.value[+L].set(...f)}", fak)
+            s.js("(F)=>{__F.fak.value.forEach((v)=>v.setScalar(0.8));for(const [L,f] of Object.entries(F))__F.fak.value[+L].set(...f)}", {str(L): v for L, v in fak.items()})
             # 2  Prüfen an sechs anderen
             for px in ((78,) if o.probe else (78, 48, 28)):
                 U = {'schlank': [], 'zeit': []}
@@ -102,12 +112,36 @@ def los(o):
                 for i in range(9):
                     for art in (list(zeiten) if i % 2 else list(zeiten)[::-1]): s.js("(a)=>__F.stoff(a)", art); zeiten[art].append(s.js("()=>__F.kosten(78,100)") / 100)
                 s.js("()=>{__F.stoff('wie es ist')}"); schritte(s, 3); ganz = s.js("()=>__M.messe(12,0,1/60)")['zeit']; deckt = s.js("()=>{const zu=__F.kacheln(78,1),m=__F.mittel(78);zu();return m[0]}"); r = {'burg': n, 'jetzt': st.median(zeiten['wie es ist']), 'schlank': st.median(zeiten['schlank']), 'ganz': st.median(ganz), 'bildpunkte': deckt}; E['kosten'].append(r); print(r, flush=True)
-            E['fehler'] = s.fehler; s.zu()
+            E['fehler'] = s.fehler; s.zu(); fahrt(pw, stand, o, E)
     finally: stand.zu()
     json.dump(E, open(os.path.join(WURZEL, 'tools/messen/werte/fernstoff.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1); return E
 
 
 def de(x, n=1): return f'{x:.{n}f}'.replace('.', ',')
+
+
+def urteil(E, spar, bp, ganz, U):
+    L = E['fahrt']; viel = max(L, key=lambda x: x[2]); punkte = E['innen'][0] * E['innen'][1]; teil = 100 * spar * viel[2] / bp / ganz; px = max(U)
+    T = f'''## Wie viel davon auf der Messfahrt vorkommt
+
+| Stelle der Fahrt | Bauwerke in der Fernstufe im Bild | Bildpunkte zusammen |
+|---:|---:|---:|
+''' + '\n'.join(f'| {de(100 * t, 0)} % | {n} | {q} |' for t, n, q in L) + f'''
+
+Gezeichnet werden innen {E['innen'][0]} × {E['innen'][1]} = {punkte} Bildpunkte. Im ungünstigsten Fall füllen die fernen Bauwerke {viel[2]} davon, das sind {de(100 * viel[2] / punkte, 1)} %.
+
+## Urteil
+
+'''
+    sicht = f"Bei {px} Bildpunkten Breite weicht der schlanke Stoff im Mittel um {de(U[px]['schlank'][0], 1)} Stufen ab, derselbe Stoff ein paar Bilder später um {de(U[px]['zeit'][0], 1)}: Zu sehen ist der Wechsel nicht."
+    if teil < 2: return T + f'''**Kein eigener Schattierer für die Ferne.** {sicht} Er halbiert ungefähr die Kosten einer Burg, aber auf der ganzen Fahrt wären das höchstens
+**{de(teil, 1)} % eines Bilds**, weil alle fernen Bauwerke zusammen so wenig Fläche haben. Dafür käme ein weiteres Programm hinzu, das beim ersten Auftauchen
+übersetzt werden muss, und zwei Stoffe, die bei jeder Änderung gleich gehalten werden müssten. In der Ferne spart TERRA deshalb an Dreiecken und Zeichenbefehlen.
+
+Das gilt für die Küste, wie sie ist. Stünden dort hunderte Bauwerke, wäre neu zu messen.
+'''
+    return T + f'''**Es lohnt sich.** {sicht} Auf der Fahrt spart er bis zu {de(teil, 1)} % eines Bilds.
+'''
 
 
 def bericht(E):
@@ -138,9 +172,17 @@ Wasser haben sich inzwischen bewegt. So viel Unterschied gibt es also auch ohne 
 
 | Breite in Bildpunkten | schlank, Mittel | allein durch die Zeit, Mittel | schlank, 95 % | allein durch die Zeit, 95 % |
 |---:|---:|---:|---:|---:|
-''' + '\n'.join(Z) + '\n\n@@URTEIL@@\n'
+''' + '\n'.join(Z) + '\n\n' + urteil(E, st.mean(spar), m('bildpunkte'), m('ganz'), U)
     open(os.path.join(WURZEL, 'docs/fernstoff.md'), 'w', encoding='utf-8').write(T)
 
 
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('--stufe', default='medium'); p.add_argument('--bild'); p.add_argument('--probe', action='store_true'); o = p.parse_args(); t0 = time.time(); E = los(o); o.probe or bericht(E); print('Meldungen', E['fehler'][:5], 'nach', round(time.time() - t0), 's')
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); p.add_argument('--stufe', default='medium'); p.add_argument('--bild'); p.add_argument('--probe', action='store_true'); p.add_argument('--fahrt', action='store_true'); o = p.parse_args(); t0 = time.time(); D = os.path.join(WURZEL, 'tools/messen/werte/fernstoff.json')
+    if o.fahrt:
+        E = json.load(open(D, encoding='utf-8')); E['px'] = {int(k): v for k, v in E['px'].items()}; stand = Stand('jetzt'); E['innen'] = E.get('innen') or [421, 912]
+        try:
+            with sync_playwright() as pw: fahrt(pw, stand, o, E)
+        finally: stand.zu()
+        json.dump(E, open(D, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    else: E = los(o)
+    o.probe or bericht(E); print('Meldungen', E['fehler'][:5], 'nach', round(time.time() - t0), 's')
