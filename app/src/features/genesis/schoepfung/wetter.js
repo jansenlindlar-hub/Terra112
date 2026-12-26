@@ -4,7 +4,7 @@
 // und das Wetter (Regen, Schnee, Sturm). Hier wird beides weich verstellt. Ohne Wunsch gilt, was GENESIS für die Gegend vorsieht.
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
-const ART = { regen: { regen: 0.75, decke: 0.95, nebel: 0.06, wind: 6 }, schnee: { schnee: 0.8, decke: 0.9, nebel: 0.1, wind: 2.5, tiefe: 0.09 }, gewitter: { regen: 1, decke: 1, nebel: 0.05, wind: 13, sturm: 1 }, sturm: { regen: 0.25, decke: 0.86, nebel: 0.03, wind: 16 }, nebel: { decke: 0.7, nebel: 0.8, wind: 1 }, klar: { decke: 0.04, nebel: 0, wind: 2 }, nordlicht: { decke: 0.02, nebel: 0, wind: 1.5, lichter: 1 }, sternschnuppen: { decke: 0.02, nebel: 0, wind: 1.5, sterne: 1 }, asche: { asche: 1, wind: 4 } };
+const ART = { regen: { regen: 0.75, decke: 0.95, nebel: 0.06, wind: 6 }, schnee: { schnee: 0.8, decke: 0.9, nebel: 0.1, wind: 2.5, tiefe: 0.09 }, gewitter: { regen: 1, decke: 1, nebel: 0.05, wind: 13, sturm: 1 }, sturm: { regen: 0.25, decke: 0.86, nebel: 0.03, wind: 16 }, nebel: { decke: 0.7, nebel: 0.8, wind: 1 }, klar: { decke: 0.04, nebel: 0, wind: 2 }, wolken: { decke: 0.97, nebel: 0.03, wind: 3 }, nordlicht: { decke: 0.02, nebel: 0, wind: 1.5, lichter: 1 }, sternschnuppen: { decke: 0.02, nebel: 0, wind: 1.5, sterne: 1 }, asche: { asche: 1, wind: 4 } };
 
 export class Wetter {
   constructor(S) { this.S = S; this.w = null; this.bis = 0; this.t = 0; this.zu = 0; this.fest = null; this.ist = { regen: 0, schnee: 0 }; this.schnuppen = []; }
