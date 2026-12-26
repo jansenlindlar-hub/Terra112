@@ -31,7 +31,7 @@ export const ORTSKLANG = {
   steinbruch: { nah: 6, weit: 170, hall: 0.55, L: [...MEISSEL, ...SCHUTT], tu: (q) => { if (!(q.n > 0) && R() < 0.22) { q.spiel(eins(SCHUTT), zw(0.42, 0.95), { tempo: zw(0.75, 1) }); return zw(1.2, 3); } return reiheSchlaege(q, MEISSEL, { n: [5, 13], takt: [0.36, 0.52], tempo: [0.88, 1.16], pause: [1.2, 6], v: 1.1 }); } },
   brunnen_leer: { nah: 3, weit: 45, raum: 'brunnen', hall: 0.95, L: ['winde1', 'eimer1', 'eimer2'], tu: (q) => { if (q.n === 1) { q.n = 0; q.spiel(eins(['eimer1', 'eimer2']), 0.52, { tempo: zw(0.92, 1.06) }); return zw(9, 18); } q.n = 1; q.spiel('winde1', 0.24, { tempo: zw(0.9, 1.05) }); return zw(2.9, 3.5); } },
   riff: { unten: true, bett: [['knister1', 1, 0.56], ['knister2', 1, 0.42]], nah: 6, weit: 55, hall: 0, L: BLASEN, tu: (q) => { q.spiel(eins(BLASEN), zw(0.08, 0.22), { tempo: zw(0.7, 1.2) }); return zw(4, 12); } },
-  tangfeld: { unten: true, bett: [['sog', 1, 0.5], ['sog', 0.74, 0.38]], wiegt: true, nah: 7, weit: 45, hall: 0, L: BLASEN, tu: (q) => { q.spiel(eins(BLASEN), zw(0.1, 0.3), { tempo: zw(0.8, 1.3) }); return zw(3, 9); } },
+  tangfeld: { unten: true, bett: [['sog', 1, 0.29], ['sog', 0.74, 0.22]], wiegt: true, nah: 7, weit: 45, hall: 0, L: BLASEN, tu: (q) => { q.spiel(eins(BLASEN), zw(0.1, 0.3), { tempo: zw(0.8, 1.3) }); return zw(3, 9); } },
 };
 const BANK = { rinne: 'ortwasser', quell: 'ortwasser', pfahl: 'ortwasser', platsch: 'ortwasser', schwapp: 'ortwasser', tropf: 'ortwasser', gurgel: 'ortwasser', knister: 'ortmeer', sog: 'ortmeer', blasen: 'ortmeer' }, bank = (n) => BANK[n.replace(/\d+$/, '')] || 'ortwerk';
 

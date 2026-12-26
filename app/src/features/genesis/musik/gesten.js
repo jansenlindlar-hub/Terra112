@@ -73,7 +73,7 @@ const GESTEN = {
     // Wellen unter dem Thema: gebrochene Akkorde hinauf und herab
     for (const [t0, d, A] of AK) { const W = [...A, ...A.slice(1, 3).map((x) => x + 12)], n = Math.round(d * 3); for (let i = 0; i < Math.min(n, 15); i++) h(X + t0 * Q + (i * Q) / 3, 1.6, T + W[i % (2 * W.length - 2) < W.length ? i % (2 * W.length - 2) : 2 * W.length - 2 - (i % (2 * W.length - 2))], 0.4 - 0.012 * i); }
     // Und noch einmal der Anfang, fern: Es läuft weiter, wenn die Musik schon geht
-    [[-5, 0.4], [0, 0.8], [2, 0.4], [4, 1.5]].reduce(([t0, w], [y, d], i, A) => { kl(t0, d, T + 12 + y, 0.46, (i ? 1 : 0) | (i < A.length - 1 ? 2 : 0), w === null ? 0 : y - w); return [t0 + d, y]; }, [X + 9 * Q + 1.1, null]); const pk = 36 + mod(g, 12) + (mod(g, 12) < 2 ? 12 : 0); pa(X, 3, pk, 0.8); pa(X + 9 * Q, 3, pk, 0.6); sl(Math.max(0, vor('schwell', X)), 4, 'schwell', 0.42); sl(X, 4, 'gran', 0.6); sl(X, 4, 'offen', 0.4); sl(X + 9 * Q, 4, 'granleise', 0.5); return B.fertig(ende, 'weite', 0.34, 3);
+    [[-5, 0.4], [0, 0.8], [2, 0.4], [4, 1.5]].reduce(([t0, w], [y, d], i, A) => { kl(t0, d, T + 12 + y, 0.46, (i ? 1 : 0) | (i < A.length - 1 ? 2 : 0), w === null ? 0 : y - w); return [t0 + d, y]; }, [X + 9 * Q + 1.1, null]); const pk = 36 + mod(g, 12) + (mod(g, 12) < 2 ? 12 : 0); pa(X, 3, pk, 0.8); pa(X + 9 * Q, 3, pk, 0.6); sl(Math.max(0, vor('schwell', X)), 4, 'schwell', 0.42); sl(X, 4, 'gran', 0.6); sl(X, 4, 'offen', 0.4); sl(X + 9 * Q, 4, 'granleise', 0.5); return B.fertig(ende, 'weite', 0.34, 4);
   },
   /** Das Mühlrad dreht sich wieder: Die Welle ächzt, Schaufel um Schaufel kommt es in Schwung, dann läuft es rund */
   rad_dreht(B, g, F) {

@@ -118,7 +118,7 @@ Gemessen am Ausgang der App (LUFS, 30 s):
 | `steinbruch` | −27 | −33 | −43 | 170 m |
 | `brunnen_leer` | −25 | −32 | −62 | 45 m |
 | `riff` (nur unter Wasser) | −32 | −37 | −53 | 55 m |
-| `tangfeld` (nur unter Wasser) | −27 | −32 | −58 | 45 m |
+| `tangfeld` (nur unter Wasser) | −32 | −37 | −63 | 45 m |
 
 ## Die Unterwelt
 
