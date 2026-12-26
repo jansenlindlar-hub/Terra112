@@ -13,7 +13,7 @@ import { Sky } from './sky.js';
 import { SkyLut } from './atmos/sky-lut.js';
 import { Clouds } from './clouds/clouds.js';
 import { PostFX } from './post.js';
-import { Vorwaermer } from './vorwaermen.js';
+import { Vorwaermer, nachzug } from './vorwaermen.js';
 import { BEWUCHS, TIERS, TOUCH_HIGH, isTouchDevice, detectTier, ResolutionGovernor } from '../core/quality.js';
 import { bus } from '../core/events.js';
 import { atmo } from './atmosphere.js';
@@ -271,7 +271,7 @@ export class Engine {
     // Füllt der Auftakt den Schirm, sieht dieses Bild niemand: nur vorwärmen (vorwaermen.js). Erst wenn sein Licht alles überstrahlt,
     // wird ganz gezeichnet; bis der Vorhang fällt, haben sich Schatten, Belichtung und Bildgedächtnis gesetzt
     if (A?.deckt && !A.hand && A.hell < 0.55) { (this.vor || (this.vor = new Vorwaermer(this))).schritt(p); return; }
-    if (this.vor) { this.vor.ende(); this.vor = null; this.cut(); this._shadowDirty = this._envDirty = true; this._envAge = 99; }
+    if (this.vor) { const rest = this.vor.ende(); this.vor = null; nachzug(this, rest); this.cut(); this._shadowDirty = this._envDirty = true; this._envAge = 99; }
     this._frame++;
     this._updateEnvironment(p.dt || 0.016);
     this._updateShadow(p.focus, p.lightDir, p.shadowExtent ?? 260);

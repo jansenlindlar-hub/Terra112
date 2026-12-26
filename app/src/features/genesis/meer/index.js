@@ -34,8 +34,8 @@ const VOR = (r, m) => { m.alle = m.count; m.count = min(m.count, m.nah); }, NACH
 export class Meer {
   /** @param {object} o { engine, scene, h: (x, z) → Höhe, roh: dieselbe ohne ebene Plätze, sea, start: Ankunft, frei } */
   constructor({ engine, scene, h, roh = h, sea = 0, start = { x: 0, z: 0 }, frei = null }) {
-    this.engine = engine; this.h = h; this.roh = roh; this.sea = sea; this.start = start; this.freiAn = frei; this.gruppe = new THREE.Group(); scene.add(this.gruppe); this.stoff = riffStoff(); this.ton = { value: Array.from({ length: 8 }, () => new THREE.Vector3(0.5, 0.5, 0.5)) };
-    const q = engine.level === 'low' ? 0.5 : engine.level === 'high' ? 1.15 : 1; this.menge = q; this.S = []; for (const s of SORTEN) for (let i = 0; i < s.dicht; i++) this.S.push({ s, i, nah: null, grob: null, n: 0, g: 0 }); this.fern = null; this.gras = null; this.felder = new Map(); this.wiesen = new Map(); this.werke = new Map(); this.roheWerke = new Map(); this.nr = 0; this.wartet = []; this.taucher = null; this.unten = false; this._at = new THREE.Vector3(1e9, 0, 0); this._d = new THREE.Vector3(); this._vor = new THREE.Vector3(); this._f = new THREE.Frustum(); this._m = new THREE.Matrix4(); this._k = new THREE.Sphere(); this.stats = { stoecke: 0, gras: 0, tris: 0 }; this.t = 0; this.schmutzig = true;
+    this.engine = engine; this.h = h; this.roh = roh; this.sea = sea; this.start = start; this.freiAn = frei; this.gruppe = new THREE.Group(); this.gruppe.visible = false; scene.add(this.gruppe); this.stoff = riffStoff(); this.ton = { value: Array.from({ length: 8 }, () => new THREE.Vector3(0.5, 0.5, 0.5)) };
+    const q = engine.level === 'low' ? 0.5 : engine.level === 'high' ? 1.15 : 1; this.menge = q; this.S = []; for (const s of SORTEN) for (let i = 0; i < s.dicht; i++) this.S.push({ s, i, nah: null, grob: null, n: 0, g: 0 }); this.fern = null; this.gras = null; this.felder = new Map(); this.wiesen = new Map(); this.werke = new Map(); this.roheWerke = new Map(); this.nr = 0; this.wartet = []; this.taucher = null; this.unten = false; this._at = new THREE.Vector3(1e9, 0, 0); this._d = new THREE.Vector3(); this._vor = new THREE.Vector3(); this._f = new THREE.Frustum(); this._m = new THREE.Matrix4(); this._k = new THREE.Sphere(); this.stats = { stoecke: 0, gras: 0, tris: 0 }; this.t = 0; this.fehlen = 0; this.schmutzig = true;
   }
 
   // ───────────────────────────────────────────────────────────── Neuer Stand ──
@@ -76,10 +76,12 @@ export class Meer {
   _geo(r) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(r.n, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(r.c, 4, true)); g.setAttribute('aW', new THREE.BufferAttribute(r.w, 4, true)); g.setIndex(new THREE.BufferAttribute(r.i, 1)); return g; }
   _inst(r, n, alt, schatten = false) {
     const m = new THREE.InstancedMesh(this._geo(r), this.stoff, max(1, n)); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max(1, n) * 3), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.receiveShadow = true; m.max = n; m.nah = 0; m.tris = r.i.length / 3; m.rad = r.rad; m.hoch = r.hoch; if (schatten) { m.castShadow = true; m.onBeforeShadow = VOR; m.onAfterShadow = NACH; }
-    if (alt) { this.gruppe.remove(alt); alt.geometry.dispose(); alt.dispose(); } this.gruppe.add(m); if (!this._warm) { this._warm = true; voraus(this.engine, m); } return m;
+    if (alt) { this.gruppe.remove(alt); alt.geometry.dispose(); alt.dispose(); } this.gruppe.add(m); if (!this._warm) { this._warm = true; this._bereite([m, new THREE.Mesh(m.geometry, this.stoff)]); } return m;
   }
+  /** Übersetzt die Schattierer dieser Netze nebenher. Solange noch einer fehlt, bleibt das Meer unsichtbar, statt das Bild anzuhalten (ein Bauwerk ist kein Schwarm gleicher Stücke und braucht seinen eigenen) */
+  _bereite(L) { for (const m of L) { const p = voraus(this.engine, m); if (p) { this.fehlen++; p.finally(() => { this.fehlen--; }); } } }
   _netz(name, r) {
-    const T = (this.tiere ||= new Tiere({ engine: this.engine, gruppe: this.gruppe, h: this.h, sea: this.sea, orte: this.o, ton: this.ton })), q = this.menge; if (['fisch', 'qualle', 'rochen', 'schildkroete', 'wal'].includes(name)) { T.netz(name, r); const m = { fisch: T.fische, qualle: T.qualle }[name]?.m; if (m) voraus(this.engine, m); return; }
+    const T = (this.tiere ||= new Tiere({ engine: this.engine, gruppe: this.gruppe, h: this.h, sea: this.sea, orte: this.o, ton: this.ton })), q = this.menge; if (['fisch', 'qualle', 'rochen', 'schildkroete', 'wal'].includes(name)) { T.netz(name, r); const m = { fisch: T.fische, qualle: T.qualle }[name]?.m; if (m) this._bereite([m]); return; }
     if (name === 'fern') { this.fern = this._inst(r, round(SORTEN[STOCK].max[2] * q), this.fern); return; } if (name === 'gras') { this.gras = this._inst(r, round(GRAS_MAX * q), this.gras); return; }
     const [, sorte, nr, f] = /^([a-z]+?)(\d?)(F?)$/.exec(name), S = this.S.find((x) => x.s.name === sorte && x.i === Number(nr || 0)); if (!S) return; if (sorte === 'brocken') { S.nah = this._inst(r, round(S.s.max[2] * q), S.nah, true); return; } const k = f ? 'grob' : 'nah'; S[k] = this._inst(r, round(S.s.max[f ? 1 : 0] * q), S[k], sorte === 'stock');
   }
@@ -111,7 +113,7 @@ export class Meer {
     if (!this.o) return; this.t += dt; if (!globalThis.__auftakt?.deckt || eilig) this._hole(); if (this._riese && this.tiere?.fische) { const a = this._riese; this._riese = null; this.tiere.netz('riese', erfunden(a)); }
     const neu = this.o.suche(eilig ? 5 : 0.8); if (neu.length) this.nachOrt?.(neu); const p = this.taucher, unter = atmo.uDive.value.x > 0.5, T = meerU.uTaucher.value; this.unten = unter; if (p) T.set(p.pos.x, p.pos.y + 0.4 * p.hoehe, p.pos.z, 0.9 + 0.55 * p.hoehe); else T.set(0, -1e4, 0, 1);
     // Fern vom Wasser ist nichts davon zu sehen
-    const c = cam.position, hoch = c.y - this.sea, an = hoch < 75 && (unter || this._wasserNah(c)); this.gruppe.visible = an; if (!an) return; cam.getWorldDirection(this._d);
+    const c = cam.position, hoch = c.y - this.sea, an = hoch < 75 && (unter || this._wasserNah(c)); this.gruppe.visible = an && !this.fehlen; if (!an) return; cam.getWorldDirection(this._d);
     this._baue(c, eilig ? 9 : 1.4); this._werke(c); if (this.tiere) this.tiere.update(dt, { P: p?.pos || c, H: p?.hoehe || 1.8, V: p?.vel || STILL, cam, blick: Math.atan2(this._d.x, -this._d.z), unten: unter, dunkel: atmo.uNight.value });
     if (this.schmutzig || this._at.distanceTo(c) > 0.9 || this._vor.dot(this._d) < 0.9965) { this.schmutzig = false; this._at.copy(c); this._vor.copy(this._d); this._sammle(cam, unter); }
   }
