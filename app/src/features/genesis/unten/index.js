@@ -16,6 +16,7 @@ import { GEFALLEN, PROTOKOLLE } from './worte.js';
 import { Netz, klemm } from './netz.js';
 import { Bau, voraus } from './bau.js';
 import { vorratDa } from './vorrat.js';
+import { releaseGroundLibrary } from '../../../render/materials/ground-library.js';
 import { HAUS_0 } from './haus.js';
 import { ARTEN, Jaeger } from './jaeger.js';
 import { Regie } from './regie.js';
@@ -37,7 +38,7 @@ export class Unterwelt {
   /** @param {object} o { app, spiel, snap, x, z: wo man hinabsteigt, ebene, orte } */
   constructor({ app, spiel, snap, x, z, ebene = 0 }) {
     this.app = app; this.spiel = spiel; this.engine = app.engine; this.snap = snap; this.U = spiel.s.unten; this.t = 0; this.licht = 1; this.tarnt = false; this.still = 0; this.jaeger = []; this.dinge = []; this.zugaenge = snap.orte.map((o) => schacht(o)).filter(Boolean); this.start0 = { x, z };
-    this.himmel = this.sky = { sunAz: 0, sunAlt: -40, haze: 0, tint: [1, 1, 1], clouds: 0, decke: 0, nebel: 0, fahl: 0, tief: 1, dunkel: [0.004, 0.004, 0.005], dichte: 0.02, sat: 1, hell: 1, bluete: 0.05, rand: 0.22, drall: 0, welle: 0 }; this._netz(ebene);
+    this.himmel = this.sky = { sunAz: 0, sunAlt: -40, haze: 0, tint: [1, 1, 1], clouds: 0, decke: 0, nebel: 0, fahl: 0, tief: 1, dunkel: [0.004, 0.004, 0.005], dichte: 0.02, sat: 1, hell: 1, bluete: 0.05, rand: 0.22, drall: 0, welle: 0 }; releaseGroundLibrary(); /* die Bodenfotos der Oberwelt lägen hier nur herum (60 MB); place.js holt sie oben wieder */ this._netz(ebene);
     const N = () => this.netz, o = {}; this.h = (a, b) => N().boden(a, b) + (this.fahrt ? this.fahrt.hub(a, b) : 0);
     this.collision = { ground: this.h, hasDetail: () => true, isWater: () => false, deckAt: () => NIE, roofAt: () => NIE, insideBuilding: (a, b, y) => { N().schnitt(a, b, o); return o.d < 0.12 || y > o.oben - 0.22 || this.bau.mauer(a, b, y); }, pushOut: (p, r) => { const a = N().schieb(p, Math.min(this.platz, r + 0.35)), b = this.bau.stoss(p, r); return a || b; }, resolve: (p, r) => { const b = this.bau.stoss(p, r); return N().schieb(p, Math.min(this.platz, r + 0.35)) || b; }, addTile() {}, removeTile() {}, clear() {}, setSolids() {} }; this.platz = 0.75;
     this.tiles = { near: new Map(), far: new Map(), lamps: { count: 0 }, roadsVersion: -8, failed: 0, own: true, props: { update() {}, spotsNear: () => [], posters: [] }, get progress() { return 1; }, counts: { near: 0, far: 0, pending: 0, withStructures: 0 }, reset() {}, update() {}, lightAt: (a, b, q = {}) => Object.assign(q, { lamp: 0, sky: 0, white: 0 }), oceanDistance: () => Infinity, treeTop: () => NIE, surfaceAt: () => 'rock', _grassAt: () => 0 };
@@ -97,8 +98,8 @@ export class Unterwelt {
   /** Worauf steht man hier? Danach färbt sich der Krake, wenn er stillsitzt: Schicht im Vorrat, Meter je Kachel, Tönung (Farbe² · ton · 2), Bodenhöhe */
   grund(x, z) {
     const q = (this._gr ||= { ton: [0.5, 0.5, 0.5] }), U = this.bau.U, d = this.bau.wo(x, z), e = this.netz.e; q.tFa = U.tFa.value; q.tFo = U.tFo.value;
-    if (d?.r) { const T = d.H.h.dinge.find((t) => { if (t.g !== 'teppich' || t.raum !== d.r.id) return false; const c = Math.cos(t.d), s = Math.sin(t.d), a = x - t.x, b = z - t.z; return Math.abs(a * c - b * s) < t.w[0] && Math.abs(a * s + b * c) < t.w[1]; }), f = T ? T.f : BODENTON[d.r.stil.boden] || [0.5, 0.5, 0.5]; q.lage = T ? LAGE.stoff : LAGE[d.r.stil.boden] ?? 6; q.weite = WEITE[q.lage]; q.grau = 0.26; for (let i = 0; i < 3; i++) q.ton[i] = 1.7 * f[i] * f[i]; q.y = d.H.y; q.art = T ? 'teppich' : d.r.stil.boden; return q; }
-    q.lage = U.uLage.value.z; q.weite = U.uWeite.value.z; q.grau = 0; const f = [[0.5, 0.45, 0.39], [0.39, 0.43, 0.49], [0.56, 0.32, 0.31]][e]; for (let i = 0; i < 3; i++) q.ton[i] = f[i]; q.y = this.netz.boden(x, z); q.art = 'erde'; return q;
+    if (d?.r) { const T = d.H.h.dinge.find((t) => { if (t.g !== 'teppich' || t.raum !== d.r.id) return false; const c = Math.cos(t.d), s = Math.sin(t.d), a = x - t.x, b = z - t.z; return Math.abs(a * c - b * s) < t.w[0] && Math.abs(a * s + b * c) < t.w[1]; }), f = T ? T.f : BODENTON[d.r.stil.boden] || [0.5, 0.5, 0.5]; q.lage = T ? LAGE.stoff : LAGE[d.r.stil.boden] ?? 6; q.weite = WEITE[q.lage]; q.lage = Math.max(0, U.uPl.value[q.lage]); q.grau = 0.26; for (let i = 0; i < 3; i++) q.ton[i] = 1.7 * f[i] * f[i]; q.y = d.H.y; q.art = T ? 'teppich' : d.r.stil.boden; return q; }
+    q.lage = Math.max(0, U.uPl.value[U.uLage.value.z]); q.weite = U.uWeite.value.z; q.grau = 0; const f = [[0.5, 0.45, 0.39], [0.39, 0.43, 0.49], [0.56, 0.32, 0.31]][e]; for (let i = 0; i < 3; i++) q.ton[i] = f[i]; q.y = this.netz.boden(x, z); q.art = 'erde'; return q;
   }
   update(dt, cam, wind, hurry = false) { this.bau.update(dt, hurry ? this.start : this.app.player.pos, hurry ? 16 : 2.6); }
 

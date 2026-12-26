@@ -283,8 +283,20 @@ export class Globe {
 
   render() { this.gezeichnet = true; this.engine.renderScene(this.scene, this.camera, { look: this.look }); }
 
-  /** Nach dem Auftakt wurde der Globus noch nie gezeichnet: seine Schattierer nebenher übersetzen, damit der erste Blick nicht hakt */
+  /** Die Aufnahmen von Erde und Milchstraße, soweit geladen */
+  get bilder() { const u = this.uniforms; return [u.tLand.value, u.tDay.value, u.tAux1.value, u.tAux2.value, this.sky.uniforms.tSky.value].filter((t) => t?.image); }
+  /**
+   * In einer eigenen Welt (features/genesis) sieht man die Erde nicht, auch nicht aus der Höhe: Ihre Aufnahmen geben den Grafikspeicher her, 50 MB. Die Bilder selbst bleiben im Speicher des
+   * Browsers; braucht sie jemand unerwartet doch, lädt three sie von selbst wieder hoch
+   */
+  ruhe() { for (const t of this.bilder) t.dispose(); }
+
+  /**
+   * Hinter dem Schleier, bevor man zum Globus zurückkehrt: die Aufnahmen wieder hochladen, eine je Bild. Und wurde er nach dem Auftakt noch nie gezeichnet, seine Schattierer nebenher übersetzen,
+   * damit der erste Blick nicht hakt
+   */
   async waerme() {
+    for (const t of this.bilder) { this.engine.renderer.initTexture(t); await new Promise((ja) => setTimeout(ja, 0)); }
     if (this.gezeichnet) return; const e = this.engine, r = e.renderer, war = r.getRenderTarget();
     try { r.setRenderTarget(e.usePost ? e.post.scene : null); const f = r.compileAsync(this.scene, this.camera); r.setRenderTarget(war); await Promise.race([f, new Promise((ja) => setTimeout(ja, 2500))]); } catch { r.setRenderTarget(war); }
   }

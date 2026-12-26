@@ -244,6 +244,15 @@ export class Engine {
     light.target.updateMatrixWorld();
   }
 
+  /**
+   * Braucht eine Weile niemand Schatten der Sonne – unter der Erde, unter dichten Wolken –, geben die beiden Karten ihren Speicher her (auf dem Telefon 40 MB) und
+   * sind so lange vier Punkte groß. Zahl und Art der Lichter bleiben gleich, also muss kein Schattierer neu übersetzt werden.
+   */
+  _schattenkarten(noetig, dt) {
+    this._ohneSchatten = noetig ? 0 : (this._ohneSchatten || 0) + dt; if (!noetig && this._ohneSchatten < 4) return;
+    for (const [l, n] of [[this.sunLight, this.tier.shadows], [this.nearLight, this.tier.nearShadows]]) { const s = noetig ? n : 4; if (!n || !l.castShadow || !l.shadow.map || l.shadow.map.width === s) continue; l.shadow.map.dispose(); l.shadow.mapSize.set(s, s); l.shadow.map = shadowTarget(this.renderer, s); if (noetig) this._shadowDirty = true; }
+  }
+
   _updateShadow(focus, lightDir, extent) {
     this._placeShadow(this.sunLight, this.tier.shadows, focus, lightDir, extent, 2000);
   }
@@ -276,6 +285,7 @@ export class Engine {
     this._updateEnvironment(p.dt || 0.016);
     this._updateShadow(p.focus, p.lightDir, p.shadowExtent ?? 260);
     const wantShadow = this.tier.shadows > 0 && (p.shadowStrength ?? 1) > 0.02;
+    if (this.tier.shadows > 0) this._schattenkarten(wantShadow, p.dt || 0.016);
 
     cam.near = atmo.uDive.value.x > 0 ? 0.2 : Math.max(0.35, Math.min((p.agl || 0) * 0.01, 12));          // beim Tauchen hängt der Spiegel nur 36 cm über dem Auge (world/dive.js): Am oberen Bildrand schnitte ihn sonst die nahe Ebene weg
     cam.far = p.far || 400000;   // aus großer Höhe reicht der Blick bis zum Horizont der Erdkugel

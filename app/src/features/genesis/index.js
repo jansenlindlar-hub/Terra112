@@ -70,6 +70,7 @@ export class Genesis {
     document.body.dataset.own = '1'; app.ui.menu.tab = 'genesis';
     this.place = new OwnPlace({ engine: app.engine, snap: s }); if (this.ankunft && this.place.h(this.ankunft[0], this.ankunft[1]) > (s.land.sea || 0) + 0.4) this.place._start = { x: this.ankunft[0], z: this.ankunft[1] };
     app.avatars.setGestalt('wesen');       // in dieser Welt ist man kein Mensch, sondern das gewählte Wesen
+    app.globe.ruhe();
     app.world.enterOwn(this.place); app.world.env.timeOffset = 0; this.spiel.betritt(this.place);
     app._loadingSince = performance.now(); app.state = 'loading';
     this.sound?.stop(); this.sound = app.sound.ctx ? new OwnSound(app.sound, s, { sprache: getLanguage, ...(await this.sammler.fuerKlang()) }) : null; this.sammler.klang = this.sound; this.sound?.musikRegler(app.settings.musikAus ? 0 : app.settings.musik ?? 1); app.sound.hush = true;

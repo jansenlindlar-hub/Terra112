@@ -3,6 +3,7 @@
 // den Flur, wie ihr Licht durch die Öffnung passt. Die wichtigste Lampe wirft selbst Schatten, auch wenn sie schwingt.
 
 import * as THREE from '../../../../vendor/three.min.js';
+import { NLAGEN } from './lagen.js';
 
 export const NL = 8, NK = 5, NT = 3;                                                        // Lampen, Schattenkörper, Türen je Lampe
 
@@ -60,9 +61,11 @@ export const LICHT = /* glsl */ `${LICHT_KERN}
 vec3 biege(vec3 G, vec2 n, vec2 u, vec3 w) { vec3 dx = dFdx(w), dy = dFdy(w); vec2 ux = dFdx(u), uy = dFdy(u); vec3 a = cross(dy, G), b = cross(G, dx), T = a * ux.x + b * uy.x, B = a * ux.y + b * uy.y; float k = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-14)); return normalize(G + (T * n.x + B * n.y) * k); }
 /** Dreht die Normale zum Betrachter, wenn man eine dünne Fläche von hinten sieht (ohne sich auf den Umlaufsinn zu verlassen) */
 vec3 zuMir(vec3 G, vec3 V, vec3 w) { vec3 g = normalize(cross(dFdx(w), dFdy(w))); if (dot(g, V) < 0.0) g = -g; return dot(G, g) < 0.0 ? -G : G; }
+/** Auf welchem Platz des Bildstapels liegt eine Oberfläche (vorrat.js)? Was noch unterwegs ist, borgt sich so lange den ersten */
+uniform float uPl[${NLAGEN}]; float platz(float m) { return max(uPl[int(m + 0.5)], 0.0); }
 /** Eine Oberfläche von drei Seiten auflegen. lage: Schicht, weite: Meter je Kachel → al, tief, rauh, ab (Neigung im Raum) */
 void dreiseitig(vec3 w, vec3 G, vec3 V, float lage, float weite, float par, float staerke, out vec3 al, out float tief, out float rauh, out vec3 ab, out float hoch) {
-  vec3 P = w / weite, bl = pow(abs(G), vec3(6.0)); bl /= bl.x + bl.y + bl.z; vec2 ux = P.zy + vec2(0.17, 0.0), uy = P.xz, uz = P.xy + vec2(0.61, 0.33); vec3 sg = vec3(G.x < 0.0 ? -1.0 : 1.0, 1.0, G.z > 0.0 ? 1.0 : -1.0); ux.x *= -sg.x; uz.x *= sg.z; ux.y = -ux.y; uz.y = -uz.y; vec2 ax = dFdx(ux), bx = dFdy(ux), ay = dFdx(uy), by = dFdy(uy), az = dFdx(uz), bz = dFdy(uz);
+  lage = platz(lage); vec3 P = w / weite, bl = pow(abs(G), vec3(6.0)); bl /= bl.x + bl.y + bl.z; vec2 ux = P.zy + vec2(0.17, 0.0), uy = P.xz, uz = P.xy + vec2(0.61, 0.33); vec3 sg = vec3(G.x < 0.0 ? -1.0 : 1.0, 1.0, G.z > 0.0 ? 1.0 : -1.0); ux.x *= -sg.x; uz.x *= sg.z; ux.y = -ux.y; uz.y = -uz.y; vec2 ax = dFdx(ux), bx = dFdy(ux), ay = dFdx(uy), by = dFdy(uy), az = dFdx(uz), bz = dFdy(uz);
   if (par > 0.0) { float k = par / weite; if (bl.x > 0.12) ux += (textureGrad(tFo, vec3(ux, lage), ax, bx).a - 0.6) * k * vec2(-sg.x * V.z, -V.y); if (bl.y > 0.12) uy += (textureGrad(tFo, vec3(uy, lage), ay, by).a - 0.6) * k * V.xz; if (bl.z > 0.12) uz += (textureGrad(tFo, vec3(uz, lage), az, bz).a - 0.6) * k * vec2(sg.z * V.x, -V.y); }
   vec4 a = vec4(0.5), b = a, c = a, A = vec4(0.0), B = A, C = A; if (bl.x > 0.02) { a = textureGrad(tFo, vec3(ux, lage), ax, bx); A = textureGrad(tFa, vec3(ux, lage), ax, bx); } if (bl.y > 0.02) { b = textureGrad(tFo, vec3(uy, lage), ay, by); B = textureGrad(tFa, vec3(uy, lage), ay, by); } if (bl.z > 0.02) { c = textureGrad(tFo, vec3(uz, lage), az, bz); C = textureGrad(tFa, vec3(uz, lage), az, bz); }
   vec3 hh = bl * (0.3 + vec3(a.a, b.a, c.a)); float mx = max(hh.x, max(hh.y, hh.z)) - 0.1; hh = max(hh - mx, 0.0); hh /= hh.x + hh.y + hh.z; vec4 fa = A * hh.x + B * hh.y + C * hh.z; al = FARB_LIN(fa.rgb); tief = fa.a; rauh = a.b * hh.x + b.b * hh.y + c.b * hh.z; hoch = a.a * hh.x + b.a * hh.y + c.a * hh.z; vec2 na = a.xy * 2.0 - 1.0, nb = b.xy * 2.0 - 1.0, nc = c.xy * 2.0 - 1.0; ab = (vec3(0.0, -na.y, -sg.x * na.x) * hh.x + vec3(nb.x, 0.0, nb.y) * hh.y + vec3(sg.z * nc.x, -nc.y, 0.0) * hh.z) * staerke; }

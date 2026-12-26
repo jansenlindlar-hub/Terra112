@@ -1,8 +1,11 @@
 // Vorrat der Unterwelt: eingescannte Oberflächen (Fels, Mauerwerk, Dielen, Rost …), Möbel und Museumsstatuen aus
-// assets/library/unten. Alles liegt in vier Bildstapeln und einer Punktdatei; geladen wird es beim ersten Abstieg,
-// Schicht für Schicht neben dem laufenden Bild, und einige Zeit nach dem Aufstieg wieder freigegeben.
+// assets/library/unten. Je Oberfläche zwei Bilder: Farbe (Farbe · Verdeckung) und Form (Neigung x, y · Rauheit · Höhe).
 //
-// Je Oberfläche zwei Schichten: Farbe (Farbe · Verdeckung) und Form (Neigung x, y · Rauheit · Höhe).
+// Auf der Grafikkarte liegt nur, was gerade vorkommt. Alles zusammen wären auf dem Telefon 180 MB, und eine Höhle im Kalk braucht
+// davon drei Gesteine und kein einziges Möbel. Darum hat jede Lage erst dann einen Platz im Bildstapel, wenn etwas daraus gebaut ist: bau.js
+// meldet, welche Oberflächen in seinen Netzen stehen (brauche) und welche Möbel ein Haus aufstellt (miete). Welche Lage auf welchem Platz
+// liegt, steht in einer kleinen Tafel, die der Schattierer liest (licht.js, platz). Reichen die Plätze nicht, entsteht ein größerer Stapel, und die
+// Grafikkarte trägt die Bilder selbst hinüber. Verlässt man die Tiefe, ist alles sofort wieder frei: Oben wird der Speicher gebraucht.
 
 import * as THREE from '../../../../vendor/three.min.js';
 import { loadFiles, getItem, fileUrl } from '../../../library/library.js';
@@ -10,28 +13,94 @@ import { makeArray, nextFrame } from '../../../render/materials/city-library.js'
 import { LAGE, WEITE, NLAGEN } from './lagen.js';
 
 export { LAGE, WEITE, NLAGEN };
+/** So viele Bilder haben die Möbel (moebel.json) */
+export const NMOEBEL = 32;
+/** Was beim Betreten schon da sein muss. In den Höhlen im Kalk stehen keine Häuser: Wand, Decke und Boden genügen, der Rest kommt, wenn etwas daraus gebaut ist */
+export const KALK = { lagen: [LAGE.fels2, LAGE.fels, LAGE.erde], moebel: false }, ALLES = { lagen: Object.values(LAGE), moebel: true };
 
-const leer = (w) => { const t = new THREE.DataArrayTexture(new Uint8Array([...w, ...w]), 1, 1, 2); t.needsUpdate = true; return t; };
-let P = null, da = null, frist = 0;
+const NAME = Object.fromEntries(Object.entries(LAGE).map(([k, v]) => [v, k])), leer = (w) => { const t = new THREE.DataArrayTexture(new Uint8Array([...w, ...w]), 1, 1, 2); t.needsUpdate = true; return t; };
 async function flaeche(quelle) { const b = quelle instanceof Blob ? quelle : await fetch(quelle).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }); if (typeof createImageBitmap === 'function') { try { return await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { /* ältere Browser: über ein Bild */ } } return new Promise((ja, nein) => { const m = new Image(), u = URL.createObjectURL(b); m.onload = () => { URL.revokeObjectURL(u); ja(m); }; m.onerror = () => { URL.revokeObjectURL(u); nein(new Error('Bild')); }; m.src = u; }); }
 
-async function lade(renderer, stufe) {
-  const M = await loadFiles('unten'); if (!M) throw new Error('Vorrat fehlt'); const S = stufe === 'high' ? 1024 : stufe === 'medium' ? 768 : 384, B = stufe === 'low' ? 256 : 512, gl = renderer.getContext(), st = renderer.state, an = Math.min(6, renderer.capabilities.getMaxAnisotropy());
-  const malbrett = (s) => { const c = document.createElement('canvas'); c.width = c.height = s; return c.getContext('2d', { willReadFrequently: true }); }, Z = malbrett(S), Y = malbrett(B), lies = (g, s, m, x = null, w = 0) => { g.clearRect(0, 0, s, s); if (x === null) g.drawImage(m, 0, 0, s, s); else g.drawImage(m, x[0], x[1], w, w, 0, 0, s, s); return g.getImageData(0, 0, s, s).data; };
-  const setz = (t, i, s, d) => { st.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture); const q = st.pixelStorei ? (a, b) => st.pixelStorei(a, b) : (a, b) => gl.pixelStorei(a, b); q(gl.UNPACK_FLIP_Y_WEBGL, false); q(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); q(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); q(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, s, s, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); st.unbindTexture(); };
-  const dazu = (T, F, i, s, c, f, h, kh, kf) => { const a = new Uint8Array(s * s * 4), b = new Uint8Array(s * s * 4); for (let k = 0; k < a.length; k += 4) { a[k] = c[k]; a[k + 1] = c[k + 1]; a[k + 2] = c[k + 2]; a[k + 3] = h[k + 1]; b[k] = f[k]; b[k + 1] = f[k + 1]; b[k + 2] = f[k + 2]; b[k + 3] = h[k]; } setz(T, i, s, a); setz(F, i, s, b); void kh; void kf; };
-  const V = { farbe: makeArray(renderer, S, NLAGEN, false, an), form: makeArray(renderer, S, NLAGEN, false, Math.min(4, an)), mFarbe: null, mForm: null, modelle: {}, groesse: S };
-  for (const id of Object.keys(LAGE)) { const [c, f, h] = await Promise.all(['c', 'f', 'h'].map((s) => flaeche(fileUrl('unten', id, s)))); const x = lies(Z, S, c), y = lies(Z, S, f), z = lies(Z, S, h); dazu(V.farbe, V.form, LAGE[id], S, x, y, z); c.close?.(); f.close?.(); h.close?.(); await nextFrame(); }
-  const meta = getItem('unten', 'moebel').meta, [liste, netz, c, f, h] = await Promise.all([fetch(fileUrl('unten', 'moebel', 'liste')).then((r) => r.json()), fetch(fileUrl('unten', 'moebel', 'netz')).then((r) => r.arrayBuffer()), ...['c', 'f', 'h'].map((s) => flaeche(fileUrl('unten', 'moebel', s)))]), n = meta.lagen, sp = meta.spalten; V.mFarbe = makeArray(renderer, B, n, false, 2); V.mForm = makeArray(renderer, B, n, false, 2);
-  for (let k = 0; k < n; k++) { const w = c.width / sp, wh = h.width / sp, q = [(k % sp) * w, Math.floor(k / sp) * w], qh = [(k % sp) * wh, Math.floor(k / sp) * wh], x = lies(Y, B, c, q, w), y = lies(Y, B, f, q, w), z = lies(Y, B, h, qh, wh); dazu(V.mFarbe, V.mForm, k, B, x, y, z); if (k % 4 === 3) await nextFrame(); } c.close?.(); f.close?.(); h.close?.();
-  for (const t of [V.farbe, V.form, V.mFarbe, V.mForm]) { st.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(t).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); st.unbindTexture(); await nextFrame(); }
-  const D = new DataView(netz), PB = liste.punkt, i0 = liste.punkte * PB, I = new Uint16Array(netz, i0, liste.zahlen); for (const [name, m] of Object.entries(liste.modelle)) { const p = new Float32Array(m.nv * 3), no = new Float32Array(m.nv * 3), u = new Float32Array(m.nv * 2), l = new Float32Array(m.nv); for (let k = 0; k < m.nv; k++) { const o = (m.v + k) * PB; for (let a = 0; a < 3; a++) { p[k * 3 + a] = m.lo[a] + (D.getUint16(o + a * 2, true) / 65535) * m.s[a]; no[k * 3 + a] = D.getInt8(o + 6 + a) / 127; } l[k] = D.getUint8(o + 9); u[k * 2] = m.ul[0] + (D.getUint16(o + 10, true) / 65535) * m.us[0]; u[k * 2 + 1] = m.ul[1] + (D.getUint16(o + 12, true) / 65535) * m.us[1]; } V.modelle[name] = { p, n: no, u, l, i: I.slice(m.i, m.i + m.ni), masse: m.s, geo: null }; }
-  return V;
+/** Zwei gleich geordnete Bildstapel, Farbe und Form, mit Plätzen statt fester Lagen */
+export class Stapel {
+  /** @param {object} o { renderer, k: Kantenlänge, n: so viele Lagen gibt es, an: Schärfe schräg gesehener Flächen, je Stapel, ersatz: Farbe und Form, solange nichts da ist } */
+  constructor({ renderer, k, n, an, ersatz }) { Object.assign(this, { renderer, k, n, an, plaetze: 0, frei: [], wer: [] }); this.platz = { value: new Float32Array(n).fill(-1) }; this.farbe = { value: leer(ersatz[0]) }; this.form = { value: leer(ersatz[1]) }; }
+  hat(i) { return this.platz.value[i] >= 0 || this.wer.includes(i); }
+  get belegt() { return this.plaetze - this.frei.length; }
+  /** Für diese Zahl von Lagen reicht der Platz danach sicher */
+  weite(zahl) {
+    if (zahl <= this.plaetze) return; const { renderer: R } = this, gl = R.getContext(), st = R.state, alt = this.plaetze, T = (t) => R.properties.get(t).__webglTexture; this.plaetze = Math.min(this.n, zahl);
+    for (const [u, a] of [[this.farbe, this.an[0]], [this.form, this.an[1]]]) {
+      const t = makeArray(R, this.k, this.plaetze, false, a); if (alt) { const f = gl.createFramebuffer(), war = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, f); st.bindTexture(gl.TEXTURE_2D_ARRAY, T(t)); for (let p = 0; p < alt; p++) { gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T(u.value), 0, p); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, p, 0, 0, this.k, this.k); } gl.bindFramebuffer(gl.READ_FRAMEBUFFER, war); gl.deleteFramebuffer(f); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); st.unbindTexture(); }
+      u.value.dispose(); u.value = t;
+    }
+    for (let p = alt; p < this.plaetze; p++) this.frei.push(p);
+  }
+  /** Legt die beiden Bilder einer Lage ab. Zu sehen ist sie erst nach fertig() */
+  lege(i, farbe, form) {
+    if (!this.frei.length) this.weite(this.plaetze + 1); const p = this.frei.shift(), { renderer: R, k } = this, gl = R.getContext(), st = R.state, q = st.pixelStorei ? (a, b) => st.pixelStorei(a, b) : (a, b) => gl.pixelStorei(a, b); this.wer[p] = i;
+    for (const [u, d] of [[this.farbe, farbe], [this.form, form]]) { st.bindTexture(gl.TEXTURE_2D_ARRAY, R.properties.get(u.value).__webglTexture); q(gl.UNPACK_FLIP_Y_WEBGL, false); q(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); q(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); q(gl.UNPACK_ALIGNMENT, 4); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, p, k, k, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); st.unbindTexture(); }
+  }
+  /** Rechnet die Verkleinerungen und trägt alles Abgelegte in die Tafel ein */
+  fertig() { const { renderer: R } = this, gl = R.getContext(); for (const u of [this.farbe, this.form]) { R.state.bindTexture(gl.TEXTURE_2D_ARRAY, R.properties.get(u.value).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); R.state.unbindTexture(); } this.wer.forEach((i, p) => { if (i !== undefined) this.platz.value[i] = p; }); }
+  /** Macht den Platz einer Lage frei, die nirgends mehr vorkommt */
+  raeume(i) { const p = this.wer.indexOf(i); if (p < 0) return; delete this.wer[p]; this.platz.value[i] = -1; this.frei.push(p); }
+  weg() { this.farbe.value.dispose(); this.form.value.dispose(); this.plaetze = 0; this.frei = []; this.wer = []; this.platz.value.fill(-1); }
 }
-/** Holt den Vorrat (einmal). @returns {Promise<object>} { farbe, form, mFarbe, mForm, modelle }; fehlt er, einfarbige Ersatzstapel */
-export function vorrat(renderer, stufe = 'medium') { clearTimeout(frist); return (P ||= lade(renderer, stufe).catch((e) => { console.info('[genesis] Vorrat der Tiefe:', String(e?.message || e)); return { farbe: leer([120, 112, 104, 220]), form: leer([128, 128, 190, 128]), mFarbe: leer([90, 70, 60, 230]), mForm: leer([128, 128, 170, 0]), modelle: {}, groesse: 1 }; }).then((V) => (da = V))); }
+
+class Vorrat {
+  constructor(renderer, stufe) {
+    this.groesse = stufe === 'high' ? 1024 : stufe === 'medium' ? 768 : 384; const scharf = renderer.capabilities.getMaxAnisotropy(); this.stein = new Stapel({ renderer, k: this.groesse, n: NLAGEN, an: [Math.min(6, scharf), Math.min(4, scharf)], ersatz: [[120, 112, 104, 220], [128, 128, 190, 128]] });
+    this.moebel = new Stapel({ renderer, k: stufe === 'low' ? 256 : 512, n: NMOEBEL, an: [2, 2], ersatz: [[90, 70, 60, 230], [128, 128, 170, 0]] }); this.modelle = {}; this.zahl = {}; this.soll = new Set(); this.msoll = new Set(); this.kaputt = new Set(); this.aus = false;
+  }
+  _brett(s) { return ((this.bretter ||= {})[s] ||= (() => { const c = document.createElement('canvas'); c.width = c.height = s; return c.getContext('2d', { willReadFrequently: true }); })()); }
+  /** Farbe, Form und Höhe einer Lage zu zwei Bildern mit je vier Kanälen. x: Ausschnitt [x, y, Breite] im Bild, sonst alles */
+  _packe(S, k, B, X) { const g = this._brett(k), [c, f, h] = B.map((m, q) => { g.clearRect(0, 0, k, k); if (X) g.drawImage(m, ...X[q], X[q][2], 0, 0, k, k); else g.drawImage(m, 0, 0, k, k); return g.getImageData(0, 0, k, k).data; }), a = new Uint8Array(k * k * 4), b = new Uint8Array(k * k * 4); for (let i = 0; i < a.length; i += 4) { a[i] = c[i]; a[i + 1] = c[i + 1]; a[i + 2] = c[i + 2]; a[i + 3] = h[i + 1]; b[i] = f[i]; b[i + 1] = f[i + 1]; b[i + 2] = f[i + 2]; b[i + 3] = h[i]; } return [a, b]; }
+
+  /** Diese Oberflächen kommen vor. Was fehlt, wird nebenher geholt, eine Lage je Bild. @param {Iterable<number>} L Nummern (lagen.js) @returns {Promise<void>} */
+  brauche(L) { for (const i of L) if (i >= 0 && i < NLAGEN && !this.stein.hat(i) && !this.kaputt.has(i)) this.soll.add(i); if (this.aus || (!this.soll.size && !this.laeuft)) return Promise.resolve(); return (this.laeuft ||= this._hole().finally(() => { this.laeuft = null; })).then(() => (this.soll.size ? this.brauche([]) : undefined)); }
+  async _hole() {
+    while (this.soll.size && !this.aus) {
+      if (this.stein.frei.length < this.soll.size) this.stein.weite(this.stein.belegt + this.soll.size); const i = this.soll.values().next().value; try { const B = await Promise.all(['c', 'f', 'h'].map((s) => flaeche(fileUrl('unten', NAME[i], s)))); if (this.aus) return; this.stein.lege(i, ...this._packe(this.stein, this.groesse, B, null)); for (const b of B) b.close?.(); } catch (e) { this.kaputt.add(i); console.info('[genesis] Oberfläche', NAME[i], String(e?.message || e)); }
+      this.soll.delete(i); await nextFrame();
+    } if (!this.aus) this.stein.fertig();
+  }
+
+  /** Ein Haus stellt diese Möbel auf. Ihre Bilder bleiben, bis gib() für jedes Haus gekommen ist und jemand den Platz braucht */
+  miete(M) { const neu = new Set(); for (const n of M) { this.zahl[n] = (this.zahl[n] || 0) + 1; for (const i of this.modelle[n]?.bilder || []) if (!this.moebel.hat(i)) neu.add(i); } for (const i of neu) this.msoll.add(i); return this._hol(); }
+  _hol() { if (this.aus || (!this.msoll.size && !this.mlaeuft)) return Promise.resolve(); return (this.mlaeuft ||= this._holeMoebel().catch((e) => { console.info('[genesis] Möbelbilder:', String(e?.message || e)); this.msoll.clear(); }).finally(() => { this.mlaeuft = null; })).then(() => this.msoll.size ? this._hol() : undefined); }
+  gib(M) { for (const n of M) if (this.zahl[n]) this.zahl[n]--; }
+  async _holeMoebel() {
+    const S = this.moebel, sp = getItem('unten', 'moebel').meta.spalten, B = await Promise.all(['c', 'f', 'h'].map((s) => flaeche(fileUrl('unten', 'moebel', s)))); while (this.msoll.size && !this.aus) {
+      const fehlt = this.msoll.size; if (S.frei.length < fehlt) { const da = new Set(Object.keys(this.zahl).filter((n) => this.zahl[n] > 0).flatMap((n) => this.modelle[n]?.bilder || [])); for (const i of S.wer.slice()) if (i !== undefined && !da.has(i) && S.frei.length < fehlt) S.raeume(i); } S.weite(S.belegt + fehlt);
+      const i = this.msoll.values().next().value; S.lege(i, ...this._packe(S, S.k, B, B.map((b) => { const w = b.width / sp; return [(i % sp) * w, Math.floor(i / sp) * w, w]; }))); this.msoll.delete(i); if (!this.msoll.size) S.fertig(); await nextFrame();
+    } for (const b of B) b.close?.();
+  }
+  /** Die Netze der Möbel; bilder: ihre Lagen im Möbelstapel. 253 und mehr sind gerechnete Stoffe (stoffe.js) */
+  async _netze() {
+    const [liste, netz] = await Promise.all([fetch(fileUrl('unten', 'moebel', 'liste')).then((r) => r.json()), fetch(fileUrl('unten', 'moebel', 'netz')).then((r) => r.arrayBuffer())]), D = new DataView(netz), PB = liste.punkt, I = new Uint16Array(netz, liste.punkte * PB, liste.zahlen);
+    for (const [name, m] of Object.entries(liste.modelle)) { const p = new Float32Array(m.nv * 3), no = new Float32Array(m.nv * 3), u = new Float32Array(m.nv * 2), l = new Float32Array(m.nv); for (let k = 0; k < m.nv; k++) { const o = (m.v + k) * PB; for (let a = 0; a < 3; a++) { p[k * 3 + a] = m.lo[a] + (D.getUint16(o + a * 2, true) / 65535) * m.s[a]; no[k * 3 + a] = D.getInt8(o + 6 + a) / 127; } l[k] = D.getUint8(o + 9); u[k * 2] = m.ul[0] + (D.getUint16(o + 10, true) / 65535) * m.us[0]; u[k * 2 + 1] = m.ul[1] + (D.getUint16(o + 12, true) / 65535) * m.us[1]; } this.modelle[name] = { p, n: no, u, l, i: I.slice(m.i, m.i + m.ni), masse: m.s, geo: null, bilder: [...new Set(l)].filter((x) => x < NMOEBEL) }; }
+  }
+  weg() { this.aus = true; this.stein.weg(); this.moebel.weg(); for (const m of Object.values(this.modelle)) m.geo?.dispose(); this.bretter = null; }
+}
+
+let P = null, da = null, frist = 0, nutzer = 0;
+async function lade(renderer, stufe, was) { if (!(await loadFiles('unten'))) throw new Error('Vorrat fehlt'); const V = new Vorrat(renderer, stufe); await Promise.all([V.brauche(was.lagen), was.moebel ? V._netze() : null]); return V; }
+/** Einfarbige Stapel, falls die Bibliothek fehlt */
+function ersatz(renderer) { const V = new Vorrat(renderer, 'low'); for (const S of [V.stein, V.moebel]) S.platz.value.fill(0); for (let i = 0; i < NLAGEN; i++) V.kaputt.add(i); return V; }
+/**
+ * Holt den Vorrat, soweit er gebraucht wird (was: KALK oder ALLES), und hält ihn drei Minuten bereit; danach muss jemand damit bauen
+ * @param {string} stufe engine.tierId, nicht level: Auch auf einem Telefon, das auf „Hoch“ zeichnet, sind die Bilder nur so groß wie auf der mittleren Stufe @returns {Promise<Vorrat>}
+ */
+export function vorrat(renderer, stufe = 'medium', was = ALLES) {
+  if (!P) { const p = (P = lade(renderer, stufe, was).catch((e) => { console.info('[genesis] Vorrat der Tiefe:', String(e?.message || e)); return ersatz(renderer); }).then((V) => { if (P === p) da = V; else V.weg(); return V; })); } vorratWeg(180000);
+  return P.then(async (V) => { await Promise.all([V.brauche(was.lagen), was.moebel && !V.kaputt.size && !Object.keys(V.modelle).length ? V._netze().catch(() => {}) : null]); return V; });
+}
 export const vorratDa = () => da;
-/** Gibt den Speicher frei, wenn eine Weile niemand mehr unten war */
-export function vorratWeg(ms = 45000) { clearTimeout(frist); frist = setTimeout(() => { if (!da) return; for (const t of [da.farbe, da.form, da.mFarbe, da.mForm]) t?.dispose(); for (const m of Object.values(da.modelle)) m.geo?.dispose(); da = null; P = null; }, ms); }
+/** Jemand baut damit (Bau): So lange bleibt er. Hört der Letzte auf, ist der Speicher gleich darauf frei */
+export function vorratAn() { nutzer++; clearTimeout(frist); }
+export function vorratAus() { nutzer = Math.max(0, nutzer - 1); vorratWeg(600); }
+/** Gibt den Speicher frei, wenn nach dieser Zeit niemand damit baut */
+export function vorratWeg(ms = 45000) { clearTimeout(frist); if (nutzer) return; frist = setTimeout(() => { if (nutzer) return; da?.weg(); da = P = null; }, ms); }
 /** Netz eines Möbels (einmal gebaut, von allen Zimmern geteilt) */
 export function moebel(name) { const m = da?.modelle[name]; if (!m) return null; if (!m.geo) { const g = (m.geo = new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(m.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m.n, 3)); g.setAttribute('aU', new THREE.BufferAttribute(m.u, 2)); g.setAttribute('aL', new THREE.BufferAttribute(m.l, 1)); g.setIndex(new THREE.BufferAttribute(m.i, 1)); g.computeBoundingSphere(); } return m.geo; }

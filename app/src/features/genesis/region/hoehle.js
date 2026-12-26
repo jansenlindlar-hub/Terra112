@@ -11,7 +11,7 @@ import { Bau } from '../unten/bau.js';
 import { Unterwelt } from '../unten/index.js';
 import { Karstnetz } from '../unten/karst.js';
 import { Untenton } from '../unten/ton.js';
-import { vorrat, vorratDa, vorratWeg } from '../unten/vorrat.js';
+import { KALK, vorrat, vorratDa, vorratWeg } from '../unten/vorrat.js';
 import { rinnenAn, spurAn } from './hoehlenplan.js';
 
 /** Richtungen, in die ein Brocken ausweicht, von geradeaus bis quer */
@@ -98,7 +98,7 @@ export class Karsthoehle extends Unterwelt {
 /** Hinein und hinaus: dunkel werden, umbauen, hell werden */
 export async function hinab(region, tor = 'tor') {
   const S = region.S, sp = S.spiel, T = sp.tiefe, { app, gen } = sp, W = S.welten.finde(region.i), plan = region.hplan; if (T.geht || !plan || !W) return false; T.geht = true; sp._redeZu(); await T._dunkel(true, 620);
-  try { await vorrat(app.engine.renderer, app.engine.level); const snap = sp.place.snap; region.halte = true; sp.raus(); const U = new Karsthoehle({ app, spiel: sp, snap, region, plan }); T.unten = gen.unten = U; sp.bauh?.hinab(U); app.world.enterOwn(U); gen.sound?.leise?.(true); const k = U.tore[tor] || U.tore.tor, n = U.netz.nachbarn(k)[0]?.[1], be = n ? Math.atan2(n.x - k.x, k.z - n.z) : 0; U.start0 = { x: k.x, z: k.z }; T._stell(k.x, k.z, U, be); await T._bereit(() => U.ready || !!U.bau.K.size, 9000); sp.L.leer(); U.bau.waerme?.(); } catch (e) { console.error('[genesis] Höhle', e); T.geht = false; T.unten = gen.unten = null; region.halte = false; await S.welten.hinein(W, { still: true }); T._dunkel(false, 400); return false; }
+  try { await vorrat(app.engine.renderer, app.engine.tierId, KALK); const snap = sp.place.snap; region.halte = true; sp.raus(); const U = new Karsthoehle({ app, spiel: sp, snap, region, plan }); T.unten = gen.unten = U; sp.bauh?.hinab(U); app.world.enterOwn(U); gen.sound?.leise?.(true); const k = U.tore[tor] || U.tore.tor, n = U.netz.nachbarn(k)[0]?.[1], be = n ? Math.atan2(n.x - k.x, k.z - n.z) : 0; U.start0 = { x: k.x, z: k.z }; T._stell(k.x, k.z, U, be); await T._bereit(() => U.ready || !!U.bau.K.size, 9000); sp.L.leer(); U.bau.waerme?.(); } catch (e) { console.error('[genesis] Höhle', e); T.geht = false; T.unten = gen.unten = null; region.halte = false; await S.welten.hinein(W, { still: true }); T._dunkel(false, 400); return false; }
   await T._dunkel(false, 900); T.geht = false; sp.titelText(region.pName('hoehle')?.[getLanguage() === 'de' ? 'de' : 'en'] || t('rgHoehle'), t('rgHoehleSub')); return true;
 }
 export async function hinauf(region, wohin) {
