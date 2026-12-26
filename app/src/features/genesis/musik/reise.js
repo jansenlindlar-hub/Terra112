@@ -14,8 +14,8 @@ import { START } from './reise_start.js';
 import { leihe } from './werkbank.js';
 import { Zeichenkasten, zeichenVon } from './zeichen.js';
 
-/** So laut im Verhältnis zu allem anderen (Stücke haben −20 LUFS); die Kamera blickt so viele Sekunden voraus; so weit schaut die Musik voraus (s); so oft schreibt sie neu (s) */
-const LAUT = 0.62, BLICK = 4.5, SICHT = 9, NEU = 3;
+/** So laut im Verhältnis zu allem anderen (Stücke haben −20 LUFS; auf einer Tour ist Musik die Hauptsache, darum mehr als in der Welt von GENESIS); die Kamera blickt so viele Sekunden voraus; so weit schaut die Musik voraus (s); so oft schreibt sie neu (s) */
+const LAUT = 0.8, BLICK = 4.5, SICHT = 9, NEU = 3;
 /** Sekunden Ruhe zwischen zwei Stücken, wenn das erste ganz verklungen ist (das dauert fünf); so lange muss eine neue Lage bestehen, bis die Musik ihr folgt; so lange klingt das alte Stück noch in das neue hinein */
 const RUHE = [0.5, 3.5], SICHER = 2, HINUEBER = 6;
 /** Fällt eine Schwelle in diese Ruhe, gehört sie ihr so viele Sekunden allein. Am Ende einer Tour beginnt so kein Stück mehr, das gleich wieder aufhört */

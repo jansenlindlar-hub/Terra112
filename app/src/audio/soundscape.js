@@ -16,6 +16,9 @@ import { ReverbBus, probeSurroundings } from './reverb.js';
 import { Ambience, placeListener } from './ambience.js';
 import { Ortsmusik } from './ortsmusik.js';
 
+/** So viel vom Fahrtwind bleibt neben der Musik einer Tour (−7 dB) */
+const FAHRTWIND = 0.45;
+
 export class Soundscape {
   constructor() {
     this.enabled = true;
@@ -27,6 +30,7 @@ export class Soundscape {
     bus.on('player:jet', (v) => { this._thrust = v; });
     bus.on('player:mode', (mode) => { if (mode === 'glide') this._ignite(); });
     bus.on('player:land', () => this.thump());
+    this.tour = false; bus.on('tour:musik', (an) => { this.tour = an; });   // eine Tour spielt ihre Musik: Der Fahrtwind tritt zurück, sonst verschwände jede leise Stelle darin
     // Ist die Figur ein Wesen aus dem Baukasten, schweigt das Triebwerk; zu hören sind Schwimmstöße und weich aufsetzende Füße
     this.wesen = 0; bus.on('gestalt', (g) => { this.wesen = g.wesen ? g.hoehe : 0; }); bus.on('wesen:stoss', (k) => this.stoss(k)); bus.on('wesen:tritt', (k) => this.tritt(k));
   }
@@ -267,7 +271,7 @@ export class Soundscape {
     }
     // Mit Aufnahmen trägt das erzeugte Rauschen nur noch den Fahrtwind am Ohr und einen Rest Regen aus der Nähe
     const beds = this.ambience?.hasBeds ? 1 : 0;
-    this.wind.g.gain.setTargetAtTime(active * (0.012 * (1 - beds) + height * 0.05 * (1 - 0.6 * beds) + fast * 0.07 + storm * 0.05 * (1 - beds)), now, 0.4);
+    this.wind.g.gain.setTargetAtTime(active * (this.tour ? FAHRTWIND : 1) * (0.012 * (1 - beds) + height * 0.05 * (1 - 0.6 * beds) + fast * 0.07 + storm * 0.05 * (1 - beds)), now, 0.4);
     this.wind.f.frequency.setTargetAtTime(320 + fast * 900 + height * 260, now, 0.5);
     this.rain.g.gain.setTargetAtTime(active * s.rain * (0.09 + storm * 0.06) * (1 - height * 0.6) * (1 - 0.7 * beds), now, 0.8);
     this.ambience?.update(dt, s, this.env);

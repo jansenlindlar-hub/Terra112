@@ -127,16 +127,17 @@ Komponiert ist nur das Gerüst: Form, Harmonie, Motive. Alle drei Sekunden schau
 von Dächern und Hügeln, steigt die Melodie, und das Orchester hebt sich ein wenig mit. Kehrt ein Thema wieder, behält es seine Schritte, und das Land rückt es nur als Ganzes, damit
 man es wiedererkennt. Der Ort bestimmt die Tonart, die Sonnenhöhe die Leiter. Ein neuer Abschnitt der Tour bekommt eine Geste ohne Terz (`schwelle`), das Ende einen Schlussakkord (`ankunft`).
 
-| gemessen vor dem Begrenzer der App | gerechnet (vorher) | Orchester |
+| Musik allein, am Ausgang der App | gerechnet (vorher) | Orchester |
 |---|---|---|
-| Lautheit Land / Luft / All | −11,5 / −11,2 / −10,7 LUFS | −20,8 / −20,5 / −20,1 LUFS |
-| Umfang der Lautstärke (LRA) | 1,1 / 0,9 / 0,9 LU | 11,1 / 11,6 / 13,0 LU |
+| Lautheit Land / Luft / All | −11,5 / −11,2 / −10,7 LUFS | −18,5 / −18,3 / −17,9 LUFS |
+| Umfang der Lautstärke (LRA) | 1,1 / 0,9 / 0,9 LU | 10,9 / 11,6 / 13,0 LU |
 | Oszillatoren | 9 | 0 |
 | Klänge zugleich, im Mittel / höchstens | 11 / 14 | 15 / 35 |
 
 - **Melodie gegen Umriss:** r = 0,58 über Land, 0,68 in der Luft (0 hieße: kein Zusammenhang). Schritte eines Themas bei der Wiederkehr r = 0,81, zwischen verschiedenen Themen 0,05.
-- **In der App** (Chrome, Tour „Gleiten“ in der Welt von GENESIS, am Ausgang): −14 LUFS mit Musik, −22 LUFS der Flugwind allein. Das `update` kostet im Mittel 0,1 ms, höchstens 6,7 ms. Ausgepackt
-  liegen 40 bis 45 MB, 16 s nach dem Ende der Tour keines mehr.
+- **Neben dem Fahrtwind** (Chrome, Tour „Gleiten“ in der Welt von GENESIS): Der Wind allein hat −21 LUFS. Solange Musik spielt, nimmt `audio/soundscape.js` ihn um 7 dB zurück (Ereignis `tour:musik`),
+  denn sonst verschwänden leise Stellen darin. Beides zusammen hatte in der ersten Minute im Mittel −15 LUFS, im Vorspiel −22, auf dem Höhepunkt −13.
+- **Kosten:** Das `update` braucht im Mittel 0,1 bis 0,2 ms, höchstens 9 ms. Ausgepackt liegen 40 bis 46 MB, 16 s nach dem Ende der Tour keines mehr.
 - **Ohne Aufnahmen** (kein Netz beim ersten Mal) spielt der frühere, gerechnete Klang (`journeys/music-synth.js`). Bei jedem Beginn wird neu gefragt.
 
 Neu züchten: `node tools/test/musik.test.mjs --reise [Sekunden je Fach] [Stücke je Fach]`.
