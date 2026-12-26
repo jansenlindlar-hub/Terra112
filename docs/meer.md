@@ -22,8 +22,9 @@ auf dem Wasser „Tauchen“, darunter „Auftauchen“; wohin man taucht, folgt
 
 `meer/grund.js` formt aus der Tiefe, die das Land dort hätte, einen Schelf mit Riffen, Rinnen und Dünen und dahinter einen Abbruch. Über Wasser und an der
 Uferlinie bleibt jede Höhe, wie sie ist. Gelände, Kollision, Bewuchs, Worker und Tests fragen dieselben Funktionen; `leben()` sagt, was wo wächst. In der Nähe liegt
-beides als Karte bereit (`relief.js` · `tTiefe`, 192 × 192 Felder zu 6 m), weiter weg rechnet die Grafikkarte selbst (`SCHELF_GLSL`, `BEWUCHS_GLSL`).
-Zwillinge auf beiden Seiten vergleicht `tools/test/meer.test.mjs`.
+beides als Karte bereit (`relief.js` · `tTiefe`, 192 × 192 Felder zu 6 m), weiter weg rechnet die Grafikkarte selbst (`SCHELF_GLSL`, `BEWUCHS_GLSL`),
+ebenso in den rund drei Sekunden, die die Karte nach einem Sprung an einen anderen Ort braucht. Zwillinge auf beiden Seiten vergleicht `tools/test/meer.test.mjs`.
+Hält das Wesen am Grund still, nimmt seine Haut dieselben Farben an (`avatar/umschau.js`).
 
 ## Das Wasser
 

@@ -52,11 +52,18 @@ float gwSchelf(vec2 p, float d) {
   float P = 6.0 + 6.0 * terraNoise(q * 0.0047 + vec2(71.3, 19.7)), E = 13.0 + 13.0 * terraNoise(q * 0.0123 + vec2(5.1, 44.9)), D = P * (1.0 - exp(-d / P)); return mix(D, d + 7.0, smoothstep(E, E + 11.0, d));
 }
 `;
-/** Grobe Fassung von leben() für die Grafikkarte: x Riff, y Seegras. Sie gilt, wo die Karte (relief.js) nicht hinreicht, damit Riffe und Wiesen aus der Luft nicht an deren Rand enden. T: Tiefe */
+/**
+ * Zwilling von leben() für die Grafikkarte: x Riff, y Wiese (Gras oder Tang). Er gilt, wo die Karte (relief.js) nicht hinreicht oder nach einem Sprung an einen
+ * anderen Ort noch gerechnet wird. T: Tiefe; darunter kommt von der Farbe des Grunds nichts mehr oben an
+ */
 export const BEWUCHS_GLSL = /* glsl */ `
 vec2 gwBewuchs(vec2 p, float T) {
-  if (T < 0.8 || T > 16.0) return vec2(0.0); vec2 q = vec2(0.8 * p.x + 0.6 * p.y + 9.0 * sin(p.y * 0.031 + 1.3 * sin(p.x * 0.017)), 0.8 * p.y - 0.6 * p.x + 9.0 * sin(p.x * 0.029 + 1.1 * sin(p.y * 0.019)));
-  float r = smoothstep(0.47, 0.6, terraNoise(q * 0.0167 + vec2(9.2, 31.4)) * 0.72 + terraNoise(q * 0.051 + vec2(2.7, 60.1)) * 0.28) * smoothstep(1.3, 2.6, T); return vec2(r, smoothstep(0.46, 0.58, terraNoise(q * 0.0213 + vec2(50.0, 8.0))) * smoothstep(0.8, 1.6, T) * (1.0 - smoothstep(8.0, 12.0, T)) * (1.0 - r));
+  if (T < 0.8 || T > 24.0) return vec2(0.0); vec2 q = vec2(0.8 * p.x + 0.6 * p.y + 9.0 * sin(p.y * 0.031 + 1.3 * sin(p.x * 0.017)), 0.8 * p.y - 0.6 * p.x + 9.0 * sin(p.x * 0.029 + 1.1 * sin(p.y * 0.019)));
+  float c = (1.0 - smoothstep(0.012, 0.055, abs(terraNoise(q * 0.0083 + vec2(3.3, 77.7)) - 0.5))) * smoothstep(2.0, 5.0, T);
+  float r = smoothstep(0.47, 0.6, terraNoise(q * 0.0167 + vec2(9.2, 31.4)) * 0.72 + terraNoise(q * 0.051 + vec2(2.7, 60.1)) * 0.28) * smoothstep(1.3, 2.6, T) * (1.0 - smoothstep(18.0, 30.0, T)) * (1.0 - c), g = 0.0;
+  if (T < 12.0) g = smoothstep(0.46, 0.58, terraNoise(q * 0.0213 + vec2(50.0, 8.0))) * smoothstep(0.8, 1.6, T) * (1.0 - smoothstep(8.0, 12.0, T)) * (1.0 - r) * (1.0 - 0.8 * c);
+  if (T > 4.0) g = max(g, smoothstep(0.5, 0.63, terraNoise(q * 0.0098 + vec2(17.0, 63.0))) * smoothstep(4.0, 6.0, T) * (1.0 - smoothstep(17.0, 23.0, T)) * (1.0 - 0.6 * r) * (1.0 - c));
+  return vec2(r, g);
 }
 `;
 

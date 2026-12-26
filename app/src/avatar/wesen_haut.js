@@ -256,8 +256,8 @@ export const GLUT = /* glsl */ `
     totalEmissiveRadiance += (sch * uMu[2].x * (0.2 * mitte + 0.34 * fr) + mix(farb, vec3(1.0), 0.35) * fr * 0.5) * himmel * 0.62 * an;
     totalEmissiveRadiance += (wLicht * uMu[2].y * (1.0 - 0.6 * wU) * uFx.w * (0.03 + 0.42 * fr) * 0.32 + farb * uFx.w * 0.16 * (1.0 - wAl.x) * (0.35 + 0.65 * nv)) * uMut.w * an; }
   if (uMu[1].y > 0.02 && wAugapfel < 0.5 && vF.x < 7.5) totalEmissiveRadiance += farb * himmel * uMu[1].y * pow(1.0 - nv, 1.6) * (0.5 + 0.7 * terraNoise(vec2(vF.z * 26.0, vU.z * 38.0)));
-  // Unter der Oberfläche tanzen Lichtkringel über die Haut (ist das Auge selbst unter Wasser, macht das schon die Luft der Welt)
-  float tw = uFx.y - vTerraWPos.y; if (tw > 0.0 && uDive.x < 0.5) { float netz = terraNet(vTerraWPos.xz * 0.55 + uSunDir.xz * tw * 0.4, uTime); diffuseColor.rgb *= 1.0 + 2.4 * netz * exp(-tw * 0.12) * clamp((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).y * 0.5 + 0.7, 0.0, 1.0); }
+  // Unter der Oberfläche tanzen Lichtkringel über die Haut (ist das Auge selbst unter Wasser oder das Wasser klar, macht das schon die Luft der Welt)
+  float tw = uFx.y - vTerraWPos.y; if (tw > 0.0 && uDive.x < 0.5 && uSee.y < 0.5) { float netz = terraNet(vTerraWPos.xz * 0.55 + uSunDir.xz * tw * 0.4, uTime); diffuseColor.rgb *= 1.0 + 2.4 * netz * exp(-tw * 0.12) * clamp((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).y * 0.5 + 0.7, 0.0, 1.0); }
   totalEmissiveRadiance += wGlut + wEigen * (0.35 + 0.65 * clamp(0.5 + 0.5 * dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0, 1.0)) * mix(0.55, 1.0, vL.y);
 }
 `;
