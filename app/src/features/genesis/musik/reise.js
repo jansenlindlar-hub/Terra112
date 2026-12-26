@@ -32,8 +32,8 @@ export class Reise {
   _frisch() { this.lage = null; this.unsicher = 0; this.u = 0; this.pause = 0; this.war = null; this.w = []; this.f = []; this.ton = null; this.hoehe = null; this.seit = null; this.wartet = 0; }
   _leihe() { if (this.leihe) return; this.leihe = leihe(this.c); this.kapelle = new Kapelle({ ctx: this.c, ziel: this.ziel, bank: this.leihe.bank }); this.kapelle.laut(LAUT * this.v); this.kasten = new Zeichenkasten({ bank: this.leihe.bank, tonart: () => ({ grund: this.stimmung?.grund ?? this.grund ?? 0, farbe: toenung(LEITERN[this.skala || 'ionisch']) }) }); this.kasten.lege(zeichenVon('reise')); }
 
-  /** Sind die Aufnahmen zu haben? Ohne Streicher und Harfe beginnt hier nichts. @returns {Promise<boolean>} */
-  async bereit(geduld = 8000) { this._leihe(); let u; const spaet = new Promise((r) => { u = setTimeout(r, geduld, null); }), L = await Promise.race([Promise.all([['harfe', 62], ['streicher', 62], ['streicher', 45]].map(([i, m]) => this.leihe.bank.ton(i, m).catch(() => null))), spaet]); clearTimeout(u); return !!L?.every((G) => G?.echt); }
+  /** Sind die Aufnahmen zu haben? Ohne Streicher und Harfe beginnt hier nichts, und die Werkbank geht gleich wieder zurück. @returns {Promise<boolean>} */
+  async bereit(geduld = 8000) { this._leihe(); let u; const spaet = new Promise((r) => { u = setTimeout(r, geduld, null); }), L = await Promise.race([Promise.all([['harfe', 62], ['streicher', 62], ['streicher', 45]].map(([i, m]) => this.leihe.bank.ton(i, m).catch(() => null))), spaet]); clearTimeout(u); const da = !!L?.every((G) => G?.echt); if (!da && !this.an) this._ab(); return da; }
 
   /** Der Ort bestimmt die Tonart und welche Stücke er hat. x: 0…1 */
   ort(x) { this.ort_ = x; this.grund = mod(4 + Math.floor(x * 12), 12); this.nr = 0; }
