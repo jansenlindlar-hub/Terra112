@@ -5,12 +5,13 @@
 // er, setzt die Melodie ein. Auch unterwegs wird gespielt, leiser und weiter weg. Dazwischen ist es wirklich still: gut ein Drittel der Zeit
 // hört man nur den Wind.
 //
-// Drei Dinge kann man von außen verlangen: Musik einer Stimmung (wunsch), ein kurzes Zeichen, dass etwas geschehen ist (zeichen), und Musik
-// ohne Pausen für eine Szene wie ein Rennen (szene).
+// Von außen kann man verlangen: Musik einer Stimmung (wunsch), ein kurzes Zeichen, dass etwas geschehen ist (zeichen), Musik ohne Pausen für
+// eine Szene wie ein Rennen (szene) und einzelne Töne für Bauwerke, die klingen (spielton).
 
 import { Werkbank } from './musik/werkbank.js';
 import { Kapelle } from './musik/kapelle.js';
 import { Komponist } from './musik/komponist.js';
+import { umfang } from './musik/instrumente.js';
 import { STIMMUNGEN } from './musik/stile.js';
 import { Raumhall } from './musik/hallweg.js';
 
@@ -22,6 +23,14 @@ const SCHLAF = new Set(['flaeche', 'bass', 'gegen', 'geste']);
 /** Sekunden Stille zwischen zwei Stücken: an einem Ort, unterwegs, nach dem Aufbruch von einem Ort */
 const PAUSE = { ort: [22, 55], weg: [30, 75], fort: [6, 14] };
 const streu = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+/** Bauwerke, die klingen. tief: Dort oder knapp darüber liegt Stufe 0; T: [Instrument, Stärke]; l: Dauer (s), ein: Ansatz, aus: Ausklang */
+const BAUTON = {
+  glocke: { tief: 56, T: [['handglocken', 0.95]], l: 3.2, ein: 0.003, aus: 0.5 }, zunge: { tief: 58, T: [['celesta', 1]], l: 1.8, ein: 0.003, aus: 0.35 }, saite: { tief: 47, T: [['harfe', 1.05]], l: 2.6, ein: 0.003, aus: 0.4 },
+  pfeife: { tief: 45, T: [['orgel', 0.8]], l: 1.5, ein: 0.16, aus: 0.22 }, tropfen: { tief: 58, T: [['tropfen', 0.75], ['vibraphon', 0.32]], l: 1.4, ein: 0.002, aus: 0.4 },
+};
+/** So weit hört man sie (m), so viele Töne zugleich, so viele bleiben ausgepackt liegen */
+const HOERWEITE = 70, TOENE_ZUGLEICH = 8, TOENE_DA = 24;
 
 export class OwnSound {
   /** @param {object} scape Soundscape der App  @param {object} snap Schnappschuss der Welt  @param {object} o { lager: { hol, leg }, laut: Musik 0…1, stand: Gedächtnis des Komponisten, neu: (stueck) => void, sprache: () => 'de' | 'en' } */
@@ -106,6 +115,18 @@ export class OwnSound {
     const c = this.c; if (c.state !== 'running') return 0; const wo = this.stumm && this.s.unten?.an ? this.s.unten.innen : this.s.master, b = await this._zeichen(art).catch(() => null); if (!b || c.state !== 'running') return 0; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = 0.9 * klemm(Number(v) || 0, 0, 1.5) * Math.sqrt(0.25 + 0.75 * this.mv); s.connect(g); g.connect(wo); this.zeichenBis = this.t + b.duration * 0.55; this.neben = klemm(neben, 0, 1); s.start(); s.onended = () => { s.disconnect(); g.disconnect(); }; return b.duration;
   }
 
+  /**
+   * Ein Ton eines klingenden Bauwerks, an seinem Ort und in der Leiter der Welt. Nur Aufnahmen: Was noch nicht geladen ist, bleibt still und ist beim nächsten Mal da.
+   * Die Musik spielt daneben weiter. @param {object} o { art: glocke | zunge | saite | pfeife | tropfen, stufe: 0 (tief) … 15, x, y, z: Ort in der Welt, v: 0…1 } @returns {boolean} erklingt er?
+   */
+  spielton({ art, stufe = 0, x = NaN, y = NaN, z = NaN, v = 0.6 } = {}) {
+    const c = this.c, B = BAUTON[art]; v = klemm(Number(v) || 0, 0, 1); if (!B || this.stumm || c.state !== 'running' || !v) return false; const ort = Number.isFinite(x + y + z), K = this.s.kopf, d = ort && K ? Math.hypot(x - K[0], y - K[1], z - K[2]) : 0; if (d > HOERWEITE) return false;
+    const n = klemm(Math.round(stufe) || 0, 0, 15), k = this.skala.length, m = B.tief + ((((this.pc - B.tief) % 12) + 12) % 12) + this.skala[n % k] + 12 * Math.floor(n / k), L = B.T.map(([i, a]) => [this._bauton(i, m), a]); if (!L[0][0]) return false; const S = (this.spieler ||= []); if (S.length >= TOENE_ZUGLEICH) S.shift().aus(); const t = c.currentTime + 0.004, g = c.createGain(), w = c.createGain(), Q = [], KN = [g, w]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.25 * v * (1 - glatt(0.7, 1, d / HOERWEITE)), t + B.ein); g.gain.setTargetAtTime(0, t + B.l * 0.6, B.aus); w.gain.value = 0.4; let a = g; if (ort && c.createPanner) { const p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 4; p.rolloffFactor = 1.1; if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z); g.connect(p); a = p; KN.push(p); } a.connect(this.s.master); a.connect(w); w.connect(this.room);
+    for (const [G, st] of L) { if (!G) continue; const s = c.createBufferSource(), h = c.createGain(); s.buffer = G.b; s.playbackRate.value = (440 * 2 ** ((G.hoehe - 69) / 12)) / G.f; if (G.e > 0) { s.loop = true; s.loopStart = G.a; s.loopEnd = G.e; } h.gain.value = st * G.v; s.connect(h); h.connect(g); s.start(t, G.von); s.stop(t + B.l * 0.6 + B.aus * 6); Q.push(s); KN.push(s, h); } const E = { aus: () => { g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, 0.03); for (const s of Q) s.stop(c.currentTime + 0.2); } }; S.push(E); let offen = Q.length; for (const s of Q) s.onended = () => { if (--offen) return; for (const q of KN) q.disconnect(); const i = S.indexOf(E); if (i >= 0) S.splice(i, 1); }; return true;
+  }
+  /** Ein ausgepackter Ton für spielton; die zuletzt gebrauchten bleiben liegen. null: wird gerade geholt */
+  _bauton(i, m) { const [u, o] = umfang(i), M = (this.bautoene ||= new Map()); while (m < u) m += 12; while (m > o) m -= 12; const k = `${i}|${m}`, da = M.get(k); if (da) { M.delete(k); M.set(k, da); return da; } if (da === undefined) { M.set(k, null); this.bank.ton(i, m).then((G) => { if (!G?.echt || this.stumm) { M.delete(k); return; } M.set(k, { ...G, hoehe: m }); for (const x of M.keys()) { if (M.size <= TOENE_DA) break; M.delete(x); } }, () => M.delete(k)); } return null; }
+
   /** Jemand singt sein Lied. wo: () => [x, y, z]. @returns {Promise<number>} Dauer in Sekunden */
   async lied(p, wo = null, sprache = 'de') { return this._singen(`${p.i}|${sprache}`, () => this.bank.lied({ p: { a: p.a, i: p.i, g: p.g, klein: p.klein ? 1 : 0, z: p.z }, skala: this.skala, grund: this.pc, sprache }), wo, 1.15); }
   /**
@@ -128,7 +149,7 @@ export class OwnSound {
   raum(was, gross = 1) { if (this.stumm) return false; return this.hall.setz(was, gross); }
 
   /** Unter der Erde schweigt die Musik der Welt und gibt ihren Speicher her; was gerade noch klingt, klingt aus */
-  leise(an) { this.stumm = an; if (an) this.hall.gib(); this.out.gain.setTargetAtTime(an ? 0 : 0.85, this.c.currentTime, an ? 0.6 : 2.5); this.wunsch_ = null; if (an) { this.kapelle.halt(1.5); this.war = null; this.frei = false; this.aufhoeren?.(); this.bank.leere(); } else this.pause = zw(5, 12); }
+  leise(an) { this.stumm = an; if (an) this.hall.gib(); this.out.gain.setTargetAtTime(an ? 0 : 0.85, this.c.currentTime, an ? 0.6 : 2.5); this.wunsch_ = null; if (an) { this.kapelle.halt(1.5); this.war = null; this.frei = false; this.aufhoeren?.(); this.bautoene?.clear(); this.bank.leere(); } else this.pause = zw(5, 12); }
 
   stop() { if (this.s.eigen === this) this.s.eigen = null; this.hall.gib(); this.out.gain.setTargetAtTime(0, this.c.currentTime, 0.8); this.stumm = true; this.aufhoeren?.(); this.kapelle.ende(); setTimeout(() => { try { this.out.disconnect(); this.room.disconnect(); } catch { /* schon weg */ } this.bank.ende(); }, 5000); }
 }

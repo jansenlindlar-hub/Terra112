@@ -20,9 +20,9 @@ from scipy import signal
 warnings.filterwarnings('ignore')
 B = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../app/assets/library/musik'))
 LANG, NUR = '-l' in sys.argv, set(sys.argv[1:]) - {'-l'}
-FREI = {'glas': 12, 'glockenspiel': 12, 'handglocken': 25, 'roehren': 25, 'chor': 12, 'choru': 12, 'tremolo': 12, 'wirbel': 35, 'pauken': 20, 'marimba': 15, 'celesta': 12, 'spiccato': 25, 'pizzicato': 25, 'psalter': 12, 'laute': 15, 'baesse': 12}   # erlaubte Verstimmung, wo der Ton schwebt oder nur kurz klingt; sonst 8
+FREI = {'glas': 12, 'glockenspiel': 12, 'handglocken': 25, 'roehren': 25, 'chor': 12, 'choru': 12, 'tremolo': 12, 'wirbel': 35, 'pauken': 20, 'marimba': 15, 'celesta': 12, 'spiccato': 25, 'pizzicato': 25, 'psalter': 12, 'laute': 15, 'baesse': 12, 'tropfen': 40}   # erlaubte Verstimmung, wo der Ton schwebt oder nur kurz klingt; sonst 8
 
-REIHEN = {'pauken': (1, 1.5, 1.98, 2.44), 'wirbel': (1, 1.5, 1.98, 2.44), 'roehren': (2, 2.97, 4.08, 5.33)}          # Teiltöne im Verhältnis zum gehörten Schlagton
+REIHEN = {'pauken': (1, 1.5, 1.98, 2.44), 'wirbel': (1, 1.5, 1.98, 2.44), 'roehren': (2, 2.97, 4.08, 5.33), 'tropfen': (1,)}          # Teiltöne im Verhältnis zum gehörten Schlagton
 
 def gewichtet(x, sr):
     k = np.tan(np.pi * 1681.974450955533 / sr); vh = 10 ** (3.999843853973347 / 20); vb = vh ** 0.4996667741545416; q = 0.7071752369554196; a = 1 + k / q + k * k
@@ -73,7 +73,7 @@ def main():
             r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'mp3', '-i', 'pipe:0', '-f', 'f32le', '-ac', str(me['k']), '-ar', str(me['sr']), '-'], input=D[o:o + n], capture_output=True).stdout; x = np.frombuffer(r, '<f4').reshape(-1, me['k']).astype(float); sr = me['sr']; name = me['namen'][j] if me.get('namen') else f'{m:.2f}'
             if len(x) < dauer * sr - 2: schlecht.append(f'{k} {name}: nur {len(x) / sr:.3f} s statt {dauer}'); continue
             l = laut(x[:int(4.5 * sr)], sr) + g; ct = float('nan'); na = wo = 0.0; hz = 440 * 2 ** ((m - 69) / 12)
-            if k in REIHEN: ct = 1200 * np.log2(schlagton(x[int((ein + 0.1) * sr):int((ein + 2.4) * sr)], sr, hz, REIHEN[k]) / hz)
+            if k in REIHEN: ct = 1200 * np.log2(schlagton(x[int((ein + (0.1 if len(REIHEN[k]) > 1 else 0)) * sr):int((ein + 2.4) * sr)], sr, hz, REIHEN[k]) / hz)
             elif m > 0: f = grundton(x[int((ein + 0.25) * sr):int((ein + 2.2) * sr)] if dauer > 1.2 else x[int((ein + 0.03) * sr):], sr, hz); ct = 1200 * np.log2(f / hz) if f == f else ct
             if b: na, wo = naht(x, sr, a, b, hz if m > 0 else 200)
             Z.append((l, ct, na, wo)); soll = -23 - (0.32 * max(0, 48 - m) if m > 0 else 0)
