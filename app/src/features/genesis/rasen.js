@@ -16,6 +16,7 @@ import { base } from '../../render/materials/common.js';
 import { bodenU, maske, wiesenfarbe } from './boden.js';
 import { BOE_GLSL, RAUSCH_GLSL, gewand, lage } from './stoff.js';
 import { wald } from './haine.js';
+import { zweigOrt } from './laub.js';
 
 const Z = 8, SCHRITT = 12, VOLL = 560, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), glatt = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, bruch = (x) => x - Math.floor(x);
 const streu = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -37,23 +38,26 @@ function bueschel(n, m, b, r, wurf = 1) {
     for (let i = 0; i <= m; i++) { const t = i / m, y = h * t * (1 - 0.13 * t * t * neig * 2), l = neig * h * t * t, x = x0 + Math.cos(c) * l, z = z0 + Math.sin(c) * l, br = i === m ? 0 : 1 - 0.55 * t * t; if (i === m) { const e = F.punkt(x, y, z, 0, 0, t, w); F.i.push(v[0], v[1], e); } else { const e = [F.punkt(x, y, z, -sx * br, -sz * br, t, w), F.punkt(x, y, z, sx * br, sz * br, t, w)]; if (v) F.i.push(v[0], v[1], e[0], v[1], e[1], e[0]); v = e; } }
   } return F.geo();
 }
-/** Blume: Stiel, Blütenblätter, Mitte. aS: Seite x, z, Teil (0 Stiel, 1 Blatt, 2 Mitte) + Lage, Winkel des Blatts */
+/**
+ * Blume: Stiel, Blütenblätter, Mitte. aS: Seite x, z, Teil (0 Stiel, 1 Blatt, 2 Mitte) + Lage, bei Blättern der Abstand von der Mittellinie. Ein Blatt ist nur ein Trapez aus zwei Dreiecken; rund
+ * schneidet es erst der Bildpunkt (BLUETE), darum braucht keine Blume mehr Ecken als ein Stern
+ */
 function blume(blaetter, fein) {
   const F = new Form(), b = 0.011; const u = F.punkt(0, 0, 0, -b, 0, 0, 0), v = F.punkt(0, 0, 0, b, 0, 0, 0), o = F.punkt(0, 1, 0, 0, 0, 0.99, 0); if (fein) F.i.push(u, v, o);
-  for (let k = 0; k < blaetter; k++) { const a = (k / blaetter) * 6.28319, w = (3.14159 / blaetter) * 0.92, L = [[0.1, 0, 0], [0.62, w, 0.6], [1, 0, 1], [0.62, -w, 0.6]].map(([r, d, t]) => F.punkt(Math.cos(a + d) * r, 0, Math.sin(a + d) * r, 0, 0, 1 + t * 0.99, a)); F.i.push(L[0], L[1], L[2], L[0], L[2], L[3]); }
+  for (let k = 0; k < blaetter; k++) { const a = (k / blaetter) * 6.28319, c = Math.cos(a), s = Math.sin(a), L = [[0.05, -0.1], [0.05, 0.1], [1.06, 0.5], [1.06, -0.5]].map(([r, q]) => F.punkt(c * r - s * q, (k & 1) * 0.025, s * r + c * q, 0, 0, 1 + (r / 1.06) * 0.99, q)); F.i.push(L[0], L[1], L[2], L[0], L[2], L[3]); }
   if (fein) { const m = F.punkt(0, 0.16, 0, 0, 0, 2.5, 0), R = []; for (let k = 0; k < 6; k++) R.push(F.punkt(Math.cos(k * 1.0472) * 0.2, 0.05, Math.sin(k * 1.0472) * 0.2, 0, 0, 2.1, 0)); for (let k = 0; k < 6; k++) F.i.push(m, R[(k + 1) % 6], R[k]); } return F.geo();
 }
-/** Farn: gebogene Wedel mit Fiedern */
-function farn(wedel, fiedern) {
+/** Farn: gebogene Wedel. Jeder ist ein Streifen mit Falte in der Mitte und trägt das Bild eines Wedels (laub.js, Kachel 7). aS.x: Stelle quer */
+function farn(wedel, glieder) {
   const F = new Form(); for (let k = 0; k < wedel; k++) {
-    const a = k * 2.399963, w = bruch(k * 0.618), l = 0.75 + 0.35 * w, hoch = 0.95 - 0.4 * bruch(k * 0.37), c = Math.cos(a), s = Math.sin(a), at = (t) => [c * l * (0.05 + 0.95 * t) * (0.55 + 0.45 * t), hoch * (1.75 * t - 1.28 * t * t), s * l * (0.05 + 0.95 * t) * (0.55 + 0.45 * t)];
-    for (let i = 0; i < fiedern; i++) { const t0 = 0.1 + (0.88 * i) / fiedern, t1 = 0.1 + (0.88 * (i + 0.92)) / fiedern, p = at(t0), q = at(t1), b = 0.29 * Math.sin(Math.PI * Math.min(1, 0.16 + 0.9 * t0)) ** 0.8 * (1 - 0.45 * t0); for (const e of [-1, 1]) { const x = -s * e * b, z = c * e * b, A = F.punkt(p[0], p[1], p[2], 0, 0, t0, w), B = F.punkt(q[0], q[1], q[2], 0, 0, t1, w), C = F.punkt(q[0] * 1.06 + x, q[1] - b * 0.22, q[2] * 1.06 + z, 0, 0, t1, w + 2); if (e > 0) F.i.push(A, C, B); else F.i.push(A, B, C); } }
+    const a = k * 2.399963, w = bruch(k * 0.618), l = 0.75 + 0.35 * w, hoch = 0.95 - 0.4 * bruch(k * 0.37), c = Math.cos(a), s = Math.sin(a), at = (t) => [c * l * (0.05 + 0.95 * t) * (0.55 + 0.45 * t), hoch * (1.75 * t - 1.28 * t * t), s * l * (0.05 + 0.95 * t) * (0.55 + 0.45 * t)]; let v = null;
+    for (let i = 0; i <= glieder; i++) { const t = i / glieder, p = at(t), b = 0.3, R = [-1, 0, 1].map((e) => F.punkt(p[0] - s * e * b, p[1] - Math.abs(e) * b * 0.3, p[2] + c * e * b, e, 0, t, w)); if (v) for (const e of [0, 1]) F.i.push(v[e], R[e], v[e + 1], v[e + 1], R[e], R[e + 1]); v = R; }
   } return F.geo();
 }
-/** Seerosen: drei Blätter auf dem Wasser, eine Blüte darüber. aS.z: 0 Blatt, 1 Blüte + Lage */
+/** Seerosen: drei Blätter auf dem Wasser, eine Blüte darüber. aS.xy: Stelle im Blatt (Halbmesser 1) oder im Blütenblatt (längs, quer), z: 0 Blatt, 1 Blüte + Lage. Rund wird beides im Bildpunkt */
 function seerose() {
-  const F = new Form(); for (const [x, z, g, w] of [[0, 0, 1, 0.3], [1.35, 0.5, 0.78, 0.7], [-0.5, 1.3, 0.62, 0.5]]) { const m = F.punkt(x, 0, z, 0, 0, 0, w), R = []; for (let k = 0; k <= 11; k++) { const a = 0.24 + (k / 11) * 5.8 + w * 9; R.push(F.punkt(x + Math.cos(a) * g, 0.025, z + Math.sin(a) * g, 0, 0, 0.8, w)); } for (let k = 0; k < 11; k++) F.i.push(m, R[k + 1], R[k]); }
-  for (let e = 0; e < 2; e++) for (let k = 0; k < 7; k++) { const a = (k / 7) * 6.28319 + e * 0.45, w = 0.3, r = 0.5 - e * 0.17, h = 0.2 + e * 0.17, c = [0.45, 0.5], a0 = F.punkt(c[0], 0.03, c[1], 0, 0, 1, a), L = F.punkt(c[0] + Math.cos(a + w) * r * 0.62, h * 0.55, c[1] + Math.sin(a + w) * r * 0.62, 0, 0, 1.5, a), S = F.punkt(c[0] + Math.cos(a) * r, h, c[1] + Math.sin(a) * r, 0, 0, 1.95, a), Q = F.punkt(c[0] + Math.cos(a - w) * r * 0.62, h * 0.55, c[1] + Math.sin(a - w) * r * 0.62, 0, 0, 1.5, a); F.i.push(a0, S, L, a0, Q, S); } return F.geo();
+  const F = new Form(); for (const [x, z, g, w] of [[0, 0, 1, 0.3], [1.35, 0.5, 0.78, 0.7], [-0.5, 1.3, 0.62, 0.5]]) { const m = F.punkt(x, 0, z, 0, 0, 0, w), R = []; for (let k = 0; k <= 9; k++) { const a = 0.24 + (k / 9) * 5.8 + w * 9, r = 1.06; R.push(F.punkt(x + Math.cos(a) * g * r, 0.027, z + Math.sin(a) * g * r, Math.cos(a) * r, Math.sin(a) * r, 0.8, w)); } for (let k = 0; k < 9; k++) F.i.push(m, R[k + 1], R[k]); }
+  for (let e = 0; e < 2; e++) for (let k = 0; k < 7; k++) { const a = (k / 7) * 6.28319 + e * 0.45, r = 0.52 - e * 0.17, h = 0.21 + e * 0.17, C = Math.cos(a), S = Math.sin(a), P = [[0.04, -0.1], [0.04, 0.1], [1.06, 0.5], [1.06, -0.5]].map(([l, q]) => F.punkt(0.45 + (C * l - S * q) * r, 0.03 + h * l * l, 0.5 + (S * l + C * q) * r, l, q, 1 + Math.min(0.95, l * 0.9), a)); F.i.push(P[0], P[2], P[1], P[0], P[3], P[2]); } return F.geo();
 }
 /** Stein: verbeulte Kugel, unten flach */
 function stein() {
@@ -65,7 +69,7 @@ function stein() {
 const KOPF = /* glsl */ `
 attribute vec4 aO, aP, aC, aS;            // Ort, Größe · Drehung, Hang x, z, Rang · Farbe, Sorte · siehe Form
 uniform vec4 uWeit, uOrtM[4]; uniform float uTime, uWind, uNight; uniform vec3 uKl[10];
-varying vec4 vF; varying float vT; vec3 gwPos;
+varying vec4 vF; varying float vT; varying vec3 vB; vec3 gwPos;
 ${RAUSCH_GLSL}${BOE_GLSL}
 float gwDa(float d, float rang) { float n = clamp(1.06 * exp(-d / uWeit.x), uWeit.y, 1.0); return smoothstep(n, n * 0.68, rang) * (1.0 - smoothstep(uWeit.z * 0.78, uWeit.z, d)); }
 vec2 gwDreh(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c + p.y * s, p.y * c - p.x * s); }
@@ -88,12 +92,12 @@ float boe = gBoe(aO.xz, uTime); vec2 wd = vec2(0.8, 0.6) * (0.08 + 0.42 * boe) *
 vec3 hang = vec3(aP.y, sqrt(max(0.05, 1.0 - aP.y * aP.y - aP.z * aP.z)), aP.z), n = normalize(vec3(wd.x * 1.4 + 0.25 * sin(aP.x * 5.0), 1.0, wd.y * 1.4 + 0.25 * cos(aP.x * 7.0)));
 if (teil < 0.5) { vec2 s = gwDreh(aS.xy, aP.x) * da; gwPos = aO.xyz + kopf * vec3(position.y * position.y, position.y, position.y * position.y) + vec3(s.x, 0.0, s.y); vF = vec4(uKl[1] * mix(0.5, 1.0, t), 0.0); }
 else { vec2 p = gwDreh(position.xz, aP.x) * gr; float r = length(position.xz), auf = teil < 1.5 ? mix(0.12, 1.25, form) * r * r : 0.0; vec3 q = vec3(p.x, 0.0, p.y) * (1.0 - 0.42 * form * r); q.y = (auf + position.y) * gr; vec3 tx = normalize(vec3(n.y, -n.x, 0.0)), tz = cross(tx, n); gwPos = aO.xyz + kopf + tx * q.x + n * q.y + tz * q.z; n = normalize(n - 0.55 * form * (tx * p.x + tz * p.y) / max(gr, 1e-3)); vF = vec4(teil < 1.5 ? aC.rgb * mix(0.62, 1.1, t) : mix(vec3(0.85, 0.62, 0.16), aC.rgb, 0.18), 1.0); }
-vec3 objectNormal = normalize(mix(hang, n, 0.6)); vT = teil < 0.5 ? t * 0.6 : 1.0;
+vec3 objectNormal = normalize(mix(hang, n, 0.6)); vT = teil < 0.5 ? t * 0.6 : 1.0; vB = teil > 0.5 && teil < 1.5 ? vec3(t * 1.0101, aS.w, 1.0 + 0.9 * fract(form * 7.0 + aP.w * 3.0)) : vec3(0.0);          // Blütenblatt: längs, quer, 1 + Gestalt
 `;
 const FARN_N = /* glsl */ `
-float gwD = length(aO.xyz - cameraPosition), da = gwDa(gwD, aP.w), h = aO.w * da, t = aS.z, rand = step(1.5, aS.w); vec3 hang = vec3(aP.y, sqrt(max(0.05, 1.0 - aP.y * aP.y - aP.z * aP.z)), aP.z);
+float gwD = length(aO.xyz - cameraPosition), da = gwDa(gwD, aP.w), h = aO.w * da, t = aS.z; vec3 hang = vec3(aP.y, sqrt(max(0.05, 1.0 - aP.y * aP.y - aP.z * aP.z)), aP.z);
 vec2 xz = gwDreh(position.xz, aP.x) * h; float boe = gBoe(aO.xz, uTime); gwPos = vec3(aO.x + xz.x, aO.y + position.y * h - (xz.x * hang.x + xz.y * hang.z) / hang.y * 0.7, aO.z + xz.y); gwPos.xz += vec2(0.8, 0.6) * (0.04 + 0.16 * boe) * t * t * h * min(uWind, 1.8); gwPos.y += 0.02 * h * sin(uTime * 1.9 + aP.x + t * 3.0) * t;
-vec3 objectNormal = normalize(hang + 0.5 * vec3(xz.x, 0.0, xz.y) / max(h, 0.05)); vF = vec4(aC.rgb * mix(0.5, 1.16, t) * mix(0.86, 1.12, rand), 0.25); vT = 0.35 + 0.65 * t;
+vec3 objectNormal = normalize(hang + 0.5 * vec3(xz.x, 0.0, xz.y) / max(h, 0.05)); vF = vec4(aC.rgb * mix(0.6, 1.3, t), 0.25); vT = 0.35 + 0.65 * t; vB = vec3(aS.x, t, 0.0);
 `;
 const STEIN_N = /* glsl */ `
 float gwD = length(aO.xyz - cameraPosition), da = gwDa(gwD, aP.w); vec3 hang = vec3(aP.y, sqrt(max(0.05, 1.0 - aP.y * aP.y - aP.z * aP.z)), aP.z), p = position; p.y *= 0.7 + 0.5 * aC.w; p.xz = gwDreh(p.xz * vec2(1.0, 0.72 + 0.5 * fract(aC.w * 7.0)), aP.x); p *= aO.w * da; gwPos = aO.xyz + p; gwPos.y -= (p.x * hang.x + p.z * hang.z) / hang.y;
@@ -101,32 +105,47 @@ vec3 objectNormal = normalize(vec3(p.x, p.y * 1.7 + 0.12 * aO.w, p.z)); float mo
 `;
 const SEE_N = /* glsl */ `
 float gwD = length(aO.xyz - cameraPosition), da = gwDa(gwD, aP.w), t = fract(aS.z), wi = sin(uTime * 0.8 + dot(aO.xz, vec2(0.7, 0.5))); vec2 xz = gwDreh(position.xz, aP.x) * aO.w * da; gwPos = aO.xyz + vec3(xz.x, position.y * aO.w * da * (0.4 + 0.6 * da) + 0.018 * wi + 0.012 * sin(uTime * 1.3 + position.x * 3.0), xz.y);
-vec3 objectNormal = normalize(vec3(0.06 * wi, 1.0, 0.05 * cos(uTime * 0.7))); vF = aS.z < 0.95 ? vec4(mix(uKl[0], uKl[1], 0.35 + 0.4 * aS.w) * mix(0.78, 1.05, t), 0.0) : vec4(mix(mix(aC.rgb, vec3(1.0, 0.86, 0.45), 0.55), aC.rgb * 1.15, smoothstep(0.0, 0.6, t)), 1.0); vT = 0.9;
+vec3 objectNormal = normalize(vec3(0.06 * wi, 1.0, 0.05 * cos(uTime * 0.7))); vF = aS.z < 0.95 ? vec4(mix(uKl[0], uKl[1], 0.35 + 0.4 * aS.w) * mix(0.78, 1.05, t), 0.0) : vec4(mix(mix(aC.rgb, vec3(1.0, 0.86, 0.45), 0.55), aC.rgb * 1.15, smoothstep(0.0, 0.6, t)), 1.0); vT = 0.9; vB = vec3(aS.xy, aS.z < 0.95 ? 0.0 : 1.35);
 `;
-const GRUND = 'vec3 transformed = gwPos;\n', PARS = 'varying vec4 vF;\nvarying float vT;\n', NORMAL = 'normal = normalize(vNormal);\n';      // Halme sind von beiden Seiten gleich hell
+const GRUND = 'vec3 transformed = gwPos;\n', PARS = 'varying vec4 vF;\nvarying float vT;\nvarying vec3 vB;\n', NORMAL = 'normal = normalize(vNormal);\n';      // Halme sind von beiden Seiten gleich hell
 
-/** Blume für die Ferne: ein Stern aus fünf Dreiecken */
-function stern() { const F = new Form(), m = F.punkt(0, 0, 0, 0, 0, 1.1, 0); for (let k = 0; k < 5; k++) { const a = k * 1.256637, p = (d, r, t) => F.punkt(Math.cos(a + d) * r, 0, Math.sin(a + d) * r, 0, 0, t, a); F.i.push(m, p(0.52, 1.05, 1.9), p(-0.52, 1.05, 1.9)); } return F.geo(); }
+/** Blume für die Ferne: fünf Dreiecke, aus denen derselbe Schnitt runde Blätter macht */
+function stern() { const F = new Form(), m = F.punkt(0, 0, 0, 0, 0, 1, 0); for (let k = 0; k < 5; k++) { const a = k * 1.256637, c = Math.cos(a), s = Math.sin(a), p = (q) => F.punkt(c * 1.06 - s * q, 0, s * 1.06 + c * q, 0, 0, 1.99, q); F.i.push(m, p(0.62), p(-0.62)); } return F.geo(); }
+
+/**
+ * Schneidet ein Blütenblatt rund und zeichnet es: vB.x längs 0 … 1, vB.y quer, vB.z 1 + Gestalt (0 rund, 0,9 spitz). Feine Adern laufen vom Grund aus, der Saum ist heller. Ist die Blume nur noch
+ * wenige Bildpunkte groß, bleibt das Trapez ganz: Sonst flimmerte die Wiese
+ */
+const BLUETE = /* glsl */ `
+if (vB.z > 0.5) { float t = clamp(vB.x, 0.0, 1.0), sp = vB.z - 1.0, w = 0.38 * sqrt(max(sin(3.14159 * pow(t, 1.45 - 0.5 * sp)), 0.0)) * (0.42 + 0.58 * smoothstep(0.0, 0.5, t)) * (1.0 - 0.45 * sp * smoothstep(0.45, 1.0, t)), px = max(fwidth(vB.y), 1e-5), q = abs(vB.y) / max(w, 0.02), fein = 1.0 - smoothstep(0.02, 0.08, px);
+  diffuseColor.a = mix(clamp(0.5 + (w - abs(vB.y)) / px, 0.0, 1.0), 1.0, smoothstep(0.12, 0.34, px)); float l = abs(fract(vB.y / max(w, 0.02) * 2.5 + 0.5) - 0.5) * 2.0; diffuseColor.rgb *= mix(1.0, (1.0 - 0.26 * smoothstep(0.42, 0.0, l) * (1.0 - smoothstep(0.35, 0.95, t))) * (0.9 + 0.16 * smoothstep(0.35, 1.0, q)), fein); }
+`, SEEBLATT = /* glsl */ `
+if (vB.z < 0.5) { float r = length(vB.xy), a = atan(vB.y, vB.x), px = max(fwidth(r), 1e-5); diffuseColor.a = mix(clamp(0.5 + (0.985 - r) / px, 0.0, 1.0), 1.0, smoothstep(0.12, 0.34, px)); diffuseColor.rgb *= mix(1.0, (1.0 + 0.20 * smoothstep(0.75, 1.0, abs(fract(a * 2.3873) - 0.5) * 2.0) * smoothstep(1.0, 0.2, r)) * (1.0 - 0.22 * smoothstep(0.9, 0.98, r)), 1.0 - smoothstep(0.03, 0.12, px)); }
+`, WEDEL = /* glsl */ `
+{ vec4 la = texture2D(tLaub, ${zweigOrt(7, 'vec2(0.5 + 0.494 * vB.x, 0.994 * vB.y)')}); diffuseColor.a = la.a; diffuseColor.rgb *= la.r * 1.72; }
+`;
 
 export class Rasen {
   /** @param {object} o { scene, engine, h: (x, z) → Höhe, flora } */
   constructor({ scene, engine, h, flora }) {
     this.engine = engine; this.h = h; this.flora = flora; this.felder = new Map(); this.gruppe = new THREE.Group(); scene.add(this.gruppe); this.U = { uTime: flora.shared.uTime, uWind: flora.shared.uWind }; this.stats = { bueschel: 0, blumen: 0, rest: 0, tris: 0 }; this._at = new THREE.Vector3(1e9, 0, 0); this._dir = new THREE.Vector3(); this._last = new THREE.Vector3(); this.schmutzig = true;
-    const g = engine.level === 'low' ? 0.45 : engine.level === 'high' ? 1.25 : 1; this.g = g; const S = (name, geo, max, weit, vn, farbe, stoff = {}) => { const n = Math.round(max * g), arr = new Float32Array(n * SCHRITT), buf = new THREE.InstancedInterleavedBuffer(arr, SCHRITT, 1); buf.setUsage(THREE.DynamicDrawUsage); ['aO', 'aP', 'aC'].forEach((a, i) => geo.setAttribute(a, new THREE.InterleavedBufferAttribute(buf, 4, i * 4))); const U = { ...this.U, uWeit: { value: new THREE.Vector4(...weit) }, uKl: bodenU.uKl, uOrtM: lage.orte?.uniforms.uOrtM || { value: Array.from({ length: 4 }, () => new THREE.Vector4()) } }, mat = gewand(base({ side: name === 'stein' ? THREE.FrontSide : THREE.DoubleSide, roughness: 0.85 }), { key: `gw-${name}`, uniforms: U, vertexPars: KOPF, vertexNormal: vn, vertexBegin: GRUND, fragmentPars: PARS, fragmentColor: farbe, fragmentNormal: NORMAL, ...stoff }), m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.receiveShadow = true; m.visible = false; this.gruppe.add(m); return { name, geo, arr, buf, max: n, m, U, n: 0, tris: geo.index.count / 3, weit }; };
+    const g = engine.level === 'low' ? 0.45 : engine.level === 'high' ? 1.25 : 1; this.g = g; const S = (name, geo, max, weit, vn, farbe, mehr = {}, pars = '') => { const n = Math.round(max * g), arr = new Float32Array(n * SCHRITT), buf = new THREE.InstancedInterleavedBuffer(arr, SCHRITT, 1); buf.setUsage(THREE.DynamicDrawUsage); ['aO', 'aP', 'aC'].forEach((a, i) => geo.setAttribute(a, new THREE.InterleavedBufferAttribute(buf, 4, i * 4))); const U = { ...this.U, uWeit: { value: new THREE.Vector4(...weit) }, uKl: bodenU.uKl, uOrtM: lage.orte?.uniforms.uOrtM || { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, ...mehr }, mat = gewand(base({ side: name === 'stein' ? THREE.FrontSide : THREE.DoubleSide, roughness: 0.85, ...(['blume', 'farn', 'seerose'].includes(name) ? { alphaTest: 0.42 } : {}) }), { key: `gw-${name}`, uniforms: U, vertexPars: KOPF, vertexNormal: vn, vertexBegin: GRUND, fragmentPars: PARS + pars, fragmentColor: farbe, fragmentNormal: NORMAL }), m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.receiveShadow = true; m.visible = false; this.gruppe.add(m); return { name, geo, arr, buf, max: n, m, U, n: 0, tris: geo.index.count / 3, weit }; };
     const HALM = 'diffuseColor.rgb *= vF.rgb; totalEmissiveRadiance += vF.rgb * vF.a * (0.12 + 0.9 * uNight); gwDurch = 1.15 * vT; gwSpec = 0.22; tSkyVis = (0.5 + 0.5 * vT) * (1.0 - 0.42 * vKarte.y); tRough = 0.8;\n', BLATT = 'diffuseColor.rgb *= vF.rgb; gwDurch = 0.9 * vT; gwDuenn = 0.35 * vT; gwSpec = 0.3; tSkyVis = (0.55 + 0.45 * vT) * (1.0 - 0.42 * vKarte.y); tRough = 0.75;\ntotalEmissiveRadiance += vF.rgb * vF.a * uNight * (0.10 + 0.08 * sin(uTime * 0.7 + dot(vTerraWPos.xz, vec2(0.37, 0.29))));\n';
     // Reichweiten: Abklingen der Dichte [m], Rest in der Ferne, Ende [m], wie viel breiter in der Ferne
-    this.S = { nah: S('halm', bueschel(15, 3, 0.0115, 0.27), 1100, [14.5, 0.03, 112, 6], HALM_N, HALM), mittel: S('halm', bueschel(10, 2, 0.0145, 0.26), 4200, [14.5, 0.03, 112, 6], HALM_N, HALM), fern: S('halm', bueschel(6, 1, 0.02, 0.28, 2), 5600, [14.5, 0.03, 112, 5], HALM_N, HALM), blume: S('blume', blume(6, true), 1900, [15, 0.05, 74, 1.9], BLUME_N, BLATT), blumeF: S('blume', stern(), 2600, [15, 0.05, 74, 1.9], BLUME_N, BLATT), farn: S('farn', farn(8, 10), 460, [18, 0.05, 52, 1.2], FARN_N, HALM), see: S('seerose', seerose(), 260, [26, 0.1, 80, 1], SEE_N, BLATT), stein: S('stein', stein(), 620, [24, 0.05, 96, 1], STEIN_N, 'diffuseColor.rgb *= vF.rgb; gwSpec = 0.8; tRough = 0.86; tSkyVis = 0.45 + 0.55 * vT; tNormalW = 0.35 * (vec3(terraNoise(vTerraWPos.xz * 9.0), 0.5, terraNoise(vTerraWPos.zy * 9.0 + 3.0)) - 0.5);\n') };
+    this.S = { nah: S('halm', bueschel(15, 3, 0.0115, 0.27), 1100, [14.5, 0.03, 112, 6], HALM_N, HALM), mittel: S('halm', bueschel(10, 2, 0.0145, 0.26), 4200, [14.5, 0.03, 112, 6], HALM_N, HALM), fern: S('halm', bueschel(6, 1, 0.02, 0.28, 2), 5600, [14.5, 0.03, 112, 5], HALM_N, HALM), blume: S('blume', blume(6, true), 1900, [15, 0.05, 74, 1.9], BLUME_N, BLUETE + BLATT), blumeF: S('blume', stern(), 2600, [15, 0.05, 74, 1.9], BLUME_N, BLUETE + BLATT), farn: S('farn', farn(8, 5), 460, [18, 0.05, 52, 1.2], FARN_N, WEDEL + HALM, { tLaub: { value: flora.laub.texture } }, 'uniform sampler2D tLaub;\n'), see: S('seerose', seerose(), 260, [26, 0.1, 80, 1], SEE_N, BLUETE + SEEBLATT + BLATT), stein: S('stein', stein(), 620, [24, 0.05, 96, 1], STEIN_N, 'diffuseColor.rgb *= vF.rgb; gwSpec = 0.8; tRough = 0.86; tSkyVis = 0.45 + 0.55 * vT; tNormalW = 0.35 * (vec3(terraNoise(vTerraWPos.xz * 9.0), 0.5, terraNoise(vTerraWPos.zy * 9.0 + 3.0)) - 0.5);\n') };
   }
 
-  /** Alles neu säen (anderes Land, neue Bauplätze) */
-  clear() { this.felder.clear(); this.schmutzig = true; }
-  get size() { return this.felder.size; }
+  /** Alles neu säen (neue Bauplätze). Wie bei den großen Pflanzen (flora.js · Felder) bleibt ein altes Feld stehen, bis das neue fertig ist */
+  clear() { for (const f of this.felder.values()) f.alt = true; this.schmutzig = true; }
+  /** Anderes Land: Das alte Gras ist sofort fort */
+  leeren() { this.felder.clear(); this.schmutzig = true; }
+  get size() { let n = 0; for (const f of this.felder.values()) if (!f.alt) n++; return n; }
   /** Von außen ansprechbar wie die Felder der Pflanzen (Map mit Schlüssel „x,z“): Wer irgendwo etwas aufstellt, leert dort einzelne Felder */
   *[Symbol.iterator]() { for (const f of this.felder.values()) yield [`${Math.floor(f.x / Z)},${Math.floor(f.z / Z)}`, f]; }
   values() { return this.felder.values(); }
-  delete(k) { const [a, b] = String(k).split(',').map(Number); this.schmutzig = true; return this.felder.delete(a * 65536 + b); }
+  delete(k) { const [a, b] = String(k).split(',').map(Number); this.schmutzig = true; const f = this.felder.get(a * 65536 + b); if (f) f.alt = true; return !!f; }
   /** Nur in diesem Kreis neu säen */
-  neuIm(x, z, r) { for (const [k, f] of this.felder) if (Math.hypot(f.x - x, f.z - z) < r + Z) this.felder.delete(k); this.schmutzig = true; }
+  neuIm(x, z, r) { for (const f of this.felder.values()) if (Math.hypot(f.x - x, f.z - z) < r + Z) f.alt = true; this.schmutzig = true; }
 
   /** Sät ein Feld. stufe: 0 nur die ersten Büschel (fern), 1 ein Drittel, 2 alles */
   _saeen(cx, cz, stufe) {
@@ -163,9 +182,9 @@ export class Rasen {
   update(cam, ms = 1) {
     if (!lage.klang) return; bodenU.uRasen.value = 1; const px = cam.position.x, py = cam.position.y, pz = cam.position.z, q = Math.min(1.35, this.flora.scale / 1) * (this.engine.level === 'low' ? 0.8 : 1), ende = 118 * q, agl = py - this.h(px, pz); if (agl > ende) { this.gruppe.visible = false; return; } this.gruppe.visible = true;
     const cx = Math.floor(px / Z), cz = Math.floor(pz / Z), n = Math.ceil(ende / Z); if (this._ring?.n !== n) { const L = []; for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) { const d = Math.hypot(a, b); if (d <= n + 0.4) L.push([a, b, d * Z]); } L.sort((a, b) => a[2] - b[2]); this._ring = { n, L }; }
-    const stop = performance.now() + ms; let neu = 0; for (const [a, b, d] of this._ring.L) { const D = Math.hypot(d, Math.max(0, agl - 4)), want = D < 23 * q ? 2 : D < 62 * q ? 1 : 0, key = (cx + a) * 65536 + cz + b, f = this.felder.get(key); if (f && f.stufe >= want) continue; this.felder.set(key, this._saeen(cx + a, cz + b, want)); neu++; if (performance.now() > stop) break; }
+    const stop = performance.now() + ms; let neu = 0; for (const [a, b, d] of this._ring.L) { const D = Math.hypot(d, Math.max(0, agl - 4)), want = D < 23 * q ? 2 : D < 62 * q ? 1 : 0, key = (cx + a) * 65536 + cz + b, f = this.felder.get(key); if (f && f.stufe >= want && !f.alt) continue; this.felder.set(key, this._saeen(cx + a, cz + b, want)); neu++; if (performance.now() > stop) break; }
     // Beim Anflug über das Meer ist Zeit: Die Wiese am Ziel wächst schon, bevor man sie sieht
-    const H = this.flora.schneise && this.flora.heim, HR = 96; if (H && !neu) { const hx = Math.floor(H.x / Z), hz = Math.floor(H.z / Z); if (this._hz !== H) { this._hz = H; this._hi = 0; } const R = this._ring.L; for (; this._hi < R.length && R[this._hi][2] < HR; this._hi++) { const [a, b, d] = R[this._hi], key = (hx + a) * 65536 + hz + b; if (this.felder.has(key)) continue; this.felder.set(key, this._saeen(hx + a, hz + b, d < 30 ? 2 : 1)); if (performance.now() > stop) break; } }
+    const H = this.flora.schneise && this.flora.heim, HR = 96; if (H && !neu) { const hx = Math.floor(H.x / Z), hz = Math.floor(H.z / Z); if (this._hz !== H) { this._hz = H; this._hi = 0; } const R = this._ring.L; for (; this._hi < R.length && R[this._hi][2] < HR; this._hi++) { const [a, b, d] = R[this._hi], key = (hx + a) * 65536 + hz + b; const g = this.felder.get(key); if (g && !g.alt) continue; this.felder.set(key, this._saeen(hx + a, hz + b, d < 30 ? 2 : 1)); if (performance.now() > stop) break; } }
     if (this.felder.size > this._ring.L.length * 1.5) for (const [k, f] of this.felder) if (Math.hypot(f.x - px, f.z - pz) > ende + 30 && !(H && Math.hypot(f.x - H.x, f.z - H.z) < HR + 12)) this.felder.delete(k);
     cam.getWorldDirection(this._dir); if (!neu && !this.schmutzig && this._at.distanceTo(cam.position) < 0.8 && this._last.dot(this._dir) > 0.9965) return; this._at.copy(cam.position); this._last.copy(this._dir); this.schmutzig = false; this._sammle(cam, q, ende);
   }

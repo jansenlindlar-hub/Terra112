@@ -69,10 +69,10 @@ export class Karte {
   /** Hier hat sich der Boden geändert. Selten genug, dass alles neu gerechnet werden darf; das alte Bild bleibt stehen, bis das neue da ist */
   neu() { this.fern.neu(); this.nah.neu(); }
 
-  /** @param {object} cam Ort der Kamera, licht: Richtung zur Sonne (oder zum Mond), ms: Rechenzeit in diesem Bild */
+  /** @param {object} cam Ort der Kamera, licht: Richtung zur Sonne (oder zum Mond) oder null, solange es keine gibt, ms: Rechenzeit in diesem Bild */
   update(cam, licht, ms = 0.7) {
     const { fern, nah } = this; if (lichtung.nr !== this._li) { if (this._li !== undefined || lichtung.nr) nah.neu(); this._li = lichtung.nr; } if (nah.folge(cam.x, cam.z) || nah.offen.length) { if (nah.rechne(this.h, ms)) this._tiefe(); }
-    if (fern.folge(cam.x, cam.z)) this.zeile = -1; if (fern.offen.length) { if (!fern.rechne(this.h, ms)) return; this.zeile = 0; }
+    if (fern.folge(cam.x, cam.z)) this.zeile = -1; if (fern.offen.length) { if (!fern.rechne(this.h, ms)) return; this.zeile = 0; } if (!licht) return;
     const L = this.L, neu = Math.abs(licht.x - L[0]) + Math.abs(licht.y - L[1]) + Math.abs(licht.z - L[2]) > 0.012; if (this.zeile < 0 || (neu && this.zeile >= FERN)) { if (fern.offen.length) return; this.zeile = 0; }
     if (this.zeile === 0) this.L = [licht.x, licht.y, licht.z]; if (this.zeile < FERN) { const end = performance.now() + ms; do this._licht(this.zeile++); while (this.zeile < FERN && performance.now() < end); if (this.zeile >= FERN) { this.bild.needsUpdate = true; karteU.uKarte.value.set(1 / (FERN * FZ), fern.i * FZ, fern.j * FZ, 1); } }
   }

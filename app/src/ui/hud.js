@@ -213,7 +213,7 @@ export class Hud {
       for (const l of app.lanterns.labelsNear(x, z)) if (l.note) list.push({ key: 'l:' + l.id, cls: 'note', text: l.note, x: l.x, y: l.y, z: l.z, range: 80 });
       for (const r of app.avatars.remoteLabels()) list.push({ key: 'p:' + r.id, cls: 'peer', text: r.name, x: r.x, y: r.y, z: r.z, range: 400 });
       this._worldLabels = list;
-      app.ui.labels.set(list);
+      app.ui.labels.set(list); app.ui.labels.meide('#hud .place-name, #hud .place-sub, #hud .top-right, #rail');
     }
     // Bewegliche Ziele (andere Wanderer) folgen jedes Bild
     for (const r of app.avatars.remoteLabels()) {

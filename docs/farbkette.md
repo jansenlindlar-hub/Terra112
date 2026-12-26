@@ -17,7 +17,7 @@ Ob das stimmt, misst `tools/test/farbkette-check.py` am fertigen Bild: Tafeln be
 | Eckenfarben der Arten, Riffe, Bauten | linear, 8 Bit | – | 2 bis 4: 8 Bit sind im Dunkeln grob |
 | Bild der Arten für die Ferne (`flora.js`), Boden der besonderen Orte (`orte.js`) | Wurzel, 8 Bit | der Schattierer: Quadrat | 2 |
 | Zweigbild (`laub.js`), Karten der Umgebung (`relief.js`), Meeresgrund | Daten | – | – |
-| Oberflächen der Bauhütte und der Unterwelt (`bauhuette/stoffe.js`, `unten/vorrat.js`), Bilder an den Wänden unten | sRGB, ohne Vermerk | der Schattierer: Quadrat statt sRGB-Kurve | bis 15 zu hell in den Mitteltönen, siehe unten |
+| Oberflächen der Bauhütte und der Unterwelt (`bauhuette/stoffe.js`, `unten/vorrat.js`), Bilder an den Wänden unten | sRGB, ohne Vermerk | der Schattierer: `FARB_LIN`, eine Näherung der sRGB-Kurve | bis 4 im Dunkeln, sonst 1 |
 | Normalen, Rauheit, Verdeckung, Höhen, Masken, Lichtkarten, Wellen | Daten, `NoColorSpace` | – | – |
 
 ## Was hinausgeht
@@ -33,9 +33,10 @@ So sieht man das Licht, wie es gerechnet ist. Filmkurve und Belichtung bleiben.
 
 ## Näherungen
 
-- **Quadrat statt sRGB-Kurve.** `c * c` liegt in den Mitteltönen bis zu 9,5 Stufen über der sRGB-Kurve, nach der Filmkurve gemessen bis zu 15. Dunkle und mittlere
-  Steine werden dadurch heller und flacher als ihre Vorlage. Wer es genau will, nimmt `c * (c * (c * 0.305306 + 0.682171) + 0.012523)`: zwei Rechenschritte mehr,
-  ab Stufe 40 höchstens 1,4 daneben.
+- **`FARB_LIN` statt sRGB-Kurve** (`unten/licht.js`, `bauhuette/oberflaeche.js`): `c * (c * (c * 0.305306 + 0.682171) + 0.012523)`, ab Stufe 40 höchstens 1,4 daneben. Vorher stand
+  dort `c * c`; das lag in den Mitteltönen bis zu 15 Stufen zu hoch, Steine waren heller und flacher als ihre Vorlage. Häuser ändern sich kaum, weil ihre Farbe auf das Mittel des Bilds
+  bezogen ist (und das Mittel mit derselben Kurve gerechnet wird); die Höhle wird im Mittel um 2,5 von 255 Stufen dunkler und zeichnet kräftiger. Gemessen an denselben Ansichten vorher und nachher.
+  Eckenfarben der Bauhütte (`aC`) sind als Wurzel gespeichert, dort ist das Quadrat genau.
 - **Farben für CSS** aus linearen Werten (`karte.js`): `v ** 0.4545`. Im fast Schwarzen bis zu 9 Stufen daneben, ab Stufe 64 höchstens 2; die Karte benutzt nur helle Töne.
 
 ## Für neue Stoffe

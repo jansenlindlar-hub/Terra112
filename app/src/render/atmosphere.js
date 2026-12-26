@@ -321,8 +321,12 @@ vec3 terraTiefe(vec3 g, float t, vec3 v, out vec3 T) {
   float c = clamp(-v.y, 0.0, 1.0); T = exp(-0.5 * t * (1.0 + inversesqrt(1.0 - 0.5625 * (1.0 - c * c))) * uSeeS);
   float s = 1.0 - 0.8 * pow(1.0 - c, 5.0); vec3 r = (g * T + mix(uSeeF, uSeeT, 1.0 - exp(-t * 0.11)) * (1.0 - T)) * s; T *= s; return r;
 }
-// Das Lichtnetz der Wellen auf dem Grund
-float terraLichtnetz(vec2 p, float t, float l) { return t > 9.0 || l > 160.0 ? 1.0 : 1.0 + uSee.z * terraNet(p * 0.55, uTime * 1.6) * smoothstep(0.05, 0.6, t) * (1.0 - smoothstep(4.0, 9.0, t)) * (1.0 - smoothstep(70.0, 160.0, l)); }
+// Das Lichtnetz der Wellen auf dem Grund. Wo ein Bildpunkt größer wird als seine Maschen – das hängt an Entfernung und Blickwinkel –, bleibt davon das Mittel (0.227): Endete es dort
+// einfach, läge rings um die Kamera ein heller Kreis im flachen Wasser
+float terraLichtnetz(vec2 p, float t, float l) {
+  if (t > 9.0) return 1.0; float k = 1.0 - smoothstep(90.0, 460.0, l * l / max(cameraPosition.y - uSee.x, 1.0));
+  return 1.0 + uSee.z * mix(0.227, k > 0.003 ? terraNet(p * 0.55, uTime * 1.6) : 0.0, k) * smoothstep(0.05, 0.6, t) * (1.0 - smoothstep(4.0, 9.0, t));
+}
 float tNetz = 1.0;    // Lichtnetz der Wellen auf diesem Punkt: Faktor auf das Sonnenlicht
 float tSee = 0.0;     // so sehr wirkt dieser Punkt nur noch wie Wasser: Dann liegt er auch im Licht wie eine ruhige Fläche
 `;

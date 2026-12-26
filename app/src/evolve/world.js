@@ -51,7 +51,7 @@ const feat = (f) => (Array.isArray(f) && f.length ? f.slice(0, 20).map((x) => nu
 const words = (s, n = 200) => String(s ?? '').replace(/[<>&"`]/g, '').slice(0, n);
 /** Häuser gibt es nur wenige zugleich, dafür sollen Dächer und Fenster auch von weitem zu erkennen sein: Dreiecke der Fernfassung */
 export const HAUS_LOD = 1000;
-const FERN = { bauwerk: HAUS_LOD, gebilde: 900 };
+const FERN = { bauwerk: HAUS_LOD, gebilde: 900 }, UNTERARM = 0.38;
 export const cap = (s) => s[0].toUpperCase() + s.slice(1);
 /** So viele besondere Orte kann die Welt haben (evolve/orte.js) */
 export const MAX_ORTE = 600;
@@ -60,11 +60,14 @@ export const ZONES = ['ufer', 'niederung', 'huegel', 'hang', 'hoehe', 'flachwass
 /** Lebensraum einer Stelle: Nummer in ZONES. h: Höhe in Metern, s: Steigung, f: Feuchte, amp: Relief der Welt */
 export const zoneOf = (h, s, f, amp) => (h < 0 ? (h > -18 ? 5 : h > -90 ? 6 : 7) : h < 16 ? 0 : s > 0.55 ? 3 : h > amp * 0.42 ? 4 : f > 0.6 ? 1 : 2);
 
-/** Netze einer Art in voller und ferner Fassung. mass: Größe, die der Direktor ihr gegeben hat, rez: Rezept einer erfundenen Gattung (nur bei „gebilde“) */
-export function speciesMesh(prog, dom, seed, budget, mass = 1, rez = null) {
-  const m = dom === 'gebilde' ? gebilde(prog, ruesten(rez, speciesMesh), seed, budget) : dom === 'form' ? (() => { const w = grow(prog, seed); return { ...growMesh(w, budget), height: w.height, radius: w.radius, glow: w.glow, w }; })() : dom === 'wesen' ? creature(prog, seed, budget) : dom === 'bauwerk' ? bauen(prog, seed, budget) : dom === 'mensch' ? figur(prog, seed, budget) : build(prog, seed, budget);
+/**
+ * Netze einer Art in voller und ferner Fassung. mass: Größe, die der Direktor ihr gegeben hat, rez: Rezept einer erfundenen Gattung (nur bei „gebilde“). zeig: für die Anzeige – dann tragen Blätter
+ * Angaben für ihren Stoff (domains/blatt.js · Feld blatt). Die Zahl sagt, wie groß eine Einheit wird: Meter, oder negativ die Höhe des fertigen Dings; danach richtet sich, was ein Blatt ist und was ein Zweig
+ */
+export function speciesMesh(prog, dom, seed, budget, mass = 1, rez = null, zeig = 0) {
+  const m = dom === 'gebilde' ? gebilde(prog, ruesten(rez, speciesMesh), seed, budget, false, !!zeig) : dom === 'form' ? (() => { const w = grow(prog, seed); return { ...growMesh(w, budget, false, zeig < 0 ? -zeig / Math.max(1e-3, w.height, w.radius * 1.25) : zeig), height: w.height, radius: w.radius, glow: w.glow, w }; })() : dom === 'wesen' ? creature(prog, seed, budget) : dom === 'bauwerk' ? bauen(prog, seed, budget) : dom === 'mensch' ? figur(prog, seed, budget) : build(prog, seed, budget);
   if (mass !== 1) for (let i = 0; i < m.position.length; i++) m.position[i] *= mass;
-  m.height *= mass; m.radius *= mass;
+  m.height *= mass; m.radius *= mass; if (m.bluete) m.bluete *= mass;
   return m;
 }
 
@@ -136,11 +139,18 @@ export class OwnWorld {
   /** Zuneigung (+1) oder Abneigung (−1) zu einer Art oder einem Klang. */
   like(id, v) { const a = this.arten.find((x) => x.id === id) || this.klang.patches.find((x) => x.id === id); if (!a) return false; a.like = Math.max(-5, Math.min(5, a.like + Math.sign(v))); this.onLike?.(a, Math.sign(v)); return true; }
 
-  _meshes(a, lod) {
-    const key = `${a.id}:${a.p.hash}:${a.mass}:${lod}`; let m = this._mesh.get(key);
-    if (!m) { if (this._mesh.size > 180) this._mesh.clear(); m = speciesMesh(a.p, a.dom, a.seed, lod ? FERN[a.dom] || LIMITS.lod : LIMITS.tris, a.mass, a.rez); if (lod && !m.index.length) m = this._meshes(a, false); this._mesh.set(key, m); } // für die Ferne blieb nichts übrig: dann eben das Ganze
+  /** zeig: die Fassung für die Anzeige, mit Angaben für den Blattstoff */
+  _meshes(a, lod, zeig = false) {
+    const key = `${a.id}:${a.p.hash}:${a.mass}:${lod}${zeig ? ':z' : ''}`; let m = this._mesh.get(key);
+    if (!m) { if (this._mesh.size > 260) this._mesh.clear(); m = speciesMesh(a.p, a.dom, a.seed, lod ? FERN[a.dom] || LIMITS.lod : LIMITS.tris, a.mass, a.rez, zeig ? a.mass : 0); if (lod && !m.index.length) m = this._meshes(a, false, zeig); this._mesh.set(key, m); } // für die Ferne blieb nichts übrig: dann eben das Ganze
     return m;
   }
+
+  /**
+   * Maßstab der Wildblumen an Land. Der Direktor misst eine Pflanze an ihrer Höhe; trägt ein mannshohes Kraut dabei Blütenblätter von anderthalb Metern, stehen in der Wiese Sonnenschirme neben den
+   * Häusern. Solche Pflanzen werden kleiner gezeigt, als Ganzes: Wuchs und Farbe bleiben, ein Blütenblatt wird aber kaum länger als ein Unterarm. Das Urteil von GENESIS sieht davon nichts
+   */
+  _mass(a) { if (a.dom !== 'form' || a.reich === 'meer' || a.art !== 'pflanze') return 1; const l = this._meshes(a, false).bluete || 0; return l > UNTERARM ? Math.max(0.25, (UNTERARM / l) ** 0.85) : 1; }
 
   /** Die Familie für die Anzeige: wer lebt, woher er kommt, was er kann. Geprüft, denn der Stand kann von überall kommen. */
   sippe() {
@@ -154,11 +164,11 @@ export class OwnWorld {
     if (this._snap) return this._snap;
     const self = this, L = frameLand(this.land.p), G = frameGround(this.boden.p), amp = this.amp;
     const arten = this.arten.map((a) => {
-      const pick = (lod) => { const m = self._meshes(a, lod); return { position: m.position, normal: m.normal, color: m.color, index: m.index, lampe: m.lampe || null }; };
+      let g = 0; const mal = () => (g ||= self._mass(a)), pick = (lod, zeig = false) => { const m = self._meshes(a, lod, zeig), k = mal(); return { position: k === 1 ? m.position : m.position.map((x) => x * k), normal: m.normal, color: m.color, index: m.index, lampe: m.lampe || null, blatt: m.blatt || null }; }, laub = a.dom === 'form' || a.dom === 'gebilde';
       return {
         id: a.id, art: a.art, dom: a.dom, name: a.name, geist: a.geist || 0, von: a.von || '',
-        get radius() { return self._meshes(a, false).radius; }, get height() { return self._meshes(a, false).height; }, get tris() { return self._meshes(a, false).tris; }, get glow() { return self._meshes(a, false).glow; },
-        get mesh() { return pick(false); }, get lod() { return pick(true); }, get gitter() { return self._meshes(a, false).gitter || null; }, masse: a.mass,
+        get radius() { return self._meshes(a, false).radius * mal(); }, get height() { return self._meshes(a, false).height * mal(); }, get tris() { return self._meshes(a, false).tris; }, get glow() { return self._meshes(a, false).glow; },
+        get mesh() { return pick(false); }, get lod() { return pick(true); }, get zeig() { return laub ? { mesh: pick(false, true), lod: pick(true, true) } : null; }, get gitter() { return self._meshes(a, false).gitter || null; }, get masse() { return a.mass * mal(); },
         gattung: a.gattung ? self.gattungen.find((g) => g.id === a.gattung)?.name || '' : '', ort: a.rez?.ort || null, wind: a.wind, habitat: habitatJS(a.heimat, amp, a.reich === 'meer'), dichte: a.dichte, gang: a.gang, reich: a.reich, schwebt: a.schwebt, schule: a.school, epoche: a.born, stimmung: a.sinn || 0, get quelltext() { return toText(a.g, self.lib); },
       };
     });

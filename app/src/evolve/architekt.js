@@ -56,11 +56,11 @@ const artOrdnung = (rolle) => (ROLLEN[rolle].luft ? 'luft' : ROLLEN[rolle].n[1] 
 
 // ───────────────────────────────────────────────────────────── Teile aus der Bibliothek ──
 
-/** Ein Teil in drei Feinheiten, auf Größe 1 gebracht, Fuß bei null. t: { dom, p, rez }, netz: speciesMesh aus world.js */
-export function teilnetz(t, e, netz) {
-  t.netze ||= []; if (t.netze[e]) return t.netze[e]; const B = { form: [2200, 420, 90], koerper: [1400, 360, 90], wesen: [2400, 400, 400], bauwerk: [1500, 500, 60], gebilde: [3600, 1000, 420], mensch: [2400, 420, 420] }[t.dom], m = netz(t.p, t.dom, t.seed || 7, B[e], 1, t.rez || null), g = 1 / Math.max(1e-3, m.height, m.radius * 1.25), p = new Float32Array(m.position.length); for (let i = 0; i < p.length; i++) p[i] = m.position[i] * g;
+/** Ein Teil in drei Feinheiten, auf Größe 1 gebracht, Fuß bei null. t: { dom, p, rez }, netz: speciesMesh aus world.js, zeig: so hoch wird es [m], wenn es gezeigt wird (0: die einfache Fassung, nach der geurteilt wird) */
+export function teilnetz(t, e, netz, zeig = 0) {
+  const alle = zeig ? (t.schau ||= []) : (t.netze ||= []); if (alle[e]) return alle[e]; const B = { form: [2200, 420, 90], koerper: [1400, 360, 90], wesen: [2400, 400, 400], bauwerk: [1500, 500, 60], gebilde: [3600, 1000, 420], mensch: [2400, 420, 420] }[t.dom], m = netz(t.p, t.dom, t.seed || 7, B[e], 1, t.rez || null, -zeig), g = 1 / Math.max(1e-3, m.height, m.radius * 1.25), p = new Float32Array(m.position.length); for (let i = 0; i < p.length; i++) p[i] = m.position[i] * g;
   // Wie dick ist es unten, wo man geht? Danach richtet sich, ob man dagegen läuft
-  let fuss = 0; for (let i = 0; i < p.length; i += 3) if (p[i + 1] < 0.12) fuss = Math.max(fuss, LEN(p[i], p[i + 2])); return (t.netze[e] = { p, n: m.normal, c: m.color, x: m.index, h: m.height * g, r: m.radius * g, fuss, glow: m.glow || 0, tris: m.index.length / 3, lampe: m.lampe || null, gang: m.gang || null, rund: m.rund, beine: m.legs || 0 });
+  let fuss = 0; for (let i = 0; i < p.length; i += 3) if (p[i + 1] < 0.12) fuss = Math.max(fuss, LEN(p[i], p[i + 2])); return (alle[e] = { p, n: m.normal, c: m.color, x: m.index, b: m.blatt || null, h: m.height * g, r: m.radius * g, fuss, glow: m.glow || 0, tris: m.index.length / 3, lampe: m.lampe || null, gang: m.gang || null, rund: m.rund, beine: m.legs || 0 });
 }
 /**
  * Färbt ein Netz in den Ton des Ortes: Farbtöne rücken auf die Palette des Genres zu, Buntheit und Helligkeit folgen ihm.

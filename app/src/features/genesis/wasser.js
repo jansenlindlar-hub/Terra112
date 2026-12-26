@@ -3,7 +3,8 @@
 // Nah ist das Wasser wirklich durchsichtig: Gezeichnet werden nur Glanz, Schaum und Wellen, und darunter liegt der Grund mit allem, was dort
 // wächst und schwimmt. Wie viel man davon sieht und in welcher Farbe, rechnet jeder Stoff für sich, sobald er unter dem Spiegel liegt
 // (render/atmosphere.js · uSee). Weiter weg ist die Fläche undurchsichtig und malt den Grund mit denselben Formeln selbst: Sand, der erst türkis und
-// dann dunkel wird, Riffe, Wiesen und das wandernde Lichtnetz. So sieht man keine Grenze, und was das Meer in der Ferne verdeckt, kostet nichts.
+// dann dunkel wird, Riffe, Wiesen und das wandernde Lichtnetz. Dazwischen liegt ein breiter Saum, in dem jeder Bildpunkt würfelt, ob er das eine oder das
+// andere zeigt; das Bildgedächtnis mischt daraus einen weichen Übergang. So sieht man keine Grenze, und was das Meer in der Ferne verdeckt, kostet nichts.
 // Die sparsame Stufe malt überall.
 //
 // Wie tief es ist, sagt nah die Karte (relief.js: mit Inseln und Teichen), fern die Formel des Landes; dazu die flachen Säume der nächsten Inseln,
@@ -24,7 +25,7 @@ import { farbklang, tonMisch, weg } from './farbklang.js';
 import { rand } from './meer/gewaesser.js';
 import { BEWUCHS_GLSL, GRUNDFARBE_GLSL, SCHELF_GLSL } from './meer/grund.js';
 
-const INSELN = 8, SICHT = 1100, KLAR = 128;                     // Teiche sieht man so weit [m]; bis hier ist das Meer durchsichtig [m]
+const INSELN = 8, SICHT = 1100, KLAR = 128, SAUM = 44;                     // Teiche sieht man so weit [m]; bis hier ist das Meer durchsichtig [m]; auf so vielen Metern davor geht es in das gemalte über
 // Tiefe und Bewuchs des Grunds: nah aus der Karte, fern aus der Formel des Landes. Ein Teich weiß es selbst
 const GRUND = (sea) => /* glsl */ `
 float gwK = gDa(wp); vec4 gwG = gGrund(wp); float gwT = gwG.x;
@@ -38,8 +39,9 @@ if (gwL > uGenFar.y) gwT = -60.0; float gwD = ${sea.toFixed(2)} - gwT;`;
 const TIEFER = (sea) => /* glsl */ `
 vec2 wq = wp; float tq = t; if (t > 0.4 && gwL < 1400.0) { wq += gwV.xz / max(-gwV.y, 0.16) * min(t, 12.0) * (1.0 - smoothstep(600.0, 1400.0, gwL)); if (gwK > 0.004) { vec4 g = gGrund(wq); float k = gwK * gDa(wq); tq = mix(t, max(${sea.toFixed(2)} - g.x, 0.0), k); gwG.yzw = mix(gwG.yzw, g.yzw, k); } }`;
 /** art: 0 das Meer von weitem (malt den Grund), 1 ein Teich, 2 der durchsichtige Teil */
-const FARBE = (sea, lib, art) => /* glsl */ `
+const FARBE = (sea, lib, art, saum) => /* glsl */ `
 vec2 wp = vTerraWPos.xz; vec3 gwV = vTerraWPos - cameraPosition; float gwL = length(gwV); gwV /= max(gwL, 0.01);
+${saum ? `{ float q = smoothstep(${(KLAR - SAUM).toFixed(1)}, ${(KLAR - 12).toFixed(1)}, length(wp - cameraPosition.xz)), w = uDither.y > 0.5 ? fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uDither.x * 0.61803399) : 0.5; if (${art ? 'q > w' : 'q <= w'}) discard; }` : ''}
 ${art === 1 ? 'float gwD = vTiefe; if (gwD < -0.06) discard;' : GRUND(sea) + (art ? '' : ' if (gwD < -0.06) discard;')}
 float nah = 1.0 - smoothstep(60.0, 420.0, gwL), mitte = 1.0 - smoothstep(500.0, 3600.0, gwL), ruhig = smoothstep(0.0, 5.0, gwD), n1 = terraNoise(wp * 0.05 + uTime * 0.03);
 // Wellen: Dünung, Kräuseln und dazwischen glatte Bahnen, wie sie der Wind auf einer Bucht zeichnet; in der Ferne bleibt nur ein breiterer Glanz
@@ -78,7 +80,7 @@ export class Wasser {
   /** @param {object} o { scene, far, orte, klar } klar: nah durchsichtig */
   constructor({ scene, far, orte, klar = false }) {
     this.scene = scene; this.orte = orte; this.klar = klar; const netz = (g) => { const n = new THREE.Mesh(g); n.renderOrder = 2; n.frustumCulled = false; n.receiveShadow = true; scene.add(n); return n; };
-    this.netz = netz(scheibe(klar ? [KLAR, 200, 600, 1600, 4000, far, 90000] : [0, 60, 200, 600, 1600, 4000, far, 90000])); this.nah = klar ? netz(scheibe([0, 40, KLAR])) : null; this.seen = new THREE.Group(); this.laeufe = new THREE.Group(); scene.add(this.seen, this.laeufe);
+    this.saum = klar && isPBR(); this.netz = netz(scheibe(klar ? [...(this.saum ? [KLAR - SAUM - 12] : []), KLAR, 200, 600, 1600, 4000, far, 90000] : [0, 60, 200, 600, 1600, 4000, far, 90000])); this.nah = klar ? netz(scheibe([0, 40, KLAR])) : null; this.seen = new THREE.Group(); this.laeufe = new THREE.Group(); scene.add(this.seen, this.laeufe);
     this.U = { uInsel: { value: Array.from({ length: INSELN }, () => new THREE.Vector4()) } }; this._t = 0; this.sea = 0;
   }
   setze({ key, land, sea, uniforms, snap }) {
@@ -91,7 +93,7 @@ export class Wasser {
     // Der Film gibt seinen Glanz dazu und nimmt dem, was darunter liegt, so viel, wie er selbst hell ist: Schaum deckt, klares Wasser nicht. In der Deckkraft steht weiter die Spiegelkraft (render/post.js)
     return gewand(base({ roughness: 0.06, ...(film ? { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor } : {}) }), {
       key: `${key}-${lib ? 1 : 0}`, film, uniforms: { ...uniforms, ...this.U, uKl: bodenU.uKl, ...(lib ? { tWaterN: groundLib.uniforms.tWaterN, uGroundLib: groundLib.uniforms.uGroundLib } : {}) }, ...(see ? { vertexPars: `attribute float aTief;\nvarying float vTiefe;\n${bach ? 'attribute vec4 aFluss;\nattribute float aQuer;\nvarying vec4 vFluss;\nvarying float vQuer;\n' : ''}`, vertexMain: `vTiefe = aTief;\n${bach ? 'vFluss = aFluss;\nvQuer = aQuer;\n' : ''}` } : {}),
-      fragmentPars: `${see ? 'varying float vTiefe;\n' : ''}${bach ? 'varying vec4 vFluss;\nvarying float vQuer;\n' : ''}${SCHAUM_GLSL}uniform vec2 uGenFar;\nuniform vec3 uKl[10];\nuniform vec4 uInsel[${INSELN}];\n${lib ? 'uniform sampler2D tWaterN;\nuniform float uGroundLib;\n' : ''}${see ? '' : TIEFE_GLSL + SCHELF_GLSL + BEWUCHS_GLSL + (film ? '' : GRUNDFARBE_GLSL) + land}\n`, fragmentMap: bach ? BACH(lib) : FARBE(sea, lib, art), fragmentFinal: art ? '' : 'tEdge = smoothstep(uGenFar.x, uGenFar.y, length(vTerraWPos.xz - cameraPosition.xz));\n' });
+      fragmentPars: `${see ? 'varying float vTiefe;\n' : ''}${bach ? 'varying vec4 vFluss;\nvarying float vQuer;\n' : ''}${SCHAUM_GLSL}uniform vec2 uGenFar;\nuniform vec3 uKl[10];\nuniform vec4 uInsel[${INSELN}];\n${lib ? 'uniform sampler2D tWaterN;\nuniform float uGroundLib;\n' : ''}${see ? '' : TIEFE_GLSL + SCHELF_GLSL + BEWUCHS_GLSL + (film ? '' : GRUNDFARBE_GLSL) + land}\n`, fragmentMap: bach ? BACH(lib) : FARBE(sea, lib, art, this.saum && art !== 1), fragmentFinal: art ? '' : 'tEdge = smoothstep(uGenFar.x, uGenFar.y, length(vTerraWPos.xz - cameraPosition.xz));\n' });
   }
 
   /** Legt die Flächen der Teiche und Seen. L: Gewässer (meer/gewaesser.js), h: (x, z) → Boden. Unveränderte bleiben liegen */
