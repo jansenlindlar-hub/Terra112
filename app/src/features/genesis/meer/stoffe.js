@@ -20,7 +20,7 @@ const TIEFE = 'float ti = clamp((uDive.x > 0.5 ? uDive.y : uSee.x) - vTerraWPos.
 
 const RIFF_PARS = `attribute vec4 aW;\nvarying vec3 vO;\nvarying vec4 vW;\nuniform vec4 uTaucher;\n${STROM_GLSL}${LEID_GLSL}`;
 const RIFF_BEGIN = /* glsl */ `
-vec3 transformed = position; vO = position; vW = vec4(aW.xyz, 0.0);          // vW.w: wie krank dieser Stock ist (render/leid.js)
+vec3 transformed = position; vO = aW.w > 0.7 ? position.xzy : aW.w > 0.3 ? vec3(position.z, 0.0, position.x + position.y) : position; vW = vec4(aW.xyz, 0.0);          // aW.w: Lauf der Maserung (formen.js) · vW.w: wie krank dieser Stock ist (render/leid.js)
 if (uLeidN > 0.5) {
 #ifdef USE_INSTANCING
   vec2 st = instanceMatrix[3].xz; vW.w = terraLeid(st, fract(sin(dot(st, vec2(12.9898, 78.233))) * 43758.5453));
@@ -45,11 +45,12 @@ const RIFF_HAUT = /* glsl */ `
     else if (ha < 2.5) k = 0.28 + 0.62 * smoothstep(0.15, 0.7, abs(sin((terraNoise(q.xz * 4.0 + 3.0) + 0.5 * terraNoise(q.zy * 5.0)) * 21.0 + q.y * 6.0)));
     else if (ha < 3.5) k = 0.25 + 0.6 * smoothstep(0.18, 0.5, terraNoise(vec2(atan(q.z, q.x) * 7.0, q.y * 21.0) + q.xz * 9.0));
     else if (ha < 4.5) k = 0.45 + 0.4 * terraNoise(vec2(dot(q.xz, vec2(5.0, 7.0)), q.y * 1.5) * 2.4);
-    else k = 0.52 + 0.2 * terraNoise(q.xz * 9.0 + q.y * 7.0);
+    else if (ha < 5.5) k = 0.52 + 0.2 * terraNoise(q.xz * 9.0 + q.y * 7.0);
+    else { float o = dot(q.xy, vec2(0.83, 1.0)); k = 0.12 + 0.5 * terraNoise(vec2(o * 15.0, q.z * 0.8)) + 0.42 * terraNoise(vec2(o * 47.0, q.z * 2.2)); k *= 1.0 - 0.6 * smoothstep(0.66, 0.82, terraNoise(vec2(o * 29.0 + 5.0, q.z * 1.1))); }          // Holz: Fasern und Risse
   }
   // Krank: Korallen, Schwämme und Anemonen bleichen aus und veralgen; Halme und Tang werden nur braun
-  if (vW.w > 0.002) { diffuseColor.rgb = ha > 3.5 && ha < 4.5 ? mix(diffuseColor.rgb, vec3(0.170, 0.135, 0.045) * (0.6 + 0.8 * k), 0.85 * smoothstep(0.25, 0.95, vW.w)) : terraBleich(diffuseColor.rgb, vW.w, nah > 0.01 ? k : terraNoise(q.xz * 3.0 + q.y * 2.0)); gl *= 1.0 - 0.95 * vW.w; }
-  float weich = step(3.5, ha); diffuseColor.rgb *= mix(1.0, 0.45 + 0.9 * k, nah) * mix(0.5, 1.0, vW.y); tSkyVis = mix(0.3, 1.0, vW.y); tRough = 0.82; gwSpec = 0.35; gwDuenn = 0.5 * weich; gwDurch = 0.6 * weich;
+  if (vW.w > 0.002 && ha < 5.5) { diffuseColor.rgb = ha > 3.5 && ha < 4.5 ? mix(diffuseColor.rgb, vec3(0.170, 0.135, 0.045) * (0.6 + 0.8 * k), 0.85 * smoothstep(0.25, 0.95, vW.w)) : terraBleich(diffuseColor.rgb, vW.w, nah > 0.01 ? k : terraNoise(q.xz * 3.0 + q.y * 2.0)); gl *= 1.0 - 0.95 * vW.w; }
+  float weich = step(3.5, ha) * step(ha, 5.5); diffuseColor.rgb *= mix(1.0, 0.45 + 0.9 * k, nah) * mix(0.5, 1.0, vW.y); tSkyVis = mix(0.3, 1.0, vW.y); tRough = 0.82; gwSpec = 0.35; gwDuenn = 0.5 * weich; gwDurch = 0.6 * weich;
   ${TIEFE} float dk = max(uNight, smoothstep(9.0, 30.0, ti)); totalEmissiveRadiance += diffuseColor.rgb * (gl * (0.12 + 1.5 * dk) * (0.75 + 0.25 * sin(uTime * 0.9 + dot(vTerraWPos.xz, vec2(0.7, 0.9)))) + 0.05 * dk * step(0.5, ha) * (1.0 - vW.w)); }
 `;
 // Halme und Blätter nehmen das Licht von beiden Seiten gleich an: Ihre Normale zeigt immer dorthin, wohin sie gebaut ist
