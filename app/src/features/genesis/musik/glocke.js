@@ -28,13 +28,13 @@ export class Glocke {
   }
   /** Ein Ton. f: Frequenz, v: Lautstärke, l: Länge in Sekunden, hell 0…1, in_: später (s) */
   ton(f, v = 0.2, l = 2.2, hell = 0.5, in_ = 0) {
-    if (!this.c) return; const m = hoehe(f), k = klemm(v * 5, 0, 1.4); if (f < 70) { this._spiel('baesse', m, 0.95 * k, { in_, l: l * 1.1, ein: 0.12 }); this._spiel('trommel', 'granleise', 0.7 * k, { in_ }); return; }
-    if (hell > 0.7) { this._spiel('celesta', m, 0.8 * k, { in_, l }); this._spiel('glockenspiel', m + 12, 0.25 * k, { in_, l }); } else { this._spiel('harfe', m, 0.75 * k, { in_, l }); if (m >= 49) this._spiel('vibraphon', m, 0.5 * k, { in_: in_ + 0.006, l }); else this._spiel('marimba', m, 0.45 * k, { in_, l }); }
-    if (l > 1.5) { const g = klemm(m, 57, 90); this._spiel(m < 57 ? 'celli' : 'glas', m < 57 ? m : g, 0.3 * k, { in_: in_ + 0.03, l: l * 0.9, ein: 0.35, hall: 0.9 }); }
+    if (!this.c) return; const m = hoehe(f), k = klemm(v * 6, 0, 1.4); if (f < 70) { this._spiel('baesse', m, 0.95 * k, { in_, l: l * 1.1, ein: 0.12 }); this._spiel('trommel', 'granleise', 0.7 * k, { in_ }); return; }
+    if (hell > 0.7) { this._spiel('celesta', m, 1.3 * k, { in_, l }); this._spiel('glockenspiel', m + 12, 0.4 * k, { in_, l }); } else { this._spiel('harfe', m, 0.62 * k, { in_, l }); if (m >= 49) this._spiel('vibraphon', m, 0.7 * k, { in_: in_ + 0.006, l }); else this._spiel('marimba', m, 0.5 * k, { in_, l }); }
+    if (l > 1.5) { const g = klemm(m, 57, 90); this._spiel(m < 57 ? 'celli' : 'glas', m < 57 ? m : g, 0.42 * k, { in_: in_ + 0.03, l: l * 0.9, ein: 0.35, hall: 0.9 }); }
   }
   /** Ein Akkord: L sind Halbtöne über grund (Hertz), von unten nach oben. Er rollt auf, schwillt an und klingt l Sekunden */
   akkord(grund, L, v = 0.14, l = 4.5) {
-    if (!this.c || !L?.length) return; const g = hoehe(grund), k = klemm(v * 6, 0, 1.2), n = L.length, takt = klemm(0.5 / n, 0.055, 0.11); let t = 0;
+    if (!this.c || !L?.length) return; const g = hoehe(grund), k = klemm(v * 7.5, 0, 1.2), n = L.length, takt = klemm(0.5 / n, 0.055, 0.11); let t = 0;
     L.forEach((h, i) => { this._spiel('harfe', g + h, k * (0.6 + (0.2 * i) / n), { in_: t, l: Math.max(1.6, l * 0.7) }); if (i >= n - 2) this._spiel('celesta', g + h + (g + h < 66 ? 12 : 0), k * 0.4, { in_: t + 0.015, l: l * 0.6 }); t += takt * (1 - (0.3 * i) / n); });
     // Darunter liegen die Töne selbst, in der Lage, in der ein Streichorchester sie spielt; ganz unten der Grundton
     const S = [...new Set(L.map((h) => { let m = Math.round(g + h); while (m > 79) m -= 12; while (m < 48) m += 12; return m; }))].sort((a, b) => a - b).slice(0, 5); S.forEach((m, i) => this._spiel('streicher', m, k * 0.42, { in_: 0.02 * i, l: l * 0.95, ein: Math.min(0.9, l * 0.16), hall: 0.9 })); if (n > 3) { let b = Math.round(g + L[0]); while (b > 47) b -= 12; while (b < 28) b += 12; this._spiel(b < 38 ? 'baesse' : 'celli', b, k * 0.45, { l: l * 0.9, ein: 0.25 }); }

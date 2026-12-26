@@ -47,7 +47,7 @@ export class Buehne {
   treibe(k, x0, q, h) {
     const F = this.F, z = (x) => (x > x0 ? x0 + (x - x0) / q : x), P = this.P; for (; k < this.n; k++) { const o = k * FELD, a = F[o], e = a + F[o + 1]; F[o] = z(a); F[o + 1] = z(e) - F[o]; F[o + 5] = z(F[o + 5]); if (h && a > x0 - 0.05 && !namen(P.spuren[F[o + 4]].i)) F[o + 2] += h; }
     for (const s of this.S) { const alt = s.K; s.K = alt.map(([x, f], i) => (i < s.j ? [x, f] : [Math.max(z(x), (alt[s.j - 1]?.[0] ?? 0) + 0.02 * (i - s.j + 1)), f])); }
-    P.dauer = z(P.dauer); P.akkorde = P.akkorde.map((A) => { const hoch = h && A.t > x0 - 0.05 ? (x) => (((x + h) % 12) + 12) % 12 : null; return { ...A, t: z(A.t), e: z(A.e), ...(hoch && { grund: hoch(A.grund), toene: A.toene.map(hoch), ...(A.S && { S: new Set([...A.S].map(hoch)) }) }) }; });
+    P.dauer = z(P.dauer); P.akkorde = P.akkorde.map((A) => { const hoch = h && A.t > x0 - 0.05 ? (x) => (((x + h) % 12) + 12) % 12 : null; return { ...A, t: z(A.t), e: z(A.e), ...(hoch && { grund: hoch(A.grund), toene: A.toene.map(hoch), S: A.S.map(hoch) }) }; });
     if (h) { this.wende = { x: x0, f: (this.wende?.x === x0 ? this.wende.f : 1) * 2 ** (h / 12) }; for (const [s, n] of this.lebt) this._mit(s, n); }
   }
   /** Klingt ein Ton über den Wechsel der Lage hinaus, gleitet er mit */

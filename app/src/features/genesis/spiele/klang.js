@@ -22,8 +22,10 @@ const ARTEN = {
 };
 /** Welche Rollen (satz.js) bei wie viel Dichte mitspielen: 0 nur, was liegt; 1 das Stück ohne sein Beiwerk; ab 3 alles */
 const STIMMEN = [new Set(['flaeche', 'bass']), new Set(['flaeche', 'bass', 'arp', 'akk', 'schlag', 'mel']), new Set(['flaeche', 'bass', 'arp', 'akk', 'schlag', 'mel', 'gegen', 'geste']), null];
+/** Figuren im Verhältnis zur Musik: hörbar, aber nicht vor ihr */
+const LAUT = 0.6;
 /** Was sofort bereitliegen soll: Instrumente und die Stufen, zwischen denen sie gebraucht werden, dann das Schlagwerk */
-const VORRAT = { marimba: [1, 17], celesta: [8, 17], vibraphon: [5, 13], harfe: [5, 14], pizzicato: [0, 7], pauken: [0, 0] }, SCHLAGWERK = ['gran', 'granleise', 'dum', 'holz', 'tick', 'rahmen'];
+const VORRAT = { marimba: [1, 17], celesta: [8, 17], vibraphon: [5, 13], harfe: [5, 14], pizzicato: [0, 7], pauken: [0, 0], glas: [4, 11], fagott: [2, 4], horn: [5, 7], trompete: [10, 10], choru: [5, 8], cello: [4, 4] }, SCHLAGWERK = ['bass', 'gran', 'dum', 'holz', 'tick', 'rahmen'], TIEFES = [['baesse', 31], ['blech', 45], ['blech', 51]];
 
 export class Klang {
   /** @param {object} scape Soundscape der App; darin .eigen (sound.js) und unter der Erde .unten (unten/ton.js) @param {object} o { seed, leiter: Halbtöne des Ortes, grund: Hertz } */
@@ -32,7 +34,7 @@ export class Klang {
   /** Die Werkbank der Welt. Gibt es keine, bleiben Wind und Rutschen, aber kein Ton */
   get bank() { return this.s?.eigen?.bank || null; }
   /** Holt, was gleich gebraucht wird, und hält es fest, solange gespielt wird */
-  async _lade() { const B = this.bank; if (!B) return; const L = SCHLAGWERK.map((n) => ['trommel', namen('trommel').indexOf(n)]); for (const [i, [a, b]] of Object.entries(VORRAT)) for (let m = this.stufe(a), e = this.stufe(b); m <= e; m++) L.push([i, this._lage(i, m)]); for (const [i, m] of L) { if (this.zu) return; const G = await B.ton(i, m).catch(() => null); if (G && !this.zu && !G.fest) { G.fest = true; this.fest.add(G); } } }
+  async _lade() { const B = this.bank; if (!B) return; const L = SCHLAGWERK.map((n) => ['trommel', namen('trommel').indexOf(n)]); for (const [i, [a, b]] of Object.entries(VORRAT)) for (let m = this.stufe(a), e = this.stufe(b); m <= e; m++) L.push([i, this._lage(i, m)]); L.push(...TIEFES); for (const [i, m] of L) { if (this.zu) return; const G = await B.ton(i, m).catch(() => null); if (G && !this.zu && !G.fest) { G.fest = true; this.fest.add(G); } } }
   _rausch() { if (this.rb) return this.rb; const c = this.c, b = c.createBuffer(1, c.sampleRate * 1.7, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return (this.rb = b); }
   _g(v, an) { const g = this.c.createGain(); g.gain.value = v; g.connect(an); return g; }
   _bus() { if (this.bus) return this.bus; this.bus = this._g(1, this.s.master); this.hall = this.s.reverb?.input ? this._g(0.3, this.s.reverb.input) : null; return this.bus; }
@@ -44,7 +46,7 @@ export class Klang {
   _lage(i, m) { const [u, o] = umfang(i); while (m < u) m += 12; while (m > o) m -= 12; return m; }
   /** Ein Ton eines Instruments. m: Tonhöhe oder, bei einer Bank, der Name. in_: später (s), l: Dauer, ein: Ansatz, gleit: Halbtöne bis zum Ende, tempo: nur bei Schlagwerk, pan: Seite */
   klang(i, m, v = 0.5, { in_ = 0, l = 1.4, ein = 0.004, gleit = 0, tempo = 1, hall = 1, pan = null } = {}) {
-    const c = this.c, W = this.bank; if (!c || !W) return; this._bus(); const bank = namen(i); m = bank ? bank.indexOf(m) : this._lage(i, m); const G = W.nah(i, m, (this.nr = (this.nr || 0) + 1)); if (!G) return; const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + in_ + 0.004, r = bank ? tempo : (440 * 2 ** ((m - 69) / 12)) / G.f, p = pan !== null && c.createStereoPanner ? c.createStereoPanner() : null; v *= G.v * (G.stereo ? 1 : 1.18); s.buffer = G.b; s.playbackRate.setValueAtTime(r, t); if (G.e > 0) { s.loop = true; s.loopStart = G.a; s.loopEnd = G.e; } if (gleit) s.playbackRate.exponentialRampToValueAtTime(r * 2 ** (gleit / 12), t + l);
+    const c = this.c, W = this.bank; if (!c || !W) return; this._bus(); const bank = namen(i); m = bank ? bank.indexOf(m) : this._lage(i, m); const G = W.nah(i, m, (this.nr = (this.nr || 0) + 1)); if (!G) return; const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + in_ + 0.004, r = bank ? tempo : (440 * 2 ** ((m - 69) / 12)) / G.f, p = pan !== null && c.createStereoPanner ? c.createStereoPanner() : null; v *= LAUT * G.v * (G.stereo ? 1 : 1.18); s.buffer = G.b; s.playbackRate.setValueAtTime(r, t); if (G.e > 0) { s.loop = true; s.loopStart = G.a; s.loopEnd = G.e; } if (gleit) s.playbackRate.exponentialRampToValueAtTime(r * 2 ** (gleit / 12), t + l);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + ein); s.connect(g); let o = g; if (p) { p.pan.value = klemm(pan, -1, 1); g.connect(p); o = p; } o.connect(this.bus); if (hall && this.hall) o.connect(this.hall); s.onended = () => { s.disconnect(); g.disconnect(); p?.disconnect(); }; s.start(t, G.von); if (!bank) { g.gain.setTargetAtTime(0, t + Math.max(ein, l * 0.7), l * 0.16); s.stop(t + l * 1.6 + 0.2); }
   }
   /** Eine kleine Figur: [[Instrument, Stufe oder Name des Schlags, Stärke, Beginn (s), Dauer (s)]…] */
@@ -58,13 +60,13 @@ export class Klang {
   knospe() { this.figur([...[8, 10, 11, 13].map((k, i) => ['harfe', k, 0.5, i * 0.05]), ['celesta', 15, 0.4, 0.2]]); }
   hab() { this.figur([['marimba', 7, 0.4], ['celesta', 12, 0.5], ['celesta', 14, 0.45, 0.06]]); }
   extra(k) {
-    if (k === 'tinte') { this.rausch(900, 130, 0.6, 0.3, 1.4); this.klang('trommel', 'gran', 0.5); for (const m of [44, 45, 51]) this.klang('blech', m, 0.4, { l: 0.7, gleit: -8 }); } else if (k === 'echo') for (let i = 0; i < 4; i++) this.figur([['vibraphon', 9, 0.6 * 0.62 ** i, i * 0.13], ['vibraphon', 11, 0.5 * 0.62 ** i, i * 0.13 + 0.06]]);
+    if (k === 'tinte') { this.rausch(900, 130, 0.6, 0.3, 1.4); this.klang('trommel', 'gran', 0.5); for (const m of [44, 45, 51]) this.klang('blech', m, 0.4, { l: 0.7, gleit: -8 }); } else if (k === 'echo') for (let i = 0; i < 4; i++) this.figur([['vibraphon', 9, 0.42 * 0.66 ** i, i * 0.13], ['harfe', 11, 0.42 * 0.66 ** i, i * 0.13 + 0.06]]);
     else if (k === 'blase') { for (const [n, x] of [[7, 0.6], [9, 0.45]]) this.klang('glas', this.stufe(n), x, { l: 1.3, ein: 0.12, gleit: 9 }); } else if (k === 'luft') { this.rausch(260, 2600, 1.6, 0.26, 0.7, { ein: 0.4 }); this.figur([5, 6, 7, 8, 9, 10, 11].map((n, i) => ['harfe', n, 0.3 + 0.03 * i, i * 0.07])); } else { this.rausch(180, 900, 0.9, 0.16, 2); this.klang('baesse', 31, 0.9, { l: 1, ein: 0.12, gleit: 5 }); this.figur([3, 5, 7, 8, 10].map((n, i) => ['marimba', n, 0.5, 0.15 + i * 0.07])); }
   }
   stoss(k) { const v = klemm(k / 12, 0.15, 1); this.klang('trommel', 'dum', 0.9 * v, { hall: 0 }); this.klang('trommel', 'holz', 0.4 * v); this.rausch(1500, 260, 0.13, 0.24 * v, 1.1); }
-  wand(k) { const v = klemm(k / 14, 0.15, 1); this.klang('trommel', 'gran', 0.9 * v); this.rausch(420, 120, 0.26, 0.36 * v, 0.9); }
+  wand(k) { const v = klemm(k / 14, 0.15, 1); this.klang('trommel', 'bass', 1.1 * v); this.rausch(420, 120, 0.26, 0.36 * v, 0.9); }
   sprung() { this.rausch(400, 1400, 0.35, 0.08); this.figur([['pizzicato', 4, 0.5], ['pizzicato', 7, 0.5, 0.06], ['marimba', 9, 0.35, 0.12]]); }
-  landung(k) { const v = klemm(k / 14, 0.1, 1); this.klang('trommel', 'granleise', 1.1 * v); this.rausch(700, 160, 0.2, 0.24 * v); }
+  landung(k) { const v = klemm(k / 14, 0.1, 1); this.klang('trommel', 'bass', v, { tempo: 0.86 }); this.rausch(700, 160, 0.2, 0.24 * v); }
   treffer() { this.rausch(1800, 200, 0.5, 0.2); this.klang('trommel', 'rahmen', 0.6); for (const [m, v] of [[45, 0.5], [46, 0.45], [51, 0.4]]) this.klang('blech', m, v, { l: 0.6, gleit: -5 }); }
   vorbei(besser) { this.figur((besser ? [7, 9, 11] : [11, 9, 6]).flatMap((k, i) => [['marimba', k, 0.45, i * 0.075], ['vibraphon', k - 2, 0.3, i * 0.075]])); }
   runde(letzte) { this.figur([...(letzte ? [7, 9, 10, 12, 14] : [7, 9, 12]).map((k, i) => ['harfe', k, 0.5, i * 0.08]), ['celesta', 14, 0.45, 0.3], ...(letzte ? [['pauken', 0, 0.8], ...[[7, 0, 0.17], [7, 0.19, 0.17], [10, 0.38, 1]].flatMap(([k, t, l]) => [['trompete', k + 1, 0.5, t, l], ['horn', k - 2, 0.55, t, l]])] : [['vibraphon', 7, 0.35]])]); }
@@ -76,7 +78,7 @@ export class Klang {
   ruf() { this.klang('choru', this.stufe(8), 0.8, { l: 1, ein: 0.12, gleit: 7 }); this.klang('cello', this.stufe(4), 0.45, { l: 1.1, ein: 0.14, gleit: 7 }); }
   antwort(d, pan = 0) { const v = 1 / (1 + d / 26), n = 16 - Math.round(d / 7); this.figur([['celesta', n, 0.7 * v], ['celesta', n + 2, 0.5 * v, 0.07], ['glas', n - 5, 0.4 * v, 0, 1.2]], { pan }); }
   atem() { this.rausch(500, 2300, 0.55, 0.16, 0.7, { ein: 0.25 }); this.rausch(1900, 420, 0.7, 0.09, 0.7, { in_: 0.6, ein: 0.1 }); }
-  herz() { this.klang('trommel', 'herz', 0.9, { hall: 0 }); this.klang('trommel', 'herz', 0.6, { in_: 0.19, tempo: 1.16, hall: 0 }); }
+  herz() { this.klang('trommel', 'bass', 0.7, { tempo: 0.62, hall: 0 }); this.klang('trommel', 'bass', 0.45, { in_: 0.19, tempo: 0.72, hall: 0 }); }
   strom() { this.rausch(140, 900, 2.6, 0.24, 0.8, { ein: 0.7 }); this.klang('baesse', 31, 0.8, { l: 2.4, ein: 0.7, gleit: 7 }); this.klang('choru', this.stufe(5), 0.35, { l: 2.4, ein: 0.9, gleit: 5 }); }
   fund(n) { const a = 5 + Math.min(5, n); this.figur([...[0, 2, 4, 5].map((k, i) => ['harfe', a + k, 0.5, i * 0.1, 2]), ['glas', a + 2, 0.4, 0.05, 1.8], ['glas', a + 4, 0.35, 0.2, 1.6], ['celesta', a + 7, 0.45, 0.42]]); }
   /** Ein Punkt; in einer Folge steigt er, und viele Punkte klingen voller */
@@ -86,7 +88,7 @@ export class Klang {
   /** Die letzten Sekunden */
   tick(s) { this.figur([['trommel', 'holz', 0.35], ['pizzicato', s === 1 ? 5 : 2, 0.5], ['marimba', s === 1 ? 12 : 9, 0.5], ['marimba', s === 1 ? 10 : 7, 0.4]]); }
   /** Der Takt: voll auf dem Schlag, dazwischen drei leise Schritte dorthin */
-  schlag(voll, h = 0) { if (voll) this.figur([['trommel', 'gran', 0.75], ['trommel', 'rahmen', 0.45], ['marimba', 10, 0.5], ['marimba', 7, 0.45], ['vibraphon', 5, 0.35]]); else this.figur([['trommel', 'tick', 0.12 + 0.06 * h], ['pizzicato', 2 + h, 0.14 + 0.06 * h], ['marimba', 4 + h, 0.14 + 0.06 * h]]); }
+  schlag(voll, h = 0) { if (voll) this.figur([['trommel', 'bass', 0.9], ['trommel', 'rahmen', 0.45], ['marimba', 10, 0.5], ['marimba', 7, 0.45], ['vibraphon', 5, 0.35]]); else this.figur([['trommel', 'tick', 0.1 + 0.05 * h], ['pizzicato', 2 + h, 0.12 + 0.05 * h], ['marimba', 4 + h, 0.12 + 0.05 * h]]); }
 
   // ──────────────────────────────────────────────────────────────── Am Brett ──
 
@@ -124,12 +126,12 @@ export class Klang {
   async start(arten) {
     const c = this.c; if (!c || this.an) return; this._bus(); this.an = true; const nr = (this.lauf = (this.lauf || 0) + 1), roh = (typ, f, q) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), g = this._g(0.0001, this.bus); s.buffer = this._rausch(); s.loop = true; b.type = typ; b.frequency.value = f; b.Q.value = q; s.connect(b); b.connect(g); s.start(); return { s, b, g, aus: () => { g.gain.setTargetAtTime(0.0001, c.currentTime, 0.12); s.stop(c.currentTime + 0.8); setTimeout(() => { for (const x of [s, b, g]) x.disconnect(); }, 1200); } }; }; this.wind = roh('bandpass', 700, 0.5); this.rutsch = roh('bandpass', 1900, 3.2); this.luft = ARTEN[arten[0]].wind; this.N = [this.wind, this.rutsch]; this.M = [];
     const B = this.bank; if (!B) return; const hol = ([i, m]) => B.ton(i, m).catch(() => null), Z = await Promise.all([...arten.flatMap((a) => [hol(ARTEN[a].a), hol(ARTEN[a].b)]), hol(['glas', 70])]); if (!this.an || this.lauf !== nr || !this.c) return; this.M = arten.map((a, i) => (Z[2 * i] && Z[2 * i + 1] ? this._motor(a, Z[2 * i], Z[2 * i + 1], i ? 0.55 : 1) : null)); this.N.push(...this.M.filter(Boolean));
-    const G = Z[Z.length - 1]; if (G) { const g = this._g(0.0001, this.bus), h = c.createGain(), o = this._kreis(G, g), o2 = this._kreis(G, h); h.gain.value = 0.6; h.connect(g); this.glas = { o, o2, g, f: G.f, aus: () => { g.gain.setTargetAtTime(0.0001, c.currentTime, 0.08); o.stop(c.currentTime + 0.6); o2.stop(c.currentTime + 0.6); setTimeout(() => { for (const x of [o, o2, h, g]) x.disconnect(); }, 900); } }; this.N.push(this.glas); }
+    const G = Z[Z.length - 1]; if (G) { const g = this._g(0.0001, this.bus), h = c.createGain(), o = this._kreis(G, g), o2 = this._kreis(G, h); h.gain.value = 0.6; h.connect(g); this.glas = { o, o2, g, f: G.f, v: G.v, aus: () => { g.gain.setTargetAtTime(0.0001, c.currentTime, 0.08); o.stop(c.currentTime + 0.6); o2.stop(c.currentTime + 0.6); setTimeout(() => { for (const x of [o, o2, h, g]) x.disconnect(); }, 900); } }; this.N.push(this.glas); }
   }
   /** W: Wagen der Rechnung (der eigene zuerst), gier: Blickrichtung der Kamera */
   frame(dt, W, gier) {
     const c = this.c; if (!c || !this.an || !this.M || !W.length) return; const t = c.currentTime, ich = W[0], z = 0.05; W.forEach((w, i) => { const m = this.M[i], Q = m?.Q; if (!Q) return; const k = klemm(w.v / 25, 0, 1.5), schub = w.schub > 0 || w.wind > 0 ? 1 : 0; let f = misch(Q.f[0], Q.f[1], k ** 0.85) * (1 + 0.12 * schub) * (w.zeit < 0.8 ? 0.7 : 1) * (w.amBoden ? 1 : 1.1), v = Q.laut * (0.4 + 0.6 * Math.min(1, k + 0.25 * w.gas)) * m.laut, p = 0; if (i) { const dx = w.x - ich.x, dz = w.z - ich.z, d = Math.hypot(dx, dz) || 1, nah = ((w.vx - ich.vx) * dx + (w.vz - ich.vz) * dz) / d; v *= 1 / (1 + (d / 7) ** 1.7); f *= klemm(1 - nah / 130, 0.75, 1.3); p = klemm((dx * Math.cos(gier) + dz * Math.sin(gier)) / (d + 3), -0.9, 0.9); } m.a.playbackRate.setTargetAtTime(f / m.fa, t, z); m.b.playbackRate.setTargetAtTime((f * Q.r) / m.fb, t, z); m.am.frequency.setTargetAtTime(misch(Q.am[0], Q.am[1], k), t, z); m.f.frequency.setTargetAtTime(misch(Q.filter[0], Q.filter[1], k) * (1 + 0.7 * schub), t, z); m.g.gain.setTargetAtTime(Math.max(0.0001, v), t, z); m.pan?.pan.setTargetAtTime(p, t, z); });
-    const k = klemm(ich.v / 25, 0, 1.6); this.wind.g.gain.setTargetAtTime(0.0001 + 0.075 * k * k * this.luft, t, 0.1); this.wind.b.frequency.setTargetAtTime(400 + 900 * k, t, 0.1); const d = ich.drift && ich.amBoden ? 1 : 0, l = klemm(ich.laden / 2.3, 0, 1); this.rutsch.g.gain.setTargetAtTime(0.0001 + 0.11 * d * k, t, 0.04); this.rutsch.b.frequency.setTargetAtTime(1500 + 1500 * l, t, 0.05); const Gl = this.glas; if (Gl && this.an) { const f = (440 * 2 ** ((this.stufe(7) - 69) / 12) * (1 + 0.5 * l)) / Gl.f; Gl.o.playbackRate.setTargetAtTime(f, t, 0.05); Gl.o2.playbackRate.setTargetAtTime(f * 1.5, t, 0.05); Gl.g.gain.setTargetAtTime(0.0001 + d * (0.12 + 0.3 * l), t, 0.05); } void dt;
+    const k = klemm(ich.v / 25, 0, 1.6); this.wind.g.gain.setTargetAtTime(0.0001 + 0.075 * k * k * this.luft, t, 0.1); this.wind.b.frequency.setTargetAtTime(400 + 900 * k, t, 0.1); const d = ich.drift && ich.amBoden ? 1 : 0, l = klemm(ich.laden / 2.3, 0, 1); this.rutsch.g.gain.setTargetAtTime(0.0001 + 0.11 * d * k, t, 0.04); this.rutsch.b.frequency.setTargetAtTime(1500 + 1500 * l, t, 0.05); const Gl = this.glas; if (Gl && this.an) { const f = (440 * 2 ** ((this.stufe(7) - 69) / 12) * (1 + 0.5 * l)) / Gl.f; Gl.o.playbackRate.setTargetAtTime(f, t, 0.05); Gl.o2.playbackRate.setTargetAtTime(f * 1.5, t, 0.05); Gl.g.gain.setTargetAtTime(0.0001 + d * Gl.v * (0.2 + 0.45 * l), t, 0.05); } void dt;
   }
   motorAus() { this.an = false; for (const n of this.N) n.aus(); this.N = []; this.M = null; this.glas = null; }
 
