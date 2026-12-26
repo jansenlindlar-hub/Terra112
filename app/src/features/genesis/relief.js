@@ -10,6 +10,7 @@
 
 import * as THREE from '../../../vendor/three.min.js';
 import { leben } from './meer/grund.js';
+import { anteil, lichtung } from './meer/lichtung.js';
 
 const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), glatt = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, rest = (a, n) => ((a % n) + n) % n;
 const F = new Float32Array(1), U = new Uint32Array(F.buffer);
@@ -60,7 +61,7 @@ export class Karte {
   /** @param {function} h (x, z) → Höhe mit allem, was darauf liegt */
   constructor(h) {
     this.D = new Uint8Array(FERN * FERN * 4); const T = new Uint16Array(NAH * NAH * 4), L = {};
-    this.h = h; this.fern = new Feld(FERN, FZ); this.nah = new Feld(NAH, NZ, (e, x, z, y) => { e *= 4; T[e] = halb(y); if (y < -0.7) { leben(x, z, -y, 0, L); T[e + 1] = halb(L.riff); T[e + 2] = halb(Math.max(L.gras, L.tang)); T[e + 3] = halb(L.rinne); } else T[e + 1] = T[e + 2] = T[e + 3] = 0; });
+    this.h = h; this.fern = new Feld(FERN, FZ); this.nah = new Feld(NAH, NZ, (e, x, z, y) => { e *= 4; T[e] = halb(y); if (y < -0.7) { leben(x, z, -y, 0, L); const q = anteil(x, z); T[e + 1] = halb(L.riff * q); T[e + 2] = halb(Math.max(L.gras, L.tang) * q); T[e + 3] = halb(L.rinne); } else T[e + 1] = T[e + 2] = T[e + 3] = 0; });
     const t = (this.bild = new THREE.DataTexture(this.D, FERN, FERN, THREE.RGBAFormat)); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = false;
     const q = (this.tief = new THREE.DataTexture(T, NAH, NAH, THREE.RGBAFormat, THREE.HalfFloatType)); q.minFilter = q.magFilter = THREE.LinearFilter; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.generateMipmaps = false;
     karteU.tKarte.value = t; karteU.tTiefe.value = q; karteU.uKarte.value.w = karteU.uTiefe.value.w = 0; this.L = [0, 1, 0]; this.zeile = -1; this.warte = 0; this.reif = false;
@@ -70,7 +71,7 @@ export class Karte {
 
   /** @param {object} cam Ort der Kamera, licht: Richtung zur Sonne (oder zum Mond), ms: Rechenzeit in diesem Bild */
   update(cam, licht, ms = 0.7) {
-    const { fern, nah } = this; if (nah.folge(cam.x, cam.z) || nah.offen.length) { if (nah.rechne(this.h, ms)) this._tiefe(); }
+    const { fern, nah } = this; if (lichtung.nr !== this._li) { if (this._li !== undefined || lichtung.nr) nah.neu(); this._li = lichtung.nr; } if (nah.folge(cam.x, cam.z) || nah.offen.length) { if (nah.rechne(this.h, ms)) this._tiefe(); }
     if (fern.folge(cam.x, cam.z)) this.zeile = -1; if (fern.offen.length) { if (!fern.rechne(this.h, ms)) return; this.zeile = 0; }
     const L = this.L, neu = Math.abs(licht.x - L[0]) + Math.abs(licht.y - L[1]) + Math.abs(licht.z - L[2]) > 0.012; if (this.zeile < 0 || (neu && this.zeile >= FERN)) { if (fern.offen.length) return; this.zeile = 0; }
     if (this.zeile === 0) this.L = [licht.x, licht.y, licht.z]; if (this.zeile < FERN) { const end = performance.now() + ms; do this._licht(this.zeile++); while (this.zeile < FERN && performance.now() < end); if (this.zeile >= FERN) { this.bild.needsUpdate = true; karteU.uKarte.value.set(1 / (FERN * FZ), fern.i * FZ, fern.j * FZ, 1); } }

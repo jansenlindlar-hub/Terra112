@@ -21,6 +21,7 @@ import { gewand, lage, rauschen } from './stoff.js';
 import { allee, gestruepp, haine, pflanze } from './haine.js';
 import { LAUB_FARBE, LAUB_VERTEX, laubTiefe, laubbild } from './laub.js';
 import { KLEID, KLEID_PARS, OHNE } from './kleid.js';
+import { lichtung, wachsen } from './meer/lichtung.js';
 
 // Größenklassen: Feldgröße, Sichtweite, volles Netz bis, einfaches Netz bis (Meter)
 const CLASS = [
@@ -197,6 +198,7 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
         if (this.schneise && k.height > 3 && this.schneise(x, z, k.radius)) continue;      // eine Flugbahn frei halten (auftakt.js)
         if (this.frei && !this.frei(x, z, r3)) continue;       // besondere Orte haben ihren eigenen Bewuchs
         if (!(y >= 0.25 || y <= -1.2)) continue;              // in der Brandung wächst nichts
+        if (y < 0 && !wachsen(x, z, Math.min(4, k.radius))) continue;            // Bauplätze und Wege am Meeresgrund
         const sl = Math.hypot(h(x + 1.5, z) - Y, h(x, z + 1.5) - Y) / 1.5, wet = Math.min(1, Math.max(0, 0.78 - y / 620 - sl * 0.35));
         if (this.rasen && k.a.art === 'pflanze' && y > 0 && r2 * 1.7 > 2.6 * Math.max(0, Math.min(1, (rauschen(x * gf + gs, z * gf - gs) - 0.44) / 0.24))) continue;     // Pflanzen stehen in Gruppen, dazwischen ist Wiese
         if (r2 > k.a.habitat(y, sl, wet, r1) || (y > 0 && this.dorf.zu(x, z, Math.min(6, k.radius * 0.8), k.height > 1.2))) continue;     // nicht in ein Haus hinein, und Großes nicht auf den Dorfplatz
@@ -251,7 +253,7 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
   // ──────────────────────────────────────────────────────────── Ein Bild ──
 
   update(dt, cam, player, wind = 1, ms = 2) {
-    this.shared.uTime.value += dt; this.shared.uWind.value = wind;
+    this.shared.uTime.value += dt; this.shared.uWind.value = wind; if (this._li !== lichtung.nr) { if (this._li !== undefined) for (const k of lichtung.geaendert) this.leereIm(k.x, k.z, k.r); this._li = lichtung.nr; }
     if (this.todo.length) this._grow(this.todo.shift());
     for (const k of this.kinds) if (k.kind.value.w < 1) k.kind.value.w = Math.min(1, k.kind.value.w + dt / 5);
     // fehlende Felder besiedeln, nächste zuerst
