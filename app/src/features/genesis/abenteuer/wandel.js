@@ -75,7 +75,7 @@ export class Wandel {
   // ───────────────────────────────────────────────────────── Der Wendepunkt ──
 
   /** Eine Wirkung beginnt. X: { o, H, F, w0, K: Glocke, rig, place } */
-  wirke(art, X) { const b = X.rig?.bearing || 0; this.w = { art, X, t: 0, n: 0, h: 0, vx: sin(b), vz: -cos(b) }; const { K, o, H, F } = X, O = X.place.orte; if (art === 'himmel') { O.licht(H.x, H.z, o.R * 1.5, F(0.3).map((x) => x * 1.7), 2, 26); K.akkord(110, [0, 7, 14, 19, 23], 0.09, 8); } if (art === 'dunkel') K.ton(55, 0.2, 7); if (art === 'stille') K.ton(880, 0.05, 5, 0.9); if (art === 'beben') K.ton(41, 0.3, 5); if (art === 'erscheinung') K.akkord(92.5, [0, 6, 13, 18], 0.06, 9); }
+  wirke(art, X) { const b = X.rig?.bearing || 0; this.w = { art, X, t: 0, n: 0, h: 0, vx: sin(b), vz: -cos(b) }; const { K, o, H, F } = X, O = X.place.orte; if (art === 'himmel') { O.licht(H.x, H.z, o.R * 1.5, F(0.3).map((x) => x * 1.7), 2, 26); K.akkord(110, [0, 7, 14, 19, 23], 0.09, 8); } if (art === 'dunkel') K.ton(55, 0.2, 7); if (art === 'stille') K.stufe(880, 0, 0.05, 5, 0.9); if (art === 'beben') K.ton(41, 0.3, 5); if (art === 'erscheinung') K.akkord(92.5, [0, 6, 13, 18], 0.06, 9); }
   /** Was dabei leuchtet; dunkler wird es über nach(). Die Hälfte davon geschieht dort, wo man gerade hinsieht: links und rechts der eigenen Figur. @returns {boolean} läuft sie noch? */
   wirkung(dt, P, L) {
     const w = this.w; if (!w) return false; w.t += dt; const { X, t, vx, vz } = w, { o, H, F, w0, place, K } = X, D = 11.5, h = (w.h = glatt(0, w.art === 'beben' ? 0.7 : 2.6, t) * glatt(D, D - 3, t)); if (t > D) { this.w = null; return false; } const vor = (q, v) => [P.x + vx * v - vz * q, P.z + vz * v + vx * q];

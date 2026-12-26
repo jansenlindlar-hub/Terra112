@@ -27,7 +27,7 @@ class Raetsel {
   frei(x, z) { const p = this.welt(x, z); this.O.schiebe(p, 0.9, p.y); p.y = this.O.hoehe(p.x, p.z); return p; }
   /** Was man gerade berühren kann: { x, y, z, tu } */
   dinge() { return []; }
-  ton(i, v = 0.2, l = 2.4) { this.K.ton(this.toene[i % this.toene.length] * (i >= this.toene.length ? 2 : 1), v, l, 0.4); }
+  ton(i, v = 0.2, l = 2.4) { this.K.stufe(this.toene[0], i, v, l, 0.4); }
   loese() { if (!this.fertig) { this.fertig = true; this.onfertig?.(); } }
   ende() {}
 }

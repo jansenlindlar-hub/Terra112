@@ -113,9 +113,9 @@ export class Abenteuer {
 
   /** Die Welt, wie ein Schritt sie sieht */
   _welt(L) {
-    const { spiel, place, app } = this, { o, a, b, A, V } = L, w0 = this._boden(o), F = (o.f ||= spiel._farbe(o)), g = (o.g ||= genre(o.genre)), T = g.klang || [0, 0, 0.4, [0, 2, 4, 7, 9]], f0 = 196 * 2 ** T[0] * 2 ** ((streu(o.id) % 5) / 12), skala = T[3], wer = (i) => (i === 'a' ? a : i === 'b' ? b : spiel.leben.person(i)), W = {
+    const { spiel, place, app } = this, { o, a, b, A, V } = L, w0 = this._boden(o), F = (o.f ||= spiel._farbe(o)), g = (o.g ||= genre(o.genre)), T = g.klang || [0, 0, 0.4, [0, 2, 4, 7, 9]], f0 = 196 * 2 ** T[0] * 2 ** ((streu(o.id) % 5) / 12), wer = (i) => (i === 'a' ? a : i === 'b' ? b : spiel.leben.person(i)), W = {
       R: w0.R, mitte: w0.mitte, herz: w0.herz, h: w0.h, frei: w0.frei, welt: w0.welt, schiebe: w0.schiebe, farbe: F, nacht: () => place.dunkel, nachtwarten: () => { L.raffen = true; }, uhr: (h) => { spiel.phase = (spiel.phase ?? 0) + h; }, schwer: (k) => { L.last = k; },
-      ton: (i, v = 0.14, l = 2) => { const n = Math.round(i), k = ((n % skala.length) + skala.length) % skala.length; spiel.K.ton(f0 * 2 ** ((skala[k] + 12 * Math.floor(n / skala.length)) / 12), v, l, 0.35); },
+      ton: (i, v = 0.14, l = 2) => spiel.K.stufe(f0, i, v, l, 0.35),
       figur: (i, x, z, yaw, geht) => { const p = wer(i); if (p) this._stell(L, p, x, z, yaw, geht); }, wo: (i) => { const p = wer(i), q = p?._p; return q && p._o === o.id ? { x: q.x, z: q.z, y: w0.h(q.x, q.z), hoch: p._h || 1.75 } : null; },
       erinnere: () => { const n = L.mem++, z = a.z.indexOf(Math.max(...a.z)), satz = A.m[n] || ERINNERUNG[z][(n + streu(o.id)) % 2]; if (n < 5) this._sag(setz(satz, V), a); }, aussage: (i, n) => { const p = spiel.leben.person(i); if (p) this._sag(setz(this._aussage(p, a, n), V), p); },
       hinweis: (k) => { if ((L.hin || 0) > this.t) return; L.hin = this.t + 2.2; spiel.erzaehle(t(k), 'leise'); this.qT = Math.max(this.qT, 1.6); app.haptic?.(8); }, stand: (k) => spiel.platz?.merk?.platz?.[k]?.mal || 0, spielOrt: (k) => { const s = spiel.platz?.S?.get(k); return s?.da ? { x: s.x, y: s.y, z: s.z } : null; },
