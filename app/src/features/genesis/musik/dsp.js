@@ -7,7 +7,7 @@ import { rng } from '../../../core/math.js';
 
 export { rng };
 export const TAU = Math.PI * 2, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), misch = (a, b, t) => a + (b - a) * t, glatt = (a, b, x) => { const t = klemm((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-export const hz = (m) => 440 * 2 ** ((m - 69) / 12), db = (x) => 10 ** (x / 20), inDb = (v) => 20 * Math.log10(Math.max(1e-9, v));
+export const hz = (m) => 440 * 2 ** ((m - 69) / 12), db = (x) => 10 ** (x / 20);
 /** Aus Stärke (0…1) und Pegel (dB) einer Note wird ein Faktor */
 export const staerke = (v, l) => v ** 1.35 * db(l);
 /** Eine Zahl aus beliebigen Zutaten, für Zufall, der jedes Mal derselbe ist */

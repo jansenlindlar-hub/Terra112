@@ -88,8 +88,6 @@ export class Ablauf {
   halt(zeit = 2.5) { if (this.zu) return this.fertig; const x = this.aus.gain, t = this.c.currentTime; x.cancelScheduledValues(t); x.setValueAtTime(x.value, t); x.linearRampToValueAtTime(0, t + zeit); this.geht = true; clearTimeout(this.haltUhr); this.haltUhr = setTimeout(() => this._ab(), zeit * 1000 + 60); return this.fertig; }
   _ab() { if (this.zu) return; this.zu = true; clearTimeout(this.uhr); clearTimeout(this.haltUhr); this.B?.ab(); try { this.aus.disconnect(); } catch { /* schon weg */ } this._fertig(true); }
 }
-/** Spielt ein Stück. @returns {Ablauf} halt(), laut(), t, fertig */
-export const spiele = (ctx, ziel, g, o) => new Ablauf(ctx, ziel, g, o);
 
 /**
  * Rechnet eine Partitur in einen Puffer, so schnell das Gerät kann (nicht im Hauptfaden). @param {Werkbank} bank @param {object} P { dauer, spuren, F }
