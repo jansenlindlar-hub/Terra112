@@ -337,8 +337,8 @@ Mach die Tiere kleiner → alles [M={mal:0.6} wen=tiere]
 Ruf meinen Hund → befehl [was=folgen wen=hund]
 Bleib stehen → befehl [was=bleiben]
 Komm her → befehl [was=folgen]
-Bau einen Weg zum Meer → wo [was=meer]
-Mach eine Straße bis zum Turm → «Straße» [lage={art:ding,was:turm,wo:seite}]
+Bau einen Weg zum Meer → pfad [was=ufer]
+Mach eine Straße bis zum Turm → pfad [was=turm]
 Bau einen Zaun um den Garten → «Garten mit Zäunen ringsum»
 Mach ein Gemüsebeet mit Karotten und Tomaten → «Garten mit Karotten ringsum und mit Tomaten ringsum»
 Pflanze einen Wald aus Bambus → «Holzwald»
@@ -954,3 +954,53 @@ Let me down → runter
 How do I dive → auskunft [was=wie tun=dive]
 Keep building → selbst [an=1]
 Who made you → auskunft [was=macher]
+Bau mir ein Schwimmbad mit Rutsche → «Schwimmbad mit einer Rutsche davor»
+Ich hätte gern einen Zoo mit Pandas → ort [plan=zoo mit=Panda]
+Mach mal nen Fußballplatz → ort [plan=sportplatz]
+Kannst du einen Raketenstart machen → «Rakete»
+Bau eine Polizeistation → «Polizeiwache»
+Ich will ein Feuerwehrauto → «Feuerwehrauto»
+Mach dass Fische fliegen → «Fisch» [mz=1]
+Bau eine Insel mit Palmen und einem Schatz → «Schwebende Insel mit drei Palmen obenauf und mit einer Schatztruhe obenauf»
+Ein Einhorn soll über einen Regenbogen laufen → «Einhorn» ; «Regenbogen»
+Mach eine Disko → ort [plan=fest]
+Bau eine Schule mit Kindern → «Schule» [bei=Drei Kinder]
+Ich will Popcorn → «Popcorn»
+Erschaffe einen Lavasee → «Lavateich»
+Lass einen Meteoriten einschlagen → «Komet»
+Baue ein Haus auf einem Baum → «Baum mit einem Haus obenauf»
+Bau eine Mauer um die Burg → «Burg mit Mauern ringsum»
+Stell zwei Wachen vor das Tor → «Zwei Ritter mit einem Tor dahinter»
+Ein Pirat mit einem Papagei auf der Schulter → «Pirat mit einem Papagei in der Hand»
+Mach ein Lagerfeuer am Strand mit Freunden → «Lagerfeuer» [bei=Drei Männer lage={art:ufer}]
+Ich will einen Freizeitpark mit Geisterbahn → ort [plan=freizeitpark mit=Unheimliches Haus+Geist sm=grusel]
+Lass es Süßigkeiten regnen → regnet «Lutscher»
+Bau mir eine Garage für mein Auto → «Scheune»
+Mach eine Kuh mit Sonnenbrille → «Kuh mit einer Brille auf dem Kopf»
+Baue eine gläserne Pyramide → «Glaspyramide»
+Ich will einen riesigen Teddybär → «Riesiger Teddybär»
+Kannst du einen Tornado machen → «Wirbelsturm»
+Mach eine Welle → «Brunnen»
+Bau einen Tunnel durch den Berg → «Tunnel» ; «Berg»
+Mach einen Weg zum Strand → pfad [was=ufer]
+Pflanze einen Kirschbaum neben das Haus → «Blühender Kirschbaum» [lage={art:ding,was:haus,wo:seite}]
+Ich will in einem Schloss wohnen → «Burg»
+Bau mir ein Dorf am See → «Dorf» [lage={art:ufer}]
+Mach ein Pferderennen → «Startbogen»
+Lass die Dinosaurier zurückkommen → «Tyrannosaurus»
+Mach eine Armee aus Robotern → «Sechs Roboter» [schar=1]
+Ich will ein Raumschiff fliegen → «UFO»
+Bau eine Mondbasis → ort [plan=raumhafen]
+Erschaffe eine Stadt unter Wasser → «Fünf Häuser unter Wasser» [lage={art:grund}]
+Bau eine Bibliothek voller Bücher → «Bibliothek mit Büchern ringsum»
+Setz einen Hut auf das Haus → aendere [M={an:[{wo:kopf,d:{r:hut}}]} wer=haus]
+Mach das Haus zu einem Hexenhaus → verwandle «Hexenhaus» [wer=haus]
+Lass den Turm höher werden → aendere [M={mal:1.45} wer=turm]
+Bau noch ein Stockwerk drauf → nochmal [zahl=1]
+Mach Fenster rein → «Tür im Nirgendwo»
+Gib dem Haus einen Garten → aendere [M={an:[{wo:vorn,d:{b:garten}}]} wer=haus]
+Kannst du Musik machen die gruselig ist → musik [was=grusel]
+Mach dass es hier spukt → «Geist»
+Lass Schatten herumlaufen → «Drei Schattengeister» [mz=1]
+Etwas soll mich verfolgen → «Unheimlicher Geist» [folgt=1]
+Bau ein Labyrinth aus Hecken → «Labyrinth aus lauter Hecken»
