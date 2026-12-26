@@ -7,14 +7,14 @@
 
 import { SCHLAEGE } from './farben.js';
 import { klemm, rng, same } from './dsp.js';
-import { namen, sitz } from './instrumente.js';
+import { namen, sitz, umfang } from './instrumente.js';
 import { begrenzeStimmen } from './satz.js';
 
 const mod = (a, n) => ((a % n) + n) % n;
-/** Sammelt Spuren und Noten. spur(Instrument, dB, { h, an, b, kurve }) → (Beginn, Dauer, Tonhöhe oder Name, Stärke) */
+/** Sammelt Spuren und Noten. spur(Instrument, dB, { h, an, b, kurve }) → (Beginn, Dauer, Tonhöhe oder Name, Stärke). Was ein Instrument nicht hat, spielt es eine Oktave daneben */
 function blatt(saat) {
   const spuren = [], N = [], r = rng(saat); return {
-    spur(i, l, { h = 0.6, an = 0, b = sitz(i), kurve = null, n = 1, rolle = 'mel' } = {}) { const s = spuren.push({ i, rolle, a: 'geste', l, b, n, h, an, kurve }) - 1, L = namen(i); return (t, d, m, v = 0.6, mk = 0, gl = 0) => { const k = L ? L.indexOf(m) : m; if (L && k < 0) return; N.push([Math.max(0, t + (L ? 0 : 0.008 * (r() - 0.5))), d, k, klemm(v, 0.03, 1), s, mk, gl]); }; },
+    spur(i, l, { h = 0.6, an = 0, b = sitz(i), kurve = null, n = 1, rolle = 'mel' } = {}) { const s = spuren.push({ i, rolle, a: 'geste', l, b, n, h, an, kurve }) - 1, L = namen(i), [u, o] = umfang(i); return (t, d, m, v = 0.6, mk = 0, gl = 0) => { let k = m; if (L) { k = L.indexOf(m); if (k < 0) return; } else { while (k > o) k -= 12; while (k < u) k += 12; } N.push([Math.max(0, t + (L ? 0 : 0.008 * (r() - 0.5))), d, k, klemm(v, 0.03, 1), s, mk, gl]); }; },
     fertig(dauer, raum, nass) { N.sort((a, b) => a[0] - b[0]); return { ...begrenzeStimmen({ dauer, spuren, N }), raum, nass }; },
   };
 }
