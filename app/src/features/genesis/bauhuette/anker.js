@@ -20,7 +20,10 @@ export function platte(K, x, y, z, r, n, dicke, f, l, { d = 0, zeit = 0, streck 
 }
 
 /** Ein Weg aus Platten im Boden: in der Mitte dicht und blank, am Rand lückig */
-export function pfad(C, z0, z1, b, { x = 0 } = {}) { const { K, P, r } = C, F = P.boden; K.abschnitt(0); const n = Math.ceil((z1 - z0) / 0.7), m = Math.max(2, Math.round((2 * b) / 0.78)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = i / n; if (r() < u * u * 0.7) continue; const px = x - b + ((j + 0.5 + (i % 2) * 0.35 + 0.3 * (r() - 0.5)) * 2 * b) / m, pz = z0 + (i + 0.5 + 0.3 * (r() - 0.5)) * 0.7, mi = Math.exp(-(((px - x) / (b * 0.62)) ** 2)); platte(K, px, 0.018 + 0.02 * r() - 0.03 * u, pz, 0.35 + 0.11 * r(), 5 + Math.floor(r() * 3), 0.12, K.ton(F, 0.16), P.bl, { d: r() * 6, zeit: u * 3, streck: 0.85 + 0.4 * r(), abr: 0.75 * mi * (1 - 0.5 * u) }); } }
+export function pfad(C, z0, z1, b, { x = 0 } = {}) { const { K, P, r } = C, F = P.boden; K.abschnitt(0);
+  // Entwürfe aus älteren Spielständen würfeln hier wie damals, sonst rückte alles, was danach kommt
+  if (!(C.g.v >= 2)) { const n = Math.ceil((z1 - z0) / 0.72), m = Math.max(2, Math.round((2 * b) / 0.8)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = i / n; if (r() < u * u * 0.75) continue; const px = -b + ((j + 0.5 + (i % 2) * 0.35 + 0.3 * (r() - 0.5)) * 2 * b) / m, pz = z0 + (i + 0.5 + 0.3 * (r() - 0.5)) * 0.72; K.prisma(px, 0.005, pz, 0.36 + 0.13 * r(), 0.33 + 0.1 * r(), 0.045, 5 + Math.floor(r() * 3), K.ton(F, 0.18), P.bl, { d: r() * 6, zeit: u * 3 }); } return; }
+  const n = Math.ceil((z1 - z0) / 0.7), m = Math.max(2, Math.round((2 * b) / 0.78)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const u = i / n; if (r() < u * u * 0.7) continue; const px = x - b + ((j + 0.5 + (i % 2) * 0.35 + 0.3 * (r() - 0.5)) * 2 * b) / m, pz = z0 + (i + 0.5 + 0.3 * (r() - 0.5)) * 0.7, mi = Math.exp(-(((px - x) / (b * 0.62)) ** 2)); platte(K, px, 0.018 + 0.02 * r() - 0.03 * u, pz, 0.35 + 0.11 * r(), 5 + Math.floor(r() * 3), 0.12, K.ton(F, 0.16), P.bl, { d: r() * 6, zeit: u * 3, streck: 0.85 + 0.4 * r(), abr: 0.75 * mi * (1 - 0.5 * u) }); } }
 
 /** Eine Schwelle aus einem Stück quer durch eine Öffnung von −b/2 bis b/2: Räder und Füße haben sie ausgehöhlt */
 export function schwelle(K, b, z, tief, f, l, y = 0.105) { if (K.weit) return;
