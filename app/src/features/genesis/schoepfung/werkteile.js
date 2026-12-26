@@ -90,6 +90,39 @@ export const WT = {
     mass: (r) => ({ h: 1.75, ein: { wasser: [Math.sin(-2.4) * r * 0.62, 1.7, Math.cos(-2.4) * r * 0.62] }, aus: { wasser: [Math.sin(2.6) * r * 0.66, 0.1, Math.cos(2.6) * r * 0.66] } }),
     baue(S, m, k) { const n = 8; for (let i = 0; i < n; i++) { const t = i / (n - 1), a = -2.4 + 5.0 * t, y = 1.55 * (1 - t) + 0.12, r = m.r * (0.15 + 0.035 * i), p = pol(a, m.r * 0.62, 0); S.gr(p[0], y, p[2], { d: [0, a / rad, 0] }, () => { S.dr(0, -0.15, 0, [[r * 0.35, 0], [r * 0.85, 0.06], [r * 1.02, 0.15], [r * 1.05, 0.2], [r * 0.93, 0.21]], 'stein:#c4b698', { frei: 1, n: S.fern ? 7 : 14 }); S.dr(0, -0.15, 0, [[r * 0.93, 0.21], [r * 0.86, 0.12]], 'stein:#a89a7c', { frei: 1, n: 14 }); S.w(0, 0.015, 0, r * 0.9, r * 0.9, 0.012, 'wasser', { frei: 1 }); }); S.w(p[0], 0, p[2], 0.11, 0.075, y - 0.13, 'stein:#a89a7c', { frei: 1, n: 7 }); if (!S.fern && i < n - 1) { const q = pol(-2.4 + 5.0 * ((i + 1) / (n - 1)), m.r * 0.62, 0), yy = 1.55 * (1 - (i + 1) / (n - 1)) + 0.12; S.r([[p[0] + (q[0] - p[0]) * 0.42, y + 0.03, p[2] + (q[2] - p[2]) * 0.42], [p[0] + (q[0] - p[0]) * 0.6, y - 0.03, p[2] + (q[2] - p[2]) * 0.6], [p[0] + (q[0] - p[0]) * 0.7, yy + 0.02, p[2] + (q[2] - p[2]) * 0.7]], 0.026, 0.02, 'wasser'); } } void k; return 1.7; },
   },
+  /** Hebt Wasser vom Boden vier Meter hoch. Steht auf dem Grund, darum ort 'grund'; kopf: So hoch sitzt die Riemenscheibe */
+  wasserschnecke: {
+    de: 'Wasserschnecke', en: 'water screw', art: 'wandler', braucht: ['drehung'], gibt: ['wasser'], ort: 'grund', platz: [1.3, 1.9], last: [0, -1, 0], frei: 0.2, herkunft: 'Archimedes und Schneckenhaus', stoff: 'Kupfer und Holz', kosten: 3600, wort: 'Schnecken',
+    mass: (r) => ({ h: 5.1, kopf: 4.95, ein: { drehung: 'senk' }, aus: { wasser: [0, 4.42, r * 0.74] } }),
+    baue(S, m, k) {
+      const r = m.r, B = k.stil.balken, R = 0.42, y0 = 0.24, y1 = 4.3, w0 = 5 * 2 * PI, P = (u, v, h) => { const q = 0.07 + (R - 0.07) * u, w = -v * w0; return [Math.sin(w) * q, y0 + (y1 - y0) * v + h, Math.cos(w) * q]; };
+      S.dr(0, -0.1, 0, [[r * 0.96, 0], [r * 0.98, 0.42], [r * 0.93, 0.54], [r * 0.8, 0.54], [r * 0.77, 0.4], [r * 0.77, 0.16]], k.stil.stein2, { frei: 1, n: S.fern ? 9 : 18 }); S.w(0, 0.24, 0, r * 0.79, r * 0.79, 0.03, 'wasser', { frei: 1 });
+      k.senk(() => { welle(S, [0, 0.05, 0], [0, 4.98, 0], 0.07); const n = S.fern ? 20 : 84; S.h((u, v) => P(u, v, 0), KUPFER, { n: 1, m: n }); S.h((u, v) => P(1 - u, v, -0.025), 'metall:#7a4628', { n: 1, m: n }); if (!S.fern) S.h((u, v) => P(0.34 + 0.62 * u, v, 0.045), 'wasser', { n: 1, m: n }); });
+      um(S.fern ? 5 : 8, (a) => S.gr(...pol(a, R + 0.07, y0 - 0.02), { d: [0, a / rad, 0] }, () => S.q(0, 0, 0, 0.1, y1 - y0, 0.035, 'bretter:#7a5e40', { frei: 1 }))); for (const y of S.fern ? [1.5, 3.2] : [0.7, 1.65, 2.6, 3.55]) S.o(0, y, 0, R + 0.1, 0.028, E);
+      um(4, (a) => { const p = pol(a, r * 0.86, 0.3), q = pol(a, 0.62, 4.02); balken(S, p, q, 0.13, 0.13, B); if (!S.fern) balken(S, pol(a, r * 0.75, 2.0), pol(a, R + 0.12, 2.0), 0.07, 0.09, B); }, PI / 4); S.o(0, 4.04, 0, 0.62, 0.06, B);
+      S.dr(0, 4.16, 0, [[R + 0.06, 0], [R + 0.22, 0.05], [R + 0.28, 0.2], [R + 0.3, 0.42], [R + 0.25, 0.42], [R + 0.22, 0.24]], KUPFER, { frei: 1, n: S.fern ? 8 : 18 }); S.w(0, 4.4, 0, R + 0.24, R + 0.24, 0.02, 'wasser', { frei: 1 }); S.gr(0, 4.36, R + 0.22, { d: [3, 0, 0] }, () => { const l = r * 0.74 - R - 0.18; if (l > 0.05) { S.q(0, 0, l / 2, 0.24, 0.025, l, KUPFER, { frei: 1 }); for (const e of [-1, 1]) S.q(e * 0.12, 0, l / 2, 0.02, 0.13, l, KUPFER, { frei: 1 }); S.q(0, 0.03, l / 2, 0.21, 0.02, l, 'wasser', { frei: 1 }); } });
+      pfanne(S, 0, 4.86, 0, 0.06, k); return 5.0; },
+  },
+  /** Hauksbees Glaskugel: gerieben leuchtet sie */
+  glimmkugel: {
+    de: 'Glimmkugel', en: 'glow globe', art: 'wandler', braucht: ['drehung'], gibt: ['licht'], platz: [1.2, 2.0], last: [0, -1, 0], frei: 0.1, herkunft: 'Elektrisiermaschine', stoff: 'Glas und Wolle', kosten: 2600, wort: 'Glimm',
+    mass: () => ({ h: 2.4, ein: { drehung: 'senk' }, aus: { licht: [0, 0, 0] } }),
+    baue(S, m, k) {
+      const R = 0.5, y = 1.42; S.dr(0, 0, 0, [[0.6, 0], [0.62, 0.1], [0.44, 0.18], [0.32, 0.44], [0.4, 0.58], [0.4, 0.64]], k.stil.stein2, { frei: 1, n: S.fern ? 8 : 14 }); S.o(0, 0.66, 0, 0.3, 0.04, MESSING);
+      k.senk(() => { S.w(0, 0.6, 0, 0.07, 0.07, y - R - 0.56, MESSING, { frei: 1 }); S.k(0, y, 0, R, 'glut:#a8d4ff', { g: 0.62 }); for (const e of [-1, 1]) S.dr(0, y + e * R * 0.96 - (e > 0 ? 0 : 0.1), 0, e > 0 ? [[0.2, -0.04], [0.16, 0.06], [0.05, 0.1], [0.04, 0.2]] : [[0.05, 0], [0.16, 0.05], [0.2, 0.14]], MESSING, { frei: 1, n: 14 }); if (!S.fern) for (const a of [0, 60, 120]) S.gr(0, y, 0, { d: [0, a, 0] }, () => S.o(0, 0, 0, R * 1.012, 0.012, MESSING, { d: [90, 0, 0] })); });
+      um(3, (a) => { S.r([pol(a, 0.42, 0.62), pol(a, R + 0.42, y - 0.42), pol(a, R + 0.32, y + 0.02), pol(a, R + 0.12, y)], 0.04, 0.026, E); S.gr(...pol(a, R + 0.06, y), { d: [0, a / rad, 0] }, () => { S.k(0, 0, 0, [0.17, 0.24, 0.085], 'stoff:#8c2f26'); S.q(0, -0.2, 0.08, 0.2, 0.4, 0.03, 'holz:#5e4630', { frei: 1 }); }); }, 0.6);
+      if (!S.fern) um(5, (a) => S.r([pol(a, m.r * 0.66, 0.02), pol(a, m.r * 0.7, 0.5), pol(a, m.r * 0.62, 0.86)], 0.03, 0.02, MESSING), 0.3); if (!S.fern) S.o(0, 0.86, 0, m.r * 0.62, 0.022, MESSING); S.licht(0, y, 0, [0.62, 0.8, 1], 8); return y + R + 0.2; },
+  },
+  /** Herons Ball: Dampf dreht eine Kugel */
+  dampfkugel: {
+    de: 'Dampfkugel', en: 'steam ball', art: 'wandler', braucht: ['licht', 'wasser'], gibt: ['drehung'], platz: [1.5, 2.4], last: [0, -1, 0], frei: 0.3, herkunft: 'Herons Ball', stoff: 'Kupfer', kosten: 3000, wort: 'Dampf',
+    mass: (r) => ({ h: 2.6, ein: { licht: [0, 1.2, 0], wasser: [r * 0.6, 1.62, 0] }, aus: { drehung: 'senk' } }),
+    baue(S, m, k) {
+      const r = m.r, y = 1.78, R = 0.4; S.w(0, 0, 0, 0.82, 0.78, 0.12, k.stil.stein2, { frei: 1, n: 10 }); S.dr(0, 0.1, 0, [[0.34, 0], [0.5, 0.04], [0.56, 0.12]], MESSING, { frei: 1, n: 20 }); S.k(0, 0.2, 0, [0.34, 0.07, 0.34], 'glut:#ffb45a', { g: 0.85 });
+      um(3, (a) => S.r([pol(a, 0.66, 0.08), pol(a, 0.68, 0.34), pol(a, 0.54, 0.6)], 0.045, 0.035, E), 0.4); S.dr(0, 0.42, 0, [[0.03, 0], [0.4, 0.05], [0.56, 0.24], [0.56, 0.46], [0.42, 0.68], [0.18, 0.78], [0.1, 0.84]], KUPFER, { frei: 1, n: S.fern ? 9 : 22 }); if (!S.fern) for (const h of [0.68, 0.88]) S.o(0, h, 0, 0.565, 0.02, MESSING);
+      k.senk(() => { S.w(0, 1.2, 0, 0.075, 0.06, y - R - 1.16, KUPFER, { frei: 1 }); S.k(0, y, 0, R, KUPFER); S.o(0, y, 0, R * 1.005, 0.026, MESSING); um(2, (a) => { S.r([pol(a, R * 0.9, y), pol(a, R + 0.26, y), pol(a - 0.3, R + 0.34, y)], 0.05, 0.034, MESSING); S.k(...pol(a - 0.34, R + 0.36, y), [0.12, 0.09, 0.12], 'tuch:#e8eef0'); }); S.w(0, y + R - 0.02, 0, 0.05, 0.03, 0.2, MESSING, { frei: 1 }); });
+      S.dr(r * 0.6, 1.14, 0, [[0.05, 0], [0.07, 0.16], [0.22, 0.38], [0.24, 0.46], [0.2, 0.44]], KUPFER, { frei: 1, n: 12 }); S.w(r * 0.6, 1.52, 0, 0.19, 0.19, 0.02, 'wasser', { frei: 1 }); S.r([[r * 0.6, 1.16, 0], [r * 0.6, 0.92, 0], [0.5, 0.86, 0]], 0.045, 0.045, KUPFER); S.w(r * 0.6, 0, 0, 0.05, 0.04, 0.95, k.stil.balken, { frei: 1 }); S.punkt('rauch', 0, y + R + 0.2, 0); return y + R + 0.2; },
+  },
   // ───────────────────────────────────────────────────────────────── Was Menschen wollen ──
   glockenkranz: {
     de: 'Glockenkranz', en: 'ring of bells', art: 'ziel', braucht: ['drehung'], gibt: ['klang'], platz: [1.5, 2.6], last: [0, -1, 0], frei: 0.2, herkunft: 'Glockenturm und Karussell', stoff: 'Bronze', kosten: 4200, wort: 'Glocken',

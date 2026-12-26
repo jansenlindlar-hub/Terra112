@@ -142,11 +142,15 @@ fuegen.js (Netz: nah, mittel, fern) mit Rezepten aus *_wissen.js, sachen_*.js, w
 - **Verstehen.** `worte.js` (Wortlisten), `rollen.js` (Schmied, Räuber, Rotkäppchen: wer man ist, sieht man an dem, was man trägt), `alltag.js`,
   `wortschatz.js` (11 000 Hauptwörter, `tools/woerter/README.md`). Neue Wendungen kommen als Zeile in `verstand.js · NAMEN2` oder `umgang.js`; danach
   `node tools/test/saetze.test.mjs --neu` und den Unterschied lesen.
+- **Wünsche an den Erfinder.** `wunschlesen.js` kennt keine fertigen Sätze, sondern Begriffe und ihre Rolle: Was hinter „mit“, „aus“ oder „durch“
+  steht, ist die Kraft, der Rest der Zweck. „Erfinde etwas, das mit Wind Wasser den Hügel hinauf bringt“ wird zu Kraft Wind, Zweck Wasser, dazu ein
+  Teil, das hebt. „Erfinde ein Tier“ geht an `tun.js · neuartig`.
 - **Gedanken** überstehen Speichern, Laden und den Weg in den Rechenfaden (`gedanke.js · pruefe`). Neue Felder: `tr` (getragen und gehalten,
   `tragen.js`), `v` (Aussehen eines Menschen), `k` (Kopf, Schwanz, Haut eines anderen; Anzahl der Köpfe, Muster, Stockwerke), `siedl` (Siedlung
   darauf), `erf` (Erfindung). Entwürfe ohne `v: 2` stammen aus 0.12.1 und werden genau wie damals gebaut (`tools/test/entwuerfe_0121.json`).
 - **Erfinder.** `erfinder.js` verkettet Werkteile (`werkteile.js`) rückwärts vom Wunsch bis zu Regen, Wind oder Sonne, sucht eine Anordnung und
-  prüft Gefälle, Wege und Lasten. `erfahrung.js` merkt sich je Wirkung die besten Bauideen; jede Suche fängt damit an und wandelt ab.
+  prüft Gefälle, Wege und Lasten. Ein neues Werkteil vermehrt alle Ketten: Seit Wasserschnecke, Glimmkugel und Dampfkugel dazukamen, wird aus Wind
+  auch Wasser und Licht und aus Sonne auch Bewegung. Kreise sind verboten (wer Wasser hebt, darf kein fallendes Wasser brauchen). `erfahrung.js` merkt sich je Wirkung die besten Bauideen; jede Suche fängt damit an und wandelt ab.
   `geist.js` führt Protokoll, ob etwas übernommen, angepasst oder zum ersten Mal verbunden wurde. `netz.js` ist das kleine Netz zur Vorauswahl: Es
   wählt nur mit, wenn es im Spiel eine Probe gegen die Suche ohne Netz gewonnen hat. Weil ein Versuch nur rund 25 Mikrosekunden kostet, gelingt ihm
   das selten; der Gewinn kommt aus Erfahrung und Abwandeln (`docs/messlatte.md`).

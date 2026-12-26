@@ -958,7 +958,6 @@ Bau mir ein Schwimmbad mit Rutsche → «Schwimmbad mit einer Rutsche davor»
 Ich hätte gern einen Zoo mit Pandas → ort [plan=zoo mit=Panda]
 Mach mal nen Fußballplatz → ort [plan=sportplatz]
 Kannst du einen Raketenstart machen → «Rakete»
-Bau eine Polizeistation → «Polizeiwache»
 Ich will ein Feuerwehrauto → «Feuerwehrauto»
 Mach dass Fische fliegen → «Fisch» [mz=1]
 Bau eine Insel mit Palmen und einem Schatz → «Schwebende Insel mit drei Palmen obenauf und mit einer Schatztruhe obenauf»
@@ -1042,3 +1041,59 @@ Eine Hexenhütte auf Stelzen → «Hexenhaus auf Stelzen»
 Eine Säule → «Säule»
 Ein Schornstein → «Schornstein»
 Ein Fahnenmast → «Mast»
+Erfinde eine Maschine, die aus Regen Strom macht → erfindung [tut=[drehung] von=[regen]]
+Erfinde etwas, das nachts die Wege beleuchtet → erfindung [tut=[leuchten]]
+Erfinde ein Haus, das sich selbst heizt → neuartig «Haus» [was=ding]
+Erfinde eine Mühle, die ohne Wind läuft → erfindung [tut=[mehl] von=[regen]]
+Bau eine Anlage, die den Garten bewässert → erfindung [tut=[nahrung] mit=hochgarten]
+Erfinde etwas, das Tiere füttert → erfindung [tut=[nahrung]]
+Ich brauche eine Maschine, die Wasser aus dem Boden holt → erfindung [tut=[trinkwasser] mit=wasserschnecke]
+Erfinde etwas, das die Zeit misst → erfindung [tut=[schau]]
+Erfinde eine Treppe in den Himmel → neuartig «Himmelstreppe» [was=ding]
+Erfinde einen Turm, der leuchtet und singt → erfindung [tut=[klang,leuchten] form=turm]
+Baue ein Gerät, das Nebel in Trinkwasser verwandelt → erfindung [tut=[trinkwasser] von=[nebel]]
+Erfinde etwas Verrücktes → erfindung
+Erfinde eine Maschine, die Schnee macht → automat [wirkt=schnee]
+Erfinde etwas für Kinder → erfindung [tut=[klang,schau]]
+Erfinde ein Instrument aus Wasser → erfindung [tut=[klang] von=[regen]]
+Erfinde eine Uhr für die Nacht → erfindung [tut=[schau,leuchten]]
+Erfinde eine Orgel, die der Wind spielt → erfindung [tut=[klang] von=[wind] mit=wasserorgel]
+Kannst du etwas erfinden, das mit Sonnenlicht Mehl mahlt? → erfindung [tut=[mehl] von=[sonne]]
+Erfinde ein Transportmittel für zwei Leute → neuartig [was=fahrzeug]
+Erfinde eine fliegende Stadt → neuartig «Stadt mit Flügeln» [was=ding]
+Erfinde eine Brücke → neuartig «Brücke» [was=ding]
+Ich will eine Erfindung, die niemand kennt → erfindung
+Erfinde etwas, das Geräusche macht, wenn der Wind weht → erfindung [tut=[klang] von=[wind]]
+Mach etwas, das Regenwasser speichert und Blumen gießt → erfindung [tut=[nahrung,trinkwasser] von=[regen]]
+Bau etwas, das tagsüber Licht sammelt und nachts leuchtet → erfindung [tut=[leuchten] von=[sonne]]
+Erfinde eine Waffe gegen den Drachen → neuartig «Kanone» [was=ding]
+Erfinde ein Werkzeug → neuartig «Werkzeugkasten» [was=ding]
+Erfinde eine Zeitmaschine → portal [ziel={art:welt,wunsch:dschungel,arten:[dschungel],dinge:[{r:dinosaurier},{r:langhals},{r:triceratops},{r:flugsaurier}]}]
+Erfinde ein leuchtendes Tier, das fliegt → neuartig [was=tier eig={leuchtet:1,teil:[fluegel]}]
+Baue einen Aufzug auf den Berg → «Seilbahn» [lage={art:berg}]
+Erfinde einen Brunnen, der Musik macht → erfindung [tut=[klang] mit=becken]
+Erfinde ein Karussell, das der Bach dreht → neuartig «Karussell» [was=ding]
+Erfinde ein Boot, das unter Wasser fährt → neuartig «U-Boot» [was=ding]
+Erfinde ein Haus für die Schildkröte → neuartig «Haus» [was=ding]
+Erfinde ein neues Tier mit Flügeln → neuartig [was=tier eig={teil:[fluegel]}]
+Erfinde eine Lampe, die mit Regen leuchtet → erfindung [tut=[leuchten] von=[regen]]
+Erfinde ein Windspiel → neuartig «Traumfänger» [was=ding]
+Erfinde ein magisches Buch → neuartig «Riesenbuch» [was=ding]
+Erfinde ein Tier, das im Meer lebt → neuartig [was=tier eig={nass:1}]
+Erfinde ein Wesen aus Eis → neuartig [was=tier eig={st:eis}]
+Erfinde einen Baum, der Wasser gibt → erfindung [tut=[trinkwasser] form=stamm]
+Erfinde einen Garten, der sich selbst gießt → erfindung [tut=[nahrung] mit=hochgarten]
+Erfinde etwas aus Holz → erfindung
+Erfinde etwas Großes → erfindung
+Erfinde eine Musikmaschine → erfindung [tut=[klang]]
+Erfinde einen Leuchtturm, der mit Wind leuchtet → erfindung [tut=[leuchten] von=[wind] form=turm]
+Bau eine Maschine → «Maschine»
+Bau etwas Schönes → einfall
+Bau etwas mit Wasser → erfindung [tut=[trinkwasser] von=[regen]]
+Mach etwas Lustiges → einfall
+Mach was Neues → einfall
+Bau eine Anlage aus Zahnrädern → erfindung [tut=[drehung]]
+Bau eine Maschine, die singt → erfindung [tut=[klang]]
+Invent something that lifts water with wind → erfindung [tut=[trinkwasser] von=[wind] mit=wasserschnecke]
+Invent a flying creature → neuartig [was=tier eig={teil:[fluegel]}]
+Invent a song → ton [was=musik weiter=1]

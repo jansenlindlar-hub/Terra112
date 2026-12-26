@@ -13,7 +13,9 @@ const klemm = (x, a, b) => (x < a ? a : x > b ? b : x), TAU = Math.PI * 2, l = (
 
 /** Wie gut läuft jedes Teil gerade? L: Himmel { regen, wind, sonne, nebel }, tank: 0…1 Vorrat an Wasser. @returns {number[]} 0…1 je Teil */
 export function laeuft(p, H, tank) {
-  const T = p.n.map((t2) => { const w = WT[t2], q = w.braucht.find((b) => H[b] !== undefined); return q ? (q === 'regen' ? Math.max(H.regen, 0.55 * klemm(tank * 4, 0, 1)) : H[q]) : w.braucht.length ? 0 : 1; }); for (let i = 0; i < p.n.length; i++) for (let j = 0; j < p.n.length; j++) { const L = p.k.filter((e) => e[1] === j); if (L.length) T[j] = Math.min(...L.map((e) => T[e[0]] * (e[2] === 'licht' && H.nacht > 0.3 ? 0 : 1) || (e[2] === 'licht' ? H.gespeichert : 0))); } return T;
+  const T = p.n.map((t2) => { const w = WT[t2], q = w.braucht.find((b) => H[b] !== undefined); return q ? (q === 'regen' ? Math.max(H.regen, 0.55 * klemm(tank * 4, 0, 1)) : H[q]) : w.braucht.length ? 0 : 1; }); for (let i = 0; i < p.n.length; i++) for (let j = 0; j < p.n.length; j++) { const L = p.k.filter((e) => e[1] === j); if (L.length) T[j] = Math.min(...L.map((e) => {
+    // Sonnenlicht gibt es nachts nicht mehr; nur das Leuchtfeuer hat davon einen Vorrat. Was eine geriebene Kugel hergibt, hängt an ihrer Drehung
+    const q = T[e[0]]; if (e[2] !== 'licht' || !WT[p.n[e[0]]].braucht.includes('sonne')) return q; const vorrat = p.n[j] === 'leuchtfeuer' ? H.gespeichert : 0; return H.nacht > 0.3 ? vorrat : q || vorrat; })); } return T;
 }
 
 export class Triebwerk {

@@ -45,8 +45,9 @@ Weltregion. Das ersetzt keine echten Kacheln aus Tokio oder Lagos, aber es prüf
 Köpfen, der einen Schatz bewacht“, „Der Ritter soll einen roten Schal tragen“, „Mach ein Portal in eine Welt aus Süßigkeiten“. Es kennt 672
 Dinge, Wesen und Gebäude und setzt sie frei zusammen: auf-, an- und ineinander, aus anderem Stoff, in anderer Farbe und Größe, mit Beinen,
 Flügeln oder Rädern. Menschen und Tiere tragen und halten rund 200 Kleidungsstücke und Dinge. Was es nicht kennt, kann man ihm beibringen („Ein
-Wuschel ist ein kleiner blauer Hund mit Hut“), und was es noch nie gab, erfindet es selbst: Der Erfinder verkettet Wind, Wasser, Licht und
-Bewegung zu Bauwerken, die funktionieren.
+Wuschel ist ein kleiner blauer Hund mit Hut“), und was es noch nie gab, erfindet es selbst: „Erfinde etwas, das mit Wind Wasser den Hügel hinauf
+bringt“ wird ein Segelrad, das eine Kupferschnecke dreht. Der Erfinder verkettet Wind, Wasser, Licht, Dampf und Bewegung zu Bauwerken, die
+funktionieren.
 
 **Die Welt baut sich weiter, während man spielt.** GENESIS legt von selbst neue Orte an: 71 Baupläne in 32 Themen, vom Pilzmarkt bis zum
 Drachenlager, dazu Tore in frisch erfundene Welten, Abstiege in die Unterwelt, Riesentiere, die eine Stadt tragen, Rennstrecken und Ringbahnen.

@@ -9,7 +9,7 @@ lade(JSON.parse(readFileSync(new URL('../../app/assets/library/wortschatz.json',
 const N = (d) => name(pruefe(d) || d).de;
 function tat(a) {
   const { art, d, extra, ...r } = a, x = { ...r, ...(extra || {}) }; delete x.art; delete x.text; let s = art; if (d) s = art === 'erschaffe' ? `«${N(d)}»` : `${art} «${N(d)}»`;
-  for (const k of ['mit', 'dinge', 'bei', 'gibt', 'd2']) if (x[k]) x[k] = (Array.isArray(x[k]) ? x[k] : [x[k]]).map(N).join('+');
+  for (const k of ['mit', 'dinge', 'bei', 'gibt', 'd2']) if (x[k]) x[k] = (Array.isArray(x[k]) ? x[k] : [x[k]]).map((q) => (typeof q === 'string' ? q : N(q))).join('+');
   const q = Object.entries(x).filter(([, v]) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => `${k}=${typeof v === 'object' ? JSON.stringify(v).replace(/"/g, '') : v}`).join(' '); return s + (q ? ` [${q}]` : '');
 }
 /** o wie bei verstehe(). da: was es in der Welt schon gibt */
