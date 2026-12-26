@@ -39,8 +39,8 @@ export class Schichten {
   still(sek) { this.stillBis = Math.max(this.stillBis, this.t + sek); this.steigt = null; }
   /** Wie laut jede Schicht gerade sein soll */
   pegel() {
-    const a = this.a, j = this.j, s = (x, y) => klemm((a - x) / (y - x), 0, 1), vor = klemm((a - 0.84) / 0.12, 0, 1) * (j > 0.2 ? 0 : 1), ruhe = this.t < this.stillBis ? 0.03 : 1, l = (0.58 + 0.8 * a) * (this.steigt ? 1 + 0.9 * klemm((this.t - this.steigt.von) / this.steigt.sek, 0, 1) : 1);
-    return { grund: (0.62 + 0.38 * a) * (1 - 0.7 * vor) * ruhe * l, metall: (0.5 + 0.5 * s(0.05, 0.4)) * (1 - 0.8 * vor) * (1 - 0.6 * j) * ruhe * l, klav: (0.6 + 0.4 * s(0.03, 0.25)) * (1 - s(0.65, 0.85)) * ruhe * l, kehle: s(0.08, 0.3) * (1 - 0.5 * s(0.75, 0.95)) * (1 - 0.7 * j) * (this.t < this.stillBis ? 0.2 : 1) * l, hoch: s(0.16, 0.45) * (1 - 0.5 * vor) * (1 - 0.4 * j) * ruhe * l, traube: s(0.26, 0.7) ** 1.2 * (1 - vor) * ruhe * l, puls: s(0.42, 0.75) * (1 - j) * (1 - 0.5 * vor) * (this.t < this.stillBis ? 0 : 1), jagd: j ** 0.7, lied: ruhe * (1 - s(0.3, 0.5)), nach: 1 };
+    const a = this.a, j = this.j, s = (x, y) => klemm((a - x) / (y - x), 0, 1), vor = klemm((a - 0.84) / 0.12, 0, 1) * (j > 0.2 ? 0 : 1), ruhe = this.t < this.stillBis ? 0.03 : 1, l = (0.92 + 0.3 * a) * (this.steigt ? 1 + 0.9 * klemm((this.t - this.steigt.von) / this.steigt.sek, 0, 1) : 1);
+    return { grund: (0.8 + 0.2 * a) * (1 - 0.7 * vor) * ruhe * l, metall: (0.7 + 0.3 * s(0.05, 0.4)) * (1 - 0.8 * vor) * (1 - 0.6 * j) * ruhe * l, klav: (0.8 + 0.2 * s(0.03, 0.25)) * (1 - s(0.65, 0.85)) * ruhe * l, kehle: s(0.08, 0.3) * (1 - 0.5 * s(0.75, 0.95)) * (1 - 0.7 * j) * (this.t < this.stillBis ? 0.2 : 1) * l, hoch: s(0.16, 0.45) * (1 - 0.5 * vor) * (1 - 0.4 * j) * ruhe * l, traube: s(0.26, 0.7) ** 1.2 * (1 - vor) * ruhe * l, puls: s(0.42, 0.75) * (1 - j) * (1 - 0.5 * vor) * (this.t < this.stillBis ? 0 : 1), jagd: j ** 0.7, lied: ruhe * (1 - s(0.3, 0.5)), nach: 1 };
   }
   /** Lässt dt Sekunden vergehen. @returns {Array} neue Töne: { i, m, v, l: Dauer, an, aus, t: in so vielen Sekunden, gleit: Halbtöne, wo, k: Kanal, rate: Tempo (nur bei Bänken) } */
   schritt(dt, angst, jagt) {
@@ -94,7 +94,7 @@ export class Unruhe {
   ende() { this.zu = true; for (const G of this.fest || []) G.fest = false; for (const [s, weg] of this.lebt) { s.onended = null; try { s.stop(); } catch { /* schon still */ } weg(); } this.lebt.clear(); for (const k of this.kn) try { k.disconnect(); } catch { /* schon weg */ } }
 }
 /** Mischung der Schichten (Faktor): Alle Töne sind gleich laut aufgenommen, im Raum sollen sie es nicht sein */
-export const LAUT = { grund: 0.68, metall: 0.44, klav: 0.5, kehle: 0.2, hoch: 0.34, traube: 0.55, puls: 0.6, jagd: 0.66, lied: 0.1, nach: 0.5 };
+export const LAUT = { grund: 0.66, metall: 0.46, klav: 0.5, kehle: 0.2, hoch: 0.34, traube: 0.52, puls: 0.5, jagd: 0.52, lied: 0.12, nach: 0.5 };
 
 /** Dieselbe Musik als Partitur, an einem erdachten Gang entlang: Ruhe, Ahnung, Angst, Stille, Jagd, Entkommen. Für das Ohr und die Prüfung */
 export function unruhePartitur(g, sek = 104) {

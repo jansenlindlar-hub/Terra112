@@ -79,7 +79,7 @@ export function noten(g) {
   if (g.v !== 2) g = pruefe(g) || g; if (g.ge === 'unterwelt') return begrenzeStimmen(unruhePartitur(g)); const C = geruest(g), { T, ges } = C, roh = [], spuren = [], wo = new Map();
   // Jede Stimme schreibt ihre Noten; die Streicher teilen sich auf ihre Pulte auf
   g.st.forEach((st, si) => {
-    const spur = (i, l) => { const k = `${si}|${i}|${l}`; if (!wo.has(k)) { wo.set(k, spuren.length); spuren.push({ i, rolle: st.r, a: st.a, l: st.l + l, b: i === st.i ? st.b : sitz(i), n: st.n, h: st.h, an: st.r === 'flaeche' ? (st.a === 'choral' ? 0.16 : 0.42) : st.r === 'bass' ? 0.07 : 0, st: si, kurve: null }); } return wo.get(k); };
+    const spur = (i, l) => { const k = `${si}|${i}|${l}`; if (!wo.has(k)) { wo.set(k, spuren.length); spuren.push({ i, rolle: st.r, a: st.a, l: st.l + l, b: i === st.i ? st.b : sitz(i), n: st.n, h: st.h, an: st.r === 'flaeche' ? (st.a === 'choral' ? 0.16 : 0.42) : st.r === 'bass' ? 0.07 : st.r === 'mel' && C.sty.fremd ? 0.34 : 0, st: si, kurve: null }); } return wo.get(k); };
     const ton = (t, d, m, v, { sek = 0, mk = 0, gl = 0, i = st.i, l = 0 } = {}) => { if (!namen(i)) { const [lo, hi] = umfang(i); while (m < lo) m += 12; while (m > hi) m -= 12; } if (i === 'streicher' || i === 'tremolo' && m < 38) i = pult(m); const q = [t, d, m, v, spur(i, l), sek, mk, gl]; roh.push(q); return q; };
     (ROLLE[st.r] || ROLLE.mel)(C, st, ton, rng(same(g.s, st.r, st.a, si)), si);
   });
@@ -101,10 +101,12 @@ function zeit(C) {
 }
 /** Die Kraft an einer Stelle (dB): der Teil, sein Weg zum nächsten, die Phrase */
 function kraft(C, x) { const S = C.teile.find((q) => x < q.t + q.l - 1e-6) || C.teile[C.teile.length - 1], nx = C.teile[S.nr + 1], u = klemm((x - S.t) / S.l, 0, 1); let e = S.e + 0.05 * Math.sin(Math.PI * Math.min(1, u * 1.15)); if (nx) e += (nx.e - S.e) * 0.55 * glatt(0.7, 1, u); if (S.b === 'N') e -= 0.3 * u * u; return (e - 0.62) * 10.5 + 2.4 * (Math.sin(Math.PI * (mod(x, C.ph) / C.ph)) ** 1.2 - 0.5); }
+/** Wo es unheimlich ist, kommt die Stimme aus dem Boden, auf dem sie steht: Was liegt, ist näher, die Melodie weiter weg. [Anteil der Kraft, dB] */
+const UNHEIMLICH = { mel: [0.7, -1.5], flaeche: [0.62, 3], bass: [0.62, 2] };
 /** Der Regler einer Spur: Kraft des Augenblicks, bei Schlagwerk gedämpft, dazu was die Rolle selbst atmet (KU: [[Schlag, dB]…]) */
 function regler(C, st, s, KU) {
-  const { T, ges } = C, fak = s.rolle === 'schlag' ? 0.5 : s.rolle === 'geste' ? 0.35 : s.rolle === 'mel' ? 0.75 : 1, K = []; const bei = KU && ((x) => { let i = 0; while (i < KU.length - 2 && KU[i + 1][0] <= x) i++; const [a, u] = KU[i], [b, v] = KU[Math.min(KU.length - 1, i + 1)]; return b > a ? misch(u, v, klemm((x - a) / (b - a), 0, 1)) : u; }), X = new Set([ges + 2]); for (let x = 0; x <= ges; x += T.l / 2) X.add(x); if (KU) for (const [x] of KU) X.add(klemm(x, 0, ges)); for (const S of C.teile) { X.add(S.t); if (S.nr) X.add(S.t - 0.05); }
-  for (const x of [...X].sort((a, b) => a - b)) K.push([x, x > ges ? 0.12 : 10 ** ((kraft(C, Math.min(x, ges - 0.01)) * fak + (bei ? bei(x) : 0)) / 20)]); return K;
+  const { T, ges } = C, [fak, heb] = (C.sty.fremd && UNHEIMLICH[s.rolle]) || [{ schlag: 0.5, geste: 0.35, mel: 0.75 }[s.rolle] ?? 1, 0], K = []; const bei = KU && ((x) => { let i = 0; while (i < KU.length - 2 && KU[i + 1][0] <= x) i++; const [a, u] = KU[i], [b, v] = KU[Math.min(KU.length - 1, i + 1)]; return b > a ? misch(u, v, klemm((x - a) / (b - a), 0, 1)) : u; }), X = new Set([ges + 2]); for (let x = 0; x <= ges; x += T.l / 2) X.add(x); if (KU) for (const [x] of KU) X.add(klemm(x, 0, ges)); for (const S of C.teile) { X.add(S.t); if (S.nr) X.add(S.t - 0.05); }
+  for (const x of [...X].sort((a, b) => a - b)) K.push([x, x > ges ? 0.12 : 10 ** ((kraft(C, Math.min(x, ges - 0.01)) * fak + heb + (bei ? bei(x) : 0)) / 20)]); return K;
 }
 
 /** So viele Töne klingen höchstens zugleich. Ist es voll, muss der gehen, den man am wenigsten vermisst */
