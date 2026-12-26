@@ -79,10 +79,12 @@ Klangprogramme aus `evolve` für Stimme, Wesen und Grundton werden nicht mehr ge
 |---|---|
 | an einem wachen Ort | seine zwei, drei eigenen Stücke in der Tonart der Welt, dazwischen 22 bis 55 s Stille |
 | an einem schlafenden Ort | dieselben Stücke, nur was liegt: Streicher, Bass, zweite Stimme |
-| unterwegs | leiser, nach Tageszeit, Höhe und Meer; dazwischen 2 bis 3 Minuten Stille |
+| unterwegs | leiser, nach Tageszeit, Höhe und Meer; dazwischen rund 20 bis 65 s Stille |
 | an echten Orten der Erde | selten und leise ein Stück in der Tonart des Ortes (`audio/ortsmusik.js`) |
 | in einem Spiel | ohne Pause; Stimmen kommen dazu, in der letzten Runde schneller und zwei Halbtöne höher, umgeschaltet beim nächsten Akkord |
 | unter der Erde | `unruhe.js`; in sicheren Zimmern ein Lied |
+
+In 40 gerechneten Minuten klang an einem Ort 72 % der Zeit Musik (vorher 47 %), unterwegs 70 % (vorher 27 %), ein Stück im Mittel 103 s (vorher 88 s).
 
 ## Die Unterwelt
 
@@ -120,8 +122,9 @@ Stück), `zeichen` klingt im Raum der Tiefe. `spielton` schweigt dort. Ist der T
 
 - **Speicher:** Ein Stück braucht ausgepackt 18 bis 38 MB (im Mittel 28), jeder Ton in der Abtastrate seiner Datei. Töne bleiben unter 46 MB, Geräusche unter
   24 MB; was am längsten niemand brauchte, wird vergessen. Die fünf Zeichen (rund 6 MB) bleiben liegen. Beim Abstieg gibt die Weltmusik ihren Speicher her.
-- **Klänge zugleich:** im Mittel rund 20, höchstens 45 (mit Ausklang), vor dem Umbau 9 und 28.
-- **Rechenzeit:** Komponieren, Partituren und Ersatztöne laufen im eigenen Faden. Im Hauptprogramm kostet die Musik im Mittel unter 0,1 ms je Aufruf.
+- **Klänge zugleich:** im Mittel 18, höchstens 45 (mit Ausklang), vor dem Umbau 10 und 28.
+- **Rechenzeit:** Komponieren, Partituren und Ersatztöne laufen im eigenen Faden. Im Hauptprogramm kostet die Musik im
+  Mittel unter 0,1 ms je Aufruf; einzelne Aufrufe (ein Akkord mit vielen Einsätzen) brauchten auf dem Prüfrechner bis 12 ms.
 - **Netz:** 10,7 MB, geholt nach Bedarf (ein Stück braucht rund zehn Instrumente, 3 bis 5 MB). Liegen die Dateien im Vorrat der App, geht alles ohne Netz.
 
 ## Prüfen
