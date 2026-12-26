@@ -64,12 +64,12 @@ export class Dive {
 
   /**
    * Hält die Kamera im Wasser, solange die Figur taucht. Vom vorgesehenen Platz aus rückt sie auf die Figur zu, bis unter ihr genug Wasser
-   * steht, bleibt unter dem Spiegel und über dem Grund – und schaut danach auf dieselbe Stelle wie vorher. Alles gleitet, nichts springt.
+   * steht, bleibt unter dem Spiegel und über dem Grund und außerhalb von Fels und Wracks – und schaut danach auf dieselbe Stelle wie vorher. Alles gleitet, nichts springt.
    */
   _kamera(dt, cam, player) {
     this.halt = damp(this.halt, player.under ? 1 : 0, player.under ? 4.5 : 6, dt); if (this.halt < 0.004) return;
-    const w = player.world, { c, f, d, z, e, q } = this._v, H = player.hoehe; c.copy(cam.position); f.set(player.pos.x, player.pos.y + 0.45 * H, player.pos.z); cam.getWorldDirection(d); let S = NaN, G = 0;
-    for (let i = 8; i >= 0; i--) { z.copy(f).lerp(c, i / 8); S = this._spiegel(w, z.x, z.z); G = w.bed(z.x, z.z); if (S - G > 0.45 * H || i === 0) break; }
+    const w = player.world, { c, f, d, z, e, q } = this._v, H = player.hoehe; c.copy(cam.position); f.set(player.pos.x, player.pos.y + 0.45 * H, player.pos.z); cam.getWorldDirection(d); const meer = w.own?.meer; let S = NaN, G = 0;
+    for (let i = 8; i >= 0; i--) { z.copy(f).lerp(c, i / 8); S = this._spiegel(w, z.x, z.z); G = w.bed(z.x, z.z); if (i === 0 || (S - G > 0.45 * H && !(meer?.abstand(z.x, Math.min(Math.max(z.y, G + UEBER_GRUND), S - UNTER), z.z) < 0.4))) break; }
     if (!Number.isFinite(S) || !Number.isFinite(G)) return; z.y = Math.min(Math.max(z.y, G + UEBER_GRUND), S - clamp(0.4 * (S - f.y), UNTER, 1.7)); e.copy(c).addScaledVector(d, Math.max(1, f.sub(c).dot(d)));      // e: worauf sie blickt
     cam.position.lerp(z, this.halt); cam.quaternion.premultiply(q.setFromUnitVectors(d, e.sub(cam.position).normalize()));
   }

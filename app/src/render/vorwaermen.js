@@ -8,6 +8,15 @@
 
 import * as THREE from '../../vendor/three.min.js';
 
+/**
+ * Dasselbe im Kleinen, wenn die Welt schon läuft: übersetzt die Schattierer eines Netzes nebenher, mit denselben Lichtern und demselben Ziel wie später im
+ * Bild. Taucht es dann zum ersten Mal auf, stockt nichts. @param {import('./engine.js').Engine} e @param {THREE.Object3D} G
+ */
+export async function voraus(e, G) {
+  const r = e?.renderer; if (!r?.compileAsync || !e.camera || !e.scene) return; const war = r.getRenderTarget();
+  try { if (e.usePost && e.post?.scene) r.setRenderTarget(e.post.scene); const f = r.compileAsync(G, e.camera, e.scene); r.setRenderTarget(war); await f; } catch (err) { r.setRenderTarget(war); console.info('[terra] Schattierer im Voraus:', err?.message || err); }
+}
+
 const LAGE = 31;            // eigene Ebene: Nur was gerade an der Reihe ist, wird gezeichnet
 const LUFT = 22;            // ms Ruhe nach einem Schritt, der die Karte länger beschäftigt hat: Zeit für ein, zwei Bilder des Funkens
 const HOCH = 1.5e6;         // so viele Bytes Netz gehen höchstens in einem Schritt hinauf

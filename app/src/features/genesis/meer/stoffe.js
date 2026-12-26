@@ -1,0 +1,95 @@
+// Stoffe des Meeres. Einer für alles, was fest sitzt – Gestein, Korallen, Schwämme, Tang, Seegras, Wracks –, einer für alles, was schwimmt, einer für
+// Quallen. Je weniger Schattierer, desto weniger ruckelt es, wenn man zum ersten Mal abtaucht.
+//
+// Die Haut entsteht aus zwei, drei Rauschwerten am Ding selbst: Kelche an den Ästen, Windungen, Poren, Adern. Bewegt wird alles von derselben Dünung;
+// wer hindurchschwimmt, schiebt Gras und Tang zur Seite. In der Tiefe, wo vom Tageslicht nur Blau bleibt, strahlt vieles in seiner eigenen Farbe.
+
+import * as THREE from '../../../../vendor/three.min.js';
+import { base } from '../../../render/materials/common.js';
+import { ATMO_GLSL, SEE_GLSL, atmo } from '../../../render/atmosphere.js';
+import { gewand } from '../stoff.js';
+
+/** Für alle: Zeit, wer hier taucht (Ort, Halbmesser), Stärke der Dünung */
+export const meerU = { uMeerT: { value: 0 }, uTaucher: { value: new THREE.Vector4(0, -1e4, 0, 1) }, uDuenung: { value: 1 } };
+
+const DUENUNG = /* glsl */ `
+uniform float uMeerT, uDuenung; uniform vec4 uTaucher;
+// Versatz durch die Dünung (waagrecht), in Metern bei voller Weichheit
+vec2 gwDuenung(vec3 p) { float a = dot(p.xz, vec2(0.11, 0.07)); return (vec2(0.85, 0.5) * sin(uMeerT * 0.9 - a) + vec2(-0.16, 0.27) * sin(uMeerT * 1.63 - dot(p.xz, vec2(-0.21, 0.33)) + p.y * 0.5) + vec2(0.22, 0.1)) * uDuenung; }
+`;
+/** Wie tief liegt dieser Punkt, und wie dunkel ist es hier? */
+const TIEFE = 'float ti = clamp((uDive.x > 0.5 ? uDive.y : uSee.x) - vTerraWPos.y, 0.0, 60.0);';
+
+// ─────────────────────────────────────────────────────────── Was fest sitzt ──
+
+const RIFF_PARS = `attribute vec4 aW;\nvarying vec3 vO;\nvarying vec4 vW;\n${DUENUNG}`;
+const RIFF_BEGIN = /* glsl */ `
+vec3 transformed = position; vO = position; vW = aW;
+#ifdef USE_INSTANCING
+{ float m2 = dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), m = sqrt(m2); vO *= m; if (aW.x > 0.004) {
+  vec3 w = (instanceMatrix * vec4(position, 1.0)).xyz; vec2 d = gwDuenung(w + vec3(0.0, position.y * 2.0, 0.0)) * (0.13 * aW.x * m); vec3 v = vec3(d.x, -dot(d, d) * 0.5 / max(position.y * m, 0.15), d.y);
+  // Wer hindurchschwimmt, schiebt es beiseite
+  vec3 t = w - uTaucher.xyz; float l = length(t); if (l < uTaucher.w) v += t * vec3(1.0, 0.25, 1.0) / max(l, 0.05) * (uTaucher.w - l) * min(1.0, aW.x * 1.6) * 0.75;
+  transformed += (transpose(mat3(instanceMatrix)) * v) / m2; } }
+#endif
+`;
+// aW: Weichheit, Licht, Haut (formen.js · HAUT), frei · Deckkraft der Eckenfarbe: wie sehr es leuchtet
+const RIFF_HAUT = /* glsl */ `
+{ float gl = diffuseColor.a, ha = floor(vW.z * 255.0 + 0.5), l = length(vTerraWPos - cameraPosition), nah = 1.0 - smoothstep(9.0, 26.0, l); diffuseColor.a = 1.0; vec3 q = vO; float k = 0.62;
+  if (nah > 0.01) {
+    if (ha < 0.5) { float k2 = terraNoise(q.xy * 23.0 + q.z * 9.0); k = 0.55 * terraNoise(q.xz * 3.1 + q.y * 2.3) + 0.35 * terraNoise(q.zy * 11.0 + q.x * 6.0) + 0.2 * k2; tNormalW = (vec3(k2, terraNoise(q.yz * 23.0 + 7.0), terraNoise(q.zx * 23.0 + 3.0)) - 0.5) * 0.7 * nah; }
+    else if (ha < 1.5) k = 0.36 + 0.55 * smoothstep(0.35, 0.75, terraNoise(vec2(atan(q.z, q.x) * 3.0 + q.x * 14.0, q.y * 24.0 + q.z * 14.0) * 1.7));
+    else if (ha < 2.5) k = 0.28 + 0.62 * smoothstep(0.15, 0.7, abs(sin((terraNoise(q.xz * 4.0 + 3.0) + 0.5 * terraNoise(q.zy * 5.0)) * 21.0 + q.y * 6.0)));
+    else if (ha < 3.5) k = 0.25 + 0.6 * smoothstep(0.18, 0.5, terraNoise(vec2(atan(q.z, q.x) * 7.0, q.y * 21.0) + q.xz * 9.0));
+    else if (ha < 4.5) k = 0.45 + 0.4 * terraNoise(vec2(dot(q.xz, vec2(5.0, 7.0)), q.y * 1.5) * 2.4);
+    else k = 0.52 + 0.2 * terraNoise(q.xz * 9.0 + q.y * 7.0);
+  }
+  float weich = step(3.5, ha); diffuseColor.rgb *= mix(1.0, 0.45 + 0.9 * k, nah) * mix(0.5, 1.0, vW.y); tSkyVis = mix(0.3, 1.0, vW.y); tRough = 0.82; gwSpec = 0.35; gwDuenn = 0.5 * weich; gwDurch = 0.6 * weich;
+  ${TIEFE} float dk = max(uNight, smoothstep(9.0, 30.0, ti)); totalEmissiveRadiance += diffuseColor.rgb * (gl * (0.12 + 1.5 * dk) * (0.75 + 0.25 * sin(uTime * 0.9 + dot(vTerraWPos.xz, vec2(0.7, 0.9)))) + 0.05 * dk * step(0.5, ha)) * terraEigen(ti); }
+`;
+/** Der Stoff für alles Feste */
+export const riffStoff = () => gewand(base({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }), { key: 'gw-riff', uniforms: meerU, vertexPars: RIFF_PARS, vertexBegin: RIFF_BEGIN, fragmentPars: 'varying vec3 vO;\nvarying vec4 vW;\n', fragmentColor: RIFF_HAUT });
+
+// ───────────────────────────────────────────────────────────── Was schwimmt ──
+
+// Vorn ist +z, die Länge ist 1. aW: Ruder (0…1 entlang einer Flosse), Licht, frei, 1 = Fisch (Farbe aus uTon) · je Tier aO: Ort, Länge · aV: Richtung, Phase
+// · aF: Höhe des Leibs, Streifen, Leuchten, Ton (ganze Zahl). uGang: Welle seitlich, Welle auf und ab, Flügelschlag, Ruderschlag
+const TIER_PARS = 'attribute vec4 aW, aO, aV, aF; uniform vec4 uGang; varying vec4 vW, vF; varying vec3 vO; vec3 gwX, gwY, gwZ;\n';
+const TIER_NORMAL = 'gwZ = normalize(aV.xyz); gwX = normalize(cross(vec3(0.0, 1.0, 0.0), gwZ) + vec3(1e-5, 0.0, 0.0)); gwY = cross(gwZ, gwX); vec3 objectNormal = gwX * normal.x + gwY * normal.y + gwZ * normal.z;\n';
+const TIER_BEGIN = /* glsl */ `
+vec3 q = position; vW = aW; vF = aF; vO = position; q.y *= mix(1.0, aF.x, aW.w); float hin = 0.5 - q.z, ph = aV.w, br = abs(q.x);          // hin: 0 an der Nase, 1 am Schwanz
+q.x += uGang.x * sin(ph - hin * 5.2) * (0.12 + hin * hin); q.y += uGang.y * sin(ph - hin * 3.4) * (0.1 + hin * hin) + uGang.z * sin(ph - br * 2.4) * pow(br, 1.35) + uGang.w * aW.x * sin(ph - q.z * 2.0); q.z += uGang.w * 0.55 * aW.x * cos(ph - q.z * 2.0);
+vec3 transformed = aO.xyz + (gwX * q.x + gwY * q.y + gwZ * q.z) * aO.w;
+`;
+const TIER_HAUT = /* glsl */ `
+{ float gl = diffuseColor.a, fi = step(0.5, vW.w), nah = 1.0 - smoothstep(10.0, 24.0, length(vTerraWPos - cameraPosition) / (1.0 + 6.0 * (1.0 - fi))); diffuseColor.a = 1.0; vec3 q = vO;
+  if (fi > 0.5) {
+    float st = vF.y * smoothstep(0.3, 0.7, 0.5 + 0.5 * sin(q.z * mix(16.0, 34.0, fract(vF.y * 7.3)) + 1.5)); diffuseColor.rgb *= uTon[int(vF.w + 0.01)] * (1.0 - 0.75 * st); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.7, 0.75, 0.78), 0.5 * smoothstep(0.03, -0.09, q.y));
+    float au = length((q.yz - vec2(0.018, 0.345)) * vec2(1.0, 1.0)); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.01), vec3(0.85), smoothstep(0.016, 0.022, au)), smoothstep(0.034, 0.028, au) * nah);
+  } else { float k = terraNoise(q.xz * 13.0 + q.y * 5.0) * 0.6 + terraNoise(q.zx * 41.0) * 0.4; diffuseColor.rgb *= mix(1.0, 0.66 + 0.68 * k, nah); }
+  diffuseColor.rgb *= mix(0.62, 1.0, vW.y); tRough = 0.36; gwSpec = 1.0; tSkyVis = 0.7 + 0.3 * vW.y; gwDuenn = 0.4 * (1.0 - vW.y);
+  ${TIEFE} float dk = max(uNight, smoothstep(12.0, 30.0, ti)), linie = vF.z * smoothstep(0.03, 0.012, abs(q.y + 0.012)) * smoothstep(0.25, 0.5, abs(fract(q.z * 9.0) - 0.5)); totalEmissiveRadiance += (diffuseColor.rgb * (0.04 * dk + gl * (0.1 + 1.6 * dk)) + uTon[int(vF.w + 0.01)] * linie * (0.15 + 2.6 * dk)) * terraEigen(ti); }
+`;
+/** Fische und große Tiere. ton: acht Farben (uniform), gang: siehe oben */
+export const tierStoff = (ton, gang) => gewand(base({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.4 }), { key: 'gw-tier', uniforms: { uGang: { value: new THREE.Vector4(...gang) }, uTon: ton }, vertexPars: TIER_PARS, vertexNormal: TIER_NORMAL, vertexBegin: TIER_BEGIN, fragmentPars: 'uniform vec3 uTon[8];\nvarying vec4 vW, vF;\nvarying vec3 vO;\n', fragmentColor: TIER_HAUT });
+
+/**
+ * Quallen: durchscheinende Glocken, die pumpen und im Dunkeln leuchten. aW.x: 0 Glocke, 1 Arm · aO: Ort, Größe · aV: Fahrt x, z, Phase, Ton. Sie werden vor der
+ * Wasseroberfläche gezeichnet, darum sieht man sie auch von oben
+ */
+export const quallenStoff = (ton) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...atmo, ...meerU, uTon: ton },
+  vertexShader: /* glsl */ `attribute vec4 aW, aO, aV; uniform vec3 uTon[8]; varying vec4 vQ; varying vec3 vN, vP, vC; ${DUENUNG}
+void main() {
+  float ph = uMeerT * (1.5 + 0.6 * fract(aV.w * 7.3)) + aV.z, pu = 0.5 + 0.5 * sin(ph), gl = 1.0 - step(0.01, aW.x), arm = max(-position.y, 0.0); vec3 q = position;
+  q.xz *= mix(1.0, 1.12 - 0.3 * pu * smoothstep(0.4, 0.0, q.y), gl); q.y *= mix(1.0, 0.84 + 0.26 * pu, gl); q.xz += aW.x * arm * (0.16 * vec2(sin(uMeerT * 0.8 + aV.z + arm * 2.1 + position.x * 5.0), cos(uMeerT * 0.7 + aV.z * 1.7 + arm * 1.8 + position.z * 5.0)) - 0.3 * aV.xy);
+  vec3 w = aO.xyz + q * aO.w; w.xz += aV.xy * position.y * aO.w * 0.35; vP = w; vN = normal; vC = uTon[int(fract(aV.w) * 7.99)]; vQ = vec4(gl, position.y, atan(position.z, position.x), pu); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+}`,
+  fragmentShader: /* glsl */ `varying vec4 vQ; varying vec3 vN, vP, vC; ${ATMO_GLSL}${SEE_GLSL}
+void main() {
+  vec3 d = vP - cameraPosition; float l = length(d); vec3 v = d / l; float r = 1.0 - abs(dot(v, normalize(vN))), unten = uDive.x > 0.5 ? 1.0 : 0.0, ti = clamp((unten > 0.5 ? uDive.y : uSee.x) - vP.y, 0.0, 60.0), dk = max(uNight, smoothstep(6.0, 24.0, ti)), ri = 0.5 + 0.5 * sin(vQ.z * 8.0);
+  float a = mix(0.4 * (1.0 - smoothstep(0.2, 2.2, -vQ.y)), 0.14 + 0.6 * r * r + 0.12 * ri * smoothstep(0.05, 0.35, vQ.y), vQ.x); vec3 c = vC * (uDiveCol * 2.4 + 0.10 * (1.0 - uNight)) + vC * dk * (0.35 + 1.3 * r * r + 0.55 * ri * vQ.x + 0.3 * vQ.w) * terraEigen(ti), T;
+  if (unten > 0.5) { c = terraWater(c, vP) - terraWater(vec3(0.0), vP); a *= exp(-l * 0.03); } else { c = terraTiefe(c, ti, v, T); a *= T.g; }
+  gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}` });
