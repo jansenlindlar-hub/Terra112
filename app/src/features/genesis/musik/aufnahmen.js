@@ -23,7 +23,7 @@ const frist = (p, ms) => new Promise((ja, nein) => { const u = setTimeout(() => 
 
 export class Aufnahmen {
   /** @param {BaseAudioContext} ctx @param {Function} hole (id | null) → Promise: Manifest oder ArrayBuffer; für Prüfungen austauschbar */
-  constructor(ctx, hole = holen) { this.c = ctx; this.hole = hole; this.I = new Map(); this.roh = new Map(); this.rohBytes = 0; this.da = false; this.offen = 0; this.warte = []; this.aus = new Map(); }
+  constructor(ctx, hole = holen) { this.c = ctx; this.hole = hole; this.I = new Map(); this.roh = new Map(); this.rohBytes = 0; this.da = false; this.offen = 0; this.warte = []; this.aus = new Map(); this.zahl = new Map(); }
 
   /** Liest das Verzeichnis, einmal. @returns {Promise<boolean>} gibt es die Bibliothek? */
   bereit() {
@@ -51,10 +51,12 @@ export class Aufnahmen {
   }
   /**
    * Was der Dekodierer vorn stehen lässt (s). Ist ein Ton genau so lang wie in der Datei, wurde alles abgeschnitten. Sonst ist es immer dieselbe Zahl
-   * von Abtastwerten; gemessen wird sie an Tönen, die plötzlich einsetzen, und gilt dann auch für die, die erst langsam kommen.
+   * von Abtastwerten; gemessen wird sie an Tönen, die plötzlich einsetzen, und gilt dann auch für die, die erst langsam kommen. Verhört sich die Messung
+   * an einem Tropfen, zählt die Mehrheit.
    */
   _versatz(b, ein, dauer) {
-    if (b.duration - dauer < 0.008) return 0; const sr = b.sampleRate; if (ein > 0.05 && this.lag !== undefined) return this.lag / sr; const v = vorlauf(b, ein) * sr, k = VORLAEUFE.reduce((x, y) => (Math.abs(y - v) < Math.abs(x - v) ? y : x)); if (Math.abs(k - v) < 0.006 * sr) { if (ein <= 0.05) this.lag = k; return k / sr; } return (this.lag ?? Math.min(v, VORLAUF * sr)) / sr;
+    if (b.duration - dauer < 0.008) return 0; const sr = b.sampleRate; if (ein > 0.05 && this.lag !== undefined) return this.lag / sr; const v = vorlauf(b, ein) * sr, k = VORLAEUFE.reduce((x, y) => (Math.abs(y - v) < Math.abs(x - v) ? y : x)); if (Math.abs(k - v) >= 0.006 * sr) return (this.lag ?? Math.min(v, VORLAUF * sr)) / sr;
+    this.zahl.set(k, (this.zahl.get(k) || 0) + 1); this.lag = [...this.zahl].sort((x, y) => y[1] - x[1])[0][0]; return this.lag / sr;
   }
   /** Nie mehr als ein paar Töne zugleich auspacken: Sonst steigt der Speicher in Spitzen */
   async _reihe(f) { if (this.offen >= ZUGLEICH) await new Promise((r) => this.warte.push(r)); this.offen++; try { return await f(); } finally { this.offen--; this.warte.shift()?.(); } }
