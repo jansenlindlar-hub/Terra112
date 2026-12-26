@@ -61,7 +61,7 @@ export const TUN = {
   wort(S, a) { const d = pruefe(a.d); if (!d) return { text: t('schUnklar') }; S.lerne(a.n, d); return { text: fuell('schGelernt', `${a.n}: ${dingName(d)[l()]}`) }; },
   wo(S, a) { const q = S.finde(a.was); if (!q) return { text: t('schWoNix') }; const p = q.p || q.b || q.w; S.zeige(p.x, (p.y || 0) + 5, p.z, 60); return { text: fuell('schWo', q.name || S.nameVon(q)) }; },
   frage(S, a) {
-    const B = S.bauer; if (a.was === 'wer') return { text: t('schWer') }; if (a.was === 'gelernt') { const W = S.gelernt.slice(-6).map((w) => WOERTER.get(w.n)?.[l()] || w.n); return { text: W.length ? fuell('schGelerntListe', W.join(', ')) : t('schGelerntNix') }; }
+    const B = S.bauer; if (a.was === 'gruss') return { text: t(eins(['schGruss1', 'schGruss2'])) }; if (a.was === 'wer') return { text: t('schWer') }; if (a.was === 'gelernt') { const W = S.gelernt.slice(-6).map((w) => WOERTER.get(w.n)?.[l()] || w.n); return { text: W.length ? fuell('schGelerntListe', W.join(', ')) : t('schGelerntNix') }; }
     if (a.was === 'gebaut' || a.was === 'tust') { const V = a.was === 'tust' && (B?.hier?.() || []).find((o) => o.baut); if (V) return { text: fuell('schTust', V.n[l()]) }; const L = [...(B?.hier?.() || []).slice(-3).map((o) => o.n[l()]), ...S.bauh.s.L.filter((b) => b.w === S.welt && !b.ab && !b.r && !b.sel).slice(-3).map((b) => b.n?.[l()]).filter(Boolean)]; return { text: L.length ? fuell('schGebautListe', [...new Set(L)].join(', ')) : t('schGebautNix') }; }
     return { text: t('schKann') };
   },

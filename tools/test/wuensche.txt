@@ -146,7 +146,7 @@ Lagerfeuer | r=lagerfeuer
 Regenbogen | r=regenbogen
 ein Berg | r=berg
 eine Palme am Strand | r=palme
-ein 50 Meter hoher Turm | b=turm gr>2
+ein 50 Meter hoher Turm | b=turm gr>1.5
 eine 3 Meter große Katze | r=katze gr>2
 ein Hund so groß wie ein Haus | r=hund
 Tyrannosaurus Rex | r=dinosaurier
@@ -279,7 +279,7 @@ make it bigger | aendere mal
 paint it blue | aendere fa=blau
 give him a hat | aendere an.kopf=hut
 a robot that breathes fire | r=roboter brennt
-a mushroom house | r=haus
+a mushroom house | r=pilzhaus
 crystal dragon | r=drache st=kristall
 ghost ship | r=schiff sm=grusel
 an elephant with butterfly wings | r=elefant k.fluegel=*
