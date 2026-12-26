@@ -83,6 +83,8 @@ export class Bauer {
   }
 
   // ──────────────────────────────────────────────────────────────── Was als Nächstes? ──
+  /** Gleich weiterbauen statt nach der nächsten Pause */
+  weck() { this.T = Math.min(this.T, 1.5); }
   _beginne() { const art = this.soll?.art || this._waehle(), X = this.soll?.X || {}; this.soll = null; if (!art) { this.T = 20; return; } this.V = { art, g: this[`_v_${art}`]({ ...X, sofort: this.nach > 0 }), w: 0, t: 0 }; this.was.push(art); while (this.was.length > 24) this.was.shift(); }
   _waehle() {
     const P = this.S.app.player.pos, X = this.hier(), nah = X.filter((o) => weit(o, P) < 190), offen = this.N.filter((n) => n.w === this.welt && Math.hypot(n.x - P.x, n.z - P.z) < 320), G = { ort: X.length >= ORTE_WELT ? 0.15 : nah.length < 4 ? 3 : 0.6, portal: X.some((o) => o.tor === 1 && weit(o, P) < 620) ? 0.2 : 1.9, tiefe: this.n > 1 && !this._abstieg(P) ? 1.8 : 0, wunder: this.n > 1 && !this.S.wesen.L.some((w) => w.welt === this.welt && w.d.siedl) ? 1 : 0.04, ausbau: X.reduce((s, o) => s + (weit(o, P) < 420 ? o.reif : 0), 0) * 2.6 + (nah.some((o) => o.st < 2) ? 0.5 : 0), not: X.length && offen.length < 2 ? 2 : 0.1, ring: nah.some((o) => !o.ring && !o.tor) && !X.some((o) => o.ring && weit(o, P) < 500) ? 0.9 : 0 };

@@ -120,7 +120,7 @@ ich will in eine Welt wo alles riesig ist → reise [ziel={art:welt,wunsch:riese
 mach mir ein Portal zur Unterwelt → portal [ziel={art:unterwelt}]
 zeig mir den Eingang zur Unterwelt → wo [was=unterwelt]
 wo ist das nächste Dorf → wo [was=dorf wort=dorf]
-bring mich zurück → reise [ziel={art:heim}]
+bring mich zurück → heimweg
 was kannst du alles → frage [was=kannst]
 mach schneller → tempo [mal=1.6]
 bau ein Dorf mit Menschen die da wohnen → «Dorf» [bei=Drei Männer]
@@ -175,7 +175,7 @@ Erschaffe ein Wesen das halb Fisch halb Vogel ist → «Fisch mit Flügeln»
 Ein Elefant so klein wie eine Maus → «Winziger Elefant» [meter=0.15]
 Eine Maus so groß wie ein Elefant → «Riesige Maus» [meter=3.22]
 Mach die Sonne aus → zeit [was=nacht]
-Ich will Winter → wetter [was=schnee stark=0]
+Ich will Winter → jahr [was=w]
 Lass den Mond größer werden → aendere [M={mal:1.45} wer=mond]
 Mach den Himmel lila → himmel [fa=lila]
 Bau eine Treppe in den Himmel → «Himmelstreppe»
@@ -232,7 +232,7 @@ Ich will gegen einen Drachen kämpfen → kampf «Drache»
 Gib mir eine Aufgabe → aufgabe [was=quest schwer=0]
 Mach ein schweres Rätsel → aufgabe [was=raetsel schwer=1]
 Spiel fröhliche Musik → musik [was=froh]
-Mach die Musik aus → musik [was=still]
+Mach die Musik aus → ton [was=musik an=0]
 Bau einen Roboter der singt → «Roboter» [singt=1]
 Ein Baum auf dem Kekse wachsen → «Baum mit drei Keksen obenauf»
 Eine Kuh die auf einem Fahrrad fährt → «Fahrrad mit einer Kuh obenauf» [fahrt=1]
@@ -356,7 +356,7 @@ Mir ist kalt → «Lagerfeuer» [lage={art:mir,wo:vorn}] ; wetter [was=klar star
 Es ist zu hell → zeit [was=dunkler]
 Ich sehe nichts → zeit [was=heller]
 Mach es wärmer → «Lagerfeuer» [lage={art:mir,wo:vorn}] ; wetter [was=klar stark=0]
-Mach Frühling → wetter [was=klar stark=0] ; zeit [was=morgen]
+Mach Frühling → jahr [was=f]
 Mach einen Sternenhimmel → «Galaxie»
 Lass zwei Monde aufgehen → «Zwei Monde»
 Mach die Zeit schneller → tempo [mal=1.6]
@@ -606,7 +606,7 @@ Häng Lichterketten an den Baum → aendere [M={teil:[lichter]} wer=baum]
 Reiß den Turm ab → weg [was=turm]
 Mach alles wieder normal → himmel ; ich [was=normal] ; natur [was=alles] ; wetter [was=klar stark=0] ; zeit [was=lauf]
 Bring mich nach oben → hoch
-Bring mich zum Leuchtturm → reise [ziel={art:ding,was:leuchtturm}]
+Bring mich zum Leuchtturm → hin «Leuchtturm» [was=leuchtturm]
 Zeig mir den Weg zum Dorf → wo [was=dorf wort=dorf]
 Was kannst du alles → frage [was=kannst]
 Wie heißt du → frage [was=wer]
@@ -717,3 +717,240 @@ Mach das Gras lila → natur [was=boden fa=lila]
 Mach das Wasser wieder normal → natur [was=wasser]
 Turn the trees pink → natur [was=pflanzen fa=rosa]
 Mach die Blumen blau → natur [was=blumen fa=blau]
+Was ist das → auskunft [was=dies]
+Was ist das da vorne → auskunft [was=dies]
+Wer ist das → auskunft [was=dies]
+Wie geht es dir → auskunft [was=dir]
+Erzähl mir was → geschichte
+Wie komme ich hier weg → ausgang
+Ich will nach Hause → reise [ziel={art:heim}]
+Ich will zurück → heimweg
+Ich will in die Unterwelt → reise [ziel={art:unterwelt}]
+Wo ist die Unterwelt → wo [was=unterwelt]
+Wo kann ich tauchen → wo [was=meer]
+Ich will tauchen → reise [ziel={art:meer}]
+Ich will schwimmen → reise [ziel={art:meer}]
+Wie tauche ich → auskunft [was=wie tun=tauche]
+Ich will wieder hoch → hoch
+Mach schneller → tempo [mal=1.6]
+Mach langsamer → tempo [mal=0.6]
+Schneller bauen → tempo [mal=1.6]
+Mehr davon → nochmal [zahl=3]
+Mehr → nochmal [zahl=3]
+Größer → aendere [M={mal:1.45}]
+Kleiner → aendere [M={mal:0.68}]
+Höher → aendere [M={mal:1.45}]
+Weiter weg → versetze [lage={art:weiter,k:1}]
+Näher → aendere [M={naeher:1}]
+Da drüben → versetze [lage={art:weiter,k:2}]
+Stell es woanders hin → versetze [lage={art:weiter,k:0}]
+Dreh es um → aendere [M={dreh:1}]
+Dreh das Haus → aendere [M={dreh:1} wer=haus]
+Das soll schweben → aendere [M={schwebt:1}]
+Das ist zu groß → aendere [M={mal:0.62}]
+Das ist zu klein → aendere [M={mal:1.6}]
+Zu hell → zeit [was=dunkler]
+Zu dunkel → zeit [was=heller]
+Zu laut → ton [mal=-1]
+Zu leise → ton [mal=1]
+Lauter → ton [mal=1]
+Leiser → ton [mal=-1]
+Ton aus → ton [an=0]
+Ton an → ton [an=1]
+Mach Musik an → ton [was=musik an=1]
+Andere Musik → ton [was=musik weiter=1]
+Spannende Musik → musik [was=spannend]
+Mach das Licht an → zeit [was=heller]
+Mach das Licht aus → zeit [was=nacht]
+Lösch das → weg
+Lösch alles → weg [alles=1]
+Weg damit → weg
+Das brauche ich nicht → zurueck
+Räum auf → weg [alles=1]
+Speichern → sichern
+Speicher das → sichern
+Neu anfangen → auskunft [was=neu]
+Mach ein Foto → foto
+Karte → menue [was=genesis]
+Zeig mir die Karte → menue [was=genesis]
+Wo ist der Drache → wo [was=drache wort=drache]
+Wo ist mein Hund → wo [was=hund wort=hund]
+Ruf den Hund → befehl [was=folgen wen=hund]
+Komm mit → befehl [was=folgen]
+Bleib hier → befehl [was=bleiben]
+Sitz → befehl [was=bleiben]
+Platz → befehl [was=bleiben]
+Geh weg → befehl [was=gehen]
+Flieg weg → befehl [was=gehen]
+Flieg hoch → ich [was=fliegen]
+Such den Schatz → aufgabe [was=schatz]
+Greif an → kampf
+Kämpfe → kampf
+Beschütze mich → befehl [was=folgen]
+Hilf mir → frage [was=kannst]
+Ich habe mich verlaufen → wo [was=dorf]
+Ich stecke fest → rette
+Ich komme nicht raus → rette
+Ich falle → rette
+Ich ertrinke → rette
+Wie spät ist es → auskunft [was=uhr]
+Welcher Tag ist heute → auskunft [was=uhr]
+Wo ist das Dorf → wo [was=dorf wort=dorf]
+Wo ist der nächste Schacht → wo [was=unterwelt]
+Wie viele Tiere gibt es → auskunft [was=zahl wort=tiere]
+Was hast du gebaut → frage [was=gebaut]
+Zeig mir was du gebaut hast → frage [was=gebaut]
+Bring mich zum Zoo → hin [plan=zoo]
+Bring mich ans Meer → reise [ziel={art:meer}]
+Ich will ans Meer → reise [ziel={art:meer}]
+Ich will auf den Berg → reise [ziel={art:ding,was:berg}]
+Flieg mich zum Schloss → hin «Burg» [was=burg]
+Teleportiere mich zum Turm → hin «Turm» [was=turm]
+Was soll ich machen → aufgabe [was=quest]
+Mir ist langweilig → aufgabe [was=quest]
+Mach was Cooles → einfall
+Mach irgendwas → einfall
+Noch eins → nochmal [zahl=1]
+Nochmal → nochmal [zahl=1]
+Rückgängig → zurueck
+Zurück → zurueck
+Das war falsch → zurueck
+Das meinte ich nicht → zurueck
+Das ist super → lob
+Cool → lob
+Wow → lob
+Toll gemacht → lob
+Tschüss → auskunft [was=tschuess]
+Gute Nacht → zeit [was=nacht]
+Ich gehe jetzt → auskunft [was=tschuess]
+Bist du eine KI → auskunft [was=lebst]
+Lebst du → auskunft [was=lebst]
+Wer hat dich gemacht → auskunft [was=macher]
+Sprich mit mir → geschichte
+Sag was → geschichte
+Sei still → still
+Ruhe → still
+Kannst du ein Haus bauen? → «Haus»
+Könntest du mir bitte einen Hund machen → «Hund»
+Weißt du was ein Einhorn ist → «Einhorn»
+Wo sind meine Tiere → meine [was=tiere]
+Wo ist mein Haus hin → wo [was=haus]
+Ich finde meine Burg nicht mehr → wo [was=burg]
+Der Drache ist weg → wo [was=drache]
+Mach dass der Drache mich mag → zahm [wer=drache]
+Kann ich auf dem Drachen fliegen → reiten [was=drache]
+Darf ich mitfahren → reiten
+Ich will Auto fahren → reiten [was=auto]
+Ich möchte mit dem Schiff fahren → reiten [was=schiff]
+Wie komme ich auf den Berg → wo [was=berg wort=berg]
+Baue mir eine Brücke über das Wasser → «Brücke»
+Ich will auf die andere Seite → drueben
+Ich will ins Haus rein → hin «Haus» [was=haus]
+Mach die Tür auf → auskunft [was=tuer]
+Mach die Tür zu → auskunft [was=tuer]
+Schließ das Tor → auskunft [was=tuer]
+Zünde das Feuer an → «Lagerfeuer» ; aendere [M={brennt:1} wer=lagerfeuer]
+Lösche das Feuer → weg [was=lagerfeuer]
+Mach das Feuer aus → weg [was=lagerfeuer]
+Gieß die Blumen → menge [was=blumen mal=1.6]
+Fütter den Hund → «Hund» ; pflege [wer=hund]
+Streichel die Katze → «Katze» ; pflege [wer=katze]
+Gib dem Drachen einen Namen → nenne [wer=drache]
+Nenn den Hund Bello → «Hund» ; nenne [name=Bello wer=hund]
+Wie heißt der Hund → auskunft [was=name wer=hund]
+Der Hund heißt Bello → «Hund» ; nenne [name=Bello wer=hund]
+Bello komm her → befehl [was=folgen]
+Wo ist Bello → wo [was=glocke wort=bello]
+Lass den Hund bellen → «Hund» ; laut [wer=hund]
+Mach den Hund müde → «Hund» ; aendere [M={schlaeft:1} wer=hund]
+Weck den Drachen auf → wecke [wer=drache]
+Der Drache soll schlafen → aendere [M={schlaeft:1} wer=drache]
+Der Drache soll Feuer spucken → aendere [M={brennt:1} wer=drache]
+Kann der Drache Feuer spucken → aendere [M={brennt:1} wer=drache]
+Lass die Bäume wachsen → «14 Bäume»
+Lass Blumen wachsen → «14 Blumen»
+Lass es Blumen regnen → regnet «Riesenblume»
+Pflanze einen Garten → «Garten»
+Grab ein Loch → «Tiefes Loch»
+Bau unter der Erde → portal [ziel={art:unterwelt}]
+Bau etwas Hohes → einfall
+Bau etwas mit Lichtern → «Laterne»
+Mach es hier schöner → aendere [M={sm:schoen}]
+Mach es bunter → aendere [M={st:regenbogen}]
+Mach alles bunt → natur [was=boden fa=rosa] ; natur [was=pflanzen fa=tuerkis] ; natur [was=blumen fa=gelb]
+Ich bin allein → freund [tier=0]
+Ich habe Angst → zeit [was=tag] ; wetter [was=klar stark=0] ; musik [was=ruhig]
+Es ist langweilig hier → tadel
+Weniger Bäume → menge [was=baeume mal=0.45]
+Weniger Häuser → weniger [was=haeuser]
+Mehr Licht → zeit [was=heller]
+Heller → zeit [was=heller]
+Dunkler → zeit [was=dunkler]
+Es soll wärmer werden → wetter [was=klar stark=0] ; zeit [was=tag]
+Mach Sommer → jahr [was=s]
+Mach Winter → jahr [was=w]
+Es soll Herbst sein → jahr [was=h]
+Lass den Mond aufgehen → zeit [was=nacht] ; wetter [was=klar stark=0]
+Zeig mir die Sterne → zeit [was=nacht] ; wetter [was=klar stark=0]
+Ich will die Sterne sehen → zeit [was=nacht] ; wetter [was=klar stark=0]
+Ich will ins All → reise [ziel={art:welt,wunsch:mond,arten:[mond],dinge:[{r:rakete},{r:raumstation},{r:astronaut},{r:planet}]}]
+Flieg mit mir zum Mond → reise [ziel={art:welt,wunsch:mond,arten:[mond],dinge:[]}]
+Ich will auf den Mars → reise [ziel={art:welt,wunsch:mars,arten:[mars],dinge:[]}]
+Bring mich nach Paris → reise [ziel={art:erde,name:paris}]
+Ich will nach Berlin → reise [ziel={art:erde,name:berlin}]
+Zeig mir New York → reise [ziel={art:erde,name:new york}]
+Zurück zur Erde → heimweg
+Neue Welt bitte → welt [wunsch=ding:planet]
+Eine andere Welt → welt [wunsch=ding:planet]
+Mach die Welt größer → auskunft [was=weltgross]
+Wie groß ist die Welt → auskunft [was=weltgross]
+Gibt es hier Monster → gibts [was=monster wort=monster]
+Gibt es hier einen Schatz → gibts [was=truhe wort=schatz]
+Ich habe den Schatz gefunden → auskunft [was=sieg]
+Gib mir einen Tipp → tipp
+Was ist das Ziel → auskunft [was=ziel]
+Was bringt mir das → auskunft [was=ziel]
+Wie viele Funken habe ich → auskunft [was=funken]
+Wofür sind die Funken → auskunft [was=funken]
+Was sind Funken → auskunft [was=funken]
+Rätsel bitte → aufgabe [was=raetsel schwer=0]
+Ein leichtes Rätsel → aufgabe [was=raetsel schwer=0]
+Das Rätsel ist zu schwer → tipp
+Lös das Rätsel → tipp [ganz=1]
+Zeig mir die Lösung → tipp [ganz=1]
+Ich gewinne → auskunft [was=sieg]
+Ich habe verloren → auskunft [was=niederlage]
+Nochmal kämpfen → kampf
+Mir ist zu warm → wetter [was=schnee stark=0]
+Es ist zu kalt → wetter [was=klar stark=0] ; zeit [was=tag]
+Hör auf → halt
+Stopp → halt
+Genug → halt
+Hör auf zu bauen → selbst [an=0]
+Bau weiter → selbst [an=1]
+Ich will absteigen → runter
+Lass mich runter → runter
+Ich gebe auf → halt
+Hör auf zu tanzen → alles [tu=ruhen]
+Folge mir nicht mehr → befehl [was=bleiben]
+Bau keine Häuser → nie [was=haus wort=haeuser]
+Bau bitte keine Türme mehr → nie [was=turm wort=tuerme]
+Mach den Drachen nicht so groß → aendere [M={mal:0.62} wer=drache]
+Das soll nicht rot sein → aendere [M={farblos:1}]
+Es soll nicht regnen → wetter [was=klar stark=0]
+Ich kann nicht schlafen → zeit [was=nacht] ; musik [was=ruhig]
+Das geht nicht → tadel
+Ich mag das nicht → tadel
+Ich will Paris sehen → reise [ziel={art:erde,name:paris}]
+Mehr Bäume → menge [was=baeume mal=2]
+Weniger Blumen → menge [was=blumen mal=0.45]
+Alle Bäume weg → menge [was=baeume mal=0]
+Stop → halt
+Louder → ton [mal=1]
+Where am I → auskunft [was=wobin]
+What is this → auskunft [was=dies]
+Take me home → reise [ziel={art:heim}]
+Let me down → runter
+How do I dive → auskunft [was=wie tun=dive]
+Keep building → selbst [an=1]
+Who made you → auskunft [was=macher]

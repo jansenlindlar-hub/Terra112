@@ -95,7 +95,11 @@ export class OwnSound {
   /** Und nebenher schreibt er weiter: selten, in einem eigenen Faden, und nur, wenn gerade nichts zu laden ist */
   _dichte(d) { if ((this.dichtT -= d) > 0) return; this.dichtT = zw(45, 100); if (this.dichtet || (this.kapelle.jetzt && !this.kapelle.jetzt.laeuft) || this.darfDichten?.() === false) return; this.dichtet = true; this.komponist.schritt(this.war && R() < 0.4 ? this.komponist.alle.get(this.zuletzt)?.genre || null : null).catch(() => {}).finally(() => { this.dichtet = false; }); }
   /** Musik lauter, leiser, aus: 0…1, unabhängig von allen Geräuschen */
-  musikLaut(v) { this.mv = klemm(Number(v) || 0, 0, 1); this.kapelle.laut(GRUND * (this.szene_ ? 1.35 : 1) * this.mv); }
+  musikLaut(v) { this.mv = klemm(Number(v) || 0, 0, 1); this.kapelle.laut(GRUND * (this.szene_ ? 1.35 : 1) * this.mv * (this.rv ?? 1)); }
+  /** Der Regler des Spielers („Musik leiser“) liegt über allem, was das Spiel selbst mit der Lautstärke tut */
+  musikRegler(v) { this.rv = klemm(Number.isFinite(Number(v)) ? Number(v) : 1, 0, 1); this.musikLaut(this.mv); }
+  /** Ein anderes Stück, jetzt */
+  weiter() { this.kapelle.halt(1.2); this.wunsch_ = null; this.war = null; this.frei = false; this.bleibt = 0; this.pause = 0.8; }
   /** Für besondere Szenen, etwa ein Rennen: spielt ohne Pause Stücke dieser Art, bis null kommt */
   szene(genre) { if ((this.szene_ || null) === (genre || null)) return; this.szene_ = genre || null; this.spielart = { nur: null, eile: 1, hoch: 0 }; this.wunsch_ = null; this.war = null; this.kapelle.halt(genre ? 1 : 3); this.pause = genre ? 0 : 12; this.musikLaut(this.mv); }
   /** Wie eine Szene gespielt wird. nur: Set der Rollen, die dabei sind (satz.js), oder null; eile: Faktor aufs Tempo; hoch: Halbtöne. Bleibt für alle Stücke der Szene */
