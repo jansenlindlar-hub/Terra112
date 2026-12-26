@@ -92,8 +92,8 @@ export class World {
   /** Grund unter Wasser (m) – NaN, wo man nicht tauchen kann. */
   bed(x, z) { return this.own ? this.own.h(x, z) : this.seabed.bed(x, z); }
 
-  /** Höhe des Wasserspiegels über dieser Stelle (m) – NaN, wo kein Wasser ist, in das man tauchen kann. */
-  waterLevel(x, z) { const b = this.bed(x, z); if (Number.isNaN(b)) return NaN; const l = this.own ? this.own.snap.land.sea || 0 : this.ground(x, z); return b < l ? l : NaN; }
+  /** Höhe des Wasserspiegels über dieser Stelle (m) – NaN, wo kein Wasser ist, in das man tauchen kann. Eine eigene Welt fragt ihr Meer, ihre Seen und Bäche (place.js · wasser). */
+  waterLevel(x, z) { if (this.own) return this.own.wasser?.(x, z)?.spiegel ?? NaN; const b = this.bed(x, z), l = this.ground(x, z); return b < l ? l : NaN; }
 
   groundKnown(x, z) { return !Number.isNaN(this.collision.ground(x, z)); }
 
