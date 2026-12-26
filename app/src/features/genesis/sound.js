@@ -145,7 +145,7 @@ export class OwnSound {
 
   /**
    * Ein Geräusch, das an einem Ort andauert (musik/ortsklang.js). In jedem Bild rufen, solange es da ist; bleibt der Ruf aus, blendet es aus.
-   * Höchstens sechs zugleich, die nächsten gewinnen. @param {string} name kanal | quelle | sickern | muehlrad | werft | hafen | steinbruch | brunnen_leer | riff | tangfeld
+   * Höchstens sechs zugleich, die nächsten gewinnen. @param {string} name kanal | quelle | sickern | muehlrad | werft | hafen | steinbruch | brunnen_leer | laufbrunnen | trinken | riff | tangfeld
    * @param {object} o { x, y, z: Ort in der Welt, v: 0…1 (beim Wasser: wie viel fließt, beim Mühlrad: wie schnell es sich dreht) } @returns {boolean} klingt es gerade?
    */
   dauer(name, { x = NaN, y = NaN, z = NaN, v = 1 } = {}) { this.orte ||= new Ortsklang(this.s, this.bank); const da = this.orte.dauer(name, x, y, z, v); if (da && !this._kueste) { this._kueste = true; import('./musik/gesten.js').then(async ({ KUESTENZEICHEN }) => { for (const art of KUESTENZEICHEN) { while (!this.stumm && this.bank.wartet.size) await new Promise((r) => { setTimeout(r, 400); }); if (this.stumm || !(await this.bereite(art))) { this._kueste = false; return; } } }).catch(() => {}); } return da; }
