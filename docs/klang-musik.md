@@ -121,7 +121,7 @@ Stück), `zeichen` klingt im Raum der Tiefe. `spielton` schweigt dort. Ist der T
 ## Grenzen des Geräts
 
 - **Speicher:** Ein Stück braucht ausgepackt 18 bis 38 MB (im Mittel 28), jeder Ton in der Abtastrate seiner Datei. Töne bleiben unter 46 MB, Geräusche unter
-  24 MB; was am längsten niemand brauchte, wird vergessen. Die fünf Zeichen (rund 6 MB) bleiben liegen. Beim Abstieg gibt die Weltmusik ihren Speicher her.
+  24 MB, beide zusammen unter 60 MB; was am längsten niemand brauchte, wird vergessen. Die fünf Zeichen (rund 6 MB) bleiben liegen. Beim Abstieg gibt die Weltmusik ihren Speicher her.
 - **Klänge zugleich:** im Mittel 18, höchstens 45 (mit Ausklang), vor dem Umbau 10 und 28.
 - **Rechenzeit:** Komponieren, Partituren und Ersatztöne laufen im eigenen Faden. Im Hauptprogramm kostet die Musik im
   Mittel unter 0,1 ms je Aufruf; einzelne Aufrufe (ein Akkord mit vielen Einsätzen) brauchten auf dem Prüfrechner bis 12 ms.
