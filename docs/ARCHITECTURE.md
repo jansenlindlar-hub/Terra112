@@ -148,6 +148,17 @@ Alles liegt unter `features/genesis/`, die Engine unter `evolve/`. Jeder Teil ha
   Weg (`stimmen` → angleichen → Regler → Begrenzer); alles andere läuft über `leiser` und macht Platz, solange jemand in der Nähe spricht (`platz`).
   Der Regler (`ui/stimmregler.js`) steht in den Einstellungen und auf der Seite von GENESIS, gespeichert in `settings.stimme` (0 … 2).
 
+### Meer, Licht und Leistung
+
+- `features/genesis/meer/` – Grund, Riffe, Tiere, Bauwerke und Orte unter Wasser; `wasser.js` – die Oberfläche, nah durchsichtig. Alles dazu: `docs/meer.md`.
+- `render/nass.js` (Nässe, Wellensaum, Schaum), `render/stroemung.js` (eine Strömung für alles unter Wasser), `render/leid.js` (krankes Riff, Süßwasserlinse): je ein
+  Stück Rechnung, das jeder Stoff einbinden kann, der durch `patchMaterial` geht.
+- `features/genesis/luft.js` – Tageslicht der eigenen Welten: `TAG` stellt Sonne und Himmel zueinander, `world/environment.js` nimmt es als `own.kraft`, `own.fuell`,
+  `own.lokal`, `own.kontrast`. `features/genesis/laub.js` – ein Bild aus vier Zweigen, aus dem alle Kronen und Sträucher bestehen.
+- `core/quality.js` · `ZUERST` – was nachgibt, bevor die Auflösung sinkt. `render/engine.js` wendet es an, wenn GENESIS schläft, sonst tut es `evolve/steer.js`.
+- `render/vorwaermen.js` · `voraus` übersetzt Schattierer nebenher, `nachzug` das, wofür hinter dem Vorhang keine Zeit mehr war.
+- Farben: `docs/farbkette.md`. Zum Prüfen: `?roh=1` zeigt das Licht ohne Farblook, Überstrahlen und Vignette.
+
 ## Fassung 10: Touren, GENESIS, Tauchen, Licht
 
 - `render/atmos/` – Lufthülle als Rechenmodell (`model.js`, läuft auch in Node) und Himmelstabelle (`sky-lut.js`); `render/sky.js`,
@@ -164,7 +175,7 @@ Alles liegt unter `features/genesis/`, die Engine unter `evolve/`. Jeder Teil ha
 - `evolve/` – der Algorithmus selbst, ohne Bezug zur Oberfläche (`docs/evolution.md`); `features/evolve/` zeichnet seine Seite im Menü.
 - `core/knobs.js` – alle Schrauben der Darstellung mit Grenzen; GENESIS dreht daran, ohne ihn gelten die Vorgaben.
 - `world/dive.js` – Licht, Schwebeteilchen und Oberfläche von unten; Wasser-Shader in `render/atmosphere.js` (`terraWater`).
-  `world/seabed.js` – Grund und Leben echter Gewässer. `gameplay/player.js`: `under`, `depth`, Ereignis `player:dive`.
+  `world/seabed.js` – Grund und Leben echter Gewässer. `gameplay/player.js`: `under`, `depth`, `wasser`, `tauche()`, Ereignisse `player:dive`, `player:platsch`.
 - `features/motion/` – Neigen und Umsehen; übersetzt in dieselben Eingaben wie der Finger (`input.tilt`, `input._look`).
 - Aktualisieren: `tools/make-shell.mjs` trägt die Kennung in `sw-files.js` und `sw.js` ein. Seitenaufrufe kommen aus der gespeicherten
   Hülle, damit Seite und Module immer aus derselben Fassung sind; `main.js` meldet eine fertig geladene neue Fassung am Globus.

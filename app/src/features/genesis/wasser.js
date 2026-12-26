@@ -58,7 +58,9 @@ diffuseColor.rgb *= ${art === 2 ? 'vec3(0.80, 0.83, 0.82) * f * 0.85' : 'mix(wc,
 if (uNight > 0.01) totalEmissiveRadiance += vec3(0.05, 0.62, 0.72) * (uNight * (f * 0.34 + 0.05 * smoothstep(2.4, 0.2, t) * (0.4 + 0.6 * z)));          // Meeresleuchten
 tRough = mix(mix(0.05, 0.22, smoothstep(80.0, 2600.0, gwL)) + 0.05 * bahn, 0.75, f); tNormalW = vec3(-wg.x, 0.0, -wg.y); gwSpec = 1.0;
 // In der Ferne sieht man vor allem die Wellenflächen, die einem zugewandt sind: Sie spiegeln den hohen, blauen Himmel, nicht den hellen Rand
-tMirror = (1.0 - f) * smoothstep(0.02, 0.5, t) * mix(0.92, 0.46, smoothstep(60.0, 1500.0, gwL)) * mix(1.0, 0.82, bahn); gwHimmel = mix(0.9, 0.0, uMirror) * (1.0 - f);`;
+tMirror = (1.0 - f) * smoothstep(0.02, 0.5, t) * mix(0.92, 0.46, smoothstep(60.0, 1500.0, gwL)) * mix(1.0, 0.82, bahn); gwHimmel = mix(0.9, 0.0, uMirror) * (1.0 - f);
+${lib ? '' : `// Die einfache Stufe kennt keinen Widerschein, und das ferne Meer wäre schwarz: Himmel und Sonne kommen hier als eigenes Licht dazu, flach gesehen am meisten
+{ vec3 wn = normalize(vec3(-wg.x, 1.0, -wg.y)), wr = reflect(gwV, wn); totalEmissiveRadiance += (mix(uFogColor, uZenithColor, sqrt(abs(wr.y))) + uSunColor * (9.0 * uSunGlint * pow(max(dot(wr, uSunDir), 0.0), 160.0))) * ((0.02 + 0.98 * pow(1.0 - max(dot(-gwV, wn), 0.0), 5.0)) * (1.0 - f) * mix(0.92, 0.6, smoothstep(60.0, 1500.0, gwL))); }`}`;
 
 /** Ein Bach: ein klarer Film über dem Bett, der die Steine darunter zeigt. vFluss: Richtung, Tempo [m/s], Weg flussab [m]; das Wellenbild wandert mit der Strömung */
 const BACH = (lib) => /* glsl */ `
