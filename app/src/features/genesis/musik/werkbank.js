@@ -61,18 +61,25 @@ export class Werkbank {
   _schlankG() { const L = [...this.G].filter(([k, q]) => k[0] === 'g' && q.fertig && q.fertig.duration < 12).sort((a, b) => a[1].wann - b[1].wann); for (const [k, q] of L) { if (this.bytesG < GRENZE_G * 0.8) break; this.bytesG -= q.n; this.G.delete(k); } }
 
   // ──────────────────────────────────────────────────────────────── Partituren und Lieder ──
-  /** Die Partitur eines Erbguts, Noten als Zahlenfeld (spiele.js: FELD) */
-  noten(g) { return this.tu({ tu: 'noten', g }); }
+  /** Die Partitur eines Erbguts, Noten als Zahlenfeld (spiele.js: FELD). land: auf Reisen, was unter einem vorbeizieht (landschaft.js), und ab: von welchem Schlag an man die Noten braucht */
+  noten(g, land = null) { return this.tu({ tu: 'noten', g, land }); }
   zuechte(o) { return this.tu({ tu: 'zuechte', ...o }, 'zucht'); }
-  /** Eine kurze Geste (gesten.js), fertig gemischt. Die Zeichen bleiben immer liegen, das Geläut zum Richtfest nur, bis der Platz gebraucht wird. o: { art, grund, skala, was } @returns {Promise<AudioBuffer|null>} */
-  geste(o) { return this._holG(`${o.art === 'fest' ? 'g' : 'z'}|geste ${o.art} ${o.was || ''} ${o.grund} ${o.skala}|0`, async () => { const P = await this.tu({ tu: 'geste', ...o }); return P && mischung(this, P, { raum: P.raum, nass: P.nass, pg: P.pg, sr: 24000, nach: 2.2 }); }); }
-  /** Eine andere Welt hat eine andere Tonart: Zeichen, die nicht zu ihr passen, werden vergessen */
-  zeichenWeg(grund, skala) { const e = ` ${grund} ${skala}|0`; for (const k of [...this.G.keys()]) if (k[0] === 'z' && !k.endsWith(e)) this.G.delete(k); }
+  /** Eine kurze Geste (gesten.js), fertig gemischt; aufheben muss sie, wer sie bestellt (zeichen.js). o: { art, grund, farbe, nr, was } @returns {Promise<{ b: AudioBuffer, echt: boolean }|null>} echt: ganz aus Aufnahmen */
+  async zeichen(o) { const P = await this.tu({ tu: 'geste', ...o }); return P && mischung(this, P, { raum: P.raum, nass: P.nass, pg: P.pg, sr: 24000, nach: 2.2 }); }
+  /** Das Geläut zum Richtfest; es bleibt liegen, bis der Platz gebraucht wird. o: { grund, farbe, was: Bauwerk } @returns {Promise<AudioBuffer|null>} */
+  gelaeut(o) { return this._holG(`g|gelaeut ${o.was} ${o.grund} ${o.farbe}|0`, async () => (await this.zeichen({ ...o, art: 'fest' }))?.b || null); }
   /** Ein gemeinsames Lied (gemeinsam.js: chor). Dauert länger, darum nur mit eigenem Faden. @returns {Promise<{ b, dauer, silben, schlaege }|null>} */
   async chor(o) { return this.ohne ? null : this._begleitet(await this.tu({ tu: 'chor', ...o }, 'zucht')); }
   /** Das Lied einer Person (lied.js) */
   async lied(o) { return this._begleitet(await this.tu({ tu: 'lied', ...o })); }
   /** Stimme und Begleitung in einem Puffer: Die Kehlen sind gerechnet, die Harfe daneben ist eine Aufnahme */
-  async _begleitet(L) { if (!L || this.zu) return null; const b = L.P ? await mischung(this, L.P, { sr: L.sr, nass: 0, pg: L.pg, nach: 1.5 }).catch(() => null) : null; if (b) { const x = b.getChannelData(0), y = b.getChannelData(1), d = L.d, n = Math.min(d.length, x.length); for (let i = 0; i < n; i++) d[i] += (x[i] + y[i]) * 0.5; } return { b: this._puffer([L.d], L.sr), dauer: L.d.length / L.sr, silben: L.silben, schlaege: L.schlaege || [] }; }
+  async _begleitet(L) { if (!L || this.zu) return null; const b = L.P ? (await mischung(this, L.P, { sr: L.sr, nass: 0, pg: L.pg, nach: 1.5 }).catch(() => null))?.b : null; if (b) { const x = b.getChannelData(0), y = b.getChannelData(1), d = L.d, n = Math.min(d.length, x.length); for (let i = 0; i < n; i++) d[i] += (x[i] + y[i]) * 0.5; } return { b: this._puffer([L.d], L.sr), dauer: L.d.length / L.sr, silben: L.silben, schlaege: L.schlaege || [] }; }
   ende() { this.zu = true; for (const k in this.f) { clearTimeout(this.f[k]?.uhr); this.f[k]?.terminate(); this.f[k] = null; } for (const q of this.wartet.values()) q.ja(null); this.wartet.clear(); this.T.clear(); this.G.clear(); this.bytes = this.bytesG = 0; }
 }
+
+const GETEILT = new WeakMap();
+/**
+ * Eine Werkbank für alle, die im selben Kontext spielen: die Musik der Orte, die der Reisen, die von GENESIS. Was zwei brauchen, liegt so nur einmal im Speicher, und die Grenze
+ * gilt für alle zusammen. Wer fertig ist, gibt sie zurück, der Letzte räumt auf. @returns {{ bank: Werkbank, zurueck: function(): void }}
+ */
+export function leihe(ctx) { let q = GETEILT.get(ctx); if (!q) GETEILT.set(ctx, (q = { bank: new Werkbank(ctx), n: 0 })); q.n++; let mein = true; return { bank: q.bank, zurueck() { if (!mein) return; mein = false; if (--q.n) return; GETEILT.delete(ctx); q.bank.ende(); } }; }

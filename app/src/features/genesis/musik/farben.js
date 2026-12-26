@@ -209,4 +209,10 @@ export const SCHLAEGE = {
   schluck1: [0.83,0.24],
   schluck2: [0.83,0.06],
   schluck3: [0.71,0.03],
+  zugluft1: [9.32,7.05],
+  zugluft2: [10.32,8.37],
+  hauch1: [8.5,5.46],
+  hauch2: [7.94,3.75],
+  aechz1: [7.98,3.51],
+  aechz2: [4.42,0.96],
 };
