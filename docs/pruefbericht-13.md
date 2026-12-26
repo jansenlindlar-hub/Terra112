@@ -1,0 +1,74 @@
+# Prüfbericht Fassung 13
+
+Stand: 26. Dezember 2026, Version 0.13.0. Geprüft wurde in Node 22, in Chrome mit Software-Grafik (SwiftShader) und in WebKitGTK 2.52, derselben
+Browser-Engine wie in Safari, auf einem Computer mit zwei Kernen. **Ein echtes Telefon stand nicht zur Verfügung.** Bilder je Sekunde, Wärme, Akku und
+die Speichergrenze von Safari sind offen. **Den Ton hat niemand gehört;** er ist gemessen, nicht angehört.
+
+## Der Auftrag, Punkt für Punkt
+
+| Schritt | Ergebnis | Womit es sich prüfen lässt |
+|---|---|---|
+| 1 Was der Spieler sieht | Aufgesetzt wirkten Teile aus drei Gründen: ein Stoff je Netz statt je Fläche, keine Übergänge, zu viel Grundlicht | `?pruefung=kueste&ansicht=grau`, `kenn`, `streif` |
+| 2 Referenzszene | Kalkküste mit fester Saat, fester Fahrt, vier Lichtern, drei Diagnoseansichten; im Spiel im Menü unter GENESIS | `?pruefung=kueste&t=0.55&licht=regen` |
+| 3 Material | Kennung je Dreieck vom Entwurf bis zur Fernstufe; Kalkstein, Holz, Eisen, Horn, Haut, Laub, Tuch mit eigenem Verhalten trocken und nass | `auftrag.test.mjs`: Material |
+| 4 Form und Verankerung | Tiefe Torkammer mit Anschlag, hohle Schwelle, Fundamentsteine, Regenläufer, Wasserlinie am Steg, Kontaktschatten | Fahrt, Stelle 0,79 bis 1 |
+| 5 Konstruktionsregeln | Träger, Verfahren, Bausteine, Werkteile; bewohnte Schildkröte, laufendes Haus, Pilzhaus und frei Erfundenes nutzen dieselben Verfahren | „Bau eine Schildkröte mit einer Stadt darauf“ |
+| 6 Rechenleistung | Drei Stufen aus demselben Plan; Burgen fern im Mittel mit 1 413 statt 112 793 Dreiecken, 96,9 % gleiche Silhouette (Startzahlen, die beim Bauen nicht benutzt wurden) | `auftrag.test.mjs`: Fernstufe |
+| 7 Urteil der Familie | Nur Sichtbares zählt: Startzahl 97 mit Schmuck 0,51 und 0,99 bekommt dieselbe Note; Farbvarianten sind dieselbe Idee; freiwillige A/B-Fragen | `auftrag.test.mjs`: Saat 97 |
+| 8 Lebende Küste | Dorf, Hafenstadt mit Vierteln, Höhle, Siedlung im Meer, Berufe, Handel; Karstquelle mit zwei Lösungen und dauerhaften Folgen; GENESIS baut weiter | `auftrag.test.mjs`: Karstquelle, Nöte |
+| 9 Ergebnis | Messung vor und nach den Änderungen, Bilder, Fahrt, Prüfungen | `docs/messung.md`, `docs/bilder-13/` |
+
+## Verstehen, Neues, Lernen
+
+Alle Zahlen stehen in `docs/messlatte.md` und lassen sich mit `node tools/messen/messlatte.mjs` nachrechnen. Die wichtigsten:
+
+- 356 von 356 Wünschen mit festgelegter Erwartung werden richtig gelesen, dazu gibt es 1 031 durchgesehene freie Sätze.
+- Von 100 Sätzen, die vorher niemand benutzt hatte, waren beim ersten Lesen **83 richtig**, in der Probe davor 48 von 60. Geschrieben und beurteilt
+  wurden sie in der Entwicklung, nicht von Spielern. Es bleibt also etwa jeder sechste ungewohnte Satz, bei dem etwas fehlt oder etwas anderes entsteht.
+- Bei gleicher Rechenzeit sind die Entwürfe des Erfinders mit Erfahrung **19 % besser bewertet** als beim Würfeln (95-%-Bereich 18 bis 21 %). Das kleine Netz
+  zur Vorauswahl bringt nur rund ein halbes Prozent und bleibt deshalb aus, bis es im Spiel eine Probe besteht.
+- 400 von selbst gebaute Orte: 93 % sind verschieden bestückt. Vor den Themen waren es 11 %.
+
+„Besser bewertet“ heißt: nach den eigenen Noten von GENESIS (Silhouette, Bezug zur Umgebung, Spielwert, Neuheit, Kosten). Ob Menschen es schöner finden,
+ist nicht geprüft. Eine allgemeine Intelligenz ist es nicht.
+
+## Last
+
+Die vollständige Messung steht in `docs/messung.md`: dieselben acht Ansichten und dieselbe Fahrt vor und nach den Änderungen, bei gleicher innerer
+Auflösung. Zeichenbefehle, Dreiecke und Speicher gelten für jedes Gerät. Die Bildzeiten dort stammen vom Prozessor dieses Computers und taugen nur zum
+Vergleich der beiden Stände. Wie sich ein schlanker Schattierer für die Ferne schlägt, steht in `docs/fernstoff.md`.
+
+@@LAST@@
+
+## Die Tests
+
+@@TESTS@@
+
+## Im Browser durchgespielt
+
+Gespielt hat ein Programm mit denselben Eingaben wie ein Mensch: Stick, Umsehen, Knopf, Antworten.
+
+* Referenzküste: die ganze Fahrt bei Mittag, Abend, Regen und bedecktem Himmel, dazu drei Diagnoseansichten; ein Film der Fahrt.
+* Karstquelle: von den Zeichen bis zu den Folgen in Dorf, Hafen und Meer; danach gespeichert, neu geladen, alles noch da. Beide Lösungen sind
+  zusätzlich als Test abgesichert (`auftrag.test.mjs`).
+* Von selbst Gebautes: Dörfer, Lager, Märkte und Festplätze mit Themen, je ein Rätsel, eine Aufgabe oder ein Spiel darin.
+* Wünsche: Tiere, Fabelwesen, bekleidete Figuren und Berufe, Häuser mit Stockwerken und auf Stelzen, Orte, Welten, Wetter, Jahreszeiten, Wege,
+  „mach es größer“, „mach das rückgängig“; dazu Kampf, Reiten, Fliegen, selbst ein Wesen sein.
+* Wasser: ins Meer und in einen gewünschten See gegangen, geschwommen, getaucht, an anderer Stelle wieder heraus.
+* Unterwelt: gewünschtes Portal, Eingang von oben gefunden, Höhle mit begehbaren Wasserläufen.
+* Speichern und neu laden: Orte, Themen, Kleidung, Wasser, Wege und Gelerntes sind wieder da. Ein Spielstand aus der veröffentlichten Fassung
+  0.12.1 wird übernommen.
+@@WEBKIT@@
+
+## Nicht geprüft
+
+* Ein echtes iPhone: Bilder je Sekunde, Wärme, Akku, Speichergrenze. Dafür gibt es im Spiel die Messfahrt (Menü, GENESIS, „Kalkküste“).
+* Wie Ton, Stimmen und Musik klingen. Pegel, Übersteuerung und Schleifennähte sind gemessen, gehört hat es niemand.
+* Ob die Orte Menschen gefallen. Beurteilt wurden sie nach Regeln, von der Familie von GENESIS und anhand von Bildern in der Entwicklung.
+* Ein Spielstand, der über Wochen gewachsen ist.
+
+## Bekannte Schwächen
+
+* Von ungewohnten Sätzen wird etwa jeder sechste beim ersten Mal nicht ganz getroffen. Dann fehlt ein Teil, oder es entsteht etwas Ähnliches.
+* Manches kennt der Baukasten nur ungefähr: Eine Wüste ist Sand mit Kakteen, fliegende Bücher und Schlittschuhe gibt es noch nicht.
+* Menschen sind schlicht: Gesichter aus Formen, keine eingescannten.

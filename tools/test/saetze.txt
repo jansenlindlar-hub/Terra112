@@ -1019,16 +1019,23 @@ Es soll bewölkt sein → wetter [was=wolken stark=0]
 Ich will im Weltall sein → reise [ziel={art:welt,wunsch:mond,arten:[mond],dinge:[{r:rakete},{r:raumstation},{r:astronaut},{r:planet}]}]
 Der Drache soll mich verfolgen → befehl [was=folgen wen=drache]
 Ein dreistöckiges Haus → «Haus mit drei Stockwerken»
-Ein Haus auf Stelzen → «Stelzen mit einem Haus obenauf»
+Ein Haus auf Stelzen → «Haus auf Stelzen»
 Ein Hai mit Beinen → «Hai mit Beinen»
 Ein Känguru mit Boxhandschuhen → «Känguru mit Handschuhen»
 Eine zweiköpfige Schlange → «Schlange mit zwei Köpfen»
 Ein Ninja mit zwei Schwertern → «Ninja mit zwei Schwertern»
 Rotkäppchen → «Kind mit weißem Kleid, rotem Umhang, roter Mütze und Korb» [wort=Rotkäppchen]
-Robin Hood → «Mann mit grünem Hemd, grüner Kappe, Bogen und Köcher» [wort=Robinhood]
+Robin Hood → «Mann mit grünem Hemd, grüner Kappe, Bogen und Köcher» [wort=Robin Hood]
 Ein Schmied → «Mann mit Lederschürze, Hammer und Bart» [wort=Schmied]
 Drei Räuber → «Drei Männer mit Maske, schwarzem Hemd, schwarzer Hose, schwarzer Mütze und Koffer» [wort=Räuber]
 Ein grüner Hund mit gelben Punkten → «Grüner Hund mit gelben Punkten»
 Ein Ritter ohne Kopf → «Ritter ohne Kopf»
 Ein durchsichtiger Fisch → «Glasfisch»
 Eine Kiste voller Gold → «Schatztruhe»
+Mach die Sonne wieder an → wetter [was=klar stark=0] ; zeit [was=tag]
+Mach einen See → «Riesiger Teich» [see=1]
+Ein kleiner See → «Teich» [see=1]
+Einen riesigen Bergsee → «Riesiger Teich» [see=1]
+Der Zauberer soll mitkommen → «Zauberer» ; befehl [was=folgen wen=zauberer]
+Der Ritter soll mit mir gehen → «Ritter» ; befehl [was=folgen wen=ritter]
+Eine Hexenhütte auf Stelzen → «Hexenhaus auf Stelzen»
