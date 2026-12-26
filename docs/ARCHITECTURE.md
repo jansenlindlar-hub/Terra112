@@ -154,7 +154,7 @@ Alles liegt unter `features/genesis/`, die Engine unter `evolve/`. Jeder Teil ha
 - `render/nass.js` (Nässe, Wellensaum, Schaum), `render/stroemung.js` (eine Strömung für alles unter Wasser), `render/leid.js` (krankes Riff, Süßwasserlinse): je ein
   Stück Rechnung, das jeder Stoff einbinden kann, der durch `patchMaterial` geht.
 - `features/genesis/luft.js` – Tageslicht der eigenen Welten: `TAG` stellt Sonne und Himmel zueinander, `world/environment.js` nimmt es als `own.kraft`, `own.fuell`,
-  `own.lokal`, `own.kontrast`. `features/genesis/laub.js` – ein Bild aus vier Zweigen, aus dem alle Kronen und Sträucher bestehen.
+  `own.lokal`, `own.kontrast`. `features/genesis/laub.js` und `evolve/domains/blatt.js` – Blätter, Nadeln und Blüten aller Arten: `docs/laub.md`.
 - `core/quality.js` · `ZUERST` – was nachgibt, bevor die Auflösung sinkt. `render/engine.js` wendet es an, wenn GENESIS schläft, sonst tut es `evolve/steer.js`.
 - `render/vorwaermen.js` · `voraus` übersetzt Schattierer nebenher, `nachzug` das, wofür hinter dem Vorhang keine Zeit mehr war.
 - Farben: `docs/farbkette.md`. Zum Prüfen: `?roh=1` zeigt das Licht ohne Farblook, Überstrahlen und Vignette.
