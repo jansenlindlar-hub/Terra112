@@ -26,7 +26,11 @@ uniform sampler2D tMap;
 uniform vec4 uLayer;     // Unterkante, Oberkante [m], Bedeckung, Dichte [1/m]
 uniform vec4 uKind;      // geschlossene Decke 0…1, Nebelmeer 0…1, Gewitter 0…1, Zeit
 uniform vec2 uDrift;     // Weg, den der Wind die Wolken getragen hat [m]
-const float SHAPE_K = 1.0 / 4300.0, MAP_K = 1.0 / 26000.0;
+const float SHAPE_K = 1.0 / 4300.0, MAP_K = 1.0 / 26000.0, KORN = 64.0 * SHAPE_K;
+// Breite eines Bildpunkts am Ort der Wolke [m]: Einzelheiten, die kleiner sind, kommen aus der passenden Verkleinerung des Rauschens –
+// sonst stehen an fernen Rändern Fransen wie von einem Kamm.
+float gFuss = 0.0;
+float stufe(float lod, float mal) { return max(lod, log2(max(gFuss * KORN * mal, 1.0))); }
 
 // Nur aus der Karte: Kann hier überhaupt etwas sein? x = Kraft der Wolke, y = ihre Höhe
 vec2 cloudMap(vec2 xz) {
@@ -52,15 +56,17 @@ float cloudDensity(vec3 p, float h, vec2 m, float lod, float fineK) {
     if (fineK > 0.0) d = clamp(d - (1.0 - textureLod(tShape, q * 9.0, lod).g) * 0.55 * fineK * (1.0 - d), 0.0, 1.0);
     return d * d * (3.0 - 2.0 * d);
   }
-  float foot = smoothstep(0.0, mix(0.06, 0.16, uKind.x), h), head = 1.0 - smoothstep(m.y * mix(0.25, 0.75, uKind.x), m.y, h);
-  float body = m.x * foot * head;
+  float head = 1.0 - smoothstep(m.y * mix(0.25, 0.75, uKind.x), m.y, h), body = m.x * head;
   if (body < 0.03) return 0.0;
   // Gestalt in drei Größen: Türme (500 m), Kuppen (130–250 m), Blumenkohl (40–80 m)
-  float form = textureLod(tShape, q, lod).r * 0.50 + textureLod(tShape, q * 2.17 + 0.13, lod).g * 0.50;
+  float ballen = textureLod(tShape, q * 2.17 + 0.13, stufe(lod, 2.17)).g, form = textureLod(tShape, q, stufe(lod, 1.0)).r * 0.45 + ballen * 0.66 - 0.055;
+  // Der Boden ist flach, aber nicht wie geschnitten: Zwischen den Ballen setzt die Wolke höher an
+  body *= smoothstep(0.0, mix(0.07, 0.16, uKind.x), h - (1.0 - ballen) * 0.15 * (1.0 - uKind.x));
+  if (body < 0.03) return 0.0;
   float fein = 0.0;
   if (fineK > 0.0 && form > 1.0 - body) {
     vec3 qf = q * 6.7 + vec3(0.0, uKind.w * 0.004, 0.0);
-    fein = textureLod(tShape, qf, lod).g * 0.62 + textureLod(tShape, qf * 2.63, lod).g * 0.38;
+    fein = textureLod(tShape, qf, stufe(lod, 6.7)).g * 0.62 + textureLod(tShape, qf * 2.63, stufe(lod, 17.6)).g * 0.38;
     fein = mix(fein, 1.0 - fein, clamp(h * 4.0, 0.0, 1.0)) * fineK;   // oben Kuppen, unten Fetzen
   }
   return gWolkeForm(body, form, fein, h, uKind.x);
@@ -98,6 +104,8 @@ vec2 crossing(float dy, float H) {
 }
 float altAt(float t, float dy) { return uCamPos.y + t * dy + t * t * (1.0 - dy * dy) / (2.0 * R_E); }
 
+// Wie viel der Säule steht über der Höhe x (Anteil der Wolkenhöhe)? Das Integral des Kopfs aus cloudDensity
+float darueber(float x) { float r = clamp((x - 0.25) * 1.3333, 0.0, 1.0); return 0.75 * (0.5 - r + r * r * r * (1.0 - 0.5 * r)) + max(0.25 - x, 0.0); }
 // Wie viel Wolke liegt zwischen hier und der Sonne?
 float lightDepth(vec3 p, float cone) {
   float od = 0.0, len = (uLayer.y - uLayer.x) * 0.045, t = 0.0;
@@ -129,7 +137,7 @@ float scatter(float od, float c) {
 void main() {
   vec4 v4 = uProjInv * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 d = normalize(mat3(uCamW) * (v4.xyz / v4.w));
-  float cosT = dot(d, uLightDir);
+  float cosT = dot(d, uLightDir), punkt = max(length(dFdx(d)), length(dFdy(d)));   // Winkel, den ein Bildpunkt einnimmt
   oCol = vec4(0.0, 0.0, 0.0, 1.0); oDep = vec4(200.0, 200.0, 200.0, 1.0);
 
   // ── Strecke durch die Schicht
@@ -150,7 +158,7 @@ void main() {
   if (hit) {
     int N = int(uReach.z);
     float jit = fract(ign(gl_FragCoord.xy) + uFrame * 0.61803399), len = t1 - t0, curve = len / (len + 2.0 * t0 + 1.0);
-    float prev = t0;
+    float prev = t0, dick = (uLayer.y - uLayer.x) * uLayer.w, steil = 0.62 / max(uLightDir.y, 0.22);
     for (int i = 0; i < 72; i++) {
       if (i >= N) break;
       float u = (float(i) + jit) / float(N), un = (float(i) + 1.0) / float(N);
@@ -162,14 +170,17 @@ void main() {
       if (h <= 0.0 || h >= 1.0) continue;
       vec2 m = uKind.y > 0.5 ? vec2(1.0) : cloudMap(p.xz);
       if (m.x <= 0.0 || h > m.y) continue;
+      gFuss = t * punkt;
       float dens = cloudDensity(p, h, m, clamp(log2(ds / 170.0), 0.0, 4.0), 1.0 - smoothstep(9000.0, 22000.0, t));
       dens *= 1.0 - smoothstep(0.78, 1.0, t / uReach.x);
       if (dens <= 0.004) continue;
-      float sig = dens * uLayer.w, od = lightDepth(p, ign(gl_FragCoord.yx + uFrame));
+      float sig = dens * uLayer.w, saeule = uKind.y > 0.5 ? 0.0 : darueber(h / m.y) * m.y * m.x * dick * 0.35, od = lightDepth(p, ign(gl_FragCoord.yx + uFrame));
+      // Der kurze Strahl zur Sonne endet mitten in einer hohen Wolke. Was noch darüber liegt, steht in der Karte: dicke Mitte dunkel, dünner Rand hell
+      od += max(saeule * steil - od, 0.0) * 0.6;
       // Schwere Unterseiten bei Gewitter
       float gloom = 1.0 - uKind.z * 0.72 * (1.0 - h * 0.6);
       vec3 S = uLightCol * scatter(od, cosT) * (1.0 - 0.45 * exp(-dens * 5.0) * (1.0 - uKind.y)) * gloom;
-      S += mix(uAmbBase, uAmbTop, smoothstep(0.0, 0.85, h)) * (0.30 + 0.70 * exp(-od * 0.10)) * gloom * 0.0796;
+      S += mix(uAmbBase * (0.55 + 0.45 * exp(-h * dick * 0.10)), uAmbTop, max(smoothstep(0.0, 0.85, h), exp(-saeule * 0.55) * 0.75)) * (0.22 + 0.78 * exp(-(od * 0.06 + saeule * 0.085))) * gloom * 0.0796;
       S += uGlow * (1.0 - h) * (1.0 - h) * 0.0796;                                              // Stadtlicht von unten
       S += vec3(0.72, 0.8, 1.0) * uFlash.w * (0.04 + 0.96 * pow(max(dot(d, normalize(uFlash.xyz)), 0.0), 7.0)) * 0.55;
       float st = exp(-sig * ds), w = T * (1.0 - st);
@@ -194,10 +205,14 @@ void main() {
   // ── Schleierwolken in 9 km Höhe: Eisfasern, hinter den Wolken mit Volumen
   if (uReach.y > 0.01 && T > 0.01 && uCamPos.y < 8600.0 && d.y > 0.004) {
     float tc = crossing(d.y, 9000.0).y;
-    vec2 cp = (uCamPos.xz + d.xz * tc + uDrift * 1.8 + uCirrusOff) ;
-    vec2 a = textureLod(tMap, cp * (1.0 / 62000.0), 0.0).ba, b = textureLod(tMap, cp.yx * (1.0 / 23000.0) + 0.37, 0.0).ab;
-    float c = smoothstep(1.0 - uReach.y * 0.62, 1.05, a.x * 0.62 + a.y * 0.38) * (0.35 + 0.65 * b.x);
-    float al = c * 0.62 * smoothstep(0.004, 0.10, d.y) * (1.0 - smoothstep(9e4, 2.6e5, tc));
+    vec2 cp = uCamPos.xz + d.xz * tc + uDrift * 1.8 + uCirrusOff;
+    // Felder, wo Eis in der Luft liegt; darin Fasern, die der Höhenwind auszieht und verbiegt; darin lose Flocken
+    float feld = textureLod(tMap, cp * (1.0 / 71000.0) + 0.21, 0.0).g, breit = tc * punkt / max(d.y, 0.02);
+    vec2 bieg = vec2(textureLod(tMap, cp * (1.0 / 160000.0) + 0.61, 0.0).g, textureLod(tMap, cp.yx * (1.0 / 140000.0) + 0.17, 0.0).g) - 0.5, f = mat2(0.82, 0.57, -0.57, 0.82) * cp + bieg * 9000.0;
+    float faser = mix(0.5, textureLod(tMap, f * vec2(1.0 / 96000.0, 1.0 / 15000.0), 0.0).g, 1.0 - smoothstep(700.0, 3000.0, breit));
+    faser = faser * 0.58 + 0.42 * mix(0.5, textureLod(tMap, f * vec2(1.0 / 37000.0, 1.0 / 5300.0) + 0.43, 0.0).g, 1.0 - smoothstep(220.0, 1100.0, breit));
+    float grenze = 1.02 - uReach.y * 0.86, c = smoothstep(grenze, grenze + 0.42, feld * 0.62 + faser * 0.38) * smoothstep(0.22, 0.86, faser);
+    float al = c * 0.58 * smoothstep(0.004, 0.10, d.y) * (1.0 - smoothstep(9e4, 2.6e5, tc));
     vec3 S = uLightCol * (mix(hg(cosT, 0.72), 0.0796, 0.45)) * 4.0 * PI * 0.34 + uAmbTop * 0.42;
     S = terraAerial(S, d, min(tc, 1.2e5));
     L += T * al * S; T *= 1.0 - al;
