@@ -68,7 +68,7 @@ export class Meer {
   }
   _bestelle(A) { this.offen = (this.offen || []).filter((x) => x.bau && !A.bau ? false : !(A.bau ? x.bau?.id === A.bau.id : !x.bau)); this.offen.push(A); const w = this._faden(); if (w) w.postMessage(A); else this._selbst(); }
   /** Ohne eigenen Faden: dieselbe Liste, je Bild ein Netz */
-  _selbst() { this.liste = (this.offen || []).flatMap((A) => (A.bau ? [[A.nr, A.bau.id, () => bauwerk(A.bau, palette(A.q, A.seed))]] : teile(A).map(([n, f]) => [A.nr, n, f]))); this.offen = []; }
+  _selbst() { this.liste = [...(this.liste || []), ...(this.offen || []).flatMap((A) => (A.bau ? [[A.nr, A.bau.id, () => bauwerk(A.bau, palette(A.q, A.seed))]] : teile(A).map(([n, f]) => [A.nr, n, f])))]; this.offen = []; }
   _hole() {
     if (this.liste?.length && !this.wartet.length) { const [nr, name, f] = this.liste.shift(); let netz = null; try { netz = f(); } catch (e) { console.info('[genesis] Meer', name, e?.message || e); } this.wartet.push({ nr, name, netz }); }
     const m = this.wartet.shift(); if (!m) return; if (!m.netz) return; if (m.name.startsWith('meer_')) { this.roheWerke.set(m.name, m.netz); return; } if (m.nr !== this.nr) return; this._netz(m.name, m.netz); this.schmutzig = true;
