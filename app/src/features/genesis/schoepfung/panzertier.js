@@ -42,7 +42,7 @@ export function panzer(S, o) {
 }
 
 /** Eine Schildkröte, vom Schnabel bis zum Schwanz. Alles Weiche ist eine einzige Haut, die sich an den Gelenken staucht */
-export function kroete(S, { haut = 'reptil:#6d6a48', bauch = 'reptil:#9a8a5c', schnabel = 'horn:#4a3a22', panzerstoff = 'horn:#70502a', randstoff = 'horn:#7e6034' } = {}) {
+export function kroete(S, { haut = 'reptil:#6d6a48', bauch = 'reptil:#9a8a5c', schnabel = 'horn:#4a3a22', panzerstoff = 'horn:#5a4830', randstoff = 'horn:#6c5c42' } = {}) {
   // Rumpf und Bauchpanzer
   S.l([[0, 0.34, -0.74], [0, 0.33, -0.5], [0, 0.33, 0], [0, 0.34, 0.45], [0, 0.36, 0.7]], [[0.2, 0.09], [0.45, 0.14], [0.52, 0.15], [0.44, 0.14], [0.22, 0.1]], haut, { bauch }); S.k(0, 0.235, 0, [0.44, 0.045, 0.66], 'horn:#b09a62');
   // Hals mit Ringfalten; er schwingt langsam, der Kopf schaut sich um

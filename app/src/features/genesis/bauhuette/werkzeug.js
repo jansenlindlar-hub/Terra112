@@ -12,12 +12,12 @@ import { verdeckung } from '../schoepfung/haut.js';
 const PI = Math.PI, klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const zufall = (s) => { let x = (s | 0) || 1; return () => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 /** Oberflächen: unter 16 eingescannt (unten/lagen.js), darüber gerechnet (oberflaeche.js) */
-export const FL = { fels: 0, fels2: 1, wurzel: 2, erde: 3, quader: 4, ziegel: 5, putz: 6, dielen: 7, bretter: 8, holz: 9, fliesen: 10, marmor: 11, stoff: 12, eisen: 13, rost: 14, glut: 20, eis: 21, metall: 22, tuch: 23, laub: 24, farbe: 25, fell: 26, schuppen: 27, haut: 28, feder: 29, fluss: 30, lava: 31, membran: 32, segel: 33, galaxie: 34, regenbogen: 35, kalk: 36, bruch: 37, horn: 38, reptil: 39, auge: 40, flosse: 41, fisch: 42 };
+export const FL = { fels: 0, fels2: 1, wurzel: 2, erde: 3, quader: 4, ziegel: 5, putz: 6, dielen: 7, bretter: 8, holz: 9, fliesen: 10, marmor: 11, stoff: 12, eisen: 13, rost: 14, glut: 20, eis: 21, metall: 22, tuch: 23, laub: 24, farbe: 25, fell: 26, schuppen: 27, haut: 28, feder: 29, fluss: 30, lava: 31, membran: 32, segel: 33, galaxie: 34, regenbogen: 35, kalk: 36, bruch: 37, horn: 38, reptil: 39, auge: 40, flosse: 41, fisch: 42, boot: 43 };
 /** Was Fasern hat: Die Maserung folgt der langen Seite, und an den Enden sieht man das Hirnholz (g 0,3) */
 export const HOLZ = new Set([FL.dielen, FL.bretter, FL.holz, FL.wurzel]);
 const HIRN = 0.3, stufe127 = (d) => klemm(Math.round((Math.log2(Math.max(d, 0.01)) + 6.6438562) / 0.07874016), 0, 127);
 /** Was man von beiden Seiten sieht */
-export const ZWEISEITIG = new Set([FL.tuch, FL.laub, FL.membran, FL.segel, FL.flosse]);
+export const ZWEISEITIG = new Set([FL.tuch, FL.laub, FL.membran, FL.segel, FL.flosse, FL.boot]);
 
 export class Baukasten {
   constructor(rnd, { fein = 1 } = {}) { this.rnd = rnd; this.fein = fein; this.p = []; this.n = []; this.c = []; this.s = []; this.m = []; this.traufe = null; this.abr = 0; this.abrF = null; this.i = []; this.stuecke = []; this.fest = []; this.lichter = []; this.punkte = []; this.stufe = 0; this.verfall = 0; this.V = []; this.dreht = 0; this.saat = 1; this.G = fein < 0.5 ? 4 : fein < 1 ? 1.5 : 1; }
