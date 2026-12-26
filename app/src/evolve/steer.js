@@ -103,16 +103,18 @@ export class Steer {
   frame(f) {
     const ms = f.ms; if (!(ms > 0)) return;
     this.t += ms;
-    if (ms > 250 || f.visible === false) { this.settle = 800; this.hidden = f.visible === false; if (ms > 5000) this.sense.work *= Math.exp(-ms / 120000); return; }   // Hintergrund oder Pause: lehrt nichts, kühlt aber
+    // Ein einzelner Riese ist ein Ausreißer (Speicherbereinigung, Laden). Fünf hintereinander sind Überlast: Sonst bliebe ein Gerät, das nur acht Bilder schafft, für immer dabei
+    this.riesen = ms > this.period * 5.2 && ms < 1500 && f.visible !== false && !f.loading ? (this.riesen || 0) + 1 : 0; const last = this.riesen > 4;
+    if ((ms > 250 && !last) || f.visible === false) { this.settle = 800; this.hidden = f.visible === false; if (ms > 5000) this.sense.work *= Math.exp(-ms / 120000); return; }   // Hintergrund oder Pause: lehrt nichts, kühlt aber
     this.hidden = false;
     // Takt: der kürzeste häufige Abstand
     if (ms > 4 && ms < 60) { this.hist[ms * 2 | 0]++; if (++this.binned === 90) this._pulse(); }
     const cut = !!f.cut, quiet = !cut && !f.loading, a = this.acc, calm = f.calm === undefined ? !f.moving : !!f.calm;
     if (!quiet) this.settle = cut ? 450 : 260; else if (this.settle > 0) this.settle -= ms;
     a.ms += ms; a.n++;
-    if (quiet && this.settle <= 0) { const P = this.period; if (ms > P * 5.2) this.settle = 90; else { a.seen++; a.sum += ms; if (ms > P + this.T * 0.5) a.late++; } }   // ein einzelner Riese ist ein Ausreißer (Speicherbereinigung), keine Last
+    if (quiet && this.settle <= 0) { const P = this.period; if (ms > P * 5.2 && !last) this.settle = 90; else { a.seen++; a.sum += Math.min(ms, P * 5.2); if (ms > P + this.T * 0.5) a.late++; } }
     if (f.loading && !cut) { a.busy++; if (ms > this.period + this.T * 0.5) a.stuck++; }
-    this._glide(ms * 0.001, cut, calm);
+    this._glide(Math.min(ms, 250) * 0.001, cut, calm);
     if (a.ms >= TICK) this._tick(f, cut, calm);
   }
 

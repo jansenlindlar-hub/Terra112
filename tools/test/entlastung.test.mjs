@@ -28,3 +28,9 @@ test('GENESIS: Der Pegel trifft die erlaubte Last, und kleinerer Pegel heißt ni
   const S = new Steer({ knobs: schrauben(), regler: null, lerner: null }); let vor = Infinity; for (let l = 1; l > 0.02; l -= 0.01) { S.plan(l, true); const s = S.k.reduce((a, x) => a + x.a * x.want, 0); assert.ok(Math.abs(s - l * S.spanAll) < 0.004 * S.spanAll, `Pegel ${l.toFixed(2)}: ${s} statt ${l * S.spanAll}`); assert.ok(s <= vor + 1e-9); vor = s; }
 });
 test('Schrauben ohne Vorrang verhalten sich wie zuvor: alle geben gemeinsam nach', () => { const K = { list: () => ['a', 'b', 'c'].map((id) => ({ id, type: 'float', min: 0, max: 1, step: 0.01, value: 1, weight: 0.3, smooth: true, cost: 'gpu' })), set() {}, get: () => 1 }, S = new Steer({ knobs: K, regler: null, lerner: null }); S.plan(0.5, true); const [a, b, c] = S.k.map((x) => x.want); assert.ok(Math.abs(a - b) < 1e-6 && Math.abs(b - c) < 1e-6 && a < 0.7 && a > 0.3); });
+test('GENESIS: Dauernd acht Bilder je Sekunde sind Überlast, ein einzelner Riese ist keine', async () => {
+  const { programs } = await import('../evolve/bench.mjs'); const fahre = (zeit) => { const K = schrauben(), S = new Steer({ knobs: K, ...programs('vorfahr') }); S.jump(S.levelOf()); const l0 = S.level; let t = 0, i = 0; while (t < 25000) { const ms = zeit(S.levelOf(), i++); S.frame({ ms, visible: true, moving: true, calm: false, scene: 'country' }); t += ms; } return [l0, S.levelOf(), K.get('inner')]; };
+  const [a0, a1, inner] = fahre((l) => 60 + 90 * l); assert.ok(a1 < a0 * 0.45, `überlastet: Pegel ${a0.toFixed(2)} → ${a1.toFixed(2)}`); assert.ok(inner < TOUCH_HIGH.inner, 'auch die Auflösung gibt nach');
+  const [b0, b1] = fahre((l) => 320 + 60 * l); assert.ok(b1 < b0 * 0.45, `noch langsamer: Pegel ${b0.toFixed(2)} → ${b1.toFixed(2)}`);
+  const [c0, c1] = fahre((_, i) => (i % 50 === 49 ? 160 : 16.7)); assert.ok(c1 >= c0 - 0.02, `einzelne Riesen: Pegel ${c0.toFixed(2)} → ${c1.toFixed(2)}`);
+});

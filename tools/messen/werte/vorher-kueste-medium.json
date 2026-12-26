@@ -380,11 +380,17 @@
   "hoehle": null
  },
  "laden": {
-  "bis_ms": 40194,
-  "ueber50": 231,
-  "summe_ms": 43769,
-  "laengste_ms": 1708,
-  "programme": 58
+  "bis_ms": 31865,
+  "ueber50": 242,
+  "summe_ms": 35883,
+  "laengste_ms": 1872,
+  "programme": 58,
+  "erneut": {
+   "bis_ms": 33413,
+   "ueber50": 251,
+   "summe_ms": 35283,
+   "laengste_ms": 1500
+  }
  },
  "fahrt": {
   "zeit": {
