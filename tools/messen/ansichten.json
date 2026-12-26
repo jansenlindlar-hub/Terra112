@@ -1,0 +1,10 @@
+[
+ { "n": "wiese", "titel": "Wiese", "welt": "lusome", "x": -134, "z": -4058.7, "agl": 0, "b": 3.338, "p": 0.12, "zoom": 6, "mode": "walk", "uhr": 9.5, "setz": 100 },
+ { "n": "ufer", "titel": "Ufer", "welt": "lusome", "x": -30, "z": -4086, "agl": 0, "b": 0.35, "p": 0.14, "zoom": 6, "mode": "walk", "uhr": 9.5, "setz": 80 },
+ { "n": "wald", "titel": "Wald", "welt": "lusome", "x": -660, "z": -3600, "agl": 0, "b": 1.2, "p": 0.1, "zoom": 6, "mode": "walk", "uhr": 9.5, "setz": 150 },
+ { "n": "wasser", "titel": "Unter Wasser", "welt": "lusome", "x": -30, "z": -3916, "under": 2.6, "b": 2.6, "p": 0.24, "zoom": 5, "uhr": 10.5, "setz": 120 },
+ { "n": "kueste", "titel": "Küste mittags", "welt": "kueste", "fahrt": 0 },
+ { "n": "hafen", "titel": "Hafen", "welt": "kueste", "x": 312, "z": -52, "y": 15, "b": 0.52, "p": 0.2, "zoom": 6, "setz": 110 },
+ { "n": "dorf", "titel": "Dorf", "welt": "kueste", "x": -62, "z": -158, "agl": 7, "b": 5.5, "p": 0.2, "zoom": 6, "setz": 90 },
+ { "n": "hoehle", "titel": "Höhle", "welt": "hoehle", "b": null, "p": 0.06, "zoom": 5, "setz": 60 }
+]
