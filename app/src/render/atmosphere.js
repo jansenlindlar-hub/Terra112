@@ -251,7 +251,7 @@ ${FAHNE_GLSL}vec3 terraWater(vec3 col, vec3 wpos) {
       vec3 q = cameraPosition + v * (L * (float(i) + j) * 0.25); float qd = uDive.y - q.y; vec2 sp = q.xz + uDiveSun.xz / max(uDiveSun.y, 0.3) * qd;
       sh += smoothstep(0.30, 0.62, terraNoise(sp * 0.16 + uTime * vec2(0.05, 0.03)) * 0.6 + terraNoise(sp * 0.41 - uTime * vec2(0.07, 0.05)) * 0.4 - 0.12) * exp(-max(qd, 0.0) * 0.045);
     }
-    sc *= 1.0 + uDiveSun.w * (sh * 0.25 - 0.22) * 2.4;
+    sc *= 1.0 + uDiveSun.w * (sh * 0.25 - 0.22) * 2.4 * smoothstep(2.0, 7.0, dist);          // weich ein, sonst stünde dicht unter der Oberfläche ein Bogen darin
   }
   tClear = 0.0;
   col = col * t + sc * (1.0 - t); if (uLeidN > 0.5) col = terraFahneUnten(col, cameraPosition, v, dist);

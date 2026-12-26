@@ -69,7 +69,7 @@ const WUCHS = {
   },
   /** Tischkoralle: eine Platte auf kurzem Fuß, der Rand gewellt */
   tisch(N, r, f, g) {
-    N.haut = HAUT.ast; const S = g ? 28 : 9, w1 = r() * 6, w2 = r() * 6, H = 0.34 + 0.2 * r(), rand = (a) => 1 + 0.13 * sin(a * 3 + w1) + 0.08 * sin(a * 5 + w2); N.dreh([[0.1, -0.1], [0.07, H * 0.6], [0.2, H * 0.92]], g ? 6 : 4, (t) => farbe(hell(f.a, 0.6), f.a, t), { li: (t) => 0.55 - 0.3 * t });
+    N.haut = HAUT.ast; const S = g ? 28 : 13, w1 = r() * 6, w2 = r() * 6, H = 0.34 + 0.2 * r(), rand = (a) => 1 + 0.13 * sin(a * 3 + w1) + 0.08 * sin(a * 5 + w2); N.dreh([[0.1, -0.1], [0.07, H * 0.6], [0.2, H * 0.92]], g ? 6 : 4, (t) => farbe(hell(f.a, 0.6), f.a, t), { li: (t) => 0.55 - 0.3 * t });
     N.dreh([[0.2, H * 0.92], [0.93, H * 1.02]], S, () => hell(f.a, 0.55), { beule: rand, li: () => 0.32, innen: true }); N.dreh(g ? [[1, H * 1.03], [0.96, H * 1.1], [0.62, H * 1.09], [0.3, H * 1.05], [0.01, H * 1.04]] : [[1, H * 1.03], [0.6, H * 1.1], [0.01, H * 1.05]], S, (t) => farbe(f.b, f.a, glatt(0.05, 0.6, t) * 0.8), { beule: (a, t) => misch(rand(a), 1, t) * (1 + 0.02 * sin(a * 9)) });
   },
   /** Hirnkoralle: eine Kuppel mit Windungen */
