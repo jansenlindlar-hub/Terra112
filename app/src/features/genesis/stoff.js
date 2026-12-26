@@ -25,9 +25,8 @@ export const RAUSCH_GLSL = /* glsl */ `
 float terraHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float terraNoise(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f); return mix(mix(terraHash(i), terraHash(i + vec2(1.0, 0.0)), u.x), mix(terraHash(i + vec2(0.0, 1.0)), terraHash(i + vec2(1.0, 1.0)), u.x), u.y); }
 `;
-const bruch = (x) => x - Math.floor(x), wurf = (x, y) => { let a = bruch(x * 0.1031), b = bruch(y * 0.1031), c = a; const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33); a += d; b += d; c += d; return bruch((a + b) * c); };
-/** terraNoise auf dem Prozessor. Auf der Grafikkarte weicht es um etwa ein Prozent ab – genug, damit Halme dort stehen, wo die Wiese gemalt ist */
-export function rauschen(x, y) { const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), a = wurf(i, j), b = wurf(i + 1, j), c = wurf(i, j + 1), d = wurf(i + 1, j + 1); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; }
+/** … und auf dem Prozessor */
+export { rauschen } from './meer/rauschen.js';
 
 const PARS = /* glsl */ `
 varying vec3 vKarte;       // x Sonne, y Mulde, z Kuppe

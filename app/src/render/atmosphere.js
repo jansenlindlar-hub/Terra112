@@ -54,6 +54,10 @@ export const atmo = {
   uDiveCol: { value: new THREE.Color(0.02, 0.16, 0.22) },  // Streulicht des Wassers in Augenhöhe
   uDiveSun: { value: new THREE.Vector4(0, 1, 0, 0) },      // Richtung zur Sonne, wie sie unter Wasser steht (gebrochen), Stärke der Lichtstrahlen
   uLinie: { value: new THREE.Vector4(0, 0.3, 0, 0) },      // Wasserlinie vor dem Auge (world/dive.js): Spiegel [m], Abstand der Linse [m], 1 = die Linse steht halb im Wasser
+  uSee: { value: new THREE.Vector4(0, 0, 0, 0) },          // Klares Wasser, von oben gesehen (features/genesis/wasser.js): Spiegel [m], 1 = man sieht hindurch (gilt für ein Bild, engine.js), Stärke des Lichtnetzes
+  uSeeF: { value: new THREE.Vector3(0.1, 0.4, 0.45) },     // … Farbe des flachen und des tiefen Wassers, und was ein Meter davon schluckt
+  uSeeT: { value: new THREE.Vector3(0.01, 0.06, 0.1) },
+  uSeeS: { value: new THREE.Vector3(0.62, 0.15, 0.115) },
   uMist: { value: new THREE.Vector4(0, 0, 0.1, 0) },       // Bodennebel (features/genesis/luft.js): Dichte an der Sohle [1/m] (0 = aus, so auf der Erde), Höhe der Sohle [m], 1/Höhe der Schicht, Zug
   uAmbSat: { value: 0.36 }, // Sättigung des Streulichts: Der Himmel bleibt blau, das Licht im Schatten wird es nicht
 };
@@ -293,11 +297,37 @@ vec3 terraAtmosphere(vec3 col, vec3 wpos) {
 
 const VARYING = 'varying vec3 vTerraWPos;\nvarying vec3 vTerraN;\n';
 
+// Klares Wasser von oben: Was unter dem Spiegel liegt, bekommt hier die Farbe, in der man es durch das Wasser sieht. Die Oberfläche selbst zeichnet
+// danach nur noch Glanz und Schaum darüber (features/genesis/wasser.js); weiter weg rechnet sie mit derselben Funktion den gemalten Grund.
+export const SEE_GLSL = /* glsl */ `
+uniform vec4 uSee; uniform vec3 uSeeF, uSeeT, uSeeS;
+// Grund der Farbe g unter t Metern Wasser, Blickrichtung v. Hinab und wieder herauf schluckt das Wasser zuerst Rot, dann Grün, und wirft selbst Licht
+// zurück; je flacher der Blick, desto mehr Himmel spiegelt sich davor. T: so viel bleibt vom Grund
+vec3 terraTiefe(vec3 g, float t, vec3 v, out vec3 T) {
+  float c = clamp(-v.y, 0.0, 1.0); T = exp(-0.5 * t * (1.0 + inversesqrt(1.0 - 0.5625 * (1.0 - c * c))) * uSeeS);
+  float s = 1.0 - 0.8 * pow(1.0 - c, 5.0); vec3 r = (g * T + mix(uSeeF, uSeeT, 1.0 - exp(-t * 0.11)) * (1.0 - T)) * s; T *= s; return r;
+}
+// Das Lichtnetz der Wellen auf dem Grund
+float terraLichtnetz(vec2 p, float t, float l) { return t > 9.0 || l > 160.0 ? 1.0 : 1.0 + uSee.z * terraNet(p * 0.55, uTime * 1.6) * smoothstep(0.05, 0.6, t) * (1.0 - smoothstep(4.0, 9.0, t)) * (1.0 - smoothstep(70.0, 160.0, l)); }
+float tSee = 0.0;     // so sehr wirkt dieser Punkt nur noch wie Wasser: Dann liegt er auch im Licht wie eine ruhige Fläche
+`;
+const SEE = /* glsl */ `
+if (uSee.y > 0.5 && vTerraWPos.y < uSee.x && !terraUnten(vTerraWPos)) {
+  vec3 tV = vTerraWPos - cameraPosition, tT; float tL = length(tV), tD = uSee.x - vTerraWPos.y;
+  diffuseColor.rgb = terraTiefe(diffuseColor.rgb * terraLichtnetz(vTerraWPos.xz, tD, tL), tD, tV / max(tL, 0.01), tT); totalEmissiveRadiance *= tT; tSee = 1.0 - tT.g;
+}
+`;
+// Dunst liegt nur über dem Wasser: Der Weg durch die Luft endet dort, wo der Blick eintaucht
+const LUFT = 'gl_FragColor.rgb = terraAtmosphere(gl_FragColor.rgb, tSee > 0.0 ? mix(cameraPosition, vTerraWPos, (cameraPosition.y - uSee.x) / max(cameraPosition.y - vTerraWPos.y, 0.001)) : vTerraWPos);\n';
+// Nur Glanz und Schaum: Dunst und Nebel stecken schon in dem, was darunter liegt
+const FILM = '{ vec3 tF = gl_FragColor.rgb; terraAtmosphere(vec3(0.0), vTerraWPos); gl_FragColor.rgb = tF * tClear; }\n';
+
 /**
  * Hängt Dunst und TERRA-Shadercode an ein eingebautes three.js-Material an
  * (MeshStandardMaterial für PBR, MeshLambertMaterial als sparsame Variante).
- * extra: { uniforms, vertexPars, vertexMain, fragmentPars, fragmentColor }
+ * extra: { uniforms, vertexPars, vertexMain, fragmentPars, fragmentColor, film }
  *   fragmentColor ersetzt/ergänzt den Farbteil vor der Beleuchtung.
+ *   film: Dieser Stoff liegt durchsichtig über dem, was schon gezeichnet ist (die nahe Wasseroberfläche).
  */
 export function patchMaterial(material, extra = {}) {
   material.onBeforeCompile = (shader) => {
@@ -308,10 +338,10 @@ export function patchMaterial(material, extra = {}) {
       .replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\nvTerraWPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\nvTerraWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif\nvTerraN = mat3(modelMatrix) * objectNormal;\n' + (extra.vertexMain || ''));
     // tRough/tMetal/tNormalW: von den TERRA-Shaderteilen gesetzt, unten ins PBR-Modell eingespeist
     let fs = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + VARYING + ATMO_GLSL + 'float tRough = -1.0;\nfloat tMetal = 0.0;\nvec3 tNormalW = vec3(0.0);\n' + (extra.fragmentPars || ''))
+      .replace('#include <common>', '#include <common>\n' + VARYING + ATMO_GLSL + SEE_GLSL + 'float tRough = -1.0;\nfloat tMetal = 0.0;\nvec3 tNormalW = vec3(0.0);\n' + (extra.fragmentPars || ''))
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (tRough >= 0.0) { roughnessFactor = tRough; metalnessFactor = tMetal; }')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (dot(tNormalW, tNormalW) > 0.0) normal = normalize(normal + (viewMatrix * vec4(tNormalW, 0.0)).xyz);')
-      .replace('#include <tonemapping_fragment>', (extra.fragmentFinal || '') + 'gl_FragColor.rgb = terraAtmosphere(gl_FragColor.rgb, vTerraWPos);\nif (tMirror > 0.0) gl_FragColor.a *= 1.0 - tMirror * uMirror * tClear;\n#include <tonemapping_fragment>');
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (dot(tNormalW, tNormalW) > 0.0) normal = normalize(normal + (viewMatrix * vec4(tNormalW, 0.0)).xyz);\nif (tSee > 0.0) normal = normalize(mix(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz, tSee));')
+      .replace('#include <tonemapping_fragment>', (extra.fragmentFinal || '') + (extra.film ? FILM : LUFT) + 'if (tMirror > 0.0) gl_FragColor.a *= 1.0 - tMirror * uMirror * tClear;\n#include <tonemapping_fragment>');
     // Haar und Laub: Statt einer harten Schwelle würfelt jeder Bildpunkt sie in jedem Bild neu – das Gedächtnis des Bildes
     // (render/post.js) mittelt daraus eine weiche Kante. Ohne Gedächtnis bleibt es bei der Schwelle.
     fs = fs.replace('#include <alphatest_fragment>', '#ifdef USE_ALPHATEST\nif (uDither.y > 0.5) { if (diffuseColor.a < alphaTest + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uDither.x * 0.61803399) - 0.5) * 0.55) discard; diffuseColor.a = 1.0; }\nelse {\n#include <alphatest_fragment>\n}\n#endif');
@@ -323,7 +353,7 @@ export function patchMaterial(material, extra = {}) {
       '  if (uDive.x > 0.5 && vTerraWPos.y < uDive.y) irradiance += uDiveCol * 2.7 * exp(clamp(uDive.y - vTerraWPos.y, 0.0, 30.0) * vec3(0.125, 0.034, 0.026)); }\n#endif');
     if (extra.fragmentMap) fs = fs.replace('#include <map_fragment>', extra.fragmentMap);
     if (extra.fragmentNormal) fs = fs.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + extra.fragmentNormal);
-    if (extra.fragmentColor) fs = fs.replace('#include <color_fragment>', '#include <color_fragment>\n' + extra.fragmentColor);
+    fs = fs.replace('#include <color_fragment>', '#include <color_fragment>\n' + (extra.fragmentColor || '') + (extra.film ? '' : SEE));
     shader.fragmentShader = fs;
   };
   // Gleiches Patch-Programm → gleiches kompiliertes Shader-Programm für alle Kacheln.

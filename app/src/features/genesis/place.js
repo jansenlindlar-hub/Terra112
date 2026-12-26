@@ -14,6 +14,7 @@ import { Orte } from './orte.js';
 import { Luft, Teilchen } from './luft.js';
 import { blickwahl, findeStart } from './ankunft.js';
 import { Gewaesser } from './meer/gewaesser.js';
+import { seegrund } from './meer/grund.js';
 import { requestGroundLibrary, updateGroundLibrary } from '../../render/materials/ground-library.js';
 import { t, getLanguage } from '../../ui/i18n.js';
 
@@ -22,10 +23,10 @@ const NONE = -Infinity;
 export class OwnPlace {
   /** @param {object} o { engine, snap } snap: Schnappschuss aus evolve/world.js */
   constructor({ engine, snap }) {
-    this.engine = engine; this.snap = snap; this.uhr = 10.5; const O = this.orte = new Orte({ engine, land: (x, z) => this.snap.land.js(x, z) }); O.setze(snap.orte || []); this.baugrund = null;
-    // Das Land in Schichten: Formel und Orte, darauf Bauplätze (trocken), darin Teiche und Seen (h)
+    this.engine = engine; this.snap = snap; this.uhr = 10.5; const O = this.orte = new Orte({ engine, land: (x, z) => { const l = this.snap.land; return seegrund(x, z, l.js(x, z), l.sea || 0); } }); O.setze(snap.orte || []); this.baugrund = null;
+    // Das Land in Schichten: Formel, unter Wasser zum Meeresgrund geformt, und Orte, darauf Bauplätze (trocken), darin Teiche und Seen (h)
     const seen = this._seen = new Gewaesser(), trocken = this.trocken = (x, z) => { const y = O.hoehe(x, z); return this.baugrund ? this.baugrund.hoehe(x, z, y) : y; }, h = this.h = (x, z) => seen.hoehe(x, z, trocken(x, z)); this._wunsch = []; this._gefuellt = 0; this._seeT = 0;
-    this.terrain = new Terrain({ scene: engine.scene, far: engine.level === 'low' ? 5200 : 9000, orte: O }); this.luft = new Luft(); this.teilchen = new Teilchen(engine);
+    this.terrain = new Terrain({ scene: engine.scene, far: engine.level === 'low' ? 5200 : 9000, orte: O, klar: engine.level !== 'low' }); this.luft = new Luft(); this.teilchen = new Teilchen(engine);
     this.flora = new Flora({ scene: engine.scene, engine, h, seed: snap.seed, laune: (x, z) => this.snap.stimmung?.[this.zone(x, z)] || 0, frei: (x, z, r, rand) => O.frei(x, z, r, rand) && seen.frei(x, z, rand ? 16 : 0.3) && (!this.baugrund || this.baugrund.frei(x, z, rand ? 26 : 0)) });
     const spiegel = (x, z) => seen.bei(x, z)?.spiegel ?? (this.snap.land.sea || 0), flora = this.flora, D = flora.dorf;
     this.collision = {
