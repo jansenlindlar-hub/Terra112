@@ -5,7 +5,8 @@
 // breit streut. In Fugen und Mulden steht das Wasser und wird fast zum Spiegel, von Wänden läuft es ab.
 //
 // Am Meer kommt der Saum dazu: Bis zur Wellenhöhe ist alles nass und der Film kommt und geht mit den Wellen, darüber liegt die Spritzzone, in der
-// zuerst die Kanten trocknen und zuletzt die Fugen.
+// zuerst die Kanten trocknen und zuletzt die Fugen. Unter dem Spiegel glänzt nichts: Dort gibt es keinen Rand zwischen Luft und Wasser. Und wo keine
+// Welle mehr hinreicht, ist der Stein auch nicht mehr dunkel vor Nässe, sondern hat die Farbe, die ihm das Wasser lässt (atmosphere.js).
 //
 // Benutzung (nur in Stoffen, die durch patchMaterial gehen, denn uWet, uTime und uNass kommen von dort): NASS_GLSL in fragmentPars aufnehmen, dann
 //   vec3 w = nass(vTerraWPos.y - uNass.x, N.y, hohl, korn, rauheit); farbe *= w.x; rauheit = w.y;          // w.z: Wasserfilm 0…1, etwa um Relief zu glätten
@@ -26,8 +27,9 @@ vec3 nass(float hoehe, float oben, float hohl, float korn, float rauheit) {
     float s = hoehe + (korn - 0.5) * 0.7 * uNass.y - 0.35 * hohl * uNass.y, lauf = nassWelle(korn), saum = 1.0 - smoothstep(lauf * 0.6, lauf, s), spritz = 1.0 - smoothstep(uNass.y * 0.9, uNass.y * 2.1, s);
     satt = max(satt, max(saum, 0.9 * spritz)); film = max(film, max(saum * mix(0.75, 1.0, max(o, hohl)), spritz * (0.2 + 0.6 * hohl)));
   }
+  float luft = uNass.z > 0.5 ? smoothstep(-0.12, 0.03, hoehe) : 1.0; film *= luft; if (uNass.z > 0.5) satt *= 1.0 - 0.75 * smoothstep(0.9, 2.4, -hoehe);
   float poren = smoothstep(0.25, 0.85, rauheit);
-  return vec3(mix(1.0, 0.5, satt * poren), mix(mix(rauheit, rauheit * 0.7, satt), mix(0.17, 0.07, hohl), film), film);
+  return vec3(mix(1.0, 0.5, satt * poren), mix(mix(rauheit, rauheit * 0.7, satt * luft), mix(0.17, 0.07, hohl), film), film);
 }
 #endif
 `;

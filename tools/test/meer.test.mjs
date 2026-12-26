@@ -18,6 +18,7 @@ import { teile } from '../../app/src/features/genesis/meer/werk.js';
 import { Meer } from '../../app/src/features/genesis/meer/index.js';
 import { LEID_GLSL, krank, leidU, setzeLeid } from '../../app/src/render/leid.js';
 import { atmo } from '../../app/src/render/atmosphere.js';
+import { STROM_GLSL, duenung, stroemung } from '../../app/src/render/stroemung.js';
 
 const welt = new OwnWorld({ ...ahnen.welt, orte: orteStart }).snapshot(), land = (x, z) => welt.land.js(x, z), grund = (x, z) => seegrund(x, z, land(x, z)), START = { x: -134.13, z: -4058.73 }, Q = { bluete: 0.85, ton2: 0.1, gras: 0.35, ton: 0.8 }, P = palette(Q, 20261224), { hypot, abs, sin, cos, floor, max, min, PI } = Math;
 
@@ -51,6 +52,15 @@ test('Orte im Meer: feste Kennungen, Namen in zwei Sprachen, jeder an einer Stel
   const T = { riff: [2.6, 10], tang: [6, 17], bogen: [9.2, 30], grotte: [11.5, 36], wrack: [7.5, 34], ruine: [7.4, 28], glut: [24, 80], wal: [34, 1e4] }; for (const o of A.alle) { assert.match(o.id, /^meer_-?\d+_-?\d+(_\d)?$/); assert.ok(o.namen.de.length > 4 && o.namen.en.length > 4 && !/[{}]/.test(o.namen.de + o.namen.en), JSON.stringify(o.namen)); assert.ok(o.tiefe >= T[o.art][0] && o.tiefe <= T[o.art][1], `${o.art} in ${o.tiefe} m`); assert.ok(abs(-grund(o.x, o.z) - o.tiefe) < 1e-6); }
   // Unter Bauwerken wird der Grund eben, daneben bleibt er
   for (const o of A.alle.filter((q) => Meeresorte.sockel(q.art)).slice(0, 25)) { const e = (x, z) => A.ebne(x, z, grund(x, z)), R = Meeresorte.sockel(o.art); let v = 0, n = 0; for (let i = 0; i < 40; i++) { const a = i * 2.4, l = R * 0.7 * ((i + 1) / 40) ** 0.5, x = o.x + sin(a) * l, z = o.z + cos(a) * l; v = max(v, abs(e(x, z) - o.y)); n = max(n, abs(grund(x, z) - o.y)); } assert.ok(v <= max(0.35, n * 0.1), `${o.art}: ${v.toFixed(2)} m uneben, vorher ${n.toFixed(2)}`); const x = o.x + R * 1.72, z = o.z; if (A.netz.get(floor(x / 64) * 65536 + floor(z / 64))?.length === 1) assert.ok(abs(e(x, z) - grund(x, z)) < 1e-9); }
+});
+
+test('Eine Strömung für alles: Geschwindigkeit ist die Ableitung des Versatzes plus Zug; Prozessor und Grafikkarte rechnen gleich', () => {
+  const S = atmo.uStrom.value, r = rng(4), alt = [S.x, S.y, S.z, S.w, atmo.uStromT.value]; S.set(0, 0, 1.1, 0); const js = (n) => { const m = new RegExp(`vec2 ${n}\\(vec3 p\\) \\{\\n([\\s\\S]*?)\\n\\}`).exec(STROM_GLSL)[1]; return m; };
+  // vec2 wird zu einem kleinen Rechner, damit der Text des Schattierers wörtlich gilt
+  const V = (x, y) => ({ x, y }), mal = (a, k) => V(a.x * k, a.y * k), plus = (...L) => L.reduce((a, b) => V(a.x + b.x, a.y + b.y)); assert.match(js('terraDuenung'), /vec2\(0\.85, 0\.5\) \* sin\(uStromT \* 0\.9 - a\) \+ vec2\(-0\.16, 0\.27\) \* sin\(uStromT \* 1\.63/); assert.match(js('terraStroemung'), /vec2\(0\.765, 0\.45\) \* cos\(uStromT \* 0\.9 - a\) \+ vec2\(-0\.2608, 0\.4401\) \* cos\(uStromT \* 1\.63/);
+  const glsl = (x, y, z, t) => { const k = S.z * (0.3 + 0.7 * Math.exp(-max(S.w - y, 0) * 0.07)), a = x * 0.11 + z * 0.07, w = 0.7 + 0.9 * sin(t * 0.011) + 0.35 * sin(t * 0.037), v = 0.06 + 0.05 * sin(t * 0.023 + 1); return plus(mal(V(sin(w), cos(w)), v), mal(plus(mal(V(0.765, 0.45), cos(t * 0.9 - a)), mal(V(-0.2608, 0.4401), cos(t * 1.63 - (x * -0.21 + z * 0.33) + y * 0.5))), k)); };
+  let schnell = 0; for (let i = 0; i < 3000; i++) { const x = (r() - 0.5) * 900, z = (r() - 0.5) * 900, y = -r() * 30, t = r() * 5000, e = 1e-3, A = [0, 0], B = [0, 0]; atmo.uStromT.value = t; const [vx, vz] = stroemung(x, z, t, y), g = glsl(x, y, z, t); assert.ok(abs(g.x - vx) < 1e-9 && abs(g.y - vz) < 1e-9); atmo.uStromT.value = t + e; duenung(x, y, z, B); atmo.uStromT.value = t - e; duenung(x, y, z, A); const w = 0.7 + 0.9 * sin(t * 0.011) + 0.35 * sin(t * 0.037), v = 0.06 + 0.05 * sin(t * 0.023 + 1); assert.ok(abs((B[0] - A[0]) / (2 * e) + sin(w) * v - vx) < 1e-3 && abs((B[1] - A[1]) / (2 * e) + cos(w) * v - vz) < 1e-3); schnell = max(schnell, hypot(vx, vz)); } assert.ok(schnell > 0.5 && schnell < 1.8, `bis ${schnell.toFixed(2)} m/s`);
+  [S.x, S.y, S.z, S.w, atmo.uStromT.value] = alt; const [a, b] = stroemung(10, 20); assert.ok(Number.isFinite(a + b));
 });
 
 /** Findet, wer mit Halbmesser r schwimmt, von außen zu dieser Stelle? Breitensuche auf einem Raster von 40 cm */

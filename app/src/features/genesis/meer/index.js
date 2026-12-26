@@ -12,6 +12,7 @@
 import * as THREE from '../../../../vendor/three.min.js';
 import { atmo } from '../../../render/atmosphere.js';
 import { setzeLeid } from '../../../render/leid.js';
+import { stroemung } from '../../../render/stroemung.js';
 import { voraus } from '../../../render/vorwaermen.js';
 import { farbklang } from '../farbklang.js';
 import { bauwerk, stelle } from './bauten.js';
@@ -21,6 +22,9 @@ import { Meeresorte } from './orte.js';
 import { meerU, riffStoff } from './stoffe.js';
 import { Tiere, erfunden } from './tiere.js';
 import { GAERTEN, STOECKE, teile } from './werk.js';
+
+/** Geschwindigkeit des Wassers an einer Stelle, dieselbe für Gras, Tang, Schwebstoffe und lose Bänder (render/stroemung.js; im Schattierer: STROM_GLSL · terraStroemung) */
+export { stroemung } from '../../../render/stroemung.js';
 
 const Z = 16, G = 8, REC = 13, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), { sin, cos, max, min, hypot, floor, ceil, round, sqrt } = Math;
 const wurf = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -61,6 +65,8 @@ export class Meer {
   get nahFertig() { return !this.o || this.o.fertig || this.o.offen[0][2] > 900; }
   /** Die Stelle an einem Ort, an der etwas zu finden sein könnte (Mitte der Grotte, Bauch des Wracks …): { x, y, z } */
   ziel(o) { const p = stelle(o), q = p?.ziel || [0, 0.4, 0], c = cos(o.dreh), s = sin(o.dreh); const x = o.x + q[0] * c + q[2] * s, z = o.z - q[0] * s + q[2] * c; return { x, y: this.h(x, z) + (p ? q[1] : 0.4), z }; }
+  /** Strömung an dieser Stelle, jetzt oder zur Zeit t → [vx, vz] in m/s */
+  stroemung(x, z, t) { return stroemung(x, z, t); }
   ebne(x, z, y) { return this.o ? this.o.ebne(x, z, y) : y; }
 
   // ──────────────────────────────────────────────────────────── Netze holen ──
