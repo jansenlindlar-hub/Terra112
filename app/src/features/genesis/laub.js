@@ -124,7 +124,7 @@ export const laubPars = (streut) => `#define LAUB_SCHARF ${streut ? '-0.4' : '0.
 export const LAUB_FARBE = /* glsl */ `
 { float a, z; vec2 q; vec4 la; diffuseColor.a = gwBlatt(a, q, la, z);
   if (a > 2.5) {          // ein Zweig: jedes Blatt darin hat eigene Helligkeit, einen Hauch eigener Farbe und eigene Neigung
-    float w = la.g * 41.0, nah = 1.0 - smoothstep(4.0, 30.0, length(vTerraWPos - cameraPosition)); diffuseColor.rgb *= la.r * 2.05 * mix(vec3(1.08, 1.0, 0.84), vec3(0.94, 1.0, 1.10), la.g); gwDuenn = 0.72 * la.b; tSkyVis *= 0.55 + 0.6 * la.r; tNormalW += vec3(cos(w), 0.2, sin(w)) * (0.55 * nah); gwSpec = 0.55; tRough = 0.55;
+    float w = la.g * 41.0, nah = 1.0 - smoothstep(4.0, 30.0, length(vTerraWPos - cameraPosition)); diffuseColor.rgb *= la.r * 2.05 * mix(vec3(1.08, 1.0, 0.84), vec3(0.94, 1.0, 1.10), la.g); gwDuenn = 0.72 * la.b; tSkyVis *= 0.55 + 0.6 * la.r; tNormalW += vec3(cos(w), 0.2, sin(w)) * (0.55 * nah); gwSpec = mix(0.10, 0.34, nah); tRough = 0.6;
   } else if (a > 0.5) {   // ein einzelnes Blatt: Aus den Ableitungen folgt, wohin es zeigt und wie lang es ist; Adern stehen darin als Relief
     vec3 px = dFdx(vTerraWPos), py = dFdy(vTerraWPos); vec2 tx = dFdx(vBlatt.xy), ty = dFdy(vBlatt.xy); float det = tx.x * ty.y - tx.y * ty.x; vec3 L = (px * ty.y - py * tx.y) / (abs(det) < 1e-9 ? 1e-9 : det), Q = (py * tx.x - px * ty.x) / (abs(det) < 1e-9 ? 1e-9 : det); float lang = clamp(length(L), 0.02, 4.0), x = abs(q.x); L /= max(length(L), 1e-5); Q /= max(length(Q), 1e-5);
     if (a > 1.5) { // Spreite: Mittelrippe, Seitenadern, dazwischen wölbt sie sich

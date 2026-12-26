@@ -26,7 +26,7 @@ freesound-Seiten und schneidet sie neu. Dort lässt sich auch die Fassung der dr
 
 ### Instrumente
 
-`app/assets/library/musik/` – 43 Dateien, 507 einzelne Töne, Schläge und Geräusche. Urheber und Fundstelle jeder Datei stehen in `manifest.json`, in `CREDITS.md` und in
+`app/assets/library/musik/` – 44 Dateien, 523 einzelne Töne, Schläge und Geräusche. Urheber und Fundstelle jeder Datei stehen in `manifest.json`, in `CREDITS.md` und in
 `LIZENZEN.md` neben den Dateien; dort steht auch der Hinweis, den die MIT-Lizenz verlangt.
 
 | Sammlung | Urheber | Lizenz | Was daraus kommt | Pflicht |
@@ -34,7 +34,8 @@ freesound-Seiten und schneidet sie neu. Dort lässt sich auch die Fassung der dr
 | VSCO 2 Community Edition | Versilian Studios (Sam Gossner), Ivy Audio (Simon Dalzell) | CC0 1.0 | Streicher, Holz, Blech, Pauken, Teile von Schlagwerk und Schlägen | keine |
 | Versilian Community Sample Library | Versilian Studios (Sam Gossner) und Mitwirkende | CC0 1.0 | Flügel, Harfe, Orgel, Blockflöten, Stabspiele, Glocken, Psalter, Glas, Schlagwerk, gestrichenes Metall, Zither (Đàn tranh), Kalimba, Rahmen- und Schlitztrommeln | keine |
 | Karoryfer x bigcat cello | Karoryfer Lecolds, bigcat instruments; Cello: Kamila Borowiak | CC0 1.0 | Solocello | keine |
-| Otto-Rubner-Kontrabass | D. Smolken | CC0 1.0 | Knarren und Stöhnen des Bogens | keine |
+| Otto-Rubner-Kontrabass | D. Smolken | CC0 1.0 | Knarren und Stöhnen des Bogens, das Ächzen im Schacht zur Unterwelt | keine |
+| `wind` aus `library/sound` (freesound 139337) | felix.blume | CC0 1.0 | der Zug aus dem Schacht (`ortluft`) | keine |
 | FluidR3, einkanalige Fassung aus MuseScore 3 | Frank Wen; Michael Cowgill | **MIT** | Chor (zwei Silben), Celesta | **Hinweis mitliefern**: liegt in `LIZENZEN.md` |
 | ESC-50, nur dort als CC0 geführte Aufnahmen | Adam_N, cidchili, mariiao2, nickrave, kyles, stijnjobse, tec studios, Ryding, Elfman-Rox, hybu, willstepp, mlsprovideos, LanDub, Oneirophile, mhtaylor67, toiletrolltube, rafael45, l3ardoc, alienistcog, RutgerMuller, BitsyMcNics, Filipe Chagas, morosopher, soundmary, sagetyrtle, Vurca, monotraum, vibe_crc, Swoboman87, justingregoire, MentalSanityOff, SGAK, freakinbehemoth, Q.K. (freesound.org) | CC0 | Atem, Knarren, Klopfen, einzelne Wassertropfen; Wasser, Schlürfen und Schlucken, Holz, Säge, Tauwerk, Geröll und Knistern für die Klänge der Orte | keine |
 
@@ -60,14 +61,15 @@ nicht-kommerzielle Zwecke gedacht waren. Einzelheiten und Auswege: `app/assets/l
 
 | Was man hört | Datei |
 |---|---|
-| Alle Kompositionen: 23 Klangsprachen, 115 mitgelieferte Stücke und alles, was der Komponist auf dem Gerät dazuerfindet (nur die Noten; gespielt wird auf Aufnahmen) | `features/genesis/musik/` (`stile`, `erbgut`, `satz`, `ohr`, `komponist`, `musik_start`) |
+| Alle Kompositionen: 23 Klangsprachen, 115 mitgelieferte Stücke, 40 für Touren, die Zeichen und alles, was der Komponist auf dem Gerät dazuerfindet (nur die Noten; gespielt wird auf Aufnahmen) | `features/genesis/musik/` (`stile`, `erbgut`, `satz`, `ohr`, `komponist`, `gesten`, `landschaft`, `musik_start`, `reise_start`) |
 | Ersatztöne, solange eine Aufnahme noch nicht geladen ist; alle Räume und ihr Hall | `musik/instrumente.js`, `musik/dsp.js`, `musik/raeume.js` |
 | Singstimmen der Bewohner: Lieder, Arbeits- und Abendlieder (Begleitung und Geläut sind Aufnahmen) | `musik/lied.js`, `musik/gemeinsam.js` |
 | Schritte, Flüstern, Weinen, Herz, Wasser und Luft in der Tiefe; Baustellen (Türen, Atem, Klopfen, Holz, Metall und der Schreck sind Aufnahmen) | `musik/geraeusche.js`, `musik/bauklang.js`, `unten/ton.js` |
-| Auftakt: Funke, Thema, Tor, Landung | `assets/library/auftakt/auftakt-*.mp3`, Partitur in `tools/auftakt/auftakt.mjs` |
+| Auftakt: die Noten von Funke, Thema, Tor und Landung (gespielt auf Aufnahmen); gerechnet sind Luft, Meer und die Steine des Tores | `assets/library/auftakt/auftakt-*.mp3`, Partitur in `tools/auftakt/auftakt.mjs` |
 | Wasser am Ufer der Welt GENESIS | Klangprogramme aus `src/evolve/`, gespielt von `features/genesis/sound.js` |
 | Wind, Staub und Rutschen in den Spielen (Figuren, Musik und Wagenstimmen sind Aufnahmen); die Klangprogramme, die man im Archiv abspielen kann | `features/genesis/spiele/klang.js`, `innen/archiv.js` |
-| Reisemusik über echten Landschaften | `features/journeys/music.js` |
+| Rückfall der Reisemusik, wenn die Aufnahmen nicht zu haben sind; der Hauch der Atemhilfe | `features/journeys/music-synth.js`, `music.js` |
+| Murmeln, wenn es weder eigene Stimmen noch die des Geräts gibt | `src/stimme/stimme.js` |
 | Wind, Wasser, Schritte, Jetpack, Helm im All, Umgebungsklänge | `src/audio/*.js` |
 
 Errechnet heißt: Schwingungen, Rauschen und Filter nach Formeln, ohne Vorlage aus einer Aufnahme. Bekannte Verfahren sind frei beschrieben (Karplus-Strong für
