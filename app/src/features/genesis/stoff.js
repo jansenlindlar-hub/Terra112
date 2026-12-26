@@ -40,7 +40,7 @@ const LICHT = /* glsl */ `
 reflectedLight.directSpecular *= vKarte.x; reflectedLight.indirectSpecular *= gwHimmel;
 reflectedLight.directDiffuse *= vKarte.x * (1.0 + gwDurch * pow(max(dot(normalize(vTerraWPos - cameraPosition), uSunDir), 0.0), 2.5));
 #ifndef GW_RUECK
-#define GW_RUECK normalize(vNormal)          // die Seite, durch die es scheint; das Bild einer fernen Krone nimmt die gerundete Normale
+#define GW_RUECK normalize(vNormal)          // die Seite, durch die es scheint; beim Bild einer fernen Krone ist es die ganze Tafel
 #endif
 #if NUM_DIR_LIGHTS > 0
 if (gwDuenn > 0.0) { vec3 gN = GW_RUECK; gN *= dot(gN, vViewPosition) < 0.0 ? -1.0 : 1.0; reflectedLight.directDiffuse += directionalLights[0].color * BRDF_Lambert(material.diffuseColor * (0.35 + material.diffuseColor)) * (gwDuenn * vKarte.x * max(-dot(gN, directionalLights[0].direction), 0.0)); }      // von hinten beschienen leuchtet es auf, und satter als von vorn

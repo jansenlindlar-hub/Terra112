@@ -145,14 +145,14 @@ export class Flora {
     g.setAttribute('aAt', this.at); g.setAttribute('aHow', this.how); g.instanceCount = 0;
     const mat = gewand(base({ alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.85 }), {
       key: 'gen-card', faerb: 'P', uniforms: { ...this.shared, tKinds: { value: this.rt.texture } }, vertexPars: CARD_PARS, vertexBegin: CARD_BEGIN,
-      fragmentPars: '#define GW_RUECK normal\nuniform sampler2D tKinds;\nvarying vec2 vCard;\nvarying vec2 vTile;\nvarying float vGlow;\n',
+      fragmentPars: '#define GW_RUECK vec3(0.0, 0.0, 1.0)\nuniform sampler2D tKinds;\nvarying vec2 vCard;\nvarying vec2 vTile;\nvarying float vGlow;\n',
       fragmentColor: /* glsl */ `
 vec2 cu = (vTile + mix(vec2(${(3 / TILE).toFixed(5)}), vec2(${(1 - 3 / TILE).toFixed(5)}), clamp(vCard, 0.0, 1.0))) / vec2(${COLS}.0, ${ROWS}.0);
 vec4 cc = texture2D(tKinds, cu); diffuseColor.a = cc.a; diffuseColor.rgb *= cc.rgb * cc.rgb / max(cc.a * cc.a, 0.05); tSkyVis = (0.5 + 0.5 * vCard.y) * (1.0 - 0.4 * vKarte.y)${isPBR() ? '' : ' * 1.7'}; gwSpec = 0.4; gwDurch = 0.5;          // die sparsame Stufe kennt keinen Widerschein
-float cL = step(1.5, vGlow), cG = vGlow - 2.0 * cL; gwDuenn = 0.78 * cL;          // Laub (2 + Leuchten): Gegenlicht scheint durch die Krone wie von nahem
+float cL = step(1.5, vGlow), cG = vGlow - 2.0 * cL; if (cL > 0.5) { vec2 cM = vCard - vec2(0.5, 0.55); gwDuenn = 0.6 + 1.6 * min(dot(cM, cM), 0.25); gwDurch = 0.1; gwSpec = 0.12; tNormalW = uSunDir * 0.36; }          // Laub (2 + Leuchten): Licht von der Seite greift um die Krone herum, Gegenlicht scheint durch sie, am Rand am meisten
 totalEmissiveRadiance += diffuseColor.rgb * (cG * (0.04 + 0.62 * uNight) + uNight * 0.16 * vCard.y * vCard.y * (0.3 + 1.1 * diffuseColor.rgb));`,
-      // beleuchtet wie eine runde Krone, nicht wie eine Tafel
-      fragmentNormal: 'normal = normalize(vec3((vCard.x - 0.5) * 1.3, (vCard.y - 0.35) * 1.1 + 0.25, 0.75));\n',
+      // beleuchtet wie eine runde Krone, nicht wie eine Tafel; Laub ist ganz Kugel: Kommt die Sonne von der Seite, liegt eine Hälfte im Licht
+      fragmentNormal: 'normal = normalize(vec3((vCard.x - 0.5) * 1.3, (vCard.y - 0.35) * 1.1 + 0.25, 0.75));\nif (cL > 0.5) { vec2 cK = vec2((vCard.x - 0.5) * 1.8, (vCard.y - 0.45) * 0.9 + 0.2); normal = normalize(vec3(cK, sqrt(max(0.06, 1.0 - dot(cK, cK))))); }\n',
     });
     this.cards = new THREE.Mesh(g, mat); this.cards.frustumCulled = false; this.cards.receiveShadow = true; this.group.add(this.cards);
   }
