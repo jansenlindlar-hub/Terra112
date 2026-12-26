@@ -44,17 +44,17 @@ export class Former {
   get zuViel() { return this.K.p.length / 3 > this.voll; }
   _dreh(v) { const { R } = this.T; return [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]]; }
   /** Mitte und Glied des nächsten Stücks, wie _neu sie setzen würde */
-  _sitz(m) { const q = this.heft ? this.heft.slice() : auf(this.T, ...m); if (this.hz !== null) q[2] = this.hz; return { glied: this.glied, heft: q }; }
+  _sitz(m) { const q = this.heft ? this.heft.slice() : auf(this.T, ...m); if (this.hz !== null) q[2] = this.hz; return { glied: this.glied, heft: q, gelenk: this.gelenk }; }
   /** Gehört dieser Körper zur Haut, die gerade entsteht? */
   _haut(l) { return this.H && ORGANISCH.has(l) ? this.H : null; }
   /**
    * Alles Organische in f wird zu einer einzigen Haut verschmolzen (haut.js). ziel: Dreiecke aus der Nähe; weich: wie sehr es fließt;
-   * falten: Tiefe der Falten in Metern. Augen, Krallen, Hörner und Stoffbahnen bleiben, was sie sind.
+   * falten: Tiefe der Falten in Metern; kurz: kurzes, glänzendes Fell. Augen, Krallen, Hörner und Stoffbahnen bleiben, was sie sind.
    */
   fleisch(o, f) {
     if (this.H || this.fein < 0.25) { f(); return; } const H = (this.H = new Haut(o)); f(); this.H = null; if (H.leer) return; let A = 0, k = 1e9; for (const T of H.T) if (T.art === 'ei') { A += 12.6 * ((T.r[0] * T.r[1]) ** 1.6 / 3 + (T.r[0] * T.r[2]) ** 1.6 / 3 + (T.r[1] * T.r[2]) ** 1.6 / 3) ** 0.625; k = Math.min(k, T.k); } else for (const S of T.S) A += 3.14 * (S.q0[0] + S.q0[1] + S.q1[0] + S.q1[1]) * 0.5 * S.L; const ziel = (o.ziel || 11000) * (this.fein < 0.5 ? 0.17 : this.fein < 1 ? 0.7 : 1); H.masche = Math.max(1.6 * Math.sqrt(A / ziel), 1e-4); const K = this.K; K.dreht = 0; K.neu(...H.T[0].heft); K.hefte ||= [];
     const zwei = new Map(), hefte = new Map(), doppelt = (v, L) => { const k = v * 64 + L; if (zwei.has(k)) return zwei.get(k); const i = K.p.length / 3; for (const [A, n] of [[K.p, 3], [K.n, 3], [K.s, 4]]) for (let q = 0; q < n; q++) A.push(A[v * n + q]); K.s[i * 4] = K.s[v * 4] - (K.s[v * 4] % 64) + L; for (let q = 0; q < 3; q++) K.c.push(F0.get(L)?.[q] ?? K.c[v * 3 + q]); const h = hefte.get(v); if (h) K.hefte.push([i, ...h]); zwei.set(k, i); return i; }, F0 = new Map(); for (const T of H.T) if (!F0.has(T.l)) F0.set(T.l, T.farbe(0.5, 0.25));
-    H.bau((p, n, c, l, glied, heft, ge) => { K.dreht = 64 * glied; const v = K.ecke(p[0], p[1], p[2], n[0], n[1], n[2], c, l, 0.86, ge, 1); if (glied) { K.hefte.push([v, heft[0], heft[1], heft[2]]); hefte.set(v, heft); } return v; }, (a, b, c) => { const s = K.s, la = s[a * 4] % 64, lb = s[b * 4] % 64, lc = s[c * 4] % 64; if (la !== lb || lb !== lc) { const L = la === lb || la === lc ? la : lb; [a, b, c] = [a, b, c].map((v) => (s[v * 4] % 64 === L ? v : doppelt(v, L))); } K.i.push(a, b, c); }); K.dreht = 64 * this.glied;
+    H.bau((p, n, c, l, glied, heft, ge) => { K.dreht = 64 * glied; const v = K.ecke(p[0], p[1], p[2], n[0], n[1], n[2], c, l, o.kurz ? 0.83 : 0.86, ge, 1); if (glied) { K.hefte.push([v, heft[0], heft[1], heft[2]]); hefte.set(v, heft); } return v; }, (a, b, c) => { const s = K.s, la = s[a * 4] % 64, lb = s[b * 4] % 64, lc = s[c * 4] % 64; if (la !== lb || lb !== lc) { const L = la === lb || la === lc ? la : lb; [a, b, c] = [a, b, c].map((v) => (s[v * 4] % 64 === L ? v : doppelt(v, L))); } K.i.push(a, b, c); }); K.dreht = 64 * this.glied;
   }
   /** Federn, Haare, Blätter: was mitten in der Haut für sich bleiben soll */
   lose(f) { const H = this.H; this.H = null; f(); this.H = H; }
