@@ -70,6 +70,7 @@ vec3 gwMeergrund(vec2 p, float T, vec3 L, out float riff, out float wiese) {
   vec3 sand = uKl[7] * mix(vec3(0.56, 0.6, 0.62), vec3(0.95), smoothstep(0.9, 2.4, T)) * (0.88 + 0.2 * b); sand = mix(sand, mix(uKl[8], uKl[5], 0.4) * (0.8 + 0.4 * b), 0.6 * smoothstep(13.0, 40.0, T));
   riff = smoothstep(0.38, 0.58, L.x + (b - 0.5) * 0.55 + (a - 0.5) * 0.35) * smoothstep(0.02, 0.15, L.x); wiese = smoothstep(0.3, 0.52, L.y + (a - 0.5) * 0.5 + (b - 0.5) * 0.4) * smoothstep(0.02, 0.15, L.y) * (1.0 - riff);
   vec3 bunt = mix(uKl[3], uKl[4], smoothstep(0.42, 0.58, a)), stein = mix(mix(uKl[6], uKl[8], 0.45), uKl[5] * 0.8, 0.35 * b); stein = mix(stein, bunt * 0.85, 0.72 * smoothstep(0.42, 0.7, c * 0.6 + b * 0.4)); stein *= 0.62 + 0.6 * c;
-  return mix(mix(sand, mix(uKl[0], uKl[1], 0.25 + 0.5 * c) * 0.6, 0.82 * wiese), stein, 0.94 * riff);
+  vec3 halm = mix(uKl[0], uKl[1], 0.25 + 0.5 * c) * 0.6; if (uLeidN > 0.5) { float k = terraLeid(p, b); if (k > 0.002) { stein = mix(stein, terraBleich(stein, k, c), 0.35 + 0.6 * smoothstep(0.42, 0.7, c * 0.6 + b * 0.4)); halm = mix(halm, vec3(0.170, 0.135, 0.045) * (0.4 + 0.7 * c), 0.85 * smoothstep(0.25, 0.95, k)); } }          // krankes Riff (render/leid.js)
+  return mix(mix(sand, halm, 0.82 * wiese), stein, 0.94 * riff);
 }
 `;

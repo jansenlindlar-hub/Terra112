@@ -35,8 +35,8 @@ So sieht man das Licht, wie es gerechnet ist. Filmkurve und Belichtung bleiben.
 
 - **Quadrat statt sRGB-Kurve.** `c * c` liegt in den Mitteltönen bis zu 9,5 Stufen über der sRGB-Kurve, nach der Filmkurve gemessen bis zu 15. Dunkle und mittlere
   Steine werden dadurch heller und flacher als ihre Vorlage. Wer es genau will, nimmt `c * (c * (c * 0.305306 + 0.682171) + 0.012523)`: zwei Rechenschritte mehr,
-  in den Mitteltönen unter einer Stufe daneben.
-- **Farben für CSS** aus linearen Werten (`karte.js`): `v ** 0.4545`. Im fast Schwarzen bis zu 9 Stufen daneben, darüber unter 2; die Karte benutzt nur helle Töne.
+  ab Stufe 40 höchstens 1,4 daneben.
+- **Farben für CSS** aus linearen Werten (`karte.js`): `v ** 0.4545`. Im fast Schwarzen bis zu 9 Stufen daneben, ab Stufe 64 höchstens 2; die Karte benutzt nur helle Töne.
 
 ## Für neue Stoffe
 

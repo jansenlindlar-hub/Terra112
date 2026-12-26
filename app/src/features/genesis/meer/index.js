@@ -7,19 +7,25 @@
 // Die Netze baut ein eigener Faden (werk.js) aus der Startzahl der Welt, ihrem Farbklang und den Meeresarten, die GENESIS erfunden hat. Wächst sein Bestand,
 // werden Riffe dichter und bunter, und es kommen Orte dazu (orte.js). Die Schattierer werden im Voraus übersetzt, solange niemand taucht.
 //
-// Für die übrige App: orte (Liste zum Entdecken), schiebe (woran man sich stößt), gast (player.js meldet hier, wer taucht), ebne (Grund unter Bauwerken).
+// Für die übrige App: leid (krankes Riff, Süßwasserfahne), orte (Liste zum Entdecken), schiebe (woran man sich stößt), gast (player.js meldet hier, wer taucht), ebne (Grund unter Bauwerken).
 
 import * as THREE from '../../../../vendor/three.min.js';
 import { atmo } from '../../../render/atmosphere.js';
+import { setzeLeid } from '../../../render/leid.js';
+import { stroemung } from '../../../render/stroemung.js';
 import { voraus } from '../../../render/vorwaermen.js';
 import { farbklang } from '../farbklang.js';
 import { bauwerk, stelle } from './bauten.js';
 import { palette } from './formen.js';
 import { leben } from './grund.js';
+import { setzeLichtungen, wachsen } from './lichtung.js';
 import { Meeresorte } from './orte.js';
 import { meerU, riffStoff } from './stoffe.js';
 import { Tiere, erfunden } from './tiere.js';
 import { GAERTEN, STOECKE, teile } from './werk.js';
+
+/** Geschwindigkeit des Wassers an einer Stelle, dieselbe für Gras, Tang, Schwebstoffe und lose Bänder (render/stroemung.js; im Schattierer: STROM_GLSL · terraStroemung) */
+export { stroemung } from '../../../render/stroemung.js';
 
 const Z = 16, G = 8, REC = 13, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), { sin, cos, max, min, hypot, floor, ceil, round, sqrt } = Math;
 const wurf = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -34,8 +40,12 @@ const VOR = (r, m) => { m.alle = m.count; m.count = min(m.count, m.nah); }, NACH
 export class Meer {
   /** @param {object} o { engine, scene, h: (x, z) → Höhe, roh: dieselbe ohne ebene Plätze, sea, start: Ankunft, frei } */
   constructor({ engine, scene, h, roh = h, sea = 0, start = { x: 0, z: 0 }, frei = null }) {
-    this.engine = engine; this.h = h; this.roh = roh; this.sea = sea; this.start = start; this.freiAn = frei; this.gruppe = new THREE.Group(); scene.add(this.gruppe); this.stoff = riffStoff(); this.ton = { value: Array.from({ length: 8 }, () => new THREE.Vector3(0.5, 0.5, 0.5)) };
-    const q = engine.level === 'low' ? 0.5 : engine.level === 'high' ? 1.15 : 1; this.menge = q; this.S = []; for (const s of SORTEN) for (let i = 0; i < s.dicht; i++) this.S.push({ s, i, nah: null, grob: null, n: 0, g: 0 }); this.fern = null; this.gras = null; this.felder = new Map(); this.wiesen = new Map(); this.werke = new Map(); this.roheWerke = new Map(); this.nr = 0; this.wartet = []; this.taucher = null; this.unten = false; this._at = new THREE.Vector3(1e9, 0, 0); this._d = new THREE.Vector3(); this._vor = new THREE.Vector3(); this._f = new THREE.Frustum(); this._m = new THREE.Matrix4(); this._k = new THREE.Sphere(); this.stats = { stoecke: 0, gras: 0, tris: 0 }; this.t = 0; this.schmutzig = true;
+    this.engine = engine; this.h = h; this.roh = roh; this.sea = sea; this.start = start; this.freiAn = frei; this.gruppe = new THREE.Group(); this.gruppe.visible = false; scene.add(this.gruppe); this.stoff = riffStoff(); this.ton = { value: Array.from({ length: 8 }, () => new THREE.Vector3(0.5, 0.5, 0.5)) };
+    const q = engine.level === 'low' ? 0.5 : engine.level === 'high' ? 1.15 : 1; this.menge = q; this.S = []; for (const s of SORTEN) for (let i = 0; i < s.dicht; i++) this.S.push({ s, i, nah: null, grob: null, n: 0, g: 0 }); this.fern = null; this.gras = null; this.felder = new Map(); this.wiesen = new Map(); this.werke = new Map(); this.roheWerke = new Map(); this.nr = 0; this.wartet = []; this.taucher = null; this.unten = false; this._at = new THREE.Vector3(1e9, 0, 0); this._d = new THREE.Vector3(); this._vor = new THREE.Vector3(); this._f = new THREE.Frustum(); this._m = new THREE.Matrix4(); this._k = new THREE.Sphere(); this.stats = { stoecke: 0, gras: 0, tris: 0 }; this.t = 0; this.fehlen = 0; this.schmutzig = true;
+    /** Krankes Riff und Süßwasser im Meer, höchstens vier Stellen: [{ x, z, r, krank: 0…1, truebe: 0…1 }]. Gilt ab dem nächsten Bild, auch wenn nur ein Wert darin geändert wird (render/leid.js) */
+    this.leid = [];
+    /** Lichtungen am Grund: Kreise [{ x, z, r }], in denen weder Korallen noch Gras noch Tang wachsen und kein Ort des Meeres steht (lichtung.js). Neu setzen oder anhängen; bemerkt wird beides */
+    this.frei = [];
   }
 
   // ───────────────────────────────────────────────────────────── Neuer Stand ──
@@ -58,6 +68,8 @@ export class Meer {
   get nahFertig() { return !this.o || this.o.fertig || this.o.offen[0][2] > 900; }
   /** Die Stelle an einem Ort, an der etwas zu finden sein könnte (Mitte der Grotte, Bauch des Wracks …): { x, y, z } */
   ziel(o) { const p = stelle(o), q = p?.ziel || [0, 0.4, 0], c = cos(o.dreh), s = sin(o.dreh); const x = o.x + q[0] * c + q[2] * s, z = o.z - q[0] * s + q[2] * c; return { x, y: this.h(x, z) + (p ? q[1] : 0.4), z }; }
+  /** Strömung an dieser Stelle, jetzt oder zur Zeit t → [vx, vz] in m/s */
+  stroemung(x, z, t) { return stroemung(x, z, t); }
   ebne(x, z, y) { return this.o ? this.o.ebne(x, z, y) : y; }
 
   // ──────────────────────────────────────────────────────────── Netze holen ──
@@ -76,10 +88,12 @@ export class Meer {
   _geo(r) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(r.n, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(r.c, 4, true)); g.setAttribute('aW', new THREE.BufferAttribute(r.w, 4, true)); g.setIndex(new THREE.BufferAttribute(r.i, 1)); return g; }
   _inst(r, n, alt, schatten = false) {
     const m = new THREE.InstancedMesh(this._geo(r), this.stoff, max(1, n)); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max(1, n) * 3), 3); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.receiveShadow = true; m.max = n; m.nah = 0; m.tris = r.i.length / 3; m.rad = r.rad; m.hoch = r.hoch; if (schatten) { m.castShadow = true; m.onBeforeShadow = VOR; m.onAfterShadow = NACH; }
-    if (alt) { this.gruppe.remove(alt); alt.geometry.dispose(); alt.dispose(); } this.gruppe.add(m); if (!this._warm) { this._warm = true; voraus(this.engine, m); } return m;
+    if (alt) { this.gruppe.remove(alt); alt.geometry.dispose(); alt.dispose(); } this.gruppe.add(m); if (!this._warm) { this._warm = true; this._bereite([m, new THREE.Mesh(m.geometry, this.stoff)]); } return m;
   }
+  /** Übersetzt die Schattierer dieser Netze nebenher. Solange noch einer fehlt, bleibt das Meer unsichtbar, statt das Bild anzuhalten (ein Bauwerk ist kein Schwarm gleicher Stücke und braucht seinen eigenen) */
+  _bereite(L) { for (const m of L) { const p = voraus(this.engine, m); if (p) { this.fehlen++; p.finally(() => { this.fehlen--; }); } } }
   _netz(name, r) {
-    const T = (this.tiere ||= new Tiere({ engine: this.engine, gruppe: this.gruppe, h: this.h, sea: this.sea, orte: this.o, ton: this.ton })), q = this.menge; if (['fisch', 'qualle', 'rochen', 'schildkroete', 'wal'].includes(name)) { T.netz(name, r); const m = { fisch: T.fische, qualle: T.qualle }[name]?.m; if (m) voraus(this.engine, m); return; }
+    const T = (this.tiere ||= new Tiere({ engine: this.engine, gruppe: this.gruppe, h: this.h, sea: this.sea, orte: this.o, ton: this.ton })), q = this.menge; if (['fisch', 'qualle', 'rochen', 'schildkroete', 'wal'].includes(name)) { T.netz(name, r); const m = { fisch: T.fische, qualle: T.qualle }[name]?.m; if (m) this._bereite([m]); return; }
     if (name === 'fern') { this.fern = this._inst(r, round(SORTEN[STOCK].max[2] * q), this.fern); return; } if (name === 'gras') { this.gras = this._inst(r, round(GRAS_MAX * q), this.gras); return; }
     const [, sorte, nr, f] = /^([a-z]+?)(\d?)(F?)$/.exec(name), S = this.S.find((x) => x.s.name === sorte && x.i === Number(nr || 0)); if (!S) return; if (sorte === 'brocken') { S.nah = this._inst(r, round(S.s.max[2] * q), S.nah, true); return; } const k = f ? 'grob' : 'nah'; S[k] = this._inst(r, round(S.s.max[f ? 1 : 0] * q), S[k], sorte === 'stock');
   }
@@ -90,7 +104,7 @@ export class Meer {
   _saee(cx, cz) {
     const { h, sea, reich } = this, A = [], L = {}; let k = 0; const r = () => wurf(cx, cz, 5000 + k++), x0 = cx * Z, z0 = cz * Z; if (sea - min(h(x0, z0), h(x0 + Z, z0), h(x0, z0 + Z), h(x0 + Z, z0 + Z), h(x0 + Z / 2, z0 + Z / 2)) < 0.9) return new Float32Array(0);
     const setz = (x, z, art, i, s, R, H, sink, y = h(x, z)) => { const e = 0.8, nx = (h(x - e, z) - h(x + e, z)) / (2 * e), nz = (h(x, z - e) - h(x, z + e)) / (2 * e), l = 1 / sqrt(1 + nx * nx + nz * nz), t = 0.72 + 0.5 * r(), w = (r() - 0.5) * 0.36; let nr = 0; while (this.S[nr].s !== SORTEN[art] || this.S[nr].i !== i) nr++; A.push(x, y - sink, z, s, r() * 6.2832, nx * l, nz * l, nr, t * (1 + w), t, t * (1 - w), R, H); };
-    const probe = (n, f) => { for (let j = 0; j < n; j++) { const x = x0 + r() * Z, z = z0 + r() * Z, y = h(x, z), T = sea - y, a = r(), b = r(), c = r(); if (T < 1.1) continue; if (this.freiAn && !this.freiAn(x, z, 1.5)) continue; const s = hypot(h(x + 2, z) - y, h(x, z + 2) - y) / 2; f(x, z, T, s, leben(x, z, T, s, L), a, b, c); } }, dicht = 0.62 + 0.38 * reich;
+    const probe = (n, f) => { for (let j = 0; j < n; j++) { const x = x0 + r() * Z, z = z0 + r() * Z, y = h(x, z), T = sea - y, a = r(), b = r(), c = r(); if (T < 1.1 || !wachsen(x, z, 1.1)) continue; if (this.freiAn && !this.freiAn(x, z, 1.5)) continue; const s = hypot(h(x + 2, z) - y, h(x, z + 2) - y) / 2; f(x, z, T, s, leben(x, z, T, s, L), a, b, c); } }, dicht = 0.62 + 0.38 * reich;
     probe(10, (x, z, T, s, L, a, b, c) => { const p = L.riff * dicht * (1 - 0.6 * klemm(s - 0.9, 0, 1)); if (a > p) { if (a > 0.93 && T > 3) setz(x, z, BROCKEN, 0, 0.5 + 1.5 * b * b, 1.1, 0.7, 0.25 + s * 0.4); return; } const g = min(0.6 + 0.85 * b * b + 0.25 * a, (T - 0.7) / 2.5); if (g < 0.36) return; setz(x, z, STOCK, floor(c * STOECKE), g, 2.1, 1.7, 0.1 + 0.5 * s * g); });
     probe(17, (x, z, T, s, L, a, b, c) => { if (T > 19) { if (a < 0.28 + 0.62 * L.tief * dicht) setz(x, z, GLUT, 0, 0.6 + 0.9 * b, 1, 0.8, 0.05); return; } const p = 0.85 * L.riff * dicht + 0.10 * (1 - L.gras) * (1 - 0.7 * L.rinne); if (a < p) setz(x, z, GARTEN, floor(c * GAERTEN), min(0.55 + 0.75 * b, (T - 0.4) / 1.2), 0.9, 0.8, 0.06); });
     probe(14, (x, z, T, s, L, a, b) => { if (a < L.tang * 0.9) setz(x, z, TANG, 0, klemm(T * (0.62 + 0.34 * b), 2.5, 17), 0.2, 1, 0.05); else if (a > 0.985 && L.tief > 0.2) setz(x, z, BROCKEN, 0, 1 + 2.4 * b, 1.1, 0.7, 0.5 + s * 0.6); });
@@ -99,19 +113,24 @@ export class Meer {
   /** Ein Feld Seegras: Büschel in fester Folge, deren Anfang schon gleichmäßig verteilt ist. x, y, z, Höhe, Drehung, Ton */
   _wiese(cx, cz) {
     const { h, sea } = this, x0 = cx * G, z0 = cz * G, A = [], L = {}, n = 175, s1 = wurf(cx, cz, 31), s2 = wurf(cx, cz, 47); { const T = sea - h(x0 + G / 2, z0 + G / 2); if (T < 0.7 || T > 15) return new Float32Array(0); } let mehr = 0; const M = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const x = x0 + i * 4, z = z0 + j * 4, T = sea - h(x, z); const g = leben(x, z, T, 0, L).gras; M.push(g); mehr = max(mehr, g); } if (mehr < 0.05) return new Float32Array(0);
-    for (let k = 0; k < n; k++) { const u = (s1 + k * 0.7548776662) % 1, v = (s2 + k * 0.569840291) % 1, w = (k * 0.6180339 + s1 * 3) % 1, a = u * 2, b = v * 2, i = min(1, floor(a)), j = min(1, floor(b)), p = a - i, q = b - j, g = (M[j * 3 + i] * (1 - p) + M[j * 3 + i + 1] * p) * (1 - q) + (M[j * 3 + i + 3] * (1 - p) + M[j * 3 + i + 4] * p) * q; if (w > g * 1.1) continue; const x = x0 + u * G, z = z0 + v * G, y = h(x, z), T = sea - y; if (T < 0.8 || (this.freiAn && !this.freiAn(x, z, 0.3))) continue; A.push(x, y - 0.04, z, min(0.42 + 0.62 * w, T * 0.6), w * 40, 0.72 + 0.5 * ((k * 0.414) % 1)); } return Float32Array.from(A);
+    for (let k = 0; k < n; k++) { const u = (s1 + k * 0.7548776662) % 1, v = (s2 + k * 0.569840291) % 1, w = (k * 0.6180339 + s1 * 3) % 1, a = u * 2, b = v * 2, i = min(1, floor(a)), j = min(1, floor(b)), p = a - i, q = b - j, g = (M[j * 3 + i] * (1 - p) + M[j * 3 + i + 1] * p) * (1 - q) + (M[j * 3 + i + 3] * (1 - p) + M[j * 3 + i + 4] * p) * q; if (w > g * 1.1) continue; const x = x0 + u * G, z = z0 + v * G, y = h(x, z), T = sea - y; if (T < 0.8 || !wachsen(x, z, 0.2) || (this.freiAn && !this.freiAn(x, z, 0.3))) continue; A.push(x, y - 0.04, z, min(0.42 + 0.62 * w, T * 0.6), w * 40, 0.72 + 0.5 * ((k * 0.414) % 1)); } return Float32Array.from(A);
   }
 
   // ──────────────────────────────────────────────────────────────── Ein Bild ──
 
+  /** Haben sich die Lichtungen geändert? Dann wächst dort alles neu, und Orte, die darin lägen, gibt es nicht */
+  _lichte() {
+    const L = setzeLichtungen(this.frei); if (!L.length && this._lo === this.o) return; this._lo = this.o; for (const k of L) for (const [M, z] of [[this.felder, Z], [this.wiesen, G]]) for (const [q, e] of M) if (hypot(e.x - k.x, e.z - k.z) < k.r + z) M.delete(q);
+    const weg = this.o.meide(this.frei); for (const o of weg) this._abriss(o.id); if (weg.length) this.nachOrt?.(weg); this.schmutzig = true;
+  }
   /** Wer taucht hier? player.js ruft das in jedem Bild @param {object} p Figur (pos, vel, hoehe, under) */
   gast(p) { this.taucher = p; }
 
   update(dt, cam, eilig = false) {
-    if (!this.o) return; this.t += dt; if (!globalThis.__auftakt?.deckt || eilig) this._hole(); if (this._riese && this.tiere?.fische) { const a = this._riese; this._riese = null; this.tiere.netz('riese', erfunden(a)); }
-    const neu = this.o.suche(eilig ? 5 : 0.8); if (neu.length) this.nachOrt?.(neu); const p = this.taucher, unter = atmo.uDive.value.x > 0.5, T = meerU.uTaucher.value; this.unten = unter; if (p) T.set(p.pos.x, p.pos.y + 0.4 * p.hoehe, p.pos.z, 0.9 + 0.55 * p.hoehe); else T.set(0, -1e4, 0, 1);
+    setzeLeid(this.leid); if (!this.o) return; this.t += dt; if (this.t > (this._lt || 0)) { this._lt = this.t + 0.4; this._lichte(); } if (!globalThis.__auftakt?.deckt || eilig) this._hole(); if (this._riese && this.tiere?.fische) { const a = this._riese; this._riese = null; this.tiere.netz('riese', erfunden(a)); }
+    const neu = this.o.suche(eilig ? 5 : 0.8, this.frei); if (neu.length) this.nachOrt?.(neu); const p = this.taucher, unter = atmo.uDive.value.x > 0.5, T = meerU.uTaucher.value; this.unten = unter; if (p) T.set(p.pos.x, p.pos.y + 0.4 * p.hoehe, p.pos.z, 0.9 + 0.55 * p.hoehe); else T.set(0, -1e4, 0, 1);
     // Fern vom Wasser ist nichts davon zu sehen
-    const c = cam.position, hoch = c.y - this.sea, an = hoch < 75 && (unter || this._wasserNah(c)); this.gruppe.visible = an; if (!an) return; cam.getWorldDirection(this._d);
+    const c = cam.position, hoch = c.y - this.sea, an = hoch < 75 && (unter || this._wasserNah(c)); this.gruppe.visible = an && !this.fehlen; if (!an) return; cam.getWorldDirection(this._d);
     this._baue(c, eilig ? 9 : 1.4); this._werke(c); if (this.tiere) this.tiere.update(dt, { P: p?.pos || c, H: p?.hoehe || 1.8, V: p?.vel || STILL, cam, blick: Math.atan2(this._d.x, -this._d.z), unten: unter, dunkel: atmo.uNight.value });
     if (this.schmutzig || this._at.distanceTo(c) > 0.9 || this._vor.dot(this._d) < 0.9965) { this.schmutzig = false; this._at.copy(c); this._vor.copy(this._d); this._sammle(cam, unter); }
   }
@@ -175,6 +194,6 @@ export class Meer {
   /** Abstand dieser Stelle zum nächsten Bauwerk [m], negativ im Fels – damit die Kamera nicht hineingerät (world/dive.js) */
   abstand(x, y, z) { let d = 9; for (const { o, m } of this.werke.values()) { const P = m && stelle(o); if (!P || hypot(x - o.x, z - o.z) > P.rad + 2) continue; const c = cos(o.dreh), s = sin(o.dreh), a = x - o.x, b = z - o.z; d = min(d, P.dichte(a * c - b * s, y - m.position.y, a * s + b * c)); } return d; }
 
-  dispose() { this.w?.terminate(); this.w = null; this.tiere?.dispose(); for (const id of [...this.werke.keys()]) this._abriss(id); for (const m of [this.fern, this.gras, ...this.S.flatMap((q) => [q.nah, q.grob])]) if (m) { m.geometry.dispose(); m.dispose(); } this.stoff.dispose(); this.gruppe.parent?.remove(this.gruppe); this.felder.clear(); this.wiesen.clear(); meerU.uTaucher.value.set(0, -1e4, 0, 1); }
+  dispose() { setzeLeid(null); setzeLichtungen(null); this.w?.terminate(); this.w = null; this.tiere?.dispose(); for (const id of [...this.werke.keys()]) this._abriss(id); for (const m of [this.fern, this.gras, ...this.S.flatMap((q) => [q.nah, q.grob])]) if (m) { m.geometry.dispose(); m.dispose(); } this.stoff.dispose(); this.gruppe.parent?.remove(this.gruppe); this.felder.clear(); this.wiesen.clear(); meerU.uTaucher.value.set(0, -1e4, 0, 1); }
 }
 const STILL = { x: 0, y: 0, z: 0 };

@@ -4,18 +4,26 @@
 // hintereinander: Ein einziges Bild, das dreißig Schattierer auf einmal braucht, hielte den Funken sekundenlang an. Deshalb geht
 // es hier in kleinen Schritten: einen Schattierer übersetzen, warten, bis die Karte damit fertig ist, kurz Luft lassen, den
 // nächsten. Danach wird mit jedem einmal gezeichnet, auf vier Bildpunkte, damit auch der Treiber ihn kennt. Geht das Licht auf,
-// ist alles da, und die Welt wird wieder ganz normal gezeichnet (engine.js).
+// ist alles da, und die Welt wird wieder ganz normal gezeichnet (engine.js). Was man gleich sehen wird, kommt zuerst dran; reicht die
+// Zeit auf einem langsamen Gerät nicht für alles, folgt der Rest nebenher, bevor er gebraucht wird (nachzug).
 
 import * as THREE from '../../vendor/three.min.js';
 
 /**
  * Dasselbe im Kleinen, wenn die Welt schon läuft: übersetzt die Schattierer eines Netzes nebenher, mit denselben Lichtern und demselben Ziel wie später im
  * Bild. Taucht es dann zum ersten Mal auf, stockt nichts. @param {import('./engine.js').Engine} e @param {THREE.Object3D} G
+ * @returns {Promise<void>|null} fertig übersetzt; null: hier gibt es keine Grafikkarte
  */
-export async function voraus(e, G) {
-  const r = e?.renderer; if (!r?.compileAsync || !e.camera || !e.scene) return; const war = r.getRenderTarget();
+export const voraus = (e, G) => (e?.renderer?.compileAsync && e.camera && e.scene ? uebersetze(e, G) : null);
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function uebersetze(e, G) {
+  // Erst wenn feststeht, wie die Schattierer dieser Welt aussehen: Ohne Umgebungslicht entstünde einer, den nie jemand braucht. Hinter dem Vorhang ist der Vorwärmer am Werk
+  for (let i = 0; i < 300 && (e.vor || (e.tier?.ibl && !e.scene.environment)); i++) await pause(100); const r = e.renderer, war = r.getRenderTarget();
   try { if (e.usePost && e.post?.scene) r.setRenderTarget(e.post.scene); const f = r.compileAsync(G, e.camera, e.scene); r.setRenderTarget(war); await f; } catch (err) { r.setRenderTarget(war); console.info('[terra] Schattierer im Voraus:', err?.message || err); }
 }
+
+/** Was hinter dem Vorhang nicht mehr drankam, eines nach dem anderen */
+export async function nachzug(e, L) { for (const o of L) { let q = o; while (q.parent) q = q.parent; if (q !== e.scene || e.contextLost) continue; await voraus(e, o); await pause(90); } }
 
 const LAGE = 31;            // eigene Ebene: Nur was gerade an der Reihe ist, wird gezeichnet
 const LUFT = 22;            // ms Ruhe nach einem Schritt, der die Karte länger beschäftigt hat: Zeit für ein, zwei Bilder des Funkens
@@ -67,8 +75,8 @@ export class Vorwaermer {
     this.e.scene.traverse((o) => {
       if (this.da.has(o) || !o.material || !(o.isMesh || o.isPoints || o.isLine || o.isSprite)) return; this.da.add(o); const art = artVon(o); let neu = false;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) { let S = this.arten.get(m); if (!S) this.arten.set(m, (S = new Set())); if (!S.has(art)) { S.add(art); neu = true; } }
-      if (neu) { this.roh.push({ o }); n++; } else if (o.visible) this.hoch.push(o);
-    }); return n;
+      if (neu) { this.roh.push({ o, da: sichtbar(o) ? 1 : 0 }); n++; } else if (o.visible) this.hoch.push(o);
+    }); if (n) this.roh.sort((a, b) => (a.m ? 0 : 2 - a.da) - (b.m ? 0 : 2 - b.da)); return n;          // erst die Durchgänge der Nachbearbeitung, dann was man sieht, dann der Rest
   }
 
   /** @returns {object[]} die Schattierer, die f braucht, übersetzt für dieses Ziel */
@@ -98,9 +106,11 @@ export class Vorwaermer {
     finally { cam.layers.mask = maske; L.forEach((o, i) => { o.layers.disable(LAGE); o.frustumCulled = war[i]; }); for (const q of zu) q.visible = false; for (const o of leer) o.count = 0; }
   }
 
-  ende() { if (this.zaun) this.e.renderer.getContext().deleteSync(this.zaun); this.zaun = null; this.roh = []; this.reif = []; this.hoch = []; }
+  /** @returns {THREE.Object3D[]} wofür die Zeit nicht mehr reichte */
+  ende() { const L = this.roh.map((x) => x.o).filter(Boolean); if (this.zaun) this.e.renderer.getContext().deleteSync(this.zaun); this.zaun = null; this.roh = []; this.reif = []; this.hoch = []; return L; }
 }
 
+const sichtbar = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
 /** Was außer dem Stoff noch bestimmt, welcher Schattierer gebraucht wird */
 const artVon = (o) => (o.isInstancedMesh ? 1 : 0) | (o.instanceColor ? 2 : 0) | (o.isSkinnedMesh ? 4 : 0) | (o.receiveShadow ? 8 : 0) | (o.geometry?.morphAttributes?.position ? 16 : 0) | (o.castShadow ? 32 : 0);
 const groesse = (g) => { let b = 0; for (const k in g?.attributes || {}) b += g.attributes[k].array?.byteLength || 0; return b + (g?.index?.array?.byteLength || 0); };

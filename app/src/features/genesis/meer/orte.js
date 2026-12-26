@@ -21,6 +21,9 @@ const WUNSCH = {
 };
 const ARTEN = Object.keys(WUNSCH);
 
+/** Reicht einer der Kreise { x, z, r } in diesen Ort hinein? */
+const belegt = (o, kreise) => kreise.some((k) => k && Math.hypot(o.x - k.x, o.z - k.z) < k.r + (SOCKEL[o.art] || 6));
+
 export class Meeresorte {
   /** @param {object} o { h: (x, z) → Höhe, sea, seed, x, z: Ankunft, reich 0…1, frei: (x, z, r) → darf hier etwas stehen? } */
   constructor({ h, sea = 0, seed = 1, x = 0, z = 0, reich = 0.5, frei = null }) {
@@ -28,8 +31,10 @@ export class Meeresorte {
     this.offen = F.sort((a, b) => a[2] - b[2]); this.zahl = Object.fromEntries(ARTEN.map((a) => [a, 0]));
   }
   get fertig() { return !this.offen.length; }
-  /** Sucht weiter, höchstens ms Millisekunden. @returns {object[]} neue Orte */
-  suche(ms = 1) { const end = performance.now() + ms, neu = []; while (this.offen.length && performance.now() < end) for (const o of this._feld(...this.offen.shift())) { this.alle.push(o); neu.push(o); if (SOCKEL[o.art]) { const R = SOCKEL[o.art] * 1.7; for (let i = Math.floor((o.x - R) / 64); i <= Math.floor((o.x + R) / 64); i++) for (let j = Math.floor((o.z - R) / 64); j <= Math.floor((o.z + R) / 64); j++) { const k = i * 65536 + j, L = this.netz.get(k); if (L) L.push(o); else this.netz.set(k, [o]); } } } return neu; }
+  /** Sucht weiter, höchstens ms Millisekunden. kreise: hier steht schon etwas anderes. @returns {object[]} neue Orte */
+  suche(ms = 1, kreise = null) { const end = performance.now() + ms, neu = []; while (this.offen.length && performance.now() < end) for (const o of this._feld(...this.offen.shift())) { if (kreise?.length && belegt(o, kreise)) continue; this.alle.push(o); neu.push(o); if (SOCKEL[o.art]) { const R = SOCKEL[o.art] * 1.7; for (let i = Math.floor((o.x - R) / 64); i <= Math.floor((o.x + R) / 64); i++) for (let j = Math.floor((o.z - R) / 64); j <= Math.floor((o.z + R) / 64); j++) { const k = i * 65536 + j, L = this.netz.get(k); if (L) L.push(o); else this.netz.set(k, [o]); } } } return neu; }
+  /** Nimmt Orte weg, die in einem dieser Kreise { x, z, r } lägen. @returns {object[]} die weggenommenen */
+  meide(kreise) { if (!kreise?.length) return []; const weg = this.alle.filter((o) => belegt(o, kreise)); if (!weg.length) return weg; const W = new Set(weg); this.alle = this.alle.filter((o) => !W.has(o)); for (const [k, L] of this.netz) { const q = L.filter((o) => !W.has(o)); if (q.length) this.netz.set(k, q); else this.netz.delete(k); } return weg; }
   /** Halbmesser des Grunds, den ein Ort ebnet (0: keiner) */
   static sockel(art) { return SOCKEL[art] || 0; }
   /** Grund mit ebenen Plätzen unter den Bauwerken. y: Höhe ohne */

@@ -48,7 +48,7 @@ ${lib ? `if (uGroundLib > 0.01) { vec2 u0 = wp * 0.0113 + uTime * vec2(0.0021, 0
 { vec2 w1 = wp * 0.27 + uTime * vec2(0.21, 0.13), w2 = wp * 0.83 - uTime * vec2(0.33, 0.21); float a = terraNoise(w1), b = terraNoise(w2); wg = (vec2(terraNoise(w1 + vec2(0.4, 0.0)), terraNoise(w1 + vec2(0.0, 0.4))) - a) * 0.22 * mitte + (vec2(terraNoise(w2 + vec2(0.4, 0.0)), terraNoise(w2 + vec2(0.0, 0.4))) - b) * 0.16 * nah; }
 float t = max(gwD, 0.0); ${art === 2 ? '' : art ? '' : TIEFER(sea)}
 ${art === 2 ? '' : `// Grund, Wassersäule, Lichtnetz
-float gwR, gwW; vec3 gwB = vec3(1.0), wc = terraTiefe(${art ? 'uKl[7] * mix(0.62, 0.9, smoothstep(0.0, 0.7, t)) * terraLichtnetz(wp + wg * 10.0, t, gwL), t' : 'gwMeergrund(wq, tq, gwG.yzw, gwR, gwW) * terraLichtnetz(wq + wg * 10.0, tq, gwL), tq'}, gwV, gwB);`}
+float gwR, gwW; vec3 gwB = vec3(1.0), wc = terraTiefe(${art ? 'uKl[7] * mix(0.62, 0.9, smoothstep(0.0, 0.7, t)) * terraLichtnetz(wp + wg * 10.0, t, gwL), t' : 'gwMeergrund(wq, tq, gwG.yzw, gwR, gwW) * terraLichtnetz(wq + wg * 10.0, tq, gwL), tq'}, gwV, gwB); if (uLeidN > 0.5) wc = terraFahneOben(wc, ${art ? 'wp' : 'wq'}, t, gwV);`}
 // Brandung: Linien, die auf den Strand zulaufen und dort zerreißen
 float z = terraNoise(wp * 0.62 + uTime * 0.05), f = 0.0;
 if (t < 3.2 && gwL < 1400.0) { float w = sin(t * 4.1 + uTime * 0.85 + n1 * 5.0 + z * 1.3), auf = 1.0 - smoothstep(0.4, 2.6, t); f = smoothstep(0.72, 0.99, w) * auf * smoothstep(0.30, 0.62, z + 0.25 * auf); f = max(f, (1.0 - smoothstep(0.02, 0.15 + 0.10 * sin(uTime * 0.6 + n1 * 8.0), t)) * smoothstep(0.25, 0.6, z) * 0.62); f *= 1.0 - smoothstep(500.0, 1400.0, gwL); }
