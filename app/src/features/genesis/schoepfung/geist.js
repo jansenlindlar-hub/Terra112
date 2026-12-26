@@ -46,7 +46,7 @@ export class Geist {
   /** Ein Wort, das ihm noch niemand erklärt hat: Aus seinem Klang wird ein Wesen aus mehreren, jedes Mal dasselbe. „Ein … ist ein …“ deutet es jederzeit um */
   erfinde(wort, eig = {}) {
     let h = 2166136261; for (const c of String(wort).toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const r = zufall(h | 1), T = Object.keys(REZEPTE).filter((k) => { const R = REZEPTE[k]; return R.lebt && !R.leut && ['geht', 'fliegt'].includes(R.lebt.art) && R.h > 0.6 && R.h < 3.2 && !['wild', 'unheimlich'].includes(R.lebt.c); }).sort(), nimm = (L) => L[Math.floor(r() * L.length)], a = nimm(T), rest = T.filter((k) => k !== a), k = { kopf: nimm(rest) }; if (r() < 0.45) k.schwanz = nimm(rest); if (r() < 0.35) k.fluegel = 1; else if (r() < 0.3) k.horn = 1; if (r() < 0.3) k.haut = nimm(rest);
-    return pruefe({ r: a, k, gr: Number((0.7 + 1.1 * r()).toFixed(2)), ...eig });
+    const { k: k2, teil, ...mehr } = eig; if (teil?.includes('fluegel')) k.fluegel = 1; const rest2 = (teil || []).filter((t) => t !== 'fluegel'); return pruefe({ r: a, k: { ...k, ...k2 }, gr: Number((0.7 + 1.1 * r()).toFixed(2)), ...(rest2.length ? { teil: rest2 } : {}), ...mehr });
   }
   umwelt() { const p = this.S.place, H = p?.himmel || {}; return { wind: 1, regen: 1, sonne: 1, nebel: (H.nebel || 0) > 0.15 ? 1 : 0.4 }; }
   /** Sucht nebenbei einen Entwurf; gib(plan|null) */
