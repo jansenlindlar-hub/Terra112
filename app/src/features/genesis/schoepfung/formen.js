@@ -7,6 +7,7 @@
 // Läuft im Rechenfaden. Meter, Winkel in Grad, y nach oben. Eine Lage ist { R: neun Zahlen, s: Größe, p: Ort }.
 
 import { FL } from '../bauhuette/werkzeug.js';
+import { Haut } from './haut.js';
 
 const PI = Math.PI, G2R = PI / 180, klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const EINS = { R: [1, 0, 0, 0, 1, 0, 0, 0, 1], s: 1, p: [0, 0, 0] };
@@ -30,20 +31,41 @@ export const STOFFE = {
   stoff: [FL.stoff, [0.6, 0.12, 0.12]], tuch: [FL.segel, [0.7, 0.16, 0.14]], banner: [FL.tuch, [0.7, 0.16, 0.14]], membran: [FL.membran, [0.3, 0.12, 0.1]], laub: [FL.laub, [0.13, 0.3, 0.09]], gras: [FL.laub, [0.2, 0.4, 0.1]], farbe: [FL.farbe, [0.7, 0.7, 0.7]], haut: [FL.haut, [0.62, 0.42, 0.31]], fell: [FL.fell, [0.4, 0.27, 0.16]], schuppen: [FL.schuppen, [0.12, 0.3, 0.12]], feder: [FL.feder, [0.45, 0.36, 0.26]], leder: [FL.stoff, [0.34, 0.2, 0.12]], glut: [FL.glut, [1, 0.45, 0.12]], licht: [FL.glut, [1, 0.8, 0.5]], neon: [FL.glut, [0.2, 0.85, 1]], knochen: [FL.putz, [0.86, 0.82, 0.7]], papier: [FL.segel, [0.93, 0.9, 0.82]], kohle: [FL.fels, [0.07, 0.065, 0.06]], sand: [FL.erde, [0.7, 0.56, 0.34]], schokolade: [FL.haut, [0.12, 0.045, 0.02]], lebkuchen: [FL.haut, [0.42, 0.2, 0.07]], zucker: [FL.haut, [0.92, 0.5, 0.62]], kaese: [FL.haut, [0.88, 0.6, 0.12]], gummi: [FL.farbe, [0.75, 0.2, 0.3]], schatten: [FL.farbe, [0.006, 0.006, 0.012]], nebel: [FL.glut, [0.3, 0.34, 0.4]], galaxie: [FL.galaxie, [0.2, 0.14, 0.5]], regenbogen: [FL.regenbogen, [0.8, 0.8, 0.8]],
 };
 
+/** Was zu einer Haut verschmelzen kann */
+const ORGANISCH = new Set([FL.fell, FL.schuppen, FL.haut, FL.feder, FL.stoff, FL.wurzel]);
+
 /** Fünf mal sieben Punkte je Zeichen, Zeile für Zeile von oben, je Zeile eine Zahl */
 const SCHRIFT = { A: '4AHVHHH', B: 'UHHUHHU', C: 'EHGGGHE', D: 'UHHHHHU', E: 'VGGUGGV', F: 'VGGUGGG', G: 'EHGNHHE', H: 'HHHVHHH', I: 'E44444E', J: '72222IC', K: 'HIKOKIH', L: 'GGGGGGV', M: 'HRLLHHH', N: 'HPLJHHH', O: 'EHHHHHE', P: 'UHHUGGG', Q: 'EHHHLID', R: 'UHHUKIH', S: 'FGGE11U', T: 'V444444', U: 'HHHHHHE', V: 'HHHHHA4', W: 'HHHLLRH', X: 'HHA4AHH', Y: 'HHA4444', Z: 'V1248GV', 0: 'EHJLPHE', 1: '4C4444E', 2: 'EH1248V', 3: 'V2421HE', 4: '26AIV22', 5: 'VGU11HE', 6: '68GUHHE', 7: 'V124888', 8: 'EHHEHHE', 9: 'EHHF12C', '!': '4444404', '?': 'EH12404', '.': '00000CC', '-': '000V000', '&': 'CIKCLID', '+': '044V440', '♥': '0ALHHA4' };
 const zeile = (c) => parseInt(c, 32);
 
 export class Former {
   /** @param {object} K Baukasten  @param {function} rnd  @param {number} fein 1 nah, unter 0,5 fern */
-  constructor(K, rnd, fein = 1) { this.K = K; this.rnd = rnd; this.fein = fein; this.T = EINS; this.glied = 0; this.zeit = 0; this.voll = 90000; this.rund = 0; this.heft = null; this.hz = null; }
+  constructor(K, rnd, fein = 1) { this.K = K; this.rnd = rnd; this.fein = fein; this.T = EINS; this.glied = 0; this.zeit = 0; this.voll = 90000; this.rund = 0; this.heft = null; this.hz = null; this.H = null; }
   get zuViel() { return this.K.p.length / 3 > this.voll; }
+  _dreh(v) { const { R } = this.T; return [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]]; }
+  /** Mitte und Glied des nächsten Stücks, wie _neu sie setzen würde */
+  _sitz(m) { const q = this.heft ? this.heft.slice() : auf(this.T, ...m); if (this.hz !== null) q[2] = this.hz; return { glied: this.glied, heft: q }; }
+  /** Gehört dieser Körper zur Haut, die gerade entsteht? */
+  _haut(l) { return this.H && ORGANISCH.has(l) ? this.H : null; }
+  /**
+   * Alles Organische in f wird zu einer einzigen Haut verschmolzen (haut.js). ziel: Dreiecke aus der Nähe; weich: wie sehr es fließt;
+   * falten: Tiefe der Falten in Metern. Augen, Krallen, Hörner und Stoffbahnen bleiben, was sie sind.
+   */
+  fleisch(o, f) {
+    if (this.H || this.fein < 0.25) { f(); return; } const H = (this.H = new Haut(o)); f(); this.H = null; if (H.leer) return; let A = 0, k = 1e9; for (const T of H.T) if (T.art === 'ei') { A += 12.6 * ((T.r[0] * T.r[1]) ** 1.6 / 3 + (T.r[0] * T.r[2]) ** 1.6 / 3 + (T.r[1] * T.r[2]) ** 1.6 / 3) ** 0.625; k = Math.min(k, T.k); } else for (const S of T.S) A += 3.14 * (S.q0[0] + S.q0[1] + S.q1[0] + S.q1[1]) * 0.5 * S.L; const ziel = (o.ziel || 11000) * (this.fein < 0.5 ? 0.17 : this.fein < 1 ? 0.7 : 1); H.masche = Math.max(1.6 * Math.sqrt(A / ziel), 1e-4); const K = this.K; K.dreht = 0; K.neu(...H.T[0].heft); K.hefte ||= [];
+    const zwei = new Map(), hefte = new Map(), doppelt = (v, L) => { const k = v * 64 + L; if (zwei.has(k)) return zwei.get(k); const i = K.p.length / 3; for (const [A, n] of [[K.p, 3], [K.n, 3], [K.s, 4]]) for (let q = 0; q < n; q++) A.push(A[v * n + q]); K.s[i * 4] = K.s[v * 4] - (K.s[v * 4] % 64) + L; for (let q = 0; q < 3; q++) K.c.push(F0.get(L)?.[q] ?? K.c[v * 3 + q]); const h = hefte.get(v); if (h) K.hefte.push([i, ...h]); zwei.set(k, i); return i; }, F0 = new Map(); for (const T of H.T) if (!F0.has(T.l)) F0.set(T.l, T.farbe(0.5, 0.25));
+    H.bau((p, n, c, l, glied, heft, ge) => { K.dreht = 64 * glied; const v = K.ecke(p[0], p[1], p[2], n[0], n[1], n[2], c, l, 0.86, ge, 1); if (glied) { K.hefte.push([v, heft[0], heft[1], heft[2]]); hefte.set(v, heft); } return v; }, (a, b, c) => { const s = K.s, la = s[a * 4] % 64, lb = s[b * 4] % 64, lc = s[c * 4] % 64; if (la !== lb || lb !== lc) { const L = la === lb || la === lc ? la : lb; [a, b, c] = [a, b, c].map((v) => (s[v * 4] % 64 === L ? v : doppelt(v, L))); } K.i.push(a, b, c); }); K.dreht = 64 * this.glied;
+  }
+  /** Federn, Haare, Blätter: was mitten in der Haut für sich bleiben soll */
+  lose(f) { const H = this.H; this.H = null; f(); this.H = H; }
+  /** Ohren, Finger, Mähnen: verschmelzen nur am Ansatz */
+  hart(f) { const h = this.hart_; this.hart_ = true; f(); this.hart_ = h; }
   /** Alles in f gehört zu einem Glied mit dieser Mitte: Fuß und Kralle drehen mit dem Bein */
   an(x, y, z, f) { const a = this.heft; this.heft = auf(this.T, x, y, z); f(); this.heft = a; }
   mit(T, f) { const a = this.T; this.T = T; f(); this.T = a; }
   /** Beginnt ein Stück; es fliegt beim Bauen als Ganzes heran */
   _neu(x = 0, y = 0, z = 0) { const q = this.heft || auf(this.T, x, y, z); if (this.hz !== null) q[2] = this.hz; this.K.dreht = 64 * this.glied; this.K.neu(q[0], q[1], q[2], this.zeit); }
-  _e(x, y, z, a, b, c, f, l, g = 0, ku = 0.5, kv = 0.5) { const P = auf(this.T, x, y, z), { R } = this.T, n = Math.hypot(a, b, c) || 1; if (this.rund && !g && l !== FL.tuch && l !== FL.segel && l !== FL.glut) g = 0.86; a /= n; b /= n; c /= n; return this.K.ecke(P[0], P[1], P[2], R[0] * a + R[1] * b + R[2] * c, R[3] * a + R[4] * b + R[5] * c, R[6] * a + R[7] * b + R[8] * c, f, l, g, ku, kv); }
+  _e(x, y, z, a, b, c, f, l, g = 0, ku = 0.5, kv = 0.5) { const P = auf(this.T, x, y, z), { R } = this.T, n = Math.hypot(a, b, c) || 1; if (this.rund && !g && l !== FL.tuch && l !== FL.segel && l !== FL.glut) { g = 0.86; ku = kv = 1; } a /= n; b /= n; c /= n; return this.K.ecke(P[0], P[1], P[2], R[0] * a + R[1] * b + R[2] * c, R[3] * a + R[4] * b + R[5] * c, R[6] * a + R[7] * b + R[8] * c, f, l, g, ku, kv); }
   _n(r) { return Math.round(klemm(7 + 5.5 * Math.sqrt(r * this.T.s), 6, 26) * (this.fein < 0.25 ? 0.36 : this.fein < 0.5 ? 0.6 : 1)); }
 
   /** Quader mit Verjüngung nach oben */
@@ -57,9 +79,10 @@ export class Former {
    */
   leib_(W, R, f, l, { g = 0, bauch = null, f2 = null, muster = null, n = 0 } = {}) {
     const k = this.fein < 0.25 ? 1 : this.fein < 0.5 ? 2 : 4, C = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t), P = [], Q = []; for (let i = 0; i < W.length - 1; i++) { const [a, b, c, d] = [Math.max(0, i - 1), i, i + 1, Math.min(W.length - 1, i + 2)]; for (let j = 0; j < k; j++) { const t = j / k; P.push([0, 1, 2].map((q) => C(W[a][q], W[b][q], W[c][q], W[d][q], t))); Q.push([0, 1].map((q) => Math.max(1e-3, C(R[a][q], R[b][q], R[c][q], R[d][q], t)))); } } P.push(W[W.length - 1]); Q.push(R[R.length - 1]);
-    const N = P.length, M = (this.fein < 0.25 ? 0 : n) || Math.max(this.fein < 0.25 ? 4 : 7, this._n(Math.max(...R.map((q) => Math.max(...q)))) + (muster ? 6 : 1)), m = P[N >> 1], e = this.K.p.length / 3; this._neu(...m); const v0 = P[1].map((x, q) => x - P[0][q]), quer = Math.abs(v0[0]) > 0.8 * Math.hypot(...v0); let X = quer ? [0, 0, -Math.sign(v0[0])] : [1, 0, 0]; for (let i = 0; i < N; i++) {
-      const p = P[i], a = P[Math.max(0, i - 1)], b = P[Math.min(N - 1, i + 1)], v = b.map((x, q) => x - a[q]), L = Math.hypot(...v) || 1e-6, u = v.map((x) => x / L), q = X[0] * u[0] + X[1] * u[1] + X[2] * u[2]; let x = X.map((w, j) => w - q * u[j]); const z = Math.hypot(...x); x = z > 0.05 ? x.map((w) => w / z) : quer ? [0, 0, -1] : [1, 0, 0]; const y = [u[1] * x[2] - u[2] * x[1], u[2] * x[0] - u[0] * x[2], u[0] * x[1] - u[1] * x[0]], [rx, ry] = Q[i], A = Q[Math.max(0, i - 1)], B = Q[Math.min(N - 1, i + 1)], st = -((B[0] + B[1] - A[0] - A[1]) / 2) / L;
+    const N = P.length, M = (this.fein < 0.25 ? 0 : n) || Math.max(this.fein < 0.25 ? 4 : 7, this._n(Math.max(...R.map((q) => Math.max(...q)))) + (muster ? 6 : 1)), m = P[N >> 1], e = this.K.p.length / 3, H = this._haut(l); if (!H) this._neu(...m); const v0 = P[1].map((x, q) => x - P[0][q]), quer = Math.abs(v0[0]) > 0.8 * Math.hypot(...v0), XA = []; let X = quer ? [0, 0, -Math.sign(v0[0])] : [1, 0, 0]; for (let i = 0; i < N; i++) {
+      const p = P[i], a = P[Math.max(0, i - 1)], b = P[Math.min(N - 1, i + 1)], v = b.map((x, q) => x - a[q]), L = Math.hypot(...v) || 1e-6, u = v.map((x) => x / L), q = X[0] * u[0] + X[1] * u[1] + X[2] * u[2]; let x = X.map((w, j) => w - q * u[j]); const z = Math.hypot(...x); x = z > 0.05 ? x.map((w) => w / z) : quer ? [0, 0, -1] : [1, 0, 0]; if (H) { XA.push(x); continue; } const y = [u[1] * x[2] - u[2] * x[1], u[2] * x[0] - u[0] * x[2], u[0] * x[1] - u[1] * x[0]], [rx, ry] = Q[i], A = Q[Math.max(0, i - 1)], B = Q[Math.min(N - 1, i + 1)], st = -((B[0] + B[1] - A[0] - A[1]) / 2) / L;
       for (let j = 0; j <= M; j++) { const w = (j / M) * 2 * PI, c = Math.cos(w), s = Math.sin(w), nn = [0, 1, 2].map((h) => (x[h] * c) / rx + (y[h] * s) / ry), nl = Math.hypot(...nn) || 1; let F = f; if (bauch) { const h = klemm((-s - 0.25) * 2.2, 0, 1); if (h) F = f.map((o, h2) => o + (bauch[h2] - o) * h); } if (muster && f2) { const h = klemm(muster(i / (N - 1), w / (2 * PI)), 0, 1); if (h) F = F.map((o, h2) => o + (f2[h2] - o) * h); } this._e(p[0] + x[0] * c * rx + y[0] * s * ry, p[1] + x[1] * c * rx + y[1] * s * ry, p[2] + x[2] * c * rx + y[2] * s * ry, nn[0] / nl + u[0] * st, nn[1] / nl + u[1] * st, nn[2] / nl + u[2] * st, F, l, g); } }
+    if (H) { const F = (t, w) => { let c = f; if (bauch) { const h = klemm((-Math.sin(w * 2 * PI) - 0.25) * 2.2, 0, 1); if (h) c = f.map((o, i) => o + (bauch[i] - o) * h); } if (muster && f2) { const h = klemm(muster(t, w < 0 ? w + 1 : w), 0, 1); if (h) c = c.map((o, i) => o + (f2[i] - o) * h); } return c; }; H.kette(P.map((p) => auf(this.T, ...p)), Q.map((q) => [q[0] * this.T.s, q[1] * this.T.s]), XA.map((x) => this._dreh(x)), { l, farbe: F, ...this._sitz(m), hart: this.hart_ }); return; }
     for (let i = 0; i < N - 1; i++) for (let j = 0; j < M; j++) { const a = e + i * (M + 1) + j, b = a + M + 1; this.K.i.push(a, a + 1, b, a + 1, b + 1, b); }
     for (const [i, s] of [[0, -1], [N - 1, 1]]) { const p = P[i], q = P[i ? i - 1 : 1], d = p.map((x, h) => x - q[h]), a = this.K.p.length / 3, o = e + i * (M + 1); this._e(...p, ...d, f, l, g); for (let j = 0; j < M; j++) this.K.i.push(a, s > 0 ? o + j : o + j + 1, s > 0 ? o + j + 1 : o + j); }
   }
@@ -68,6 +91,7 @@ export class Former {
 
   /** Kugel, Ei, Linse; von, bis: Ausschnitt von oben (0) nach unten (1) */
   kugel_(rx, ry, rz, f, l, { von = 0, bis = 1, g = 0, wild = 0, rund = 0 } = {}) {
+    if (this._haut(l) && von === 0 && bis === 1) { const F = this.K.ton(f, 0.02); this.H.ei(this.T.p.slice(), this.T.R, [rx * this.T.s, ry * this.T.s, rz * this.T.s], { l, farbe: () => F, ...this._sitz([0, 0, 0]), hart: this.hart_ }); return; }
     this._neu(); const r = Math.max(rx, ry, rz), n = rund || this._n(r) + 3, m = Math.max(3, Math.round(n * 0.55 * (bis - von) + 1)), e = this.K.p.length / 3, w = wild ? (a, b) => 1 + wild * (Math.sin(a * 3 + this.T.p[0] * 1.7) * Math.sin(b * 4 + this.T.p[2]) + 0.6 * Math.sin(a * 7 + b * 5 + this.T.p[1])) : () => 1;
     for (let j = 0; j <= m; j++) { const b = (von + ((bis - von) * j) / m) * PI, sb = Math.sin(b), cb = Math.cos(b); for (let i = 0; i <= n; i++) { const a = (i / n) * 2 * PI, q = w(a % (2 * PI), b), sa = Math.sin(a), ca = Math.cos(a); this._e(sa * sb * rx * q, cb * ry * q, ca * sb * rz * q, (sa * sb) / rx, cb / ry, (ca * sb) / rz, f, l, g); } }
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = e + j * (n + 1) + i, b = a + n + 1; if (j || von > 0) this.K.i.push(a, b, a + 1); if (j < m - 1 || bis < 1) this.K.i.push(a + 1, b, b + 1); }
@@ -84,6 +108,7 @@ export class Former {
   /** Röhre entlang eines Wegs, vorn r0, hinten r1 dick; bauch: Verdickung in der Mitte. weich: Weg als Kurve */
   rohr_(W, r0, r1, f, l, { g = 0, bauch = 0, weich = true, zu = true } = {}) {
     if (W.length < 2) return; let L = W; if (weich && W.length > 2) { L = []; const n = this.fein < 0.5 ? 2 : 4; for (let i = 0; i < W.length - 1; i++) { const a = W[Math.max(0, i - 1)], b = W[i], c = W[i + 1], d = W[Math.min(W.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t; L.push([0, 1, 2].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t2 + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t3))); } } L.push(W[W.length - 1]); }
+    if (this._haut(l)) { const n = L.length, XA = []; let B0 = [1, 0, 0]; for (let i = 0; i < n; i++) { const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], v = b.map((x, q) => x - a[q]), D = nach(v), u = [D[1], D[4], D[7]], k = B0[0] * u[0] + B0[1] * u[1] + B0[2] * u[2]; let q = B0.map((x, j) => x - k * u[j]); const w = Math.hypot(...q); q = w > 0.05 ? q.map((x) => x / w) : [D[0], D[3], D[6]]; XA.push(this._dreh(q)); B0 = q; } this.H.kette(L.map((p) => auf(this.T, ...p)), L.map((_, i) => { const t = i / (n - 1), q = (r0 + (r1 - r0) * t + bauch * Math.sin(t * PI)) * this.T.s; return [q, q]; }), XA, { l, farbe: () => f, ...this._sitz(L[n >> 1]), hart: this.hart_ }); return; }
     const m = L[L.length >> 1]; this._neu(...m); const N = L.length, M = Math.max(5, Math.round(this._n(Math.max(r0, r1)) * 0.75)), e = this.K.p.length / 3; let B = null; for (let i = 0; i < N; i++) { const p = L[i], a = L[Math.max(0, i - 1)], b = L[Math.min(N - 1, i + 1)], v = b.map((x, q) => x - a[q]), t = i / (N - 1), r = r0 + (r1 - r0) * t + bauch * Math.sin(t * PI), D = nach(v); let ax = [D[0], D[3], D[6]]; const u = [D[1], D[4], D[7]]; if (B) { const k = B[0] * u[0] + B[1] * u[1] + B[2] * u[2]; let q = B.map((x, j) => x - k * u[j]); const w = Math.hypot(...q); if (w > 1e-3) ax = q.map((x) => x / w); } B = ax; const bx = [u[1] * ax[2] - u[2] * ax[1], u[2] * ax[0] - u[0] * ax[2], u[0] * ax[1] - u[1] * ax[0]]; for (let j = 0; j <= M; j++) { const w = (j / M) * 2 * PI, c = Math.cos(w), s = Math.sin(w), n = [0, 1, 2].map((q) => ax[q] * c + bx[q] * s); this._e(p[0] + n[0] * r, p[1] + n[1] * r, p[2] + n[2] * r, ...n, f, l, g); } }
     for (let i = 0; i < N - 1; i++) for (let j = 0; j < M; j++) { const a = e + i * (M + 1) + j, b = a + M + 1; this.K.i.push(a, a + 1, b, a + 1, b + 1, b); }
     if (zu) for (const [i, s] of [[0, -1], [N - 1, 1]]) { const p = L[i], q = L[i ? i - 1 : 1], n = p.map((x, k) => x - q[k]), a = this.K.p.length / 3, o = e + i * (M + 1); this._e(...p, ...n, f, l, g); for (let j = 0; j < M; j++) this.K.i.push(a, s > 0 ? o + j : o + j + 1, s > 0 ? o + j + 1 : o + j); }

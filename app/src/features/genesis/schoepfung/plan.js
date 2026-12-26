@@ -14,7 +14,7 @@ import { REZEPTE } from './wissen.js';
 
 const PI = Math.PI, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), zahl = (x, d = 0, a = -200, b = 200) => { const v = Number(x); return Number.isFinite(v) ? klemm(v, a, b) : d; };
 export class Stift extends Former {
-  constructor(C) { super(C.K, C.r, C.K.fein); this.C = C; this.g = C.g; this.fern = C.K.fein < 0.5; this._s = new Map(); this.hart = 0; this.frei = false; this.nr = 0; this.grenze = 0.32; }
+  constructor(C) { super(C.K, C.r, C.K.fein); this.C = C; this.g = C.g; this.fern = C.K.fein < 0.5; this._s = new Map(); this.stoesse = 0; this.frei = false; this.nr = 0; this.grenze = 0.32; }
   z(a, b) { return a + (b - a) * this.rnd(); }
   /** 'holz' · 'farbe:rot' · 'tuch:#a03020' · '*farbe:rot' (Stern: diese Farbe darf der Wunsch ändern). @returns [Farbe, Oberfläche, Leuchten] */
   st(x) {
@@ -69,7 +69,7 @@ export class Stift extends Former {
 
   /** Woran man sich stößt: Kästen als dicke Wände, Rundes als Pfosten; Kleines, Hohes und Bewegtes nicht */
   _stoss(w, h, t, r, o) {
-    if (o.frei || this.frei || this.glied || this.hart > 150 || this.C.lebt) return; const { R, s, p } = this.T; if (R[4] < 0.97) return; w *= s; h *= s; t *= s; r *= s; const y0 = p[1], y1 = y0 + h; if (y0 > 40 || y1 < 0.3 || Math.max(w, t, r * 2) < 0.3) return; const K = this.K; this.hart++;
+    if (o.frei || this.frei || this.glied || this.stoesse > 150 || this.C.lebt) return; const { R, s, p } = this.T; if (R[4] < 0.97) return; w *= s; h *= s; t *= s; r *= s; const y0 = p[1], y1 = y0 + h; if (y0 > 40 || y1 < 0.3 || Math.max(w, t, r * 2) < 0.3) return; const K = this.K; this.stoesse++;
     if (r) { K.klotz(p[0], p[2], r, y0, y1); return; } const c = R[0], q = -R[6]; if (t > w) K.wand(p[0] - q * t * 0.5, p[2] - c * t * 0.5, p[0] + q * t * 0.5, p[2] + c * t * 0.5, y0, y1, w, [], true); else K.wand(p[0] - c * w * 0.5, p[2] + q * w * 0.5, p[0] + c * w * 0.5, p[2] - q * w * 0.5, y0, y1, t, [], true);
   }
 }

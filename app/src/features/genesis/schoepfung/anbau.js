@@ -33,4 +33,4 @@ const BAU = {
   moos(S, M, { stellen }) { stellen(S.fern ? 16 : 40, (p, n) => n[1] > 0.12).forEach((q, i) => { const r = klemm(M.R * (0.09 + 0.07 * S.rnd()), 0.04, 1.4); S.k(...q.p, [r * 1.3, r * 0.6, r * 1.3], 'laub:#2f5a18', { wild: 0.08, frei: 1 }); if (i % 4 === 0) { const h = r * 2.6; S.r([q.p, [q.p[0] + q.n[0] * r, q.p[1] - h * 0.4, q.p[2] + q.n[2] * r], [q.p[0] + q.n[0] * r * 1.1, q.p[1] - h, q.p[2] + q.n[2] * r * 1.1]], r * 0.1, r * 0.04, 'laub:#3a6a1c'); } if (i % 7 === 3) S.k(q.p[0], q.p[1] + r * 0.6, q.p[2], r * 0.3, 'tuch:#d8506a'); }); },
 };
 /** Baut an, was der Gedanke verlangt */
-export function anbauen(S, M, L, o) { S.ab(3); const alt = S.frei; S.frei = true; for (const t of L) BAU[t]?.(S, M, o); S.frei = alt; }
+export function anbauen(S, M, L, o) { S.ab(3); const alt = S.frei; S.frei = true; for (const t of L) if (['beine', 'tentakel', 'schwanz', 'spinnenbeine'].includes(t)) S.fleisch({ weich: 0.5, ziel: 5200 }, () => BAU[t](S, M, o)); else BAU[t]?.(S, M, o); S.frei = alt; }

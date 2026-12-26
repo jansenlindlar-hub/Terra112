@@ -21,22 +21,22 @@ export const NLAMPEN = 6;
 const OBEN = ['fels', 'fels2', 'wurzel', 'erde', 'putz', 'dielen', 'bretter', 'holz', 'marmor', 'stoff', 'eisen'];
 
 const ATTR = /* glsl */ `
-attribute vec4 aC, aS, aB; uniform float uBau, uFl; uniform vec4 uGl[6]; varying vec3 vC, vT, vP; varying vec4 vS; varying vec3 vU;
+attribute vec4 aC, aS, aB; uniform float uBau, uFl; uniform vec4 uGl[6]; varying vec3 vC, vT, vP; varying vec4 vS; varying vec3 vU; varying float vAo;
 float bh(vec3 p) { p = fract(p * 0.1031 + 0.071); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 vec3 um3(vec3 q, vec3 a, float w) { float c = cos(w), s = sin(w); return q * c + cross(a, q) * s + a * dot(a, q) * (1.0 - c); }
 /** Wo ist dieses Stück gerade? Es steigt neben der Baustelle aus dem Boden, fliegt in einem Bogen heran und setzt sich */
 vec3 bauOrt(vec3 p, inout vec3 n, float uhr) {
-  float gl = floor(aS.x / 64.0 + 0.001), L = aS.x - 64.0 * gl; vP = p; vec3 z = aB.xyz; vec3 up = abs(n.y) > 0.95 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0), T = normalize(cross(up, n)), B = cross(n, T), d = p - z; vU = vec3(dot(d, T) + bh(z) * 9.0, dot(d, B) + bh(z.zxy + 3.0) * 9.0, 0.0); vT = T; vC = aC.rgb * aC.rgb; vS = vec4(L, aS.yzw / 255.0); if (L < 15.5 && vS.y > 0.92) { vU.x = vS.z * 6.28318 * length(d.xz) + bh(z) * 9.0; vS.z = 0.5; }
+  float gl = floor(aS.x / 64.0 + 0.001), L = aS.x - 64.0 * gl, ge = aS.y > 214.0 && aS.y < 224.0 ? aS.z / 255.0 : 1.0; vP = p; vAo = aC.a; vec3 z = aB.xyz; vec3 up = abs(n.y) > 0.95 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0), T = normalize(cross(up, n)), B = cross(n, T), d = p - z; vU = vec3(dot(d, T) + bh(z) * 9.0, dot(d, B) + bh(z.zxy + 3.0) * 9.0, 0.0); vT = T; vC = aC.rgb * aC.rgb; vS = vec4(L, aS.yzw / 255.0); if (L < 15.5 && vS.y > 0.92) { vU.x = vS.z * 6.28318 * length(d.xz) + bh(z) * 9.0; vS.z = 0.5; }
   if ((L > 22.5 && L < 23.5) || (L > 32.5 && L < 33.5)) { float k = vS.y; p += n * (sin(uhr * 2.6 + k * 5.0 + z.x) * 0.16 + sin(uhr * 4.3 + k * 9.0) * 0.05) * k; p.y += sin(uhr * 1.7 + k * 3.0 + z.z) * 0.07 * k; }
   else if (vS.x > 23.5 && vS.x < 24.5) { float k = clamp((p.y - z.y + 0.5) * 0.25, 0.0, 1.2); p.xz += vec2(sin(uhr * 1.2 + z.x * 0.7 + p.y * 0.6), cos(uhr * 1.05 + z.z * 0.6)) * 0.055 * k * k; }
   // Bewegte Glieder. Mitte und Art, dann Achse (Länge: Ausschlag) und Tempo: 0 dreht, 1 schwingt, 2 schwebt, 3 läuft (jedes Bein um
   // seine eigene Hüfte, über Kreuz), 4 flattert (beide Flügel, die Spitzen kommen später), 5 und 6 Wellen durch Leib und Schwanz, 7 rollt (jedes Rad um seine Achse)
   if (gl > 0.5) { int i = int(gl + 0.5) * 2 - 2; vec4 G = uGl[i], H = uGl[i + 1]; float am = length(H.xyz), w = uhr * H.w; vec3 a = am > 1e-4 ? H.xyz / am : vec3(0.0, 1.0, 0.0), c = G.xyz;
-    if (G.w > 4.5 && G.w < 6.5) { float l = max(0.0, dot(p - vec3(0.0, G.y, G.z), a)), q = am * l * sin(w - l * G.x); if (G.w > 5.5) p.y += q; else p.x += q; }
-    else if (G.w > 1.5 && G.w < 2.5) p += H.xyz * sin(w);
+    if (G.w > 4.5 && G.w < 6.5) { float l = max(0.0, dot(p - vec3(0.0, G.y, G.z), a)), q = ge * am * l * sin(w - l * G.x); if (G.w > 5.5) p.y += q; else p.x += q; }
+    else if (G.w > 1.5 && G.w < 2.5) p += ge * H.xyz * sin(w);
     else { if (G.w > 6.5) { c = z; a = vec3(1.0, 0.0, 0.0); w += G.x; } else if (G.w > 3.5) { float s = z.x < 0.0 ? -1.0 : 1.0; c = vec3(s * G.x, G.y, p.z); a = vec3(0.0, 0.0, 1.0); w = s * am * sin(w - max(0.0, abs(p.x) - abs(G.x)) * G.z); }
       else if (G.w > 2.5) { c = vec3(z.x, G.y, z.z); a = vec3(1.0, 0.0, 0.0); w = am * sin(w + G.x + (((z.x > 0.0) == (z.z > -0.02)) == (H.y >= 0.0) ? 0.0 : 3.14159)); }
-      else if (G.w > 0.5) w = am * sin(w); p = c + um3(p - c, a, w); n = um3(n, a, w); vT = um3(vT, a, w); } }
+      else if (G.w > 0.5) w = am * sin(w); w *= ge; p = c + um3(p - c, a, w); n = um3(n, a, w); vT = um3(vT, a, w); } }
   if (aB.w >= 0.0 && uBau < 5.0) { float k = clamp((uBau - aB.w) / uFl, 0.0, 1.0); vU.z = step(0.9999, k) * exp(-(uBau - aB.w - uFl) / uFl * 0.9);
     if (k < 1.0) { float e = 1.0 - pow(1.0 - k, 2.6), h1 = bh(z + 1.7), h2 = bh(z.yzx + 5.1), a = (1.0 - e) * (1.5 + 3.0 * h1); vec3 ax = normalize(vec3(h1 - 0.5, h2 - 0.3, bh(z.zyx) - 0.5) + 1e-4), q = p - z; q = q * cos(a) + cross(ax, q) * sin(a) + ax * dot(ax, q) * (1.0 - cos(a)); vec2 r = normalize(z.xz + vec2(h1 - 0.5, h2 - 0.5) * 6.0 + 1e-3) * (length(z.xz) + 2.0 + 5.0 * h2); vec3 s = vec3(r.x, -0.8, r.y); p = mix(s, z, e) + q * smoothstep(0.0, 0.12, k) + vec3(0.0, sin(k * 3.14159) * (1.2 + 2.2 * h1), 0.0); vU.z = 1.0; } }
   return p;
@@ -52,7 +52,7 @@ void werk(vec3 w, vec3 N, vec3 V, vec3 T, float dist, float uhr, out vec3 al, ou
   float L = floor(vS.x + 0.5), g = vS.y; T = normalize(T - N * dot(T, N)); vec3 B = cross(N, T); al = vC; ao = 1.0; ra = 0.85; me = 0.0; n = N; em = vec3(0.0);
   vec3 wo = vP * uMass; vec2 K = vS.zw, u = vU.xy;
   // Kugeln, Röhren, Leiber haben keine Seiten: Die Oberfläche kommt aus der Richtung, in die der Punkt am ehesten zeigt
-  if (g > 0.8 && g < 0.92) { vec3 a = abs(uInv * N), t1 = vec3(1.0, 0.0, 0.0), b1 = vec3(0.0, 1.0, 0.0); if (a.y > max(a.x, a.z)) { u = vP.xz; b1 = vec3(0.0, 0.0, 1.0); } else if (a.x > a.z) { u = vP.zy; t1 = vec3(0.0, 0.0, 1.0); } else u = vP.xy; T = t1 * uInv; T = normalize(T - N * dot(T, N)); B = b1 * uInv; B = normalize(B - N * dot(B, N)); }
+  if (g > 0.8 && g < 0.92) { K = vec2(0.5); vec3 a = abs(uInv * N), t1 = vec3(1.0, 0.0, 0.0), b1 = vec3(0.0, 1.0, 0.0); if (a.y > max(a.x, a.z)) { u = vP.xz; b1 = vec3(0.0, 0.0, 1.0); } else if (a.x > a.z) { u = vP.zy; t1 = vec3(0.0, 0.0, 1.0); } else u = vP.xy; T = t1 * uInv; T = normalize(T - N * dot(T, N)); B = b1 * uInv; B = normalize(B - N * dot(B, N)); }
   vec2 dx = dFdx(u), dy = dFdy(u); float px = max(length(dx), length(dy)), gross = wn(w * 0.31), mittel = wn(w * 1.9);
   if (L < 15.5 || (L > 22.5 && L < 23.5)) { // eingescannte Oberfläche
     float lg = L > 20.0 ? 12.0 : L, wt = uWeit[int(lg)]; vec2 t = u / wt; if (lg > 6.5 && lg < 9.5) t = t.yx; vec4 A = textureGrad(tFa, vec3(t, LN(lg)), dx / wt, dy / wt), F = textureGrad(tFo, vec3(t, LN(lg)), dx / wt, dy / wt); vec3 c = A.rgb * A.rgb; vec3 rel = c / max(uMitt[int(lg)], vec3(0.004)); float le = dot(rel, vec3(0.3333)); al = vC * mix(vec3(le), rel, 0.4); al *= 0.92 + 0.16 * gross; ao = mix(1.0, A.a, 0.9); ra = clamp(F.b, 0.25, 1.0); vec2 nei = F.xy * 2.0 - 1.0; if (lg > 6.5 && lg < 9.5) nei = nei.yx; float st = 1.25 * smoothstep(60.0, 8.0, dist);
@@ -92,7 +92,7 @@ void werk(vec3 w, vec3 N, vec3 V, vec3 T, float dist, float uhr, out vec3 al, ou
     float a = abs(wn(wo * vec3(2.6, 5.0, 2.6) + 0.8 * wn(wo * 1.3)) - 0.5), b = abs(wn(wo * 7.0 + 3.0) - 0.5), ad = smoothstep(0.05, 0.0, a) + 0.5 * smoothstep(0.045, 0.0, b); al = vC * (0.78 + 0.4 * wn(wo * 1.1)) * (1.0 - 0.45 * ad); em = vC * vec3(1.25, 0.8, 0.6) * (0.075 + 0.05 * (1.0 - ad)); ra = 0.55; n = normalize(N + 0.22 * (vec3(a, b, wn(wo * 5.0)) - 0.25)); }
   else { // Lava: dunkle Schollen auf Glut, die langsam wandert
     vec3 q = vP * 0.8 + vec3(0.0, uhr * 0.07, 0.0); q += 0.5 * vec3(wn(q * 1.7), wn(q * 1.7 + 4.0), wn(q * 1.7 + 8.0)); float a = abs(wn(q * 1.4) - 0.5), b = abs(wn(q * 3.6 + 2.0) - 0.5), gl = smoothstep(0.13, 0.0, a) + 0.45 * smoothstep(0.07, 0.0, b); al = vec3(0.022, 0.018, 0.017) * (0.6 + 0.9 * mittel); em = mix(vC * vec3(1.0, 0.45, 0.2) * 0.12, vC * vec3(2.6, 1.7, 1.0), clamp(gl, 0.0, 1.0)) * (0.8 + 0.2 * sin(uhr * 1.3 + vP.x)); ra = 0.8; }
-  em += vec3(1.0, 0.62, 0.26) * vU.z * 0.55 * (0.5 + 0.5 * mittel) * vC;
+  ao *= mix(0.36, 1.0, vAo); em += vec3(1.0, 0.62, 0.26) * vU.z * 0.55 * (0.5 + 0.5 * mittel) * vC;
 }
 `;
 
@@ -118,17 +118,17 @@ function mittel16(V, namen) { const o = v3(16); for (let i = 0; i < 16; i++) o[i
 /** Der Stoff für die Oberwelt: gleiches Licht, gleicher Dunst wie alles andere dort, nachts dazu die Fackeln des Bauwerks */
 export function obenStoff(V) {
   const gem = { tFa: { value: V.farbe }, tFo: { value: V.form }, uMitt: { value: mittel16(V, OBEN) }, uWeit: { value: WEITE.slice() }, uMoos: { value: 0.5 }, uGlut: { value: 0 }, uUhrB: { value: 0 }, uLa: { value: v4(NLAMPEN) }, uLf: { value: v3(NLAMPEN) } };
-  const mach = (U, side) => patchMaterial(base({ side, roughness: 0.85 }), { key: `gen-bau-${side === THREE.DoubleSide ? 2 : 1}`, uniforms: U, vertexPars: ATTR + 'uniform float uUhrB;\n', vertexBegin: 'vec3 nB = normalize(normal), transformed = bauOrt(position, nB, uUhrB);\nvT = mat3(modelMatrix) * vT; objectNormal = nB;\n#ifndef FLAT_SHADED\nvNormal = normalize(normalMatrix * nB);\n#endif\n', fragmentPars: `precision highp sampler2DArray;\n${LNO}uniform sampler2DArray tFa, tFo; uniform float uFuss, uUhrB; uniform vec4 uLa[${NLAMPEN}]; uniform vec3 uLf[${NLAMPEN}]; varying vec3 vC, vT, vU, vP; varying vec4 vS;\n${WERK}`,
+  const mach = (U, side) => patchMaterial(base({ side, roughness: 0.85 }), { key: `gen-bau-${side === THREE.DoubleSide ? 2 : 1}`, uniforms: U, vertexPars: ATTR + 'uniform float uUhrB;\n', vertexBegin: 'vec3 nB = normalize(normal), transformed = bauOrt(position, nB, uUhrB);\nvT = mat3(modelMatrix) * vT; objectNormal = nB;\n#ifndef FLAT_SHADED\nvNormal = normalize(normalMatrix * nB);\n#endif\n', fragmentPars: `precision highp sampler2DArray;\n${LNO}uniform sampler2DArray tFa, tFo; uniform float uFuss, uUhrB; uniform vec4 uLa[${NLAMPEN}]; uniform vec3 uLf[${NLAMPEN}]; varying vec3 vC, vT, vU, vP; varying vec4 vS; varying float vAo;\n${WERK}`,
     fragmentColor: /* glsl */ `{ vec3 bN = normalize(vTerraN), bV = cameraPosition - vTerraWPos, al, n, em; float dist = length(bV), ao, ra, me; bV /= dist;${side === THREE.DoubleSide ? ' if (!gl_FrontFacing) bN = -bN;' : ''} werk(vTerraWPos, bN, bV, vT, dist, uUhrB, al, ao, ra, me, n, em);
   for (int i = 0; i < ${NLAMPEN}; i++) { vec4 q = uLa[i]; if (q.w <= 0.0) continue; vec3 l = q.xyz - vTerraWPos; float d = length(l); if (d < q.w) em += al * uLf[i] * max(0.0, dot(n, l / d) * 0.85 + 0.15) * pow(1.0 - d / q.w, 1.6) / (0.7 + d * d * 0.09); }
-  diffuseColor.rgb = al * ao; tRough = ra; tMetal = me; tNormalW = n - bN; totalEmissiveRadiance += em; }\n` });
+  diffuseColor.rgb = al * ao; tSkyVis = vAo; tRough = ra; tMetal = me; tNormalW = n - bN; totalEmissiveRadiance += em; }\n` });
   return { gem, bau(W) { const U = eigen(gem, W); return { U, stein: mach(U, THREE.FrontSide), tuch: mach(U, THREE.DoubleSide) }; } };
 }
 
 /** Der Stoff für die Tiefe: dieselben Steine im Licht der Unterwelt. L: gemeinsame Lichtwerte (unten/licht.js) */
 export function untenStoff(L, stufe) {
   const gem = { ...L, uMitt: { value: v3(16) }, uWeit: { value: WEITE.slice() }, uMoos: { value: 0.35 }, uGlut: { value: 1 } }; [[0.1, 0.095, 0.085], [0.13, 0.11, 0.09], [0.09, 0.07, 0.05], [0.07, 0.05, 0.035], [0.12, 0.11, 0.1], [0.16, 0.08, 0.055], [0.3, 0.28, 0.25], [0.12, 0.075, 0.045], [0.1, 0.075, 0.055], [0.12, 0.07, 0.04], [0.3, 0.3, 0.28], [0.4, 0.38, 0.36], [0.12, 0.1, 0.1], [0.09, 0.085, 0.08], [0.14, 0.07, 0.04], [0.2, 0.17, 0.12]].forEach((m, i) => gem.uMitt.value[i].set(...m));
-  const D = { SCHATTEN: stufe === 'high' ? 10 : 6, STRAHLEN: 6, NEBEL: '1.0' }, mach = (U, side) => new THREE.ShaderMaterial({ uniforms: U, side, defines: { ...D }, vertexShader: `${ATTR}uniform float uT; varying vec3 vW, vN; void main() { vec3 nB = normalize(normal), p = bauOrt(position, nB, uT); vT = mat3(modelMatrix) * vT; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * nB); gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `${LICHT}\n#define LN(L) (L)\nuniform float uFuss; varying vec3 vC, vT, vU, vP, vW, vN; varying vec4 vS;\n${WERK}\nvoid main() { vec3 G = normalize(vN), V = cameraPosition - vW, al, n, em; float dist = length(V), ao, ra, me; V /= dist; ${side === THREE.DoubleSide ? 'if (!gl_FrontFacing) G = -G; ' : ''}werk(vW, G, V, vT, dist, uT, al, ao, ra, me, n, em); al *= 0.72; gl_FragColor = vec4(beleuchte(al * ao, n, G, ra, mix(0.04, 0.6, me), ao, em, vW), 1.0); }` });
+  const D = { SCHATTEN: stufe === 'high' ? 10 : 6, STRAHLEN: 6, NEBEL: '1.0' }, mach = (U, side) => new THREE.ShaderMaterial({ uniforms: U, side, defines: { ...D }, vertexShader: `${ATTR}uniform float uT; varying vec3 vW, vN; void main() { vec3 nB = normalize(normal), p = bauOrt(position, nB, uT); vT = mat3(modelMatrix) * vT; vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * nB); gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `${LICHT}\n#define LN(L) (L)\nuniform float uFuss; varying vec3 vC, vT, vU, vP, vW, vN; varying float vAo; varying vec4 vS;\n${WERK}\nvoid main() { vec3 G = normalize(vN), V = cameraPosition - vW, al, n, em; float dist = length(V), ao, ra, me; V /= dist; ${side === THREE.DoubleSide ? 'if (!gl_FrontFacing) G = -G; ' : ''}werk(vW, G, V, vT, dist, uT, al, ao, ra, me, n, em); al *= 0.72; gl_FragColor = vec4(beleuchte(al * ao, n, G, ra, mix(0.04, 0.6, me), ao, em, vW), 1.0); }` });
   return { gem, bau(W) { const U = eigen(gem, W); return { U, stein: mach(U, THREE.FrontSide), tuch: mach(U, THREE.DoubleSide) }; } };
 }
 

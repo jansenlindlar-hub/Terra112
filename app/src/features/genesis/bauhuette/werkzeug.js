@@ -7,6 +7,8 @@
 //
 // Reine Daten, läuft im Rechenfaden. Einheiten in Metern, Mitte des Bauwerks bei (0, 0), Boden bei 0, Vorderseite nach +z.
 
+import { verdeckung } from '../schoepfung/haut.js';
+
 const PI = Math.PI, klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const zufall = (s) => { let x = (s | 0) || 1; return () => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 /** Oberflächen: unter 16 eingescannt (unten/lagen.js), darüber gerechnet (stoffe.js) */
@@ -122,6 +124,7 @@ export class Baukasten {
     const R = S.slice().sort((a, b) => a.k - b.k), m = Math.max(1, R.length - hart); R.forEach((s, i) => { s.t = i < hart ? -1 : (i - hart) / m; });
     // Im Takt gebaut (Auftakt): Die Stücke kommen in Schüben, links und rechts abwechselnd, von unten nach oben
     if (this.takt) { const n = this.takt, hm = Math.max(...S.map((s) => s.y)) * 0.8; for (const s of S) { let q = Math.min(n - 1, Math.floor(klemm(s.y / hm, 0, 0.999) * n)); if ((q & 1) !== (s.x > 0 ? 1 : 0) && Math.abs(s.x) > 0.8) q = q ? q - 1 : 1; s.t = s.y > hm ? (n - 1) / n : (q + 0.35 * zufall(s.h)()) / n; } R.sort((a, b) => a.t - b.t); } const b = new Float32Array(n * 4), von = new Int32Array(n); R.forEach((s, i) => { for (let v = s.v; v < s.e; v++) { b[v * 4] = s.x; b[v * 4 + 1] = s.y; b[v * 4 + 2] = s.z; b[v * 4 + 3] = s.t; von[v] = i; } });
+    if (this.hefte) for (const [v, x, y, z] of this.hefte) { b[v * 4] = x; b[v * 4 + 1] = y; b[v * 4 + 2] = z; }
     // Dreiecke einsortieren (Zählsortieren nach Stück); Tuch und Laub in eine zweite Liste, weil man sie von beiden Seiten sieht
     const I = this.i, N = R.length, Z = [new Uint32Array(N + 1), new Uint32Array(N + 1)], art = (v) => { const l = this.s[v * 4] % 64; return ZWEISEITIG.has(l) ? 1 : 0; }; for (let k = 0; k < I.length; k += 3) Z[art(I[k])][von[I[k]] + 1] += 3; for (const z of Z) for (let k = 1; k <= N; k++) z[k] += z[k - 1]; const A = Z.map((z) => new Uint32Array(z[N])), P = Z.map((z) => z.slice()); for (let k = 0; k < I.length; k += 3) { const a = art(I[k]), q = P[a][von[I[k]]]; A[a][q] = I[k]; A[a][q + 1] = I[k + 1]; A[a][q + 2] = I[k + 2]; P[a][von[I[k]]] += 3; }
     // Wie viele Dreiecke stehen bei welchem Fortschritt? 256 Stufen genügen
@@ -130,6 +133,7 @@ export class Baukasten {
     let r = 0, h = 0, lo = 0; for (let i = 0; i < n; i++) { r = Math.max(r, Math.hypot(this.p[i * 3], this.p[i * 3 + 2])); h = Math.max(h, this.p[i * 3 + 1]); lo = Math.min(lo, this.p[i * 3 + 1]); } const no = new Int8Array(n * 4), c = new Uint8Array(n * 4); for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) { no[i * 4 + a] = Math.round(klemm(this.n[i * 3 + a], -1, 1) * 127); c[i * 4 + a] = Math.round(Math.sqrt(klemm(this.c[i * 3 + a], 0, 1)) * 255); }
     // Ein Haar breit über den Rand: So greifen Nachbarsteine ineinander, und durch die Fugen blitzt kein Himmel
     const pp = Float32Array.from(this.p); if (!this.glatt) for (let v = 0; v < n; v++) { const x = pp[v * 3] - b[v * 4], y = pp[v * 3 + 1] - b[v * 4 + 1], z = pp[v * 3 + 2] - b[v * 4 + 2], l = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)); if (l < 1e-3 || l > 3) continue; for (const [a, d] of [[0, x], [1, y], [2, z]]) if (Math.abs(d) > 0.02) pp[v * 3 + a] += Math.sign(d) * 0.006; }
+    if (this.licht !== false) { const o = verdeckung(this.p, this.n, this.i, { fein: this.fein < 0.5 ? 26 : 46, strahlen: this.fein < 0.5 ? 9 : 14 }); for (let i = 0; i < n; i++) c[i * 4 + 3] = o[i]; } else for (let i = 0; i < n; i++) c[i * 4 + 3] = 255;
     return { p: pp, n: no, c, s: Uint8Array.from(this.s, (v, i) => (i & 3 ? Math.round(klemm(v, 0, 1) * 255) : v)), b, i: A[0], j: A[1], zi: zeit[0], zj: zeit[1], h: Int32Array.from(R, (s) => s.h), hart, fest: this.fest, lichter: this.lichter, punkte: this.punkte, stuecke: S.length, neu: S.length - hart, radius: r, hoehe: h, unter: lo };
   }
 }
