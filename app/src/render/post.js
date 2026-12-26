@@ -84,7 +84,7 @@ void main() {
 // uUv: Anteil des Tiefenpuffers, der in diesem Bild benutzt wird (die Auflösung ändert sich ohne Umbau)
 const SSAO = /* glsl */ `
 varying vec2 vUv;
-uniform sampler2D tDepth; uniform mat4 uProj; uniform mat4 uProjInv; uniform float uRadius; uniform vec2 uSize; uniform vec2 uUv; uniform float uFrame;
+uniform sampler2D tDepth; uniform mat4 uProj; uniform mat4 uProjInv; uniform float uRadius; uniform vec2 uSize; uniform vec2 uUv; uniform float uFrame, uSicht;          // uSicht: so weit sieht man [m]. Im Dunst und unter Wasser liegt über dem Fernen eigenes Licht, da gibt es keine dunklen Ecken mehr
 vec3 viewPos(vec2 uv) {
   float d = texture2D(tDepth, uv * uUv).x;
   vec4 p = uProjInv * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
@@ -118,7 +118,7 @@ void main() {
     occ += step(s.z + 0.06 + dist * 0.002, sz) * range;
   }
   float ao = 1.0 - occ / float(AO_N);
-  ao = mix(ao, 1.0, smoothstep(250.0, 700.0, dist));
+  ao = mix(ao, 1.0, smoothstep(0.36, 1.0, dist / uSicht));
   gl_FragColor = vec4(ao, dist, 0.0, 1.0);
 }`;
 
@@ -201,7 +201,9 @@ void main() {
             float m = 0.5 * (a + b); vec4 cm = uProj * vec4(o + r * m, 1.0); vec2 um = cm.xy / cm.w * 0.5 + 0.5;
             if (viewZ(depthAt(um)) > (o + r * m).z) { b = m; uv = um; } else a = m;
           }
-          hit = true; huv = uv; break;
+          // Flach gesehen liegt zwischen zwei Zeilen der Tiefe viel Wasser: Was nicht über den Spiegel ragt, ist er selbst
+          vec4 hw = uProjInv * vec4(uv * 2.0 - 1.0, 1.0, 1.0); vec3 hv = hw.xyz / hw.w; float hy = uCamPos.y + dot(vec3(uCamW[0].y, uCamW[1].y, uCamW[2].y), hv / -hv.z * -viewZ(depthAt(uv)));
+          if (hy > P.y + 0.03 + dist * 0.0025) { hit = true; huv = uv; break; }
         }
       }
       prev = s; s += len; len *= 1.32;
@@ -232,6 +234,7 @@ uniform vec2 uJit;       // Versatz des Rasters in Punkten
 uniform mat4 uProjInv, uCamW, uPrevVP;
 uniform vec3 uCamPos; uniform float uGroundY, uMaxN, uReset, uAO, uSSR;
 uniform vec4 uMover; uniform vec3 uMoverD;
+float Y[9];             // Helligkeit der neun Nachbarn
 vec3 enc(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
 vec3 dec(vec3 c) { return c / max(1.0 - max(c.r, max(c.g, c.b)), 2e-3); }
 float viewZ(float d) { return uProjInv[3].z / (uProjInv[2].w * (d * 2.0 - 1.0) + uProjInv[3].w); }
@@ -245,10 +248,20 @@ vec4 history(vec2 uv) {
   float w = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
   return s / w;
 }
+// Kanten von Dingen, die sich bewegen, haben kein Gedächtnis: Was gerade erst frei wurde, zeigt die Treppen des groben Rasters. Dort – und nur dort –
+// wird entlang der Kante gemittelt (nach Lottes, FXAA), bis das Gedächtnis übernimmt. c: Farbe hier, px: Ort im Raster, k: wie sehr
+vec3 kante(vec3 c, vec2 px, float k) {
+  float mi = min(Y[4], min(min(Y[1], Y[7]), min(Y[3], Y[5]))), ma = max(Y[4], max(max(Y[1], Y[7]), max(Y[3], Y[5]))); if (ma - mi < max(0.02, ma * 0.10)) return c;
+  vec2 d = vec2((Y[0] + Y[2]) - (Y[6] + Y[8]), (Y[0] + Y[6]) - (Y[2] + Y[8])); d *= 1.0 / (min(abs(d.x), abs(d.y)) + max((Y[0] + Y[2] + Y[6] + Y[8]) * 0.03, 0.008)); d = clamp(d, -5.0, 5.0);
+  vec2 g = 1.0 / vec2(textureSize(tScene, 0)), o = (px - uJit) * g, r1 = 0.5 * g, r2 = uIn * g - r1;
+  vec3 A = 0.5 * (enc(max(texture2D(tScene, clamp(o - d * g * 0.1667, r1, r2)).rgb, 0.0)) + enc(max(texture2D(tScene, clamp(o + d * g * 0.1667, r1, r2)).rgb, 0.0)));
+  vec3 B = 0.5 * A + 0.25 * (enc(max(texture2D(tScene, clamp(o - d * g * 0.5, r1, r2)).rgb, 0.0)) + enc(max(texture2D(tScene, clamp(o + d * g * 0.5, r1, r2)).rgb, 0.0))); float l = dot(B, vec3(0.299, 0.587, 0.114));
+  vec3 C = l < mi || l > ma ? A : B; return dot(C, vec3(1.0)) < 9.0 ? mix(c, C, k) : c;
+}
 void main() {
   vec2 px = vUv * uIn;
   ivec2 i0 = ivec2(floor(px - uJit)), hiI = ivec2(uIn) - 1;
-  vec3 sum = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(1e3), hi = vec3(0.0); float ws = 0.0, wm = 0.0, dmin = 1.0, mirS = 0.0, Y[9];
+  vec3 sum = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(1e3), hi = vec3(0.0); float ws = 0.0, wm = 0.0, dmin = 1.0, mirS = 0.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     ivec2 q = clamp(i0 + ivec2(x, y), ivec2(0), hiI);
     vec4 s = texelFetch(tScene, q, 0);
@@ -271,19 +284,7 @@ void main() {
   vec2 q = p.xy / p.w * 0.5 + 0.5;
   bool ok = uReset < 0.5 && p.w > 0.0 && q.x > 0.001 && q.x < 0.999 && q.y > 0.001 && q.y < 0.999;
   vec3 cur = sum / ws; m1 /= 9.0;
-  // Kanten von Dingen, die sich bewegen, haben kein Gedächtnis: Was gerade erst frei wurde, zeigt die Treppen des groben Rasters. Dort – und nur dort –
-  // wird entlang der Kante gemittelt (nach Lottes, FXAA), bis das Gedächtnis übernimmt
-  float jung = 1.0 - smoothstep(1.0, 4.0, ok ? texture2D(tHist, q).a : 0.0);
-  if (jung > 0.02) {
-    float mi = min(Y[4], min(min(Y[1], Y[7]), min(Y[3], Y[5]))), ma = max(Y[4], max(max(Y[1], Y[7]), max(Y[3], Y[5])));
-    if (ma - mi > max(0.02, ma * 0.10)) {
-      vec2 d = vec2((Y[0] + Y[2]) - (Y[6] + Y[8]), (Y[0] + Y[6]) - (Y[2] + Y[8])); d *= 1.0 / (min(abs(d.x), abs(d.y)) + max((Y[0] + Y[2] + Y[6] + Y[8]) * 0.03, 0.008)); d = clamp(d, -5.0, 5.0);
-      vec2 g = 1.0 / vec2(textureSize(tScene, 0)), o = (px - uJit) * g, r1 = 0.5 * g, r2 = uIn * g - r1;
-      vec3 A = 0.5 * (enc(max(texture2D(tScene, clamp(o - d * g * 0.1667, r1, r2)).rgb, 0.0)) + enc(max(texture2D(tScene, clamp(o + d * g * 0.1667, r1, r2)).rgb, 0.0)));
-      vec3 B = 0.5 * A + 0.25 * (enc(max(texture2D(tScene, clamp(o - d * g * 0.5, r1, r2)).rgb, 0.0)) + enc(max(texture2D(tScene, clamp(o + d * g * 0.5, r1, r2)).rgb, 0.0))); float l = dot(B, vec3(0.299, 0.587, 0.114));
-      vec3 C = l < mi || l > ma ? A : B; if (dot(C, vec3(1.0)) < 9.0) cur = mix(cur, C, jung);
-    }
-  }
+  float jung = 1.0 - smoothstep(1.0, 4.0, ok ? texture2D(tHist, q).a : 0.0); if (jung > 0.02) cur = kante(cur, px, jung);
   vec3 sd = sqrt(max(m2 / 9.0 - m1 * m1, 0.0));
 
   // Verdeckung und Spiegelung gelten für das neue Bild; ihr Rauschen mittelt das Gedächtnis weg
@@ -324,7 +325,7 @@ void main() {
     float k = mix(2.6, 1.15, clamp(speed * 0.5, 0.0, 1.0));
     vec3 a = max(m1 + sLo - sd * k, lo - sd * 0.25), b = min(m1 + sHi + sd * k, hi + sd * 0.25);
     vec3 cl = clamp(old, a, b);
-    n *= 1.0 - 0.75 * clamp(length(cl - old) * 6.0, 0.0, 1.0);
+    float weg = clamp(length(cl - old) * 6.0, 0.0, 1.0); n *= 1.0 - 0.75 * weg; weg *= 1.0 - jung; if (weg > 0.1) curE += kante(cur, px, weg) - cur;          // auch wo das Gedächtnis verworfen wird
     n = min(n, mix(uMaxN, min(uMaxN, 9.0), clamp(speed * 0.35, 0.0, 1.0)));
     old = cl;
   }
@@ -475,7 +476,7 @@ export class PostFX {
       down: pass(DOWN, { tSrc: t(), uTexel: v2() }),
       up: pass(UP, { tSrc: t(), tAdd: t(), uTexel: v2(), uSpread: { value: 1.0 } }),
       rays: pass(RAYS, { tSrc: t(), uSun: v2(), uAspect: { value: 1 } }),
-      ssao: pass(SSAO, { tDepth: t(), uProj: m4(), uProjInv: m4(), uRadius: { value: 1.6 }, uSize: v2(), uUv: v2(1, 1), uFrame: { value: 0 } }, { AO_N: 10 }),
+      ssao: pass(SSAO, { tDepth: t(), uProj: m4(), uProjInv: m4(), uRadius: { value: 1.6 }, uSize: v2(), uUv: v2(1, 1), uFrame: { value: 0 }, uSicht: { value: 700 } }, { AO_N: 10 }),
       blur: pass(AOBLUR, { tSrc: t(), uDir: v2() }),
       ssr: pass(SSR, { ...atmo, tScene: t(), tDepth: t(), uProj: m4(), uProjInv: m4(), uCamW: m4(), uView: m4(), uCamPos: { value: new THREE.Vector3() }, uUv: v2(1, 1), uFrame: { value: 0 }, uGroundY: { value: 0 }, uWave: { value: 1 } }, { SSR_N: 18 }),
       temporal: pass(TEMPORAL, {
@@ -620,7 +621,7 @@ export class PostFX {
       const u = m.ssao.uniforms;
       u.tDepth.value = this.scene.depthTexture; u.uUv.value.set(su, sv);
       u.uProj.value.copy(cam.projectionMatrix); u.uProjInv.value.copy(this._projInv);
-      u.uSize.value.set(this.aoA.width, this.aoA.height); u.uFrame.value = tmp ? this.frame % 64 : 0;
+      u.uSize.value.set(this.aoA.width, this.aoA.height); u.uFrame.value = tmp ? this.frame % 64 : 0; u.uSicht.value = atmo.uDive.value.x > 0.5 ? 46 : 700;
       this._draw(m.ssao, this.aoA);
       m.blur.uniforms.tSrc.value = this.aoA.texture; m.blur.uniforms.uDir.value.set(1.4 / this.aoA.width, 0);
       this._draw(m.blur, this.aoB);
