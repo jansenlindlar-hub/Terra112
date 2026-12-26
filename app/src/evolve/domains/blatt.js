@@ -17,11 +17,12 @@ const { sin, sqrt, max, min, PI, floor, round, exp } = Math, klemm = (x, a, b) =
 export function umriss(t, art, spitz) { if (art === SPREITE) return max(0, sin(PI * t ** (0.6 + 0.06 * spitz))) ** 0.8; const g = min(1, t / 0.55); return sqrt(max(0, sin(PI * t ** (0.9 + 0.05 * spitz)))) * (0.5 + 0.5 * g * g * (3 - 2 * g)); }          // Blütenblätter sind am Grund schmal, oben breit und rund
 
 const HUELLE = new Map();
-/** Halbe Breiten eines Streifens mit r Abschnitten, der den Umriss überall umschließt */
+/** Halbe Breiten eines Streifens mit r Abschnitten, der den Umriss überall umschließt. Wo er schneidet, rückt vor allem das schmalere Ende hinaus: So bleibt er knapp, und es werden wenige leere Bildpunkte gemalt */
 export function huelle(art, spitz, r) {
-  const k = (art === SPREITE ? 1000 : 0) + spitz * 10 + r; let H = HUELLE.get(k); if (H) return H; H = new Float64Array(r + 1); for (let i = 0; i <= r; i++) H[i] = umriss(i / r, art, spitz);
-  for (let n = 0; n < 6; n++) for (let i = 0; i < r; i++) { let d = 0; for (let j = 0; j <= 24; j++) { const f = j / 24; d = max(d, umriss((i + f) / r, art, spitz) - (H[i] * (1 - f) + H[i + 1] * f)); } if (d > 0) { H[i] += d; H[i + 1] += d; } }
-  for (let i = 0; i <= r; i++) H[i] = min(1.2, H[i] + 0.02); HUELLE.set(k, H); return H;
+  const key = (art === SPREITE ? 1000 : 0) + spitz * 10 + r; let H = HUELLE.get(key); if (H) return H; H = new Float64Array(r + 1); for (let i = 0; i <= r; i++) H[i] = umriss(i / r, art, spitz);
+  const fehlt = (i) => { let d = 0; for (let j = 0; j <= 24; j++) { const f = j / 24; d = max(d, umriss((i + f) / r, art, spitz) - (H[i] * (1 - f) + H[i + 1] * f)); } return d; };
+  for (let n = 0; n < 40; n++) for (let i = 0; i < r; i++) { const d = fehlt(i); if (d > 0) { const k = H[i] < H[i + 1] ? i : i + 1, g = 2 * i + 1 - k; H[k] += d * 0.9; H[g] = min(1.12, H[g] + d * 0.25); } } for (let i = 0; i < r; i++) { const d = fehlt(i); H[i] += d; H[i + 1] += d; }
+  for (let i = 0; i <= r; i++) H[i] = min(1.2, H[i] + 0.02); HUELLE.set(key, H); return H;
 }
 
 /** Angabe eines Zweigs. k: Kachel des Bilds (features/genesis/laub.js), fern: ein ganzer Ast statt des Zweigs, für große Tafeln */
