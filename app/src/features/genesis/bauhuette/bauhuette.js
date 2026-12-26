@@ -33,12 +33,17 @@ const oberhalb = (b) => typeof b.w === 'string', WELTNR = /^(o|w\d{1,5})$/;
 const ebnet = (g, R) => g.was !== 'wald' && g.was !== 'bruecke' && (g.was !== 'plan' || R > 6.5 || !!REZEPTE[loese(g.d)?.r]?.bau || !!loese(g.d)?.b);
 const dreh = (b) => (b._c === undefined ? ((b._c = Math.cos(b.d)), (b._s = Math.sin(b.d))) : 0);
 
+/** Der Umriss eines Bauwerks aus dem, woran man sich stößt: So wächst das Gras bis an die Mauer heran und nicht nur bis zu einem Kreis darum */
+function huelle(F, rand = 0.3) { const P = []; for (const f of F) { if (f.y0 > 0.5) continue; if (f.t === 'w') P.push([f.x0, f.z0], [f.x1, f.z1]); else if (f.t === 'r' || f.t === 'k') for (let i = 0; i < 10; i++) P.push([f.x + Math.sin(i * 0.6283) * f.r, f.z + Math.cos(i * 0.6283) * f.r]); } if (P.length < 3) return null; P.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const k = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), halbe = (L) => { const H = []; for (const p of L) { while (H.length > 1 && k(H[H.length - 2], H[H.length - 1], p) <= 0) H.pop(); H.push(p); } H.pop(); return H; }, H = [...halbe(P), ...halbe(P.slice().reverse())]; if (H.length < 3) return null; const mx = H.reduce((s, p) => s + p[0], 0) / H.length, mz = H.reduce((s, p) => s + p[1], 0) / H.length; return H.map(([x, z]) => { const l = Math.hypot(x - mx, z - mz) || 1; return [x + ((x - mx) / l) * rand, z + ((z - mz) / l) * rand]; }); }
+const drinnen = (P, x, z) => { let da = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) da = !da; } return da; };
 /** Wo gebaut wird, ist der Boden eben, und es wächst nichts. place.js fragt hier nach Höhe und Platz */
 export class Baugrund {
   constructor() { this.L = []; this.K = new Map(); }
   setze(L) { this.L = L; this.K.clear(); for (const b of L) { const R = b.R + b.B; for (let i = Math.floor((b.x - R) / 96); i <= Math.floor((b.x + R) / 96); i++) for (let j = Math.floor((b.z - R) / 96); j <= Math.floor((b.z + R) / 96); j++) { const k = i * 65536 + j; const l = this.K.get(k); if (l) l.push(b); else this.K.set(k, [b]); } } }
   hoehe(x, z, y) { const L = this.K.get(Math.floor(x / 96) * 65536 + Math.floor(z / 96)); if (!L) return y; for (const b of L) { if (!b.eben) continue; const q = Math.hypot(x - b.x, z - b.z); if (q < b.R) return b.y - 0.07; if (q < b.R + b.B) { const k = glatt(0, 1, (q - b.R) / b.B); return (b.y - 0.07) * (1 - k) + y * k; } } return y; }
-  frei(x, z, r = 0) { const L = this.K.get(Math.floor(x / 96) * 65536 + Math.floor(z / 96)); if (!L) return true; for (const b of L) if (Math.hypot(x - b.x, z - b.z) < b.R + 1.5 + r) return false; return true; }
+  frei(x, z, r = 0) {
+    const L = this.K.get(Math.floor(x / 96) * 65536 + Math.floor(z / 96)); if (!L) return true; for (const b of L) { const dx = x - b.x, dz = z - b.z; if (Math.hypot(dx, dz) >= b.R + 1.5 + r) continue; if (!b.umriss || r > 2) return false; dreh(b); const lx = dx * b._c - dz * b._s, lz = dx * b._s + dz * b._c; if (Math.abs(lx) < 2.4 && lz > 0) return false; if (drinnen(b.umriss, lx, lz)) return false; } return true;
+  }
 }
 
 export class Bauhuette {
@@ -153,7 +158,7 @@ export class Bauhuette {
 
   /** „Höher“, „mehr Türme“, „aus Eis“: Was gleich bleibt, bleibt stehen; nur das Neue wird gebaut */
   _umbau(b, A) {
-    const alt = b.g, M = A.aendern || {}, g = A.g || aendere(alt, A), U = this.unten; if (oberhalb(b) && b.was !== 'bruecke') { const R = this._halb(g); if (R > b.R + 0.5) { b.R = R; b.B = Math.max(8, R * 0.45); this._grund(); this._boden(b); } } if (M.dreh) { b.d += PI / 2; if (b.d > PI) b.d -= 2 * PI; b._c = undefined; }
+    const alt = b.g, M = A.aendern || {}, g = A.g || aendere(alt, A), U = this.unten; b.umriss = null; if (oberhalb(b) && b.was !== 'bruecke') { const R = this._halb(g); if (R > b.R + 0.5) { b.R = R; b.B = Math.max(8, R * 0.45); this._grund(); this._boden(b); } } if (M.dreh) { b.d += PI / 2; if (b.d > PI) b.d -= 2 * PI; b._c = undefined; }
     if (JSON.stringify(g) === JSON.stringify(alt) && !M.dreh) { this._sagt(t(U ? 'bhEUnklar' : 'bhUnklar')); return 'gleich'; } this._merke(g, 0.12); b.ga = M.dreh || A.stoff || A.farbe || M.neu ? undefined : { g: alt, f: b.f }; b.g = g; b.f = 0; b.e = 0; const R = this.R.get(b.i); if (R) { R.alt = R.nah; R.nah = null; if (R.fern) this._weg(b, 'fern'); R.wnah = R.wfern = false; this.R.set(b.i, R); } if (oberhalb(b) && b.H.length < 2) this._helferDazu(b, 3); if (U && b.kr) U.neueHalle?.(b, true); this._sagt(t(U ? 'bhE3' : 'bhAendern'), b.von); this.spiel.sichere(true); return 'umbau';
   }
   _abtragen(b) { b.ab = 1; b.f = Math.min(1, b.f); b.H = []; this._sagt(t('bhWegDa'), b.von); }
@@ -199,7 +204,7 @@ export class Bauhuette {
   _welt2(b, x, z) { dreh(b); return [b.x + x * b._c + z * b._s, b.z - x * b._s + z * b._c]; }
   _kommt({ nr, r }) {
     const j = this.jobs.get(nr); if (!j) return; this.jobs.delete(nr); if (j.gib) { j.gib(r); return; } const { b, fern } = j, R = this.R.get(b.i); if (!R || j.g !== b.g) { if (R) R[fern ? 'wfern' : 'wnah'] = false; return; } R[fern ? 'wfern' : 'wnah'] = false; if (!r) { R.kaputt = (R.kaputt || 0) + 1; return; } const S = this._stoffe(b); if (!S) { R.kaputt = 0; return; } if (R.alt) { this._altWeg(R); }
-    if (!fern && b.f < 1) b.stk = Math.max(40, r.neu); const m = this._netz(b, r, S, fern); R[fern ? 'fern' : 'nah'] = m; if (!fern) { R.fest = r.fest; R.radius = r.radius; R.lichter = r.lichter.map(([x, y, z, f, w, s, ab]) => { const [X, Z] = this._welt2(b, x, z); return { x: X, y: b.y + y, z: Z, f, r: w, s, ab: ab ?? 0.9, w: (x * 7.3 + z * 3.1) % 1 }; }); R.punkte = r.punkte; }
+    if (!b.umriss && b.was !== 'plan' && oberhalb(b) && this.place) { b.umriss = huelle(r.fest); if (b.umriss) this.place.flora.rasen?.neuIm(b.x, b.z, b.R + 4); } if (!fern && b.f < 1) b.stk = Math.max(40, r.neu); const m = this._netz(b, r, S, fern); R[fern ? 'fern' : 'nah'] = m; if (!fern) { R.fest = r.fest; R.radius = r.radius; R.lichter = r.lichter.map(([x, y, z, f, w, s, ab]) => { const [X, Z] = this._welt2(b, x, z); return { x: X, y: b.y + y, z: Z, f, r: w, s, ab: ab ?? 0.9, w: (x * 7.3 + z * 3.1) % 1 }; }); R.punkte = r.punkte; }
   }
   _altWeg(R) { const m = R.alt; R.alt = null; for (const x of m.netze) x.removeFromParent(); m.g.dispose(); m.g2?.dispose(); m.W.stein.dispose(); m.W.tuch.dispose(); if (m.funken) { m.funken.m.removeFromParent(); m.funken.m.geometry.dispose(); m.funken.m.material.dispose(); } }
   _netz(b, r, S, fern) {
