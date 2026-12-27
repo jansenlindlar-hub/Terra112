@@ -204,6 +204,9 @@ Alles liegt unter `features/genesis/`, die Engine unter `evolve/`. Jeder Teil ha
 - `features/genesis/luft.js` – Tageslicht der eigenen Welten: `TAG` stellt Sonne und Himmel zueinander, `world/environment.js` nimmt es als `own.kraft`, `own.fuell`,
   `own.lokal`, `own.kontrast`. `features/genesis/laub.js` und `evolve/domains/blatt.js` – Blätter, Nadeln und Blüten aller Arten: `docs/laub.md`.
 - `core/quality.js` · `ZUERST` – was nachgibt, bevor die Auflösung sinkt. `render/engine.js` wendet es an, wenn GENESIS schläft, sonst tut es `evolve/steer.js`.
+- `render/schnitt.js` – Verdecktes nicht mitrechnen. Apples Grafikchips lassen verdeckte Flächen weg, aber nur bei Schattierern ohne `discard`; darum hat jeder Stoff aus
+  `patchMaterial` zwei Fassungen, und unten gilt die ohne. Die andere entsteht im Steigflug, wo sich das Land zur Erdkugel hin auflöst. Für alle übrigen Grafikchips ordnet
+  `vorneZuerst` die Netze von vorn nach hinten. **Wer einem Stoff ein `discard` gibt, nimmt ihm diesen Vorteil:** nur, wo es wirklich Löcher gibt. `?schnitt=1` nimmt überall wieder die Fassung mit `discard`.
 - `render/vorwaermen.js` · `voraus` übersetzt Schattierer nebenher, `nachzug` das, wofür hinter dem Vorhang keine Zeit mehr war.
 - Farben: `docs/farbkette.md`. Zum Prüfen: `?roh=1` zeigt das Licht ohne Farblook, Überstrahlen und Vignette.
 

@@ -39,7 +39,8 @@ ist nicht geprüft. Eine allgemeine Intelligenz ist es nicht.
 
 Die vollständige Messung steht in `docs/messung.md`: dieselben acht Ansichten und dieselbe Fahrt vor und nach den Änderungen, bei gleicher innerer
 Auflösung. Zeichenbefehle, Dreiecke und Speicher gelten für jedes Gerät. Die Bildzeiten dort stammen vom Prozessor dieses Computers und taugen nur zum
-Vergleich der beiden Stände. Wie sich ein schlanker Schattierer für die Ferne schlägt, steht in `docs/fernstoff.md`.
+Vergleich der beiden Stände. Weil der gemietete Rechner nicht immer gleich schnell ist (derselbe Stand brauchte eine Stunde später ein Viertel mehr), liefen beide
+Stände für die Bildzeiten gleichzeitig und zeichneten abwechselnd je vier Bilder. Wie sich ein schlanker Schattierer für die Ferne schlägt, steht in `docs/fernstoff.md`.
 
 @@LAST@@
 
@@ -73,6 +74,11 @@ Gespielt hat ein Programm mit denselben Eingaben wie ein Mensch: Stick, Umsehen,
   (`rasen.test.mjs`).
 * **Regelung:** Blieb ein Gerät dauerhaft unter elf Bildern je Sekunde, hielt die Regelung jedes Bild für einen Ausreißer und nahm nichts zurück. Das
   zeigte die Messung mit arbeitender Regelung. Jetzt gelten fünf sehr langsame Bilder hintereinander als Überlast (`entlastung.test.mjs`).
+* **Verdecktes wurde mitgerechnet:** Zwei selten gebrauchte Zeilen im gemeinsamen Zeichenprogramm konnten Bildpunkte verwerfen. Auf Apples Grafikchips
+  genügt das, damit verdeckte Flächen voll gerechnet werden (Apple, WWDC 2020, „Optimize Metal Performance for Apple silicon Macs“); so war es auch in der
+  veröffentlichten Fassung. Jetzt kommen 9 von 16 undurchsichtigen Stoffen der Welt und 7 von 8 der Höhle ohne aus, darunter Land, Bauwerke und Wesen, und alles
+  Undurchsichtige wird von vorn nach hinten gezeichnet. Das Bild ist Punkt für Punkt dasselbe (`render/schnitt.js`). **Was es auf dem iPhone bringt, ist nicht
+  gemessen:** Hier gibt es keinen solchen Grafikchip.
 * **Erfinder:** Vier frei formulierte Wünsche ergaben Bauwerke, die mit dem Wunsch nichts zu tun hatten. Jetzt liest er Zweck und Kraft aus dem Satz,
   und jedes Teil im Bauwerk arbeitet für den Zweck (`erfinder.test.mjs`).
 * **Angesetzte Beine und Räder** benutzten dieselben Gelenke wie der lebendige Körper: Ein Hai mit Beinen fiel auseinander.

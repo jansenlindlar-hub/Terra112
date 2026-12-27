@@ -62,7 +62,8 @@ selbst herausfinden, was geschehen ist; zwei Lösungen verändern Wege, Arbeit u
 Schwärme, Wracks und Ruinen.
 
 **Licht, Stoff und Himmel.** Kalkstein, Holz, Eisen, Horn und feuchte Haut verhalten sich im Licht verschieden, trocken wie nass. Wiesen aus Halmen,
-Bäume aus Blättern, durchsichtiges Wasser, Wolken mit Volumen. In der Ferne zeichnet TERRA Burgen mit rund 1 400 statt 113 000 Dreiecken.
+Bäume aus Blättern, durchsichtiges Wasser, Wolken mit Volumen. In der Ferne zeichnet TERRA Burgen mit rund 1 400 statt 113 000 Dreiecken,
+und was hinter anderem liegt, darf der Grafikchip im iPhone jetzt weglassen.
 
 **Musik und Klang.** Ein aufgenommenes Orchester aus 36 Instrumenten statt gerechneter Töne; die Unterwelt hat eigene Aufnahmen, die sich nach
 dem Geschehen richten.
