@@ -31,6 +31,8 @@ export const band = (von, weg, nach, mehr = {}) => ({ von, weg, nach, ...mehr })
 /** Welche Frage stellt ein Band? */
 export const artDesBands = (b) => (b.weg === null ? 'erfinden' : b.nach === null ? 'vorhersagen' : b.von === null ? 'handeln' : 'erinnern');
 
+/** Wie viele Eingaben braucht ein Schritt mindestens? Je mehr, desto mehr Vorschläge entstehen daraus */
+export const breite = (o) => Math.min(...OPS[o].sigs.map((s) => s.e.length));
 const regel = (t, S) => { if (!t) return null; const R = new Raum(1), v = rechne(t, S.map((x) => feld(R, 'l', [x])), R); return v && v.s ? werte(R, v)[0] : null; };
 
 export class Genesis {
@@ -53,10 +55,10 @@ export class Genesis {
   spielt() { const L = [...this.W.values()].filter((w) => !w.ruht && (!this.nur || this.nur(w))); if (L.length <= this.methode.aktiv) return L.map((w) => w.id); return L.sort((a, b) => (b.gebraucht || 0) + 3 / (1 + (this.uhr - (b.seit || 0)) / 25) - (a.gebraucht || 0) - 3 / (1 + (this.uhr - (a.seit || 0)) / 25)).slice(0, this.methode.aktiv).map((w) => w.id); }
   /** Eine Suche mit den eigenen Werkzeugen und Vorlieben. mehr: { gewichte, raum } für den Schwarm */
   _suche(a, budget, mehr = {}) {
-    const k = a.beispiele.length, aktiv = this.spielt(), M = this.methode; let gewichte = null; const n = Math.max(1, this.zaehler.geloest), namen = [...Object.keys(OPS), ...aktiv.map((i) => `t:${i}`)], E = namen.map((o) => (this.erfolg[o] || 0) / n), T = namen.map((o) => (o.startsWith('t:') ? 1 : 0)), Zi = namen.map((o) => (o.startsWith('t:') ? (this.W.get(o.slice(2)).aus === a.aus ? 1 : 0) : OPS[o].sigs.some((s) => s.a === a.aus) ? 1 : 0));
-    if (M.gewicht) { const g = regel(M.gewicht, [E, T, Zi]); if (g && g.length === namen.length) gewichte = Object.fromEntries(namen.map((o, i) => [o, Math.min(3, Math.max(1, Math.round(g[i])))])); }
+    const k = a.beispiele.length, aktiv = this.spielt(), M = this.methode; let gewichte = null; const n = Math.max(1, this.zaehler.geloest), namen = [...Object.keys(OPS), ...aktiv.map((i) => `t:${i}`)], E = namen.map((o) => (this.erfolg[o] || 0) / n), T = namen.map((o) => (o.startsWith('t:') ? 1 : 0)), Zi = namen.map((o) => (o.startsWith('t:') ? (this.W.get(o.slice(2)).aus === a.aus ? 1 : 0) : OPS[o].sigs.some((s) => s.a === a.aus) ? 1 : 0)), Br = namen.map((o) => (o.startsWith('t:') ? this.W.get(o.slice(2)).ein.length : breite(o)));
+    if (M.gewicht) { const g = regel(M.gewicht, [E, T, Zi, Br]); if (g && g.length === namen.length) gewichte = Object.fromEntries(namen.map((o, i) => [o, Math.min(3, Math.max(1, Math.round(g[i])))])); }
     const S = new Suche({ k, ein: a.typen.map((typ, i) => ({ typ, werte: a.beispiele.map((b) => b.ein[i]) })), aus: { typ: a.aus, werte: a.beispiele.map((b) => b.aus) }, W: this.W, aktiv, budget, gewichte: mehr.gewichte ?? gewichte, gesetze: this.gesetze, raum: mehr.raum || null });
-    if (M.ordnung) { const g = regel(M.ordnung, [E, T, Zi]); if (g && g.length === namen.length) { const rang = new Map(namen.map((o, i) => [o, g[i] - i * 1e-6])); S.ops.sort((x, y) => rang.get(y.name) - rang.get(x.name)); } } return S;
+    if (M.ordnung) { const g = regel(M.ordnung, [E, T, Zi, Br]); if (g && g.length === namen.length) { const rang = new Map(namen.map((o, i) => [o, g[i] - i * 1e-6])); S.ops.sort((x, y) => rang.get(y.name) - rang.get(x.name)); } } return S;
   }
   /**
    * Eine Aufgabe: { typen, aus, beispiele: [{ ein, aus }] }. @returns {{ art: 'loesung'|'unsicher', ausdruck, wie, schritte, zug }}

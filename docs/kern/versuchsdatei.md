@@ -138,3 +138,25 @@ An 160 freien und 80 gekoppelten Mechanismen mit anderen Startwerten: 2,5 % fals
 ## Dazu: eine Nachfrage, keine Änderung
 
 Im entscheidenden Lauf kam der ganze Vorsprung der neuen Lernmethode aus einer Rangfolge, die GENESIS erfunden hat. `rangkontrolle.mjs` fragt mit fünf neuen Startwerten: Hat sie etwas Bestimmtes gefunden, oder täte es jedes Durchmischen? Verglichen werden ihre Regel, zwei Arten zu mischen, gleichmäßiges Einstreuen der Werkzeuge und „Erfolgreiches zuerst“.
+
+# Dritte Reihe
+
+Aufgeschrieben am 27. Dezember 2026 nach der Nachfrage zur Rangfolge und vor dem Lauf dieser Reihe.
+
+## Warum
+
+Die Nachfrage ging schlecht für die Erfindung aus. An fünf neuen Startwerten schrumpft ihr Vorsprung, und **bloßes Mischen ist mindestens so gut wie die Regel, die GENESIS erfunden hat.** Am besten schneidet „Erfolgreiches zuerst“ ab, die einfachste Regel überhaupt. Die konnte GENESIS gar nicht wählen: Mein Vorrat ließ Regeln weg, die nur aus einem Merkmal bestehen, und zog unter 4.000 Regeln so, dass einfache fast nie an die Reihe kamen. Das ist mein Fehler, nicht ihrer.
+
+## Änderung
+
+- Ein Merkmal allein ist jetzt auch eine Regel.
+- Erst wird die Größe gezogen, dann eine Regel dieser Größe.
+- Ein viertes Merkmal: wie viele Eingaben ein Schritt braucht.
+
+Welche Regel gut ist, sage ich ihr nicht. Sie macht dort weiter, wo die erste Reihe aufhörte: zwei Läufe zu 14 Minuten, neue Übungswelten, danach die Wahl auf acht weiteren.
+
+## Frische Fälle und Anforderung
+
+Fünf Lernkurven mit neuen Startwerten; dazu die Bibliotheken der ersten Reihe, einmal mit der bisherigen, einmal mit der neuen Methode benutzt, an 5 × 400 neuen Abschlussaufgaben. Mitlaufende Kontrolle: die bisherige Methode mit gemischter Reihenfolge.
+
+Die neue Methode ersetzt die bisherige nur, wenn sie in der Abschlussprüfung mindestens einen Punkt mehr schafft, die 95-%-Spanne über null liegt, sie nicht mehr Schritte braucht und ihre Lernkurve in mindestens vier von fünf Läufen nicht schlechter ist (`reihe3.mjs · ANFORDERUNG_3`).
