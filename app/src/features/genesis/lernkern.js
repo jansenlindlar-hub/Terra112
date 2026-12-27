@@ -1,4 +1,4 @@
-// Der lernende Kern im Programm (src/kern). Er wird erst geladen, wenn ihn jemand ruft: await terra.genesis.lernkern(). Kein Bild, kein Knopf und kein
+// Der lernende Kern im Programm (src/kern). Er wird erst geladen, wenn ihn jemand ruft: await __terra.genesis.lernkern(). Kein Bild, kein Knopf und kein
 // Spielstand hängt an ihm. Seine Bibliothek liegt in einem eigenen Fach des Browsers („terra.kern“); beim ersten Öffnen nimmt sie die mitgelieferte
 // Ausfuhr auf (assets/library/kern.txt), nachdem Prüfsumme und jedes Werkzeug nachgerechnet sind.
 

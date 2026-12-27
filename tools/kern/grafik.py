@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Praxistest Grafik: dieselben Bauwerke, dieselbe Kamera, dasselbe Licht – einmal wie bisher, einmal mit den Regeln aus der Bibliothek.
 
-  grafik.py laden  <aus.json> [--runden N]     Wie schnell stimmt das Bild? Vierzehn Bauwerke auf einmal, jede Runde eine frische Seite, wechselnde Reihenfolge
+  grafik.py laden  <aus.json> [--runden N]     Wie schnell stimmt das Bild? Drei Ankünfte mit zwölf bis vierzehn Bauwerken auf einmal, wechselnde Reihenfolge
   grafik.py bilder <aus.json> [--ordner X]     Bildvergleich bei eingefrorener Zeit: nah, Seitenbewegung, Entfernung, unbenutztes Bauwerk, ungünstigster Blick; Durchgänge und Zusammenstoß
   grafik.py zeiten <aus.json>                  Bildzeiten im Wechsel zweier Browser: Median, p95, p99; Speicher auf der Grafikkarte
   grafik.py planung <aus.json>                 der Erfinder und das Gespräch im Browser, mit und ohne Regeln
@@ -16,6 +16,11 @@ from playwright.sync_api import sync_playwright
 NEU, ALT = '&kern=nur:bauhuette.reihenfolge,bauhuette.nahstufe', '&kern=aus'
 # Art, Startwert, Größe, seitlich, voraus. Die mit * kamen in keiner Lernmessung vor
 SZENE = [['tor', 5, 1, 4, 20], ['burg', 97, .86, -32, 60], ['haus', 311, 1, 26, 34], ['haus', 83, 1.1, 40, 62], ['turm', 23, 1, -8, 120], ['kirche', 31, 1, 62, 130], ['muehle', 41, 1, -70, 140], ['arena*', 7, .9, 20, 215], ['palast*', 19, .7, -95, 235], ['leuchtturm', 61, 1, 100, 230], ['tempel', 71, .8, -30, 300], ['burg', 451, .7, 90, 340], ['haus', 512, 1, -130, 330], ['turm', 613, 1.1, 30, 420]]
+FERNES = [['burg', 97, .86, -40, 205], ['palast*', 19, .7, 30, 222], ['arena*', 7, .9, 100, 200], ['kirche', 31, 1, -115, 212]]
+# Zwei weitere Ankünfte, beim Entwickeln nie gemessen: mitten im Dorf, und auf der Anhöhe, von der alles fern liegt
+DORF = [['haus', 21, 1, -14, 26], ['haus', 22, .9, 18, 30], ['muehle', 23, 1, 38, 55], ['haus', 24, 1.1, -34, 58], ['kirche', 25, .9, 4, 88], ['haus', 26, 1, 52, 96], ['haus', 27, 1, -62, 100], ['turm', 28, .8, 30, 140], ['haus', 29, 1, -20, 150], ['tor', 30, 1, 70, 165], ['burg', 32, .8, -60, 260], ['palast*', 33, .7, 80, 330]]
+ANHOEHE = [['burg', 41, .9, -20, 150], ['kirche', 42, 1, 60, 170], ['haus', 43, 1, -80, 130], ['haus', 44, 1, 20, 190], ['arena*', 45, .9, -110, 220], ['turm', 46, 1, 90, 230], ['muehle', 47, 1, -40, 260], ['tempel', 48, .9, 40, 290], ['leuchtturm', 49, 1, 130, 310], ['haus', 50, 1, -130, 340], ['palast*', 51, .8, 0, 380], ['turm', 52, 1.1, -70, 430]]
+RAEUME = "()=>{const B=__terra.genesis.spiel.bauh;for(const b of B.s.L.slice())B._weg(b);B.s.L.length=0}"
 ORT = {'x': -134, 'z': -4058.7, 'agl': 0, 'b': 3.338, 'p': 0.04, 'zoom': 6, 'mode': 'walk', 'uhr': 11, 'setz': 40}
 SETZE = """(L)=>{const S=__terra.genesis.spiel,B=S.bauh,p=__terra.player.pos,c=__terra.engine.camera;const v=new c.position.constructor();c.getWorldDirection(v);const l=Math.hypot(v.x,v.z)||1,fx=v.x/l,fz=v.z/l;window.__P=[];for(const [w,s,gross,quer,vor] of L){const was=w.replace('*',''),g={was,v:2,s,gross,hoch:1,schlank:1,ecken:4,tuerme:was==='palast'?4:0,spitz:1,dach:1,schmuck:0.6,fahnen:1,garten:0,brunnen:0,statue:0,licht:0.7,eigen:0.5,stoff:null,farbe:null,stimmung:null};
  const x=p.x+fx*vor-fz*quer,z=p.z+fz*vor+fx*quer,b=B.setze({g,x,z,d:Math.atan2(p.x-x,p.z-z),name:{de:w,en:w},von:'Probe'});b.f=1;b.e=1;__P.push(b)}return __P.map(b=>[b.was,b.R])}"""
@@ -48,22 +53,20 @@ def zustaende(erst):
         else: L.append((t, list(Z)))
     return L
 def laden(pw, stand, o):
-    """Eine Seite, beide Fassungen im Wechsel; vor jedem Lauf wird alles abgeräumt, auch was die Bauhütte über Dauern gelernt hat"""
-    s = oeffne(pw, stand, NEU, 390, 844, 1.08); s.js(SETZE, SZENE); aus = {'szene': SZENE, 'takte': {}}
-    # Einmal vorweg, damit Rechenfaden und Stoffe warm sind
-    s.js(LAUF, [False, 17, 20])
-    for takt, T in ((17, 4000), (33, 4000), (0, 8000)):
-        R = []
-        for r in range(o.runden):
-            z = {}; E = {}
-            for an in ((False, True) if r % 2 else (True, False)): E[an] = s.js(LAUF, [an, takt, 40])
-            ziel = [Z or 'weit' for Z in zustaende(E[False]['erst'])[-1][1]]
-            for an in (False, True):
-                L = zustaende(E[an]['erst']); F = s.js(ZUSTAND, [[q[1] for q in L], ziel]); S = 0
-                for (t, _), (n, _), f in zip(L, L[1:] + [(1e9, None)], F): S += f * max(0, min(T, n) - min(T, t))
-                da = [min(x.values()) if x else None for x in E[an]['erst']]; z['neu' if an else 'alt'] = {'fehler_zeit': round(S / (F[0] * T), 4), 'alles_da_ms': max(x for x in da if x), 'halb_ms': next((t for (t, _), f in zip(L, F) if f <= F[0] / 2), None), 'zehntel_ms': next((t for (t, _), f in zip(L, F) if f <= F[0] / 10), None), 'fertig_ms': L[-1][0], 'schluss': F[-1], 'leer': F[0], 'nah': sum(1 for x in E[an]['erst'] if 'nah' in x), **{k: E[an][k] for k in ('bild', 'puffer', 'dreiecke', 'erst')}, 'kurve': [[t, f] for (t, _), f in zip(L, F)]}
-            R.append(z); print(takt, r, {k: {x: z[k][x] for x in ('fehler_zeit', 'alles_da_ms', 'halb_ms', 'zehntel_ms', 'fertig_ms', 'schluss', 'nah', 'bild', 'puffer')} for k in z}, flush=True)
-        aus['takte'][str(takt)] = R
+    """Eine Seite, drei Ankünfte, beide Fassungen im Wechsel; vor jedem Lauf wird alles abgeräumt, auch was die Bauhütte über Dauern gelernt hat"""
+    s = oeffne(pw, stand, NEU, 390, 844, 1.08); aus = {'szenen': {'Burgtor': SZENE, 'Dorf': DORF, 'Anhöhe': ANHOEHE}, 'takte': {'17': [], '33': [], '0': []}}
+    for name, szene in aus['szenen'].items():
+        s.js(RAEUME); s.js("(s)=>{__M.stell(s)}", ORT); s.js(SETZE, szene); s.js(LAUF, [False, 17, 20])          # einmal vorweg, damit Rechenfaden und Stoffe warm sind
+        for takt, T in ((17, 4000), (33, 4000), (0, 8000)):
+            for r in range(o.runden if takt else max(1, o.runden // 2)):
+                z = {'szene': name}; E = {}
+                for an in ((False, True) if r % 2 else (True, False)): E[an] = s.js(LAUF, [an, takt, 40])
+                ziel = [Z or 'weit' for Z in zustaende(E[False]['erst'])[-1][1]]
+                for an in (False, True):
+                    L = zustaende(E[an]['erst']); F = s.js(ZUSTAND, [[q[1] for q in L], ziel]); S = 0
+                    for (t, _), (n, _), f in zip(L, L[1:] + [(1e9, None)], F): S += f * max(0, min(T, n) - min(T, t))
+                    da = [min(x.values()) if x else None for x in E[an]['erst']]; z['neu' if an else 'alt'] = {'fehler_zeit': round(S / (F[0] * T), 4), 'alles_da_ms': max(x for x in da if x), 'halb_ms': next((t for (t, _), f in zip(L, F) if f <= F[0] / 2), None), 'zehntel_ms': next((t for (t, _), f in zip(L, F) if f <= F[0] / 10), None), 'fertig_ms': L[-1][0], 'schluss': F[-1], 'leer': F[0], 'nah': sum(1 for x in E[an]['erst'] if 'nah' in x), **{k: E[an][k] for k in ('bild', 'puffer', 'dreiecke', 'erst')}, 'kurve': [[t, f] for (t, _), f in zip(L, F)]}
+                aus['takte'][str(takt)].append(z); print(name, takt, r, {k: {x: z[k][x] for x in ('fehler_zeit', 'alles_da_ms', 'halb_ms', 'zehntel_ms', 'fertig_ms', 'schluss', 'nah', 'bild', 'puffer')} for k in ('alt', 'neu')}, flush=True)
     aus['fehlermeldungen'] = s.fehler[:5]; s.zu(); return aus
 
 # ───────────────────────────────────────────────────────────────────────────── Engpass ──
@@ -114,6 +117,9 @@ def zeiten(pw, stand, o):
         aus[n] = {**paarweise(S, o.runden * 2, 1, 4, 1 / 60), 'lage': beide(LAGE)}
         if 'Seiten' in n: beide("()=>{__M.reihe=__M.__r}")
         print(n, {k: aus[n][k] for k in ('alt', 'neu', 'mal', 'von', 'bis')}, aus[n]['lage'], flush=True)
+    # Der günstigste Fall für die Nahstufen-Regel: Alles steht um 205 m, bisher würden drei davon in der feinsten Stufe gezeichnet
+    beide(RAEUME); beide("(s)=>{__M.stell(s)}", ORT); beide(SETZE, FERNES); beide("()=>__M.lauf(260,0.02,false)"); beide("()=>__M.reihe(0,5,1/60)")
+    n = 'Nur Fernes: Burg, Palast, Arena, Kirche um 205 m'; aus[n] = {**paarweise(S, o.runden * 2, 1, 4, 1 / 60), 'lage': beide(LAGE)}; print(n, {k: aus[n][k] for k in ('alt', 'neu', 'mal', 'von', 'bis')}, aus[n]['lage'], flush=True)
     aus['fehlermeldungen'] = [s.fehler[:3] for s in S]
     for s in S: s.zu()
     return aus

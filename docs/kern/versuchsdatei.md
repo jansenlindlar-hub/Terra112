@@ -82,6 +82,8 @@ Festgelegt vor der Messung in der echten App. Angewendet von `entscheiden.mjs`, 
 | `rat.bauen` Lohnt es sich, einen Entwurf zu bauen | 10 % kürzer bei immer demselben Sieger |
 | `gespraech.tippfehler` Vertippt oder nur unbekannt | 10 % weniger richtige Wörter verdreht, höchstens ein Prozentpunkt weniger Vertipper erkannt |
 
+Für `bauhuette.reihenfolge` zählen drei Ankünfte: am Burgtor (Entwicklungsfall), mitten im Dorf und auf der Anhöhe. Die letzten beiden habe ich vor diesem Lauf nie gemessen. Je Ankunft vier Paare bei 60 und 30 Bildern je Sekunde und zwei mit langsamem Zeichnen; es gilt der Median der Verhältnisse. Am Burgtor allein schwankte der Gewinn beim Entwickeln stark: 35 bis 58 % bei 60 Bildern je Sekunde, 5 bis 49 % bei 30.
+
 Verfehlt eine Regel ihre Anforderung, bleibt das bisherige Verfahren. Der Grund steht in der Bibliothek.
 
 ## Bekannte Grenzen

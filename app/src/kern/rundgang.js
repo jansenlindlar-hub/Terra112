@@ -7,6 +7,7 @@
 
 import { findeRang, findeRegel } from './auswahl.js';
 import { verweis } from './bibliothek.js';
+import { ORTE } from './einsatz.js';
 import { lesbar } from './sprache.js';
 
 /** Regeln, die schon irgendwo eine Entscheidung treffen, als Ausdrücke mit offenen Plätzen */
@@ -24,11 +25,11 @@ export function untersuche(bib, O, { ohne = false, budget = 3e7 } = {}) {
   return { ort: O.ort, regel: t, lesbar: t && lesbar(t, null, O.merkmale), note, bisher, urteil, lohnt, aus, eintrag: e, versuch: v, ms, ...x };
 }
 /** Alle Orte der Reihe nach. Was am ersten gefunden wurde, steht am zweiten schon bereit */
-export const rundgang = (bib, ORTE, o = {}) => ORTE.map((O) => untersuche(bib, O, o));
+export const rundgang = (bib, L, o = {}) => L.map((O) => untersuche(bib, O, o));
 /** Ergebnis der Messung im echten Programm: freigeben oder verwerfen, mit Grund. Die Regel bleibt in jedem Fall in der Bibliothek */
 export function entscheide(bib, ort, gut, grund, werte = null) { const id = `regel:${ort}`, e = bib.hole(id); if (!e) return null; const v = bib.lege({ art: 'versuch', name: `Messung im Programm: ${ort}`, von: { regel: verweis(e), ort }, nach: { gut, grund, ...(werte || {}) }, aus: [verweis(e)], belege: [`messung:${ort}`] }); if (!gut) bib.widerspricht(id, { ort, grund }); bib.setzeStand(id, ort, gut ? 'erprobt' : 'verworfen', grund); return v; }
-/** Was im Betrieb gelten soll, als Datei für einsatz.js. Nur Erprobtes, und nur an seinem Ort */
-export function freigaben(bib) { const O = {}; for (const e of bib.liste((e) => e.art === 'regel' && e.zusatz?.einsatz)) O[e.zusatz.einsatz] = { regel: e.weg, stand: e.stand[e.zusatz.einsatz], id: verweis(e), lesbar: e.zusatz.lesbar, ...(e.grund[e.zusatz.einsatz] ? { grund: e.grund[e.zusatz.einsatz] } : {}) }; return O; }
+/** Was im Betrieb gelten soll, als Datei für einsatz.js: nur Regeln für Orte, die es im Programm gibt, jede mit ihrem Stand */
+export function freigaben(bib) { const O = {}; for (const e of bib.liste((e) => e.art === 'regel' && ORTE[e.zusatz?.einsatz])) O[e.zusatz.einsatz] = { regel: e.weg, stand: e.stand[e.zusatz.einsatz], id: verweis(e), lesbar: e.zusatz.lesbar, ...(e.grund[e.zusatz.einsatz] ? { grund: e.grund[e.zusatz.einsatz] } : {}) }; return O; }
 
 /**
  * Wo steckt die Zeit? GENESIS schaltet Teile einzeln ab und misst im Wechsel mit dem vollen Betrieb. Ein Teil gilt erst dann als Posten, wenn fast
