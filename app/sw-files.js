@@ -1,5 +1,5 @@
 // Automatisch erzeugt von tools/make-shell.mjs – nicht von Hand ändern.
-self.TERRA_BUILD = '3a4bdfb89b';
+self.TERRA_BUILD = '6af8c59e0a';
 self.TERRA_FILES = [
  "./",
  "assets/data/land-50m.json",
@@ -702,7 +702,7 @@ self.TERRA_FILES = [
  "vendor/skeleton-utils.js",
  "vendor/three.min.js"
 ];
-self.TERRA_LIBRARY = 'b0162f43f2';
+self.TERRA_LIBRARY = 'd57942192a';
 self.TERRA_LIBRARY_FILES = [
  "assets/library/LIZENZ-wortschatz.txt",
  "assets/library/auftakt/auftakt-a.mp3",
@@ -965,6 +965,7 @@ self.TERRA_LIBRARY_FILES = [
  "assets/library/ground/soil/color.jpg",
  "assets/library/ground/soil/normal.jpg",
  "assets/library/ground/water-normal/normal.png",
+ "assets/library/kern.txt",
  "assets/library/musik/LIZENZEN.md",
  "assets/library/musik/baesse.mp3",
  "assets/library/musik/blech.mp3",
