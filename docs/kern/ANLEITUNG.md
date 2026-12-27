@@ -8,6 +8,7 @@ Läuft mit Node ab Fassung 20 auf Windows, Mac und Linux. Kein Netz, kein Konto,
 |---|---|---|
 | Kurzer Versuch, jedes Mal dasselbe Ergebnis | `node start-kurz.mjs` | ein bis zwei Minuten |
 | Der ganze Vergleich von vorn | `node start-ausfuehrlich.mjs` | etwa eine Stunde |
+| Die zweite Reihe noch einmal | `node tools/kern/reihe2.mjs abschluss versuch/lauf versuch/neue-reihe2` | etwa eine halbe Stunde |
 | Prüfungen | `node --test tools/test/kern.test.mjs` | eine halbe Minute |
 
 Bricht der ganze Vergleich ab, macht derselbe Befehl dort weiter. Er schreibt nach `versuch/neuer-lauf`; die mitgelieferten Ergebnisse bleiben, wie sie sind.
@@ -16,10 +17,10 @@ Bricht der ganze Vergleich ab, macht derselbe Befehl dort weiter. Er schreibt na
 
 | Ordner | Inhalt |
 |---|---|
-| `lies/` | die Idee mit durchgerechnetem Beispiel, die Versuchsdatei, die Ergebnisse, der Bericht |
+| `lies/` | der Bericht, die Idee mit durchgerechnetem Beispiel, die Versuchsdatei, die Ergebnisse, der Bildvergleich |
 | `bibliothek/` | die GENESIS-Bibliothek und eine lesbare Übersicht (`BIBLIOTHEK.md`) |
-| `versuch/rohdaten/` | jede Messung als Datei |
-| `versuch/beispielzustaende/` | der leere, der mittlere und der gelernte Stand aus fünf Lernläufen |
+| `versuch/lauf/` | der entscheidende Lauf: jede Messung als Datei, dazu der leere, der mittlere und der gelernte Stand aus fünf Lernläufen |
+| `versuch/reihe2/` | die zweite Reihe mit frischen Fällen und die Nachfrage zur Rangfolge |
 | `app/src/kern/` | der Algorithmus |
 | `tools/kern/` | Aufgaben, Prüfer, Versuche, Auswertung |
 | `app-aenderungen/` | alles, was sich in TERRA 0.13 geändert hat, als eine Datei |
@@ -38,7 +39,7 @@ K.lerne({ typen: ['l'], aus: 'z', beispiele: [
 ] }, 'größter Sprung');
 
 K.loese(aufgabe)                       // nur lösen, nichts merken
-K.passeAn('versuch:…', aufgabe, 'neue Bedingung')     // das kleinste Stück ersetzen, das genügt
+K.passeAn('versuch:…', aufgabe, 'neue Bedingung')     // das kleinste Stück ersetzen, das genügt; sonst neu suchen
 K.entwirf(forderung, 'Lastenaufzug')   // ein Gerät bauen, vorher in der Bibliothek nach der Wirkung suchen
 K.forsche(aufgaben)                    // eigene Fragen stellen und prüfen
 ```
