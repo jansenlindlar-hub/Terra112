@@ -31,6 +31,9 @@ export class Genesis {
     bus.on('world:enter', (e) => { if (!e?.own) this._left(); });
   }
 
+  /** Der lernende Kern mit seiner Bibliothek (src/kern). Wird erst beim ersten Ruf geladen; im gewöhnlichen Spiel ruft ihn niemand */
+  lernkern() { return (this._lernkern ||= import('./lernkern.js').then((m) => m.oeffne(this))); }
+
   /** Startet den Algorithmus: Er übernimmt die Schrauben der Darstellung (core/knobs.js) und rechnet nebenher weiter. */
   async begin() {
     const app = this.app, e = app.engine, touch = matchMedia('(pointer: coarse)').matches;

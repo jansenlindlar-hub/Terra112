@@ -94,13 +94,14 @@ export class Bibliothek {
   exportiere(kopf = {}) { const t = this.text(); return `GENESIS-BIBLIOTHEK 1 ${JSON.stringify({ ...kopf, eintraege: this.E.size, summe: summe53(t) })}\n${t}`; }
   /**
    * Nimmt eine Ausfuhr an, nachdem sie geprüft ist: Kopf, Prüfsumme, jede Zeile, und je Eintrag pruefe(e) → true oder ein Grund. Was es schon
-   * gibt, bleibt; was anders ist, kommt als eigene Fassung dazu und gilt überall als experimentell, bis es hier geprüft ist
+   * gibt, bleibt; was anders ist, kommt als eigene Fassung dazu. Aus fremder Hand gilt alles als experimentell, bis es hier geprüft ist; vertraut ist nur,
+   * was mit dem Programm ausgeliefert wird
    * @returns {{ ok, grund?, neu, bekannt, abgelehnt: [[id, Grund]] }}
    */
-  importiere(text, pruefe = () => true) {
+  importiere(text, pruefe = () => true, { vertraut = false } = {}) {
     const i = text.indexOf('\n'), m = /^GENESIS-BIBLIOTHEK (\d+) (\{.*\})$/.exec(text.slice(0, i)); if (!m) return { ok: false, grund: 'fremd', neu: 0, bekannt: 0, abgelehnt: [] }; if (Number(m[1]) > 1) return { ok: false, grund: 'neuer', neu: 0, bekannt: 0, abgelehnt: [] }; let k; try { k = JSON.parse(m[2]); } catch { return { ok: false, grund: 'kaputt', neu: 0, bekannt: 0, abgelehnt: [] }; } const t = text.slice(i + 1); if (summe53(t) !== k.summe) return { ok: false, grund: 'kaputt', neu: 0, bekannt: 0, abgelehnt: [] };
     const B = new Bibliothek(); B.spiele(t); if (B.kaputt) return { ok: false, grund: 'kaputt', neu: 0, bekannt: 0, abgelehnt: [] }; const o = { ok: true, neu: 0, bekannt: 0, abgelehnt: [] }, offen = [...B.E.values()], fertig = new Set(); let weiter = true;
-    while (weiter) { weiter = false; for (const e of offen) { if (fertig.has(e.id) || e.braucht.some((r) => B.E.has(teil(r)[0]) && !fertig.has(teil(r)[0]))) continue; fertig.add(e.id); weiter = true; const da = this.E.get(e.id); if (da && kern(da) === kern(e)) { o.bekannt++; const neu = e.belege.filter((q) => !da.belege.includes(q)); if (neu.length) this._schreibe({ tu: 'aendere', id: e.id, p: { belege: [...da.belege, ...neu] } }); continue; } const g = pruefe(e, this); if (g !== true) { o.abgelehnt.push([e.id, String(g)]); continue; } for (const a of B.alt.get(e.id)?.values() || []) if (a.v < e.v) this._merkeAlt(a); this._schreibe({ tu: 'lege', e: { ...kopie(e), v: da ? Math.max(da.v, e.v) + 1 : e.v } }); o.neu++; } } return o;
+    while (weiter) { weiter = false; for (const e of offen) { if (fertig.has(e.id) || e.braucht.some((r) => B.E.has(teil(r)[0]) && !fertig.has(teil(r)[0]))) continue; fertig.add(e.id); weiter = true; const da = this.E.get(e.id); if (da && kern(da) === kern(e)) { o.bekannt++; const neu = e.belege.filter((q) => !da.belege.includes(q)); if (neu.length) this._schreibe({ tu: 'aendere', id: e.id, p: { belege: [...da.belege, ...neu] } }); continue; } const g = pruefe(e, this); if (g !== true) { o.abgelehnt.push([e.id, String(g)]); continue; } for (const a of B.alt.get(e.id)?.values() || []) if (a.v < e.v) this._merkeAlt(a); this._schreibe({ tu: 'lege', e: { ...kopie(e), v: da ? Math.max(da.v, e.v) + 1 : e.v, ...(vertraut ? {} : { stand: Object.fromEntries(Object.entries(e.stand).map(([g, s]) => [g, s === 'verworfen' ? s : 'experimentell'])) }) } }); o.neu++; } } return o;
   }
   zahlen() { const Z = {}; for (const e of this.E.values()) Z[e.art] = (Z[e.art] || 0) + 1; return { eintraege: this.E.size, arten: Z, unvollstaendig: this.liste((e) => !e.fertig).length, fassungen: [...this.alt.values()].reduce((s, m) => s + m.size, 0), kaputt: this.kaputt }; }
 }
