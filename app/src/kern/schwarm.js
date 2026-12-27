@@ -8,14 +8,13 @@
 // Reden kostet: jeder ausgetauschte Fingerabdruck einen Schritt beim Senden und einen beim Vergleichen, alles aus demselben Budget.
 
 import { OPS, Raum } from './sprache.js';
-import { Suche } from './suche.js';
 
 /** Vier Temperamente. seltene: Schritte, die dieser Kopie noch nie geholfen haben, kosten mehr */
 export function temperamente(G) {
   const n = Math.max(1, G.zaehler.geloest), selten = Object.fromEntries(Object.keys(OPS).filter((o) => (G.erfolg[o] || 0) / n < 0.04).map((o) => [o, 2])), zahlen = Object.fromEntries(Object.keys(OPS).filter((o) => OPS[o].sigs.every((s) => s.a === 'z' || s.a === 'b')).map((o) => [o, 1])), reihen = Object.fromEntries(['durch', 'mal', 'rest', 'ganz', 'laenge', 'und', 'oder', 'gleich'].map((o) => [o, 2]));
   return [{ name: 'gründlich', gewichte: null, zuege: [['vor', 3], ['rueck', 1, 3], ['vor', 60]] }, { name: 'aus Erfahrung', gewichte: selten, zuege: [['vor', 3], ['rueck', 1, 3], ['vor', 60]] }, { name: 'vom Ziel her', gewichte: null, zuege: [['vor', 3], ['rueck', 2, 3], ['teilen', 24], ['vor', 60]] }, { name: 'erst ordnen', gewichte: { ...reihen, ...zahlen, durch: 2, mal: 2, rest: 2 }, zuege: [['vor', 4], ['rueck', 1, 4], ['vor', 60]] }];
 }
-const baue = (G, a, t, budget, raum) => new Suche({ k: a.beispiele.length, ein: a.typen.map((typ, i) => ({ typ, werte: a.beispiele.map((b) => b.ein[i]) })), aus: { typ: a.aus, werte: a.beispiele.map((b) => b.aus) }, W: G.W, aktiv: G.spielt(), budget, gewichte: t.gewichte, gesetze: G.gesetze, raum });
+const baue = (G, a, t, budget, raum) => G._suche(a, budget, { gewichte: t.gewichte, raum });
 const laufe = (S, t, bis) => { const voll = S.budget; S.budget = Math.min(voll, bis); while (t.i < t.zuege.length && !S.loesung && !S.fertig) { const z = t.zuege[t.i]; const fertig = z[0] === 'vor' ? S.vorwaerts(z[1]) : z[0] === 'rueck' ? S.rueckwaerts({ tiefe: z[1], bis: z[2] }) : S.teile({ k: z[1] }); if (!fertig && !S.loesung) break; t.i++; } if (!S.loesung) S.budget = voll; };
 
 /** @returns {{ ausdruck, schritte, wer, gemeinsam: boolean, gerede: Schritte für den Austausch }} */

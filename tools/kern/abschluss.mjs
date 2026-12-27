@@ -4,7 +4,7 @@
 //   GEUEBT   die zehn Lernfamilien mit frischen Zahlen
 //   KETTE    zwei Eingaben, erst verknüpft, dann ausgewertet: Verkettungen, die beim Lernen nie vorkamen
 //   M1 … M8  acht Familien, deren Gedanke beim Lernen nie vorkam
-import { AUSSEN, LERN, folge, wuerfle } from './aufgaben.mjs';
+import { AUSSEN, LERN, NEU, folge, wuerfle } from './aufgaben.mjs';
 import { zufall } from '../../app/src/kern/sprache.js';
 
 const S = (x) => x.reduce((a, b) => a + b, 0), max = (x) => Math.max(...x), min = (x) => Math.min(...x), mittel = (x) => S(x) / x.length, lauf = (x) => { let s = 0; return x.map((v) => (s += v)); }, auf = (x) => [...x].sort((a, b) => a - b), ab = (x) => [...x].sort((a, b) => b - a), mod = (a, b) => ((a % b) + b) % b, nach = (x, w) => x.map((v, i) => [v, w[i], i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map((q) => q[0]), wahl = (r, L) => L[Math.floor(r() * L.length)];
@@ -53,8 +53,8 @@ export const FREMD = {
     () => A('kleinstes bisher', ['mehr'], 'l', (x) => { let m = Infinity; return x.map((v) => (m = Math.min(m, v))); }), () => A('Schwankung zusammen', ['auchminus'], 'z', (x) => S(x.slice(1).map((v, i) => Math.abs(v - x[i])))), () => A('erste gegen zweite Hälfte nach Größe', ['mehr'], 'z', (x) => (x.length % 2 ? NaN : S(ab(x).slice(0, x.length / 2)) - S(auf(x).slice(0, x.length / 2)))),
   ],
 };
-/** Gibt es dieselbe Rechnung schon unter den Lernaufgaben? Verglichen wird das Ergebnis auf gewürfelten Eingaben, nicht der Name */
-export function doppelt(v, L = Object.values(LERN).flat()) { const r = zufall(5), t = v(zufall(1)), nah = (a, b) => (Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-9) : Math.abs(a - b) < 1e-9); return L.some((l) => { const q = l(zufall(1)); if (q.aus !== t.aus || q.e.length !== t.e.length || q.e.some((e, i) => Array.isArray(e) !== Array.isArray(t.e[i]))) return false; let n = 0; for (let k = 0; k < 12; k++) { const m = 4 + Math.floor(r() * 5), ein = t.e.map((e) => (Array.isArray(e) ? 1 + Math.floor(r() * 20) : Array.from({ length: m }, () => 1 + Math.floor(r() * 30)))); let a, b; try { a = t.f(...ein); b = q.f(...ein); } catch { continue; } if (Array.isArray(a) ? a.some((x) => !Number.isFinite(x)) : !Number.isFinite(a)) continue; if (!nah(a, b)) return false; n++; } return n > 4; }); }
+/** Gibt es dieselbe Rechnung schon unter den Lern- oder Entwicklungsaufgaben? Verglichen wird das Ergebnis auf gewürfelten Eingaben, nicht der Name */
+export function doppelt(v, L = [...Object.values(LERN), ...Object.values(NEU)].flat()) { const r = zufall(5), t = v(zufall(1)), nah = (a, b) => (Array.isArray(a) ? Array.isArray(b) && a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 1e-9) : Math.abs(a - b) < 1e-9); return L.some((l) => { const q = l(zufall(1)); if (q.aus !== t.aus || q.e.length !== t.e.length || q.e.some((e, i) => Array.isArray(e) !== Array.isArray(t.e[i]))) return false; let n = 0; for (let k = 0; k < 12; k++) { const m = 4 + Math.floor(r() * 5), ein = t.e.map((e) => (Array.isArray(e) ? 1 + Math.floor(r() * 20) : Array.from({ length: m }, () => 1 + Math.floor(r() * 30)))); let a, b; try { a = t.f(...ein); b = q.f(...ein); } catch { continue; } if (Array.isArray(a) ? a.some((x) => !Number.isFinite(x)) : !Number.isFinite(a)) continue; if (!nah(a, b)) return false; n++; } return n > 4; }); }
 const FREI = (F) => Object.fromEntries(Object.entries(F).map(([k, V]) => [k, V.filter((v) => !doppelt(v))]).filter(([, V]) => V.length));
 let ZW = null;
 /** @param {number} zahl ungefähre Zahl, saat: aus der Kennung des eingefrorenen Stands gebildet. Ein Viertel geübt, 35 % Ketten, 40 % fremde Familien */

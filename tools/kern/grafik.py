@@ -4,6 +4,7 @@
   grafik.py laden  <aus.json> [--runden N]     Wie schnell stimmt das Bild? Vierzehn Bauwerke auf einmal, jede Runde eine frische Seite, wechselnde Reihenfolge
   grafik.py bilder <aus.json> [--ordner X]     Bildvergleich bei eingefrorener Zeit: nah, Seitenbewegung, Entfernung, unbenutztes Bauwerk, ungünstigster Blick; Durchgänge und Zusammenstoß
   grafik.py zeiten <aus.json>                  Bildzeiten im Wechsel zweier Browser: Median, p95, p99; Speicher auf der Grafikkarte
+  grafik.py planung <aus.json>                 der Erfinder und das Gespräch im Browser, mit und ohne Regeln
   grafik.py engpass <aus.json>                 GENESIS schaltet Teile ab und sucht den größten Posten, an dem sie etwas ändern darf
 
 Gezeichnet wird mit SwiftShader auf dem Prozessor. Bildzeiten taugen nur zum Vergleich auf demselben Rechner; für ein Telefon sagen sie nichts."""
@@ -82,9 +83,10 @@ VERGLEICH = """async([i,D,W,seite])=>{const M=await """+MODUL+""",{Aufwand}=awai
  for(const p of __P)for(const k of ['nah','fern','weit'])for(const x of B.R.get(p.i)?.[k]?.netze||[])x.visible=false;const zeig=(k)=>{for(const q of ['nah','fern','weit'])for(const x of R[q]?.netze||[]){x.visible=q===k;if(x.userData.stoff&&q===k)x.material=x.userData.stoff}if(R[k])B._stell(b,R[k],1,9)};
  const lies=(k)=>{zeig(k);E.renderer.shadowMap.needsUpdate=true;E.renderer.setRenderTarget(null);E.renderer.clear(true,true,true);E.renderer.render(E.scene,cam);const p=new Uint8Array(X*Y*4);g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(0,0,X,Y,g.RGBA,g.UNSIGNED_BYTE,p);const o=new Float32Array(X*Y);for(let q=0;q<X*Y;q++)o[q]=0.299*p[q*4]+0.587*p[q*4+1]+0.114*p[q*4+2];return o};
  const stell=(d,w,q=0)=>{const cx=b.x+Math.sin(w)*(b.R+d)+Math.cos(w)*q,cz=b.z+Math.cos(w)*(b.R+d)-Math.sin(w)*q;cam.position.set(cx,b.y+1.7,cz);cam.lookAt(b.x+Math.cos(w)*q,b.y+h*0.42,b.z-Math.sin(w)*q);cam.updateMatrixWorld(true)};
- const L=[];for(const d of D)for(const w of W){stell(d,w);const px=(b.R/(d+b.R)/Math.tan(cam.fov*Math.PI/360))*E.renderer.domElement.height,klein=px<80,alt=klein?'weit':d<250?'nah':'fern',neu=klein?'weit':d<40?'nah':d<250&&r(Aufwand.dichte(E,b,{fern:R.fern},d))?'nah':'fern';if(alt===neu){L.push({d,w,alt,neu,grob:0,stark:0,rand:0,loch:0});continue}
+ const grobW={};const vgl=(A,N,leer)=>{const da=(o,q)=>Math.abs(o[q]-leer[q])>3;let n=0,s=0;for(let y=0;y+1<Y;y+=2)for(let x=0;x+1<X;x+=2){const q=y*X+x,I=[q,q+1,q+X,q+X+1];if(!I.some(j=>da(A,j)||da(N,j)))continue;n++;s+=Math.abs(I.reduce((t,j)=>t+A[j]-N[j],0))/4}return s/(n||1)};for(const w of W){stell(250,w);const l=lies('kein');grobW[w]=vgl(lies('nah'),lies('fern'),l)}
+ const L=[];for(const d of D)for(const w of W){stell(d,w);const px=(b.R/(d+b.R)/Math.tan(cam.fov*Math.PI/360))*E.renderer.domElement.height,klein=px<80,alt=klein?'weit':d<250?'nah':'fern',neu=klein?'weit':d<40?'nah':d<250&&r(Aufwand.dichte(E,b,{fern:R.fern},d))?'nah':'fern';if(alt===neu){L.push({d,w,alt,neu,grob:0,stark:0,rand:0,loch:0,ueber:0});continue}
   const leer=lies('kein'),A=lies(alt),N=lies(neu),da=(o,q)=>Math.abs(o[q]-leer[q])>3;let n=0,s=0,st=0,ra=0,lo=0;for(let y=0;y+1<Y;y+=2)for(let x=0;x+1<X;x+=2){const q=y*X+x,I=[q,q+1,q+X,q+X+1];if(!I.some(j=>da(A,j)||da(N,j)))continue;n++;const e=Math.abs(I.reduce((t,j)=>t+A[j]-N[j],0))/4;s+=e;if(e>16)st++;for(const j of I){const u=da(A,j),v=da(N,j);if(u!==v)ra+=0.25;if(u&&!v&&x>2&&da(A,q-2)&&da(A,q+3)&&da(A,q-X*2>0?q-X*2:q))lo+=0.25}}
-  L.push({d,w,alt,neu,grob:+(s/(n||1)).toFixed(2),stark:+(st/(n||1)).toFixed(4),rand:+(ra/(n||1)).toFixed(4),loch:+(lo/(n||1)).toFixed(4)})}
+  L.push({d,w,alt,neu,ueber:+(s/(n||1)-grobW[w]).toFixed(2),grob:+(s/(n||1)).toFixed(2),stark:+(st/(n||1)).toFixed(4),rand:+(ra/(n||1)).toFixed(4),loch:+(lo/(n||1)).toFixed(4)})}
  let S=null;if(seite){const Z=(k)=>{let v=null;const O=[];for(let q=0;q<12;q++){stell(seite[0],seite[1],q*0.5);const o=lies(k);if(v){let s=0,n=0;for(let j=0;j<o.length;j+=3){const e=Math.abs(o[j]-v[j]);if(e>0.5){s+=e;n++}}O.push(s/(o.length/3))}v=o}return O.reduce((x,y)=>x+y,0)/O.length};S={alt:+Z('nah').toFixed(3),neu:+Z('fern').toFixed(3)}}return {was:b.was,name:b.n.de,L,seite:S}}"""
 FEST = """async()=>{const M=await """+MODUL+""",a=__terra,B=a.genesis.spiel.bauh,O={};for(const an of [false,true]){M.schalte('alles',an);const L=[];for(const b of __P.filter(b=>['tor','burg'].includes(b.was)&&Math.hypot(b.x-a.player.pos.x,b.z-a.player.pos.z)<120)){B._weg(b);B.R.set(b.i,{});const alt=[a.player.pos.x,a.player.pos.z],s=Math.sin(b.d),c=Math.cos(b.d);a.player.pos.x=b.x+s*(b.R+8);a.player.pos.z=b.z+c*(b.R+8);for(let k=0;k<900&&!(B.R.get(b.i)?.nah&&B.R.get(b.i)?.fest);k++){const p=a.player.pos,x=b.x+s*(b.R+8),z=b.z+c*(b.R+8);p.x=x;p.z=z;a.step(0);await new Promise(r=>setTimeout(r,4))}
    const R=B.R.get(b.i),W=[],q={x:b.x+s*(b.R+3),y:b.y,z:b.z+c*(b.R+3)};for(let k=0;k<90;k++){q.x-=s*0.35;q.z-=c*0.35;B.schieb(q,0.3,b.y,b.y+1.7);W.push(+(q.x-b.x).toFixed(3),+(q.z-b.z).toFixed(3))}const hin=(q.x-b.x)*s+(q.z-b.z)*c;L.push({was:b.was,fest:R?.fest?JSON.stringify(R.fest).length:0,abdruck:R?.fest?JSON.stringify(R.fest):'',weg:W.join(),durch:+hin.toFixed(2),halb:b.R});a.player.pos.x=alt[0];a.player.pos.z=alt[1]}O[an]=L}
@@ -92,7 +94,7 @@ FEST = """async()=>{const M=await """+MODUL+""",a=__terra,B=a.genesis.spiel.bauh
 def bilder(pw, stand, o):
     s = oeffne(pw, stand, NEU); s.js(SETZE, SZENE); F = s.js(FEST); print('Durchgänge und Zusammenstoß', F, flush=True); s.js(ZUSTAND, [[], ['nah'] * len(SZENE)]); W = [0.35 + k * 0.785 for k in range(8)]; O = []
     for i in (0, 1, 2, 4, 7, 8):
-        x = s.js(VERGLEICH, [i, [12, 30, 60, 100, 140, 170, 200, 240], W, [200, 0.35]]); O.append(x); v = [q for q in x['L'] if q['alt'] != q['neu']]; m = max(v, key=lambda q: q['grob'], default=None)
+        x = s.js(VERGLEICH, [i, [12, 30, 60, 100, 140, 170, 200, 240], W, [200, 0.35]]); O.append(x); v = [q for q in x['L'] if q['alt'] != q['neu']]; m = max(v, key=lambda q: q['ueber'], default=None)
         print(x['name'], 'anders in', len(v), 'von', len(x['L']), 'Blicken; ungünstigster', m, 'Seitenbewegung', x['seite'], flush=True)
         if o.ordner and m:
             os.makedirs(o.ordner, exist_ok=True)
@@ -116,9 +118,17 @@ def zeiten(pw, stand, o):
     for s in S: s.zu()
     return aus
 
+# ─────────────────────────────────────────────────────────── Planung und Sprache im Browser ──
+PLANUNG = """async([n,ab])=>{const h=(p)=>import(new URL(p,location.href).href),M=await h('src/kern/einsatz.js'),{Suche}=await h('src/features/genesis/schoepfung/erfinder.js'),{aufgabe}=await h('src/features/genesis/schoepfung/netz.js'),{Erfahrung}=await h('src/features/genesis/schoepfung/erfahrung.js'),{START}=await h('src/features/genesis/schoepfung/erfahrung_start.js'),{zufall}=await h('src/features/genesis/bauhuette/werkzeug.js'),erf=Erfahrung.aus(START),R={hin:M.regel('erfinder.hinstellen'),rang:M.regel('erfinder.reihenfolge')};
+ const F={bisher:[null,null],hinstellen:[R.hin,null],beide:[R.hin,R.rang]},N=Object.keys(F),O=Object.fromEntries(N.map(k=>[k,{ms:[],w:[],g:0}]));for(let i=0;i<n;i++){for(let j=0;j<N.length;j++){const k=N[(i+j)%N.length],w=ab+i,S=new Suche(aufgabe(zufall(9000+w)),{},zufall(w*13+5),{versuche:260,lernt:false,erfahrung:erf,regel:F[k][0],rang:F[k][1]}),t=performance.now();while(!S.fertig)S.schritt();O[k].ms.push(performance.now()-t);O[k].w.push(S.best?.w??-1);O[k].g+=S.gespart}await new Promise(r=>setTimeout(r,0))}
+ const m=L=>L.reduce((a,b)=>a+b,0)/L.length;return {n,...Object.fromEntries(N.map(k=>[k,{ms:+m(O[k].ms).toFixed(2),wert:+m(O[k].w).toFixed(4),gespart:+(O[k].g/n/260).toFixed(3),schlechter:O.bisher.w.filter((v,i)=>O[k].w[i]<v*0.99).length}]))}}"""
+SPRACHE = """async()=>{const h=(p)=>import(new URL(p,location.href).href),M=await h('src/kern/einsatz.js'),G=await h('src/features/genesis/gespraech_muster.js');const S=['wo wohnst du','was amchst du hier','erzaehl mir eine geschihcte','der dackel ist im garten','wie heisst dein bruedr'];const O={regel:!!M.regel('gespraech.tippfehler'),saetze:[]};for(const s of S)O.saetze.push([s,G.woerter(s,'de').join(' ')]);return O}"""
+def planung(pw, stand, o):
+    s = oeffne(pw, stand, '&kern=nur:erfinder.hinstellen,erfinder.reihenfolge,gespraech.tippfehler', 195, 422, 1); r = {'browser': s.js(PLANUNG, [o.runden * 20, 40000]), 'sprache': s.js(SPRACHE), 'fehlermeldungen': s.fehler[:3]}; s.zu(); print(json.dumps(r, ensure_ascii=False), flush=True); return r
+
 if __name__ == '__main__':
     a = argparse.ArgumentParser(); a.add_argument('was'); a.add_argument('aus'); a.add_argument('--runden', type=int, default=6); a.add_argument('--ordner', default=None); o = a.parse_args(); stand = Stand('jetzt')
     try:
-        with sync_playwright() as pw: r = {'laden': laden, **{k: v for k, v in globals().items() if k in ('bilder', 'zeiten', 'engpass')}}[o.was](pw, stand, o)
+        with sync_playwright() as pw: r = {'laden': laden, **{k: v for k, v in globals().items() if k in ('bilder', 'zeiten', 'engpass', 'planung')}}[o.was](pw, stand, o)
         json.dump(r, open(o.aus, 'w'), ensure_ascii=False)
     finally: stand.zu()

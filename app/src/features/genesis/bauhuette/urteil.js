@@ -7,7 +7,7 @@
 //
 // Zwei Entwürfe, die gleich aussehen, bekommen darum immer dasselbe Urteil.
 
-import { baue } from './entwuerfe.js';
+import { baue, pracht, schaetze, wuerfle } from './entwuerfe.js';
 import { FL } from './werkzeug.js';
 
 const klemm = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), N = 48, glocke = (x, m, s) => Math.exp(-(((x - m) / s) ** 2));
@@ -42,3 +42,25 @@ export function stimme(x, M, Z, mag = null) { const h = ((x.id || 1) * 0.618) % 
 export const geschmack = (M) => ({ hoch: klemm(Math.log(Math.max(1, M.hoehe) / 16) * 1.6, -1, 1), gross: klemm(Math.log(Math.max(1, M.radius) / 14) * 1.6, -1, 1), schmuck: klemm(Math.log1p(M.tuch + 0.5 * M.licht) / 2 - 1, -1, 1), turm: klemm(M.gipfel / 4 - 1, -1, 1) });
 /** Aufbau eines Bauwerks ohne Farbe und Stoff: Daran misst sich, ob etwas neu ist */
 export const aufbau = (g, M) => [g.was, `e${g.ecken}`, `t${g.tuerme || g.ecken}`, `d${g.dach}`, `g${Math.round(M.gipfel)}`, `s${Math.round(Math.log(M.schlank) * 3)}`, `f${Math.round(M.voll * 8)}`];
+
+/**
+ * Die Endrunde: Die vier besten der Vorwahl werden gebaut, wie man sie von weitem sähe, vermessen und dann erst abgestimmt. Bauen ist fast der ganze
+ * Aufwand (3 bis 40 ms je Entwurf, im Hauptfaden). regel: darf einen Entwurf auslassen, wenn er nicht mehr gewinnen kann; horch: sieht zu (kern/)
+ * @param {Array} D Entwürfe { g, x: wer ihn brachte, v: Vorwahl } @returns die gebauten, mit Maß M, Noten Z und Stimmen w
+ */
+export function endrunde(D, A, L, m, { regel = null, horch = null } = {}) {
+  const E = [], da = new Set(); let nr = 0, best = -9, zu = -9; for (const d of D.sort((a, b) => b.v - a.v)) {
+    if (nr >= 4) break; const fest = 3 * erfuellt(d.g, A), x = [fest, best, zu, nr, d.v / L.length]; if (regel && nr && !regel(x)) { nr++; continue; } const t = horch ? performance.now() : 0;
+    try { d.M = betrachte(d.g); } catch (e) { console.info('[genesis] Rat', String(e?.message || e)); continue; } if (da.has(d.M.ganz)) continue; da.add(d.M.ganz); d.Z = noten(d.M, A); d.w = 0; for (const x of L) d.w += stimme(x, d.M, d.Z, m) * (x === d.x ? 1.05 : 1); d.w = d.w / L.length + fest; horch?.(x, d.w, performance.now() - t); best = Math.max(best, d.w); zu = Math.max(zu, d.w - fest); nr++; E.push(d);
+  } return E;
+}
+
+/**
+ * Die Vorwahl: Jeder bringt drei Entwürfe mit und zeigt den, der ihm am besten gefällt; alle stimmen grob darüber ab, ohne ihn gebaut zu sehen.
+ * alt: frühere Bauwerke dieser Art aus der Bibliothek, denen ein Entwurf ähneln darf @returns {Array} { g, x, v }
+ */
+export function vorwahl(A, L, m, r, alt = []) {
+  const D = [], sicht = (x, g) => { const h = ((x.id || 1) * 0.618) % 1, q = ((x.id || 1) * 0.377) % 1, k = x.neigung | 0, p = pracht(g); return schaetze(g, A) + (h - 0.35) * Math.log(g.hoch) * 1.3 + (q - 0.5) * Math.log(g.gross) + (k === 2 ? 0.5 * g.garten : 0) + (k === 1 ? 0.5 * g.spitz - 0.4 * p : 0.35 * p) + 0.55 * (m.hoch * Math.log(g.hoch) + m.gross * Math.log(g.gross) + m.schmuck * (p - 0.5) + (m.turm * ((g.tuerme || g.ecken) - 5)) / 6); };
+  for (const x of L) { let b = null, bs = -9; for (let i = 0; i < 3; i++) { const g = wuerfle(A, r, x.neigung | 0); if (i === 2 && alt.length) { const q = alt[Math.floor(r() * alt.length)]; for (const [k, lo, hi] of [['hoch', 0.3, 3.4], ['gross', 0.3, 2.4], ['schlank', 0.5, 2], ['ecken', 3, 8], ['tuerme', 0, 12], ['schmuck', 0, 1]]) if (A[k] === undefined && Number.isFinite(q[k]) && Number.isFinite(g[k])) g[k] = klemm(q[k], lo, hi); } if (A.hoch === undefined) g.hoch *= Math.exp(0.25 * m.hoch); const s = sicht(x, g); if (s > bs) { bs = s; b = g; } } D.push({ g: b, x, v: 0 }); }
+  for (const d of D) for (const x of L) d.v += sicht(x, d.g) * (x === d.x ? 1.05 : 1); return D;
+}

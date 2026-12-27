@@ -15,6 +15,7 @@ import { WT, deck, gelaender, pfanne, rad_, welle } from './werkteile.js';
 import { TEILE, bahnfest, bauweise } from './bausteine.js';
 import { laubwerk, sockel, tau, vieleck, wulst } from './verfahren.js';
 import { balken } from './wunderbauten.js';
+import { regel as regelAm } from '../../../kern/einsatz.js';
 
 const PI = Math.PI, rad = PI / 180, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), wink = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const HIMMEL = ['regen', 'wind', 'sonne', 'nebel'], VERSION = 1, HOECHST = 7;
@@ -78,6 +79,8 @@ export const bauart = (p) => [...p.k.map(([a, b, f]) => `${p.n[a]}>${f}>${p.n[b]
 export const aehnlich = (a, b) => { const A = new Set(a), B = new Set(b); let g = 0; for (const x of A) if (B.has(x)) g++; return g / Math.max(1, A.size + B.size - g); };
 /** Einzelnoten, jede für sich lesbar. Kosten in Dreiecken */
 export function benote(p, O, gedaechtnis = []) { const r = O.E.map((e) => e.r).sort((a, b) => b - a), kosten = p.n.reduce((s, t) => s + WT[t].kosten, 3000 + 700 * p.n.length), wasser = p.k.filter((e) => e[2] === 'wasser').length, A = bauart(p); return { silhouette: klemm(1 - Math.abs(Math.log((O.H / (2 * O.R)) / (p.form === 'turm' ? 2.2 : p.form === 'stamm' ? 1.1 : 0.62))) * 0.7, 0, 1) * 0.7 + 0.3 * klemm((r[0] / (r[1] || 1) - 1) * 3, 0, 1), anschluss: klemm(1 - O.mangel.length * 0.5, 0, 1), umgebung: klemm(0.4 + 0.2 * p.n.filter((t) => WT[t].braucht.some((b) => HIMMEL.includes(b))).length, 0, 1), spielwert: klemm(0.16 * p.n.length + 0.12 * wasser + (p.k.some((e) => e[2] === 'drehung') ? 0.2 : 0), 0, 1), neu: 1 - Math.max(0, ...gedaechtnis.map((g) => aehnlich(A, g))), kosten }; }
+/** Millisekunden fürs Hinstellen je Form, gemessen (tools/kern/planung.mjs) */
+const DAUER = { turm: 0.07, stamm: 0.26, stiege: 0.24 };
 /**
  * Was am Wert eines Entwurfs schon feststeht, bevor ihn jemand hinstellt: alles außer der Silhouette. Rechnen kostet hier wenige Mikrosekunden, das Hinstellen
  * das Dreißigfache. Danach entscheidet eine Regel (kern/freigaben.js), ob sich das Hinstellen noch lohnt
@@ -92,8 +95,8 @@ export const muessig = (p, ziele) => p.n.filter((t, i) => (WT[t].art === 'quelle
  * gewicht(teil, fluss, fuer): was sich bewährt hat; vorauswahl(plan, i): lohnt das genaue Prüfen? (geist.js)
  */
 export class Suche {
-  constructor(wunsch, umwelt, rnd, { gewicht = null, gedaechtnis = [], versuche = 26, netz = null, lernt = true, wandel = true, erfahrung = null, regel = null, horch = null } = {}) {
-    Object.assign(this, { wunsch, rnd, gewicht, gedaechtnis, versuche, netz, lernt, wandel, i: 0, best: null, alle: [], elite: [], woher: { neu: 0, bekannt: 0, gewandelt: 0 }, regel, horch, gespart: 0, zuschlag: {} }); this.U = { wind: 1, regen: 1, sonne: 1, nebel: 0.4, ...umwelt }; if (wunsch.von?.length) for (const h of HIMMEL) if (!wunsch.von.includes(h)) this.U[h] = 0; this.ziele = (wunsch.tut || []).filter((z) => WIRKUNGEN.includes(z) || AUCH.includes(z)); if (!this.ziele.length) this.ziele = [WIRKUNGEN[Math.floor(rnd() * WIRKUNGEN.length)]];
+  constructor(wunsch, umwelt, rnd, { gewicht = null, gedaechtnis = [], versuche = 26, netz = null, lernt = true, wandel = true, erfahrung = null, regel = undefined, rang = undefined, horch = null } = {}) {
+    Object.assign(this, { wunsch, rnd, gewicht, gedaechtnis, versuche, netz, lernt, wandel, i: 0, best: null, alle: [], elite: [], woher: { neu: 0, bekannt: 0, gewandelt: 0 }, regel: regel === undefined ? regelAm('erfinder.hinstellen') : regel, rang: rang === undefined ? regelAm('erfinder.reihenfolge') : rang, horch, gespart: 0, zuschlag: {} }); this.U = { wind: 1, regen: 1, sonne: 1, nebel: 0.4, ...umwelt }; if (wunsch.von?.length) for (const h of HIMMEL) if (!wunsch.von.includes(h)) this.U[h] = 0; this.ziele = (wunsch.tut || []).filter((z) => WIRKUNGEN.includes(z) || AUCH.includes(z)); if (!this.ziele.length) this.ziele = [WIRKUNGEN[Math.floor(rnd() * WIRKUNGEN.length)]];
     this.bahnen = (wunsch.von || []).flatMap((h) => Array.from({ length: 5 }, () => bahnVon(h, this.ziele[0], rnd))).filter((b) => b && b.length < 6).sort((a, b) => a.length - b.length).slice(0, 5);
     // Reicht die genannte Kraft allein? Dann bleibt es dabei. Dampf aus Sonne braucht dazu Wasser: Dann darf es auch regnen
     this.allein = false; if (wunsch.von?.length) for (let q = 0; q < 14 && !this.allein; q++) this.allein = !!verkette(this.ziele, this.U, rnd, { mit: wunsch.mit || [] });
@@ -109,10 +112,18 @@ export class Suche {
     const G = verkette(this.ziele, this.allein || !wunsch.von?.length ? this.U : { wind: 1, regen: 1, sonne: 1, nebel: 0.4 }, rnd, { gewicht: this.gewicht, hoechst: HOECHST - (i % 2), mit: [...(wunsch.mit || []), ...p.n.filter((t) => WT[t].art !== 'ziel' && rnd() < 0.55)] }); if (!G) return null; q.n = G.n; q.k = G.k; return q;
   }
   /** Ein Versuch: Kette, Form, Anordnung, Noten. Wer „aus Wind“ sagt, meint Wind: Fehlt die genannte Kraft, kostet das viel. Zuerst kommt dran, was sich bewährt hat; danach wird jeder zweite Entwurf aus einem der besten gewandelt. Mit Netz wird aus mehreren Ketten die aussichtsreichste genommen, jede fünfte bleibt Zufall */
+  /** Der nächste Vorschlag, noch nicht hingestellt */
+  _vorschlag(i) {
+    let p = null; if (i < this.vor.length) { p = { ...this.vor[i] }; this.woher.bekannt++; } else if (this.wandel && this.elite.length && this.rnd() < 0.62) { p = this._wandle(this.elite[Math.floor(this.rnd() ** 1.6 * this.elite.length)].p, i); if (p) this.woher.gewandelt++; } const eigen = !!p; if (!p) { p = this._wuerfle(i); this.woher.neu++; } if (!eigen && this.netz && this.rnd() > 0.2) { let b = p ? this.netz.schaetze(p) : -9; for (let k = 0; k < 5; k++) { const q = this._wuerfle(i), y = q ? this.netz.schaetze(q) : -9; if (y > b) { b = y; p = q; } } } return p;
+  }
+  /** Was man vor dem Hinstellen weiß: was schon feststeht, das Beste bisher, der größte Zuschlag dieser Form bisher, Zahl der Teile */
+  _kenne(p) { return [vornote(p, this.gedaechtnis, this.wunsch, this.ziele), this.best ? this.best.w : -1, this.zuschlag[p.form] ?? 1, p.n.length]; }
+  /** Acht Vorschläge auf einmal, der aussichtsreichste zuerst (Regel aus der Bibliothek) */
+  _stapel(n) { const L = []; for (let k = 0; k < n; k++) { const p = this._vorschlag(this.i + k); if (!p) { L.push([-Infinity, null]); continue; } const [fest, best, zu, teile] = this._kenne(p); L.push([this.rang([Math.max(0, fest + Math.max(0, zu) - Math.max(0, best)), DAUER[p.form] ?? 0.24, fest, teile]), p]); } return L.sort((a, b) => b[0] - a[0]).map((x) => x[1]); }
   schritt() {
-    const i = this.i++; let p = null; if (i < this.vor.length) { p = { ...this.vor[i] }; this.woher.bekannt++; } else if (this.wandel && this.elite.length && this.rnd() < 0.62) { p = this._wandle(this.elite[Math.floor(this.rnd() ** 1.6 * this.elite.length)].p, i); if (p) this.woher.gewandelt++; } const eigen = !!p; if (!p) { p = this._wuerfle(i); this.woher.neu++; } if (!eigen && this.netz && this.rnd() > 0.2) { let b = p ? this.netz.schaetze(p) : -9; for (let k = 0; k < 5; k++) { const q = this._wuerfle(i), y = q ? this.netz.schaetze(q) : -9; if (y > b) { b = y; p = q; } } } if (!p) return;
-    // Lohnt sich das Hinstellen? x: was schon feststeht, das Beste bisher, der größte Zuschlag dieser Form bisher, Zahl der Teile
-    let fest = 0, x = null; if (this.regel || this.horch) { fest = vornote(p, this.gedaechtnis, this.wunsch, this.ziele); x = [fest, this.best ? this.best.w : -1, this.zuschlag[p.form] ?? 1, p.n.length]; if (this.regel && !this.regel(x)) { this.gespart++; return; } }
+    let p; if (this.rang) { if (!this.stapel?.length) this.stapel = this._stapel(Math.min(8, Math.max(1, this.versuche - this.i))); p = this.stapel.shift(); } else p = this._vorschlag(this.i); this.i++; if (!p) return;
+    // Lohnt sich das Hinstellen?
+    let fest = 0, x = null; if (this.regel || this.horch || this.rang) { x = this._kenne(p); fest = x[0]; if (this.regel && !this.regel(x)) { this.gespart++; return; } }
     const O = setze(p, p.form, zufall(p.saat), p.gr); if (!O) { this.horch?.(x, -1, p); this.alle.push({ p, w: -1 }); if (this.lernt) this.netz?.lerne(p, -1); return; } const N = benote(p, O, this.gedaechtnis), w = wert(N) - 1.3 * (this.wunsch.von || []).filter((h) => !speist(p, h, this.ziele)).length - 0.3 * muessig(p, this.ziele), gut = !O.mangel.length; if (x) { this.horch?.(x, gut ? w : -0.5, p); if (gut) this.zuschlag[p.form] = Math.max(this.zuschlag[p.form] === undefined ? -9 : this.zuschlag[p.form], w - fest); } this.alle.push({ p, N, w: gut ? w : -0.5 }); if (this.lernt) this.netz?.lerne(p, gut ? w : -0.5); if (!gut) return; p.R = Number((O.R + 1.2).toFixed(1)); p.H = Number(O.H.toFixed(1)); if (this.wandel && (this.elite.length < 5 || w > this.elite[this.elite.length - 1].w)) { this.elite.push({ p, w }); this.elite.sort((a, b) => b.w - a.w); if (this.elite.length > 5) this.elite.length = 5; } if (!this.best || w > this.best.w) this.best = { p, w, N };
   }
   get ergebnis() { const b = this.best; return b ? { plan: b.p, noten: b.N, wert: b.w, entwuerfe: this.alle } : null; }
