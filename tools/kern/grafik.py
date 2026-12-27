@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Praxistest Grafik: dieselben Bauwerke, dieselbe Kamera, dasselbe Licht – einmal wie bisher, einmal mit den Regeln aus der Bibliothek.
 
-  grafik.py laden  <aus.json> [--runden N]     Wie schnell stimmt das Bild? Drei Ankünfte mit zwölf bis vierzehn Bauwerken auf einmal, wechselnde Reihenfolge
+  grafik.py laden  <aus.json> [--runden N] [--szene Dorf] [--regeln bauhuette.reihenfolge]     Wie schnell stimmt das Bild? Drei Ankünfte mit zwölf bis vierzehn Bauwerken auf einmal, wechselnde Reihenfolge
   grafik.py bilder <aus.json> [--ordner X]     Bildvergleich bei eingefrorener Zeit: nah, Seitenbewegung, Entfernung, unbenutztes Bauwerk, ungünstigster Blick; Durchgänge und Zusammenstoß
   grafik.py zeiten <aus.json>                  Bildzeiten im Wechsel zweier Browser: Median, p95, p99; Speicher auf der Grafikkarte
   grafik.py planung <aus.json>                 der Erfinder und das Gespräch im Browser, mit und ohne Regeln
+  grafik.py aufnahmen <aus.json> --ordner X    Bilder 0,1 / 0,3 / 0,6 Sekunden nach der Ankunft, beide Fassungen
   grafik.py engpass <aus.json>                 GENESIS schaltet Teile ab und sucht den größten Posten, an dem sie etwas ändern darf
 
 Gezeichnet wird mit SwiftShader auf dem Prozessor. Bildzeiten taugen nur zum Vergleich auf demselben Rechner; für ein Telefon sagen sie nichts."""
@@ -56,6 +57,7 @@ def laden(pw, stand, o):
     """Eine Seite, drei Ankünfte, beide Fassungen im Wechsel; vor jedem Lauf wird alles abgeräumt, auch was die Bauhütte über Dauern gelernt hat"""
     s = oeffne(pw, stand, NEU, 390, 844, 1.08); aus = {'szenen': {'Burgtor': SZENE, 'Dorf': DORF, 'Anhöhe': ANHOEHE}, 'takte': {'17': [], '33': [], '0': []}}
     for name, szene in aus['szenen'].items():
+        if o.szene and name not in o.szene.split(','): continue
         s.js(RAEUME); s.js("(s)=>{__M.stell(s)}", ORT); s.js(SETZE, szene); s.js(LAUF, [False, 17, 20])          # einmal vorweg, damit Rechenfaden und Stoffe warm sind
         for takt, T in ((17, 4000), (33, 4000), (0, 8000)):
             for r in range(o.runden if takt else max(1, o.runden // 2)):
@@ -132,9 +134,21 @@ SPRACHE = """async()=>{const h=(p)=>import(new URL(p,location.href).href),M=awai
 def planung(pw, stand, o):
     s = oeffne(pw, stand, '&kern=nur:erfinder.hinstellen,erfinder.reihenfolge,gespraech.tippfehler', 195, 422, 1); r = {'browser': s.js(PLANUNG, [o.runden * 20, 40000]), 'sprache': s.js(SPRACHE), 'fehlermeldungen': s.fehler[:3]}; s.zu(); print(json.dumps(r, ensure_ascii=False), flush=True); return r
 
+# ───────────────────────────────────────────────────────────────────────────── Aufnahmen ──
+ZEIG = """async(Z)=>{const a=__terra,B=a.genesis.spiel.bauh;window.__zeige||=B._zeige;B._zeige=()=>{};__P.forEach((b,i)=>{const R=B.R.get(b.i);for(const k of ['nah','fern','weit'])for(const x of R?.[k]?.netze||[]){x.visible=k===Z[i];if(x.userData.stoff&&k===Z[i])x.material=x.userData.stoff}if(Z[i]&&R?.[Z[i]])B._stell(b,R[Z[i]],1,9)});for(let i=0;i<9;i++)a.step(0);__M.fertig()}"""
+def aufnahmen(pw, stand, o):
+    """Was der Ankommende 0,1 / 0,3 / 0,6 Sekunden nach der Ankunft sieht: volle Auflösung, derselbe Ausschnitt, nichts nachbearbeitet. Getrennt von allen Messungen"""
+    s = oeffne(pw, stand, NEU, 390, 844, 2); os.makedirs(o.ordner, exist_ok=True); aus = {}
+    for name, szene in (('burgtor', SZENE), ('dorf', DORF)):
+        s.js("()=>{const B=__terra.genesis.spiel.bauh;if(window.__zeige)B._zeige=window.__zeige}"); s.js(RAEUME); s.js("(s)=>{__M.stell(s)}", ORT); s.js(SETZE, szene); s.js(LAUF, [False, 17, 20]); E = {an: zustaende(s.js(LAUF, [an, 17, 40])['erst']) for an in (True, False)}; ziel = [z or 'weit' for z in E[False][-1][1]]; s.js(ZUSTAND, [[], ziel])
+        for ms in (100, 300, 600):
+            for an in (False, True): Z = [q[1] for q in E[an] if q[0] <= ms][-1]; s.js(ZEIG, Z); s.p.screenshot(path=os.path.join(o.ordner, f"{name}-{ms}-{'neu' if an else 'alt'}.png")); aus[f"{name}-{ms}-{'neu' if an else 'alt'}"] = Z
+        s.js(ZEIG, ziel); s.p.screenshot(path=os.path.join(o.ordner, f'{name}-fertig.png'))
+    s.zu(); return aus
+
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('was'); a.add_argument('aus'); a.add_argument('--runden', type=int, default=6); a.add_argument('--ordner', default=None); o = a.parse_args(); stand = Stand('jetzt')
+    a = argparse.ArgumentParser(); a.add_argument('was'); a.add_argument('aus'); a.add_argument('--runden', type=int, default=6); a.add_argument('--ordner', default=None); a.add_argument('--regeln', default='bauhuette.reihenfolge,bauhuette.nahstufe', help='welche Regeln in der neuen Fassung arbeiten'); a.add_argument('--szene', default='', help='nur diese Ankünfte, mit Komma getrennt'); o = a.parse_args(); NEU = '&kern=nur:' + o.regeln; stand = Stand('jetzt')
     try:
-        with sync_playwright() as pw: r = {'laden': laden, **{k: v for k, v in globals().items() if k in ('bilder', 'zeiten', 'engpass', 'planung')}}[o.was](pw, stand, o)
+        with sync_playwright() as pw: r = {'laden': laden, **{k: v for k, v in globals().items() if k in ('bilder', 'zeiten', 'engpass', 'planung', 'aufnahmen')}}[o.was](pw, stand, o)
         json.dump(r, open(o.aus, 'w'), ensure_ascii=False)
     finally: stand.zu()

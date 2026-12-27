@@ -9,7 +9,7 @@ import { Raum, Zaehler, aufgefaltet, feld, gueltig, lesbar, rechne, werte, zufal
 import { Genesis, URMETHODE, artDesBands, band } from '../../app/src/kern/genesis.js';
 import { Kern } from '../../app/src/kern/kern.js';
 import { Bibliothek, verweis } from '../../app/src/kern/bibliothek.js';
-import { flicke } from '../../app/src/kern/flicken.js';
+import { flicke, passeAn } from '../../app/src/kern/flicken.js';
 import { ohne, pruefeWerkzeug } from '../../app/src/kern/pruefung.js';
 import { findeRang, findeRegel, gestalten, nachRang, uebertragen } from '../../app/src/kern/auswahl.js';
 import { ORTE, alsFunktion, lage, regel, schalte } from '../../app/src/kern/einsatz.js';
@@ -18,7 +18,7 @@ import { engpass, entscheide, freigaben, untersuche } from '../../app/src/kern/r
 import { nurMethode, variante } from '../../app/src/kern/methode.js';
 import { loeseImSchwarm } from '../../app/src/kern/schwarm.js';
 import { ergruende } from '../../app/src/kern/versuche.js';
-import { REGELN, umwelt } from '../kern/mechaniken.mjs';
+import { REGELN, umwelt, gewuerfelt } from '../kern/mechaniken.mjs';
 import { LERN, folge } from '../kern/aufgaben.mjs';
 import { umfang } from '../kern/abschluss.mjs';
 import { besteht } from '../kern/pruefer.mjs';
@@ -57,6 +57,14 @@ test('Eine geänderte Bedingung: Nur die betroffene Stelle wird ersetzt, das Alt
   const G = new Genesis({ budget: 2e7 }), r = zufall(3), B = (f) => Array.from({ length: 8 }, () => { const x = Array.from({ length: 5 }, () => 1 + Math.floor(r() * 20)), g = x[Math.floor(r() * 5)]; return [[x, g], f(x, g)]; }), alt = ['summe', ['waehle', ['kleiner', 'x1', 'x0'], 'x0']], neu = A(['l', 'z'], 'z', B((x, g) => x.filter((v) => v >= g).reduce((a, b) => a + b, 0))), x = flicke(G, alt, neu); assert.equal(x.art, 'geflickt'); assert.ok(x.behalten >= 3); assert.equal(eins(x.ausdruck, ['l', 'z'], [[1, 5, 9], 5]), 14); assert.equal(eins(alt, ['l', 'z'], [[1, 5, 9], 5]), 9);
 });
 test('Verborgene Regel: Mit gewählten Eingriffen gefunden; gekoppelte Schalter als unentscheidbar benannt', () => { const x = ergruende(umwelt('ungleich', [0, 1, 2])); assert.equal(x.art, 'loesung'); assert.ok(x.versuche.length <= 9); const y = ergruende(umwelt('und', [0, 1, 2], { gekoppelt: [0, 1, 2] })); assert.equal(y.art, 'unsicher'); assert.ok(y.trennt); assert.ok(Object.keys(REGELN).length >= 14); });
+test('Zweifel: Was sich nur jenseits der erlaubten Griffe unterscheidet, wird nicht als Gewissheit ausgegeben', () => {
+  const x = ergruende(umwelt('keiner', [0, 1, 2], { gekoppelt: [0, 1, 2] })); assert.equal(x.art, 'unsicher'); assert.ok(x.moeglich.length >= 2); assert.ok(x.trennt.stellung && x.trennt.a !== x.trennt.b, 'die Lage, die es entscheiden würde, kann kein Griff herstellen');
+  const y = ergruende(umwelt('geradeschritte', [0, 1, 2])); assert.ok(y.art === 'unsicher' || y.vorbehalt?.length, 'bei längeren Folgen gibt es eine andere Möglichkeit'); const z = ergruende(umwelt('hoechstenseiner', [0, 1, 2])); assert.ok(z.versuche.some((v) => v.wozu === 'bewähren' && v.ueberrascht), 'eine übrig gebliebene Erklärung kann noch scheitern');
+  const A = gewuerfelt(5, 6), B = gewuerfelt(5, 6); assert.deepEqual(A.map((m) => m.name), B.map((m) => m.name)); assert.equal(new Set(A.map((m) => m.name)).size, 6);
+});
+test('Anpassen: Hilft Flicken nicht, sucht sie mit dem Rest des Budgets neu', () => {
+  const G = new Genesis({ budget: 4e6 }), r = zufall(4), B = (f) => Array.from({ length: 8 }, (_, i) => { const x = Array.from({ length: 3 + (i % 5) }, () => 1 + Math.floor(r() * 20)); return [[x], f(x)]; }), alt = ['minus', ['groesstes', 'x0'], ['kleinstes', 'x0']], neu = A(['l'], 'z', B((x) => x.length * 3)), x = passeAn(G, alt, neu); assert.equal(eins(x.ausdruck, ['l'], [[1, 2]]), 6); assert.ok(x.schritte <= 4e6);
+});
 test('Wunschprobe: Der Heber bricht, seine Sperre hält, und der Aufzug findet sie ohne das Wort Wasser', () => { const K = new Kern({}), W = wunschprobe(K); assert.equal(W.unterLast.mangel, 'bruch'); assert.ok(W.unterLast.teile.some((t) => t.haeltBis > 0)); const m = aufzug(K), o = aufzug(new Kern({}), { ohne: true }); assert.ok(m.rueck <= 0.12); assert.ok(m.pruefungen < o.pruefungen / 20, `${m.pruefungen} gegen ${o.pruefungen}`); assert.ok(m.stamm.some((s) => /Wasserheber/.test(s))); });
 test('Zwei Erfindungen verschiedener Herkunft kommen in einer dritten zusammen', () => { const V = verbindung(); assert.ok(V.gatter.plan && V.gatter.pruefungen < V.ohne.pruefungen); assert.ok(V.gatter.stamm.some((s) => /Kran/.test(s)) && V.gatter.stamm.some((s) => /Wasserheber/.test(s))); });
 test('Auswahl und Rang: findet die Regel, bestätigt sie an anderen Fällen, überträgt ihre Gestalt', () => {

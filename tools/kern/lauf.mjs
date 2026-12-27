@@ -45,8 +45,8 @@ export function umgebung(art, ordner) {
 }
 const bestanden = (t, q, W) => !!t && besteht(t, q.aufgabe.typen, q.verborgen, W);
 /** Eine Fassung an einer Aufgabe. Gescheitert, falsch oder zu spät zählt mit vollem Budget */
-const einmal = (K, q, budget, wie = 'kern') => { const t = performance.now(); let x; if (wie === 'einfach') { const a = q.aufgabe, Z = einfach({ k: a.beispiele.length, ein: a.typen.map((typ, i) => ({ typ, werte: a.beispiele.map((b) => b.ein[i]) })), aus: { typ: a.aus, werte: a.beispiele.map((b) => b.aus) }, budget }); x = { ausdruck: Z.loesung?.t || null, schritte: Z.Q.n, wie: Z.loesung?.wie }; } else x = K.loese(q.aufgabe, { budget }); const ms = performance.now() - t, gut = bestanden(x.ausdruck, q, K?.W || new Map()); return { gut, falsch: !!x.ausdruck && !gut, s: gut ? Math.min(budget, x.schritte) : budget, ms, msVoll: gut ? ms : ms * Math.max(1, budget / Math.max(1, Math.min(budget, x.schritte))), t: x.ausdruck, wie: x.wie }; };
-const kernAus = (text, methode, budget) => { const b = new Bibliothek({ hoechst: 1e6 }); b.spiele(text); return Kern.aus(b, { methode, budget }); };
+export const einmal = (K, q, budget, wie = 'kern') => { const t = performance.now(); let x; if (wie === 'einfach') { const a = q.aufgabe, Z = einfach({ k: a.beispiele.length, ein: a.typen.map((typ, i) => ({ typ, werte: a.beispiele.map((b) => b.ein[i]) })), aus: { typ: a.aus, werte: a.beispiele.map((b) => b.aus) }, budget }); x = { ausdruck: Z.loesung?.t || null, schritte: Z.Q.n, wie: Z.loesung?.wie }; } else x = K.loese(q.aufgabe, { budget }); const ms = performance.now() - t, gut = bestanden(x.ausdruck, q, K?.W || new Map()); return { gut, falsch: !!x.ausdruck && !gut, s: gut ? Math.min(budget, x.schritte) : budget, ms, msVoll: gut ? ms : ms * Math.max(1, budget / Math.max(1, Math.min(budget, x.schritte))), t: x.ausdruck, wie: x.wie }; };
+export const kernAus = (text, methode, budget) => { const b = new Bibliothek({ hoechst: 1e6 }); b.spiele(text); return Kern.aus(b, { methode, budget }); };
 
 // ───────────────────────────────────────────────────────────────────────────── Die Teile ──
 export const TEIL = {

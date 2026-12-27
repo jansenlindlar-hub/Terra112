@@ -15,7 +15,7 @@ import { TEILE, beurteile, entwirf, gruppen, pruefeGruppe, pruefstand } from './
 import { benutzt, lesbar, schluessel, summe53, zufall } from './sprache.js';
 import { schreibeUm } from './werkzeuge.js';
 import { gleichwertig, pruefeWerkzeug } from './pruefung.js';
-import { flicke } from './flicken.js';
+import { passeAn } from './flicken.js';
 
 const wid = (i) => `faehigkeit:${i}`;
 export class Kern {
@@ -56,7 +56,7 @@ export class Kern {
    * Gebiet gültig; das neue ist ein eigener Eintrag mit Herkunft. @param {string} ref Versuch oder Fähigkeit, die bisher galt
    */
   passeAn(ref, a, quelle, { budget = this.G.budget } = {}) {
-    const alt = this.bib.hole(ref); if (!alt?.weg) return null; const v = this.bib.beginne({ art: 'versuch', id: `versuch:anpassung-${summe53(`${ref}|${quelle}`).slice(0, 8)}`, name: `Neue Bedingung: ${quelle}`, von: { ...this._blick(a), statt: verweis(alt) }, erwartet: 0.5, belege: [quelle] }), x = flicke(this.G, alt.weg, a, { budget }); this.bib.beende(v.id, { weg: x.ausdruck, nach: { geloest: !!x.ausdruck, wie: x.art, schritte: x.schritte, behalten: x.behalten ?? null, ersetzt: x.vorher !== undefined ? [lesbar(x.vorher, this.G.W), lesbar(x.nachher, this.G.W)] : null }, braucht: x.ausdruck ? [...benutzt(x.ausdruck)].map((i) => verweis(this.bib.hole(wid(i)) || { id: wid(i), v: 1 })) : [], zusatz: { uhr: this.G.uhr } }); if (x.art !== 'gilt noch') this.bib.widerspricht(alt.id, { bedingung: quelle, gilt: 'dort nicht' }); return { ...x, versuch: v, alt };
+    const alt = this.bib.hole(ref); if (!alt?.weg) return null; const v = this.bib.beginne({ art: 'versuch', id: `versuch:anpassung-${summe53(`${ref}|${quelle}`).slice(0, 8)}`, name: `Neue Bedingung: ${quelle}`, von: { ...this._blick(a), statt: verweis(alt) }, erwartet: 0.5, belege: [quelle] }), x = passeAn(this.G, alt.weg, a, { budget }); this.bib.beende(v.id, { weg: x.ausdruck, nach: { geloest: !!x.ausdruck, wie: x.art, schritte: x.schritte, behalten: x.behalten ?? null, ersetzt: x.vorher !== undefined ? [lesbar(x.vorher, this.G.W), lesbar(x.nachher, this.G.W)] : null }, braucht: x.ausdruck ? [...benutzt(x.ausdruck)].map((i) => verweis(this.bib.hole(wid(i)) || { id: wid(i), v: 1 })) : [], zusatz: { uhr: this.G.uhr } }); if (x.art !== 'gilt noch') this.bib.widerspricht(alt.id, { bedingung: quelle, gilt: 'dort nicht' }); return { ...x, versuch: v, alt };
   }
   /** Eine neue Fassung gilt nur, wenn sie dasselbe tut wie die alte. Danach werden alle geprüft, die darauf aufbauen */
   _fassung(w, grund) {

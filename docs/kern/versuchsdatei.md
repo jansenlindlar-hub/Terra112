@@ -93,3 +93,48 @@ Verfehlt eine Regel ihre Anforderung, bleibt das bisherige Verfahren. Der Grund 
 - Die Aufgabenfamilien habe ich geschrieben. Dass sie fremd sind, heißt: fremd für GENESIS, nicht für mich.
 - Die Vertipper im Sprachtest sind gewürfelt, nicht von echten Spielern.
 - Sprache, Suchzüge, Prüfstand und die Gestalt der Merkmale sind von mir. Was daraus im Lauf entsteht, ist von GENESIS.
+
+# Zweite Reihe
+
+Aufgeschrieben am 27. Dezember 2026, nach dem entscheidenden Lauf und vor dem ersten Blick auf die Fälle dieser Reihe. Der entscheidende Lauf bleibt, wie er ist: Rohdaten und Urteile stehen unverändert in `versuch/voll`.
+
+## Warum
+
+Drei Ergebnisse waren schlechter als nötig, und jedes hat eine erkennbare Ursache:
+
+| Ergebnis des Laufs | Ursache | Änderung |
+|---|---|---|
+| Versuch A: 13 von 40 falsch; im gekoppelten Fall fünfmal Gewissheit, die es nicht geben kann | Erklärungen, die sich bei erlaubten Griffen gleichen, galten als dieselbe. Nachgesehen wurde an neuen Folgen, nicht in neuen Stellungen | `versuche.js`: gedachte Lagen, Nachbarn und Gegner jeder Erklärung, mehr Proben für verwickelte Erklärungen, Vorbehalt |
+| Versuch B: Nur flicken löst 147 von 237, neu suchen 168 | Beides trat nur einzeln an | `flicken.js · passeAn`: ein Achtel des Budgets flicken, mit dem Rest neu suchen |
+| Die neue Methode braucht für gleich viele Schritte 1,4-mal so viel Zeit | Ein Verbot zu prüfen zählt einen Schritt, dauert aber länger | dieselbe Methode ohne Verbote |
+
+Sonst ändert sich nichts. Die erste Fassung von Versuch A liegt als `tools/kern/versuche_erste.js` bei und tritt an denselben neuen Fällen an.
+
+## Frische Fälle
+
+- **A** 80 Mechanismen mit drei freien Schaltern, 40 mit zwei gekoppelten und 30 Paare zur Übertragung. Ich habe sie nicht ausgesucht: Ein Startwert würfelt ein bis drei Merkmale zusammen (`mechaniken.mjs · gewuerfelt`). Verhält sich einer wie eine der 22 bisherigen Regeln, fällt er weg.
+- **B** 16 neue Paare „früher → ab jetzt“, je gelernter Bibliothek einmal, also 80 Fälle.
+- **C** 200 neue Abschlussaufgaben je Bibliothek, also 1.000. Die Familien sind dieselben wie im Lauf, die Zahlen neu.
+
+Startwert 271227 für alle drei. Beim Entwickeln habe ich nur andere Startwerte und die alten Paare benutzt.
+
+## Anforderungen
+
+Angewendet vom Programm (`reihe2.mjs · entscheide2`). Verfehlt ein Teil seine Anforderung, bleibt dort die bisherige Fassung.
+
+| Teil | Anforderung |
+|---|---|
+| **A** Zweifel | höchstens 5 % falsch bei freien Schaltern; mindestens so viele richtig wie die erste Fassung; höchstens 10 % falsch bei gekoppelten; im Mittel höchstens 12 Versuche |
+| **B** Anpassen | mindestens so viele richtig wie der bessere Einzelweg, nicht mehr Schritte als Neusuchen |
+| **C** Verbote | ohne Verbote höchstens 1 % weniger richtig, mindestens 15 % kürzer |
+| Zielmarke des Laufs | halbes Budget, ohne Verbote: mehr richtig als jede Vergleichslösung in höchstens der halben Zeit |
+
+Das Urteil bei A hat vier Stufen. **Richtig:** Die Erklärung stimmt bei allen Folgen bis fünf Griffe; erlaubt waren ihr vier. **Ehrlich offen:** Sie nennt, was sie nicht wissen kann, und es stimmt. **Ratlos:** Sie sagt, dass keine Erklärung passt. **Falsch:** alles andere. Bei gekoppelten Schaltern zählt auch die Gewissheit als falsch, dass es der eine sei, denn der andere täte immer dasselbe.
+
+## Was ich beim Entwickeln sah
+
+An 160 freien und 80 gekoppelten Mechanismen mit anderen Startwerten: 2,5 % falsch bei freien, 2,5 % bei gekoppelten Schaltern, im Mittel 8,3 Versuche. Bei gut einem Drittel der freien Mechanismen fand sie keine Erklärung und sagte das. Die alten 24 Änderungspaare: nur flicken 87, neu suchen 81, beides 101 von 117.
+
+## Dazu: eine Nachfrage, keine Änderung
+
+Im entscheidenden Lauf kam der ganze Vorsprung der neuen Lernmethode aus einer Rangfolge, die GENESIS erfunden hat. `rangkontrolle.mjs` fragt mit fünf neuen Startwerten: Hat sie etwas Bestimmtes gefunden, oder täte es jedes Durchmischen? Verglichen werden ihre Regel, zwei Arten zu mischen, gleichmäßiges Einstreuen der Werkzeuge und „Erfolgreiches zuerst“.

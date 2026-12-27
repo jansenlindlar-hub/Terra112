@@ -24,3 +24,8 @@ export function flicke(G, alt, a, { budget = G.budget, bis = 5 } = {}) {
   // Ein anderes Stück an einer Stelle: das Stück kommt aus der gewöhnlichen Suche, Größe für Größe
   const P = ALT.map((t) => stellen(t).filter((p) => p.length).map((p) => ({ p, typ: artVon(teil(t, p), a.typen, W), um: setze(t, p, LOCH) }))); for (let c = 1; c <= bis; c++) { if (c > 1) { S.stufe(c); if (S.loesung) return { art: 'neu', ausdruck: S.loesung.t, schritte: S.Q.n, proben: n0 }; } for (let k = 0; k < ALT.length; k++) for (const { p, typ, um } of P[k]) for (const e of S.E) { if (e.c !== c || (e.typ !== typ && !(typ === 'l' && e.typ === 'm'))) continue; n0++; if (passt(rechneT(um, e))) { const neu = S.term(e); return fertig(setze(ALT[k], p, neu), ALT[k], p, neu); } if (S.fertig) return { art: 'unsicher', ausdruck: null, schritte: budget, proben: n0 }; } } return { art: 'unsicher', ausdruck: null, schritte: Math.min(S.Q.n, budget), proben: n0 };
 }
+
+/** Erst flicken, aber nur mit einem Achtel des Budgets; hilft das nicht, mit dem Rest neu suchen, mit allem Gelernten. (Im entscheidenden Lauf traten beide nur einzeln an.) */
+export function passeAn(G, alt, a, { budget = G.budget, anteil = 0.125 } = {}) {
+  const f = flicke(G, alt, a, { budget: Math.round(budget * anteil) }); if (f.ausdruck) return f; const x = G.loese(a, { budget: budget - f.schritte }); return { art: x.ausdruck ? 'neu' : 'unsicher', ausdruck: x.ausdruck, schritte: f.schritte + x.schritte, proben: f.proben };
+}
