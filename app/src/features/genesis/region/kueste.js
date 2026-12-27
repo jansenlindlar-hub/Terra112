@@ -10,7 +10,7 @@ import { glatt } from './aufnahme.js';
 export const REGION = { x0: -660, z0: -760, x1: 780, z1: 320, m: 14, saat: 4711, an: { x: -4, z: -28 }, boje: { x: 26, z: 26 }, gestein: (x, z) => Math.max(glatt(-95, -170, x), glatt(-560, -640, z)), fest: [{ id: 'burg', x: -20, z: -72, r: 24, tor: { x: -20, z: -44 } }, { id: 'steg', x: 26, z: 18, r: 14, tor: { x: 26, z: 6 } }, { id: 'kroete', x: 72, z: 6, r: 20 }] };
 /** Nummer der Region unter den erschaffenen Welten; 0 vergibt welten.js nie */
 export const KUESTE = 'w0';
-export const kuestenWelt = () => ({ i: KUESTE, a: ['kueste'], s: 4711, n: { de: 'Kalkküste', en: 'Limestone Coast' }, d: [], neu: 0, b: 0, fest: 1, an: { x: -4, z: -28, be: 0.35 }, heim: [37, -31] });
+export const kuestenWelt = () => ({ i: KUESTE, a: ['kueste'], s: 4711, n: { de: 'Kalkküste', en: 'Limestone Coast' }, d: [], neu: 0, b: 0, fest: 1, an: { x: 21, z: -41, be: 2.31 }, heim: [37, -31] });
 /** Entwurf der Burg am Strand: Startzahl 97 wie in der Geometrieprobe des Auftrags */
 export const BURG = { was: 'burg', v: 2, s: 97, gross: 0.86, hoch: 1, schlank: 1, ecken: 5, tuerme: 0, spitz: 1, dach: 1, schmuck: 0.8, fahnen: 1, garten: 0, brunnen: 1, statue: 0, licht: 0.8, eigen: 0.5, stoff: null, farbe: null, stimmung: null };
 /** Was fest zur Küste gehört: Kennung, Ding, Ort, Drehung. y: null heißt auf den Boden */

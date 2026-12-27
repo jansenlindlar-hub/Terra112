@@ -42,7 +42,15 @@ Auflösung. Zeichenbefehle, Dreiecke und Speicher gelten für jedes Gerät. Die 
 Vergleich der beiden Stände. Weil der gemietete Rechner nicht immer gleich schnell ist (derselbe Stand brauchte eine Stunde später ein Viertel mehr), liefen beide
 Stände für die Bildzeiten gleichzeitig und zeichneten abwechselnd je vier Bilder. Wie sich ein schlanker Schattierer für die Ferne schlägt, steht in `docs/fernstoff.md`.
 
-@@LAST@@
+**Mehr Welt kostet mehr Zeit.** An gleichen Stellen rechnet dieser Computer an einem Bild in der Natur 3 bis 8 % länger als vorher, an der Küste 13 %, unter
+Wasser 19 %, im Dorf 23 %, am Hafen 36 % und auf der ganzen Fahrt 19 %. Dorf und Hafen gab es vorher nicht. Auf der Fahrt sind es im Median 433 000 statt
+286 000 Dreiecke und 114 statt 103 Zeichenbefehle. Software-Grafik gewichtet Dreiecke viel stärker als ein Grafikchip, und auf dem iPhone fällt jetzt Verdecktes weg;
+dort dürfte der Unterschied kleiner sein. **Das ist eine Schätzung, kein Messwert.**
+
+* Laden: Bis man in der Welt steht, dauert es gleich lang (hier 29,1 und 29,2 s). Die Küste mit 33 statt 7 Bauwerken ist nach 49,1 statt 51,0 s fertig, mit 160 statt
+  220 Rucklern über 50 ms im Hauptfaden; der längste dauert 3,1 statt 2,9 s.
+* Speicher: Grafik 209 bis 244 MB statt 232 bis 251 MB (Schätzung aus den Aufrufen), Hauptspeicher 20 bis 57 MB mehr als vorher.
+* Regelung im Maßstab eins zu sechs: Median 30,5 statt 27,8 ms bei niedrigerem Pegel. Mehr Inhalt heißt auch hier: Sie muss mehr zurücknehmen.
 
 ## Die Tests
 
@@ -87,6 +95,11 @@ Gespielt hat ein Programm mit denselben Eingaben wie ein Mensch: Stick, Umsehen,
   breiten Lappen; jetzt haben sie Wedel aus einzelnen Fiedern.
 * **„Mach Feuer“** löschte das Lagerfeuer, und „eine Burg unter Wasser“ stand an Land.
 * **Belohnungskarte, große Schrift und die Warnung vor der Unterwelt** konnten übereinander liegen. Jetzt wartet die Schrift, und die Karte tritt zurück.
+
+## Bilder
+
+In `docs/bilder-13/`, links jeweils vorher, rechts jetzt: `kueste`, `hafen`, `dorf`, `schale` (auf der Schildkröte) und `tor` gegen den Stand vor diesem Auftrag;
+`wiese`, `ufer`, `wald` und `wasser` gegen die veröffentlichte Fassung 0.12.1. `erfindungen.jpg` zeigt vier frei formulierte Wünsche im laufenden Spiel.
 
 ## Nicht geprüft
 
