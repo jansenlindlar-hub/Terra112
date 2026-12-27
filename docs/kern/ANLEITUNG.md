@@ -9,6 +9,7 @@ Läuft mit Node ab Fassung 20 auf Windows, Mac und Linux. Kein Netz, kein Konto,
 | Kurzer Versuch, jedes Mal dasselbe Ergebnis | `node start-kurz.mjs` | ein bis zwei Minuten |
 | Der ganze Vergleich von vorn | `node start-ausfuehrlich.mjs` | etwa eine Stunde |
 | Die zweite Reihe noch einmal | `node tools/kern/reihe2.mjs abschluss versuch/lauf versuch/neue-reihe2` | etwa eine halbe Stunde |
+| Die dritte Reihe noch einmal | `node tools/kern/reihe3.mjs versuch/lauf versuch/neue-reihe3` | etwa 25 Minuten |
 | Prüfungen | `node --test tools/test/kern.test.mjs` | eine halbe Minute |
 
 Bricht der ganze Vergleich ab, macht derselbe Befehl dort weiter. Er schreibt nach `versuch/neuer-lauf`; die mitgelieferten Ergebnisse bleiben, wie sie sind.
@@ -20,7 +21,7 @@ Bricht der ganze Vergleich ab, macht derselbe Befehl dort weiter. Er schreibt na
 | `lies/` | der Bericht, die Idee mit durchgerechnetem Beispiel, die Versuchsdatei, die Ergebnisse, der Bildvergleich |
 | `bibliothek/` | die GENESIS-Bibliothek und eine lesbare Übersicht (`BIBLIOTHEK.md`) |
 | `versuch/lauf/` | der entscheidende Lauf: jede Messung als Datei, dazu der leere, der mittlere und der gelernte Stand aus fünf Lernläufen |
-| `versuch/reihe2/` | die zweite Reihe mit frischen Fällen und die Nachfrage zur Rangfolge |
+| `versuch/reihe2/`, `versuch/reihe3/` | die beiden späteren Reihen mit frischen Fällen und die Nachfrage zur Rangfolge |
 | `app/src/kern/` | der Algorithmus |
 | `tools/kern/` | Aufgaben, Prüfer, Versuche, Auswertung |
 | `app-aenderungen/` | alles, was sich in TERRA 0.13 geändert hat, als eine Datei |

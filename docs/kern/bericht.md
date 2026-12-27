@@ -43,7 +43,7 @@ Die drei Hypothesen aus `idee.md` und was aus ihnen wurde:
 |---|---|
 | **Worte:** Wiederkehrende Stücke werden Werkzeuge | trägt. Fast der ganze Gewinn kommt daher |
 | **Gewohnheit:** Das Wahrscheinliche zuerst | trägt anders als gedacht, siehe Abschnitt 4 |
-| **Das Vergebliche** (meine eigene): Aus nutzlosen Versuchen werden Verbote | trägt nicht. Verbote sparen ein paar Schritte und kosten «C_ZEIT» Rechenzeit. «C_FOLGE» |
+| **Das Vergebliche** (meine eigene): Aus nutzlosen Versuchen werden Verbote | trägt nicht. 431 Verbote brachten an 1.000 frischen Aufgaben zwei richtige mehr und kosteten 13 % mehr Zeit. Sie bleiben drin, weil das Weglassen die vorher festgelegten 15 % verfehlt |
 
 ## 3 Eine Kette aus dem Lauf
 
@@ -73,9 +73,22 @@ An acht Aufgabenfamilien, die keine der beiden Fassungen kannte, lernt die neue 
 
 **Woher das kommt:** aus einer einzigen Regel, die sie erfunden hat: `(laufsumme(laufmax(Erfolg)) mod 1)`. Sie legt fest, in welcher Reihenfolge Schritte ausprobiert werden. Ohne die Regel bleibt vom Vorsprung nichts (−0,7 bis +0,2).
 
-**Was sie tut:** «RANG_ERKLAERUNG»
+**Was sie tut:** Sie streut. Ohne Regel kommen erst alle Werkzeuge an die Reihe, dann die Rechenschritte in der Folge meiner Liste. Mit ihr stehen Nachbarn weit auseinander, und die Werkzeuge verteilen sich dazwischen.
 
-«RANG_KONTROLLE»
+**Hält das?** Ich habe nachgefragt, mit fünf neuen Startwerten und Kontrollen (`rangkontrolle.mjs`). Mittel über die Lernkurve, von 80 Aufgaben:
+
+| Reihenfolge | richtig im Mittel | am Ende | Rechenarbeit, Mio. Schritte |
+|---|---:|---:|---:|
+| alte Methode | 42,1 | 46,0 | 1.147 bis 1.510 |
+| neue Methode, ohne Rangfolge | 42,1 | 45,4 | 398 bis 495 |
+| **neue Methode, Regel von GENESIS** | 42,8 | 47,2 | 387 bis 486 |
+| neue Methode, je Aufgabe gemischt | 44,5 | 48,8 | 334 bis 481 |
+| neue Methode, einmal gemischt | 44,1 | 48,2 | 338 bis 475 |
+| neue Methode, Erfolgreiches zuerst | 44,9 | 50,2 | 342 bis 474 |
+
+Zwei Dinge folgen daraus. **Was hält:** Die neue Methode braucht in allen zehn Läufen nur rund ein Drittel der Rechenarbeit und lernt dabei in acht mehr als die alte, in einem gleich viel, in einem weniger. GENESIS hat selbst herausgefunden, welcher Teil ihrer Pflege vergeblich war (das Nachholen gescheiterter Aufgaben) und welcher Suchzug. **Was nicht hält:** Der Vorsprung aus der Rangfolge schrumpft von 4,0 auf 0,7 Aufgaben, und Mischen kann es genauso.
+
+«DRITTE»
 
 ## 5 Versuch A: eine verborgene Regel
 
@@ -87,13 +100,31 @@ Die Ursache: Zwei Erklärungen, die bei jedem erlaubten Griff dasselbe sagen, ga
 
 **Zweite Reihe, frische Fälle:** Sie rechnet jede Erklärung jetzt auch in Lagen aus, die sie nicht herstellen darf, und sucht zu jeder Erklärung eine Gegenerklärung, der ein Baustein der ersten verboten ist.
 
-«A_TAFEL»
+| | richtig | ehrlich offen | ratlos | falsch | Versuche |
+|---|---:|---:|---:|---:|---:|
+| 80 freie Mechanismen, erste Fassung | 32 | 2 | 24 | **22** | 5,5 |
+| dieselben, neue Fassung | 37 | 4 | 35 | **4** | 7,7 |
+| dieselben, neue Fassung mit zufälligen Griffen | 36 | 3 | 36 | 5 | 9,7 |
+| 40 gekoppelte, erste Fassung | 10 | 3 | 1 | **26** | 5,7 |
+| dieselben, neue Fassung | 9 | 27 | 4 | **0** | 7,4 |
+
+Ein Beispiel. Schalter 1 und 2 bewegen sich immer zusammen; die Lampe geht an, wenn zuletzt der erste Griff kam und die Zahl der Griffe gerade ist. Die erste Fassung: „Es hängt an Schalter 1.“ Die neue: „An Schalter 1 oder an Schalter 2. Klären würde es nur eine Lage, in der 2 an ist und 1 aus.“
+
+**Übertragung** bringt wenig. Dieselbe Regel hinter denselben Zeichen: 8,3 statt 9,7 Versuche. Dieselbe Struktur hinter anderen Zeichen: kein Gewinn (8,1 gegen 6,8). Vertraute Zeichen vor einer anderen Regel führen sie nicht in die Irre: gleich viele Versuche, gleiches Ergebnis. Das beruht auf je 15 Paaren.
+
+Bei gut einem Drittel der gewürfelten Mechanismen findet sie keine Erklärung. Das sagt sie dann auch.
 
 ## 6 Versuch B: eine Bedingung ändert sich
 
 Im entscheidenden Lauf stimmte das alte Verfahren in 0 von 237 geänderten Fällen noch. Nur die betroffene Stelle zu ersetzen genügte in 147, neu zu suchen in 168. Das Alte blieb für das Alte in allen 237 Fällen gültig.
 
-«B_TAFEL»
+Zweite Reihe, 16 neue Paare, 69 Fälle, in denen sie das alte Verfahren kannte:
+
+| Weg | richtig | Mio. Schritte je Fall |
+|---|---:|---:|
+| nur flicken | 55 | 0,88 |
+| neu suchen, mit allem Gelernten | 45 | 1,65 |
+| erst flicken, dann suchen (**neu aktiv**) | **58** | **0,72** |
 
 **Arbeitsschritte mit Vorgängern** (200 Werkstattpläne je Lauf, gewichtete Wartezeit): wie sie kommen 18,8, die beste bekannte einfache Regel 15,4, die Regel von GENESIS 15,4, bestmöglich 14,9. Sie hat die bekannte Regel wiedergefunden, nicht übertroffen.
 
@@ -104,7 +135,7 @@ Im entscheidenden Lauf stimmte das alte Verfahren in 0 von 237 geänderten Fäll
 - **Wasserheber:** erfunden nach 2.053 Prüfungen, bricht unter Last an der Welle. Die Sperre hält einzeln bis 37 Nm und wird als eigene Baugruppe abgelegt.
 - **Lastenaufzug:** 12 Prüfungen statt 2.635. Gesucht wurde „bleibt stehen, wenn niemand antreibt“, nicht „Wasser“. Angepasst: Welle 2 → 10, Seil 3 → 16, Sperre 1,5 → 4. Rücklauf 1,5 cm.
 - **Fallgatter:** Übersetzung vom Kran, Sperre vom Wasserheber, 32 Prüfungen statt 2.635. Diese Verbindung hat sie selbst gefunden.
-- **Lohnt sich das?** Ein Lernlauf kostet rund 21 Sekunden und macht sich nach Rechenzeit ab etwa 1.270 Aufgaben bezahlt. Die Suche nach der neuen Methode kostete einmalig 28 Minuten; an der Uhr hat sie sich in diesem Lauf nicht bezahlt gemacht.
+- **Lohnt sich das?** In Schritten gerechnet macht sich ein Lernlauf (21 Sekunden) ab 2.313 Aufgaben bezahlt, mit der alten Methode ab 3.813. An der Uhr macht er sich bei vollem Budget nie bezahlt: Sie löst dann mehr, rechnet aber auch länger. Mit halbem Budget löst sie mehr in weniger Zeit, dann ab etwa 2.700 Aufgaben. Die Suche nach der neuen Methode kostete einmalig 28 Minuten.
 
 ## 8 Der Schwarm
 
@@ -114,7 +145,18 @@ Gleiches Gesamtbudget, 720 Aufgaben. Eine einzige Suche: 436 richtig. Vier Strat
 
 Die Anforderungen standen vor der Messung fest; ein Programm hat sie angewendet.
 
-«ORTE_TAFEL»
+| Bereich | vorher | nachher | gemessen | offen |
+|---|---|---|---|---|
+| **Grafik:** Welches Bauwerk zuerst? | das nächste | **neu:** sichtbare Fläche · Fehler / Dauer | Sichtbarer Fehler in den ersten vier Sekunden 55 % kleiner bei 60 Bildern je Sekunde, 51 % bei 30, 18 % bei sehr langsamem Zeichnen; besser in 29 von 30 Vergleichen; fertiges Bild und Speicher gleich | iPhone. Das vorderste Bauwerk bekommt seine feinen Details etwas später |
+| **Grafik:** feinste Stufe nötig? | näher als 250 m | bisheriges Verfahren | Regel verworfen: Bildzeit ± 0,4 %, Lücken bis 7,2 % | – |
+| **Erfinder:** Entwurf hinstellen? | jeden | **neu:** nur, wenn er den besten noch schlagen kann | 67,5 → 43,3 ms je Wunsch im Browser, gleicher Wert, in 0 von 120 Wünschen schlechter | – |
+| **Erfinder:** Welcher Vorschlag zuerst? | wie gewürfelt | bisheriges Verfahren | Regel verworfen: 2 % kürzer, verlangt waren 5 | – |
+| **Familienrat:** Entwurf bauen? | die vier besten | bisheriges Verfahren | bringt nichts | – |
+| **Gespräch:** vertippt oder unbekannt? | feste Grenze nach Wortlänge | **neu:** (Tippfehler − Vorsprung) < 1 | Richtige Wörter verdreht 14,6 → 9,1 %, Vertipper erkannt 91,9 → 92,8 % (6.000 Wörter) | echte Spieler |
+
+Die Regel im Gespräch hat dieselbe Gestalt wie die im Erfinder: Sie wurde dort gebildet und hierher übertragen. Schneller gefunden wurde sie dadurch in diesem Lauf nicht.
+
+Beide Grafikregeln liefen bei der Messung zusammen. Weil eine durchfiel, habe ich die Ankunft, bei der das einen Unterschied macht (Anhöhe), mit der verbliebenen allein wiederholt: 65 und 64 % kleinerer Fehler, fertiges Bild gleich. Bildvergleich: `bildvergleich-dorf.jpg`, `bildvergleich-burgtor.jpg`.
 
 **Bildzeit:** kein Unterschied (Verhältnis 0,996 bis 1,001 in fünf Szenen, gleich viele Dreiecke). Die Regel macht das Ankommen besser, nicht das Zeichnen.
 
@@ -127,7 +169,7 @@ Die Anforderungen standen vor der Messung fest; ein Programm hat sie angewendet.
 1. **Fremdes bleibt fremd.** Bei acht Familien, deren Gedanke beim Lernen nie vorkam, ist sie mit allem Gelernten zwei Punkte schlechter als ohne. Jedes Werkzeug wird bei jeder Suche mitprobiert; passt keines, kostet es nur.
 2. **Das eine Werkzeug ist ersetzbar.** Siehe Sperrversuch.
 3. **Der Vorsprung beim Lernen hängt an einer einzigen Regel.** Siehe Abschnitt 4.
-4. **Die Zielmarke des Laufs** (mehr richtig als jede Vergleichslösung in höchstens der halben Zeit) wurde knapp verfehlt: 133 statt 107 richtig, aber in 52 % der Zeit. «ZIEL»
+4. **Die Zielmarke des Laufs** (mehr richtig als jede Vergleichslösung in höchstens der halben Zeit) wurde verfehlt. Im Lauf sah es knapp aus: 133 statt 107 richtig in 52 % der Zeit, gemessen an einer Bibliothek. Über alle fünf und 1.000 frische Aufgaben sind es 549 statt 437 richtig in 76 % der Zeit. Mit vollem Budget braucht die gelernte Fassung sogar länger als die leere (1,5-mal), weil jedes Werkzeug mitgerechnet wird.
 5. **Die Aufgaben habe ich geschrieben.** Fremd heißt fremd für GENESIS.
 
 ## 11 Offen

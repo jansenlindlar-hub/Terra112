@@ -160,3 +160,9 @@ Welche Regel gut ist, sage ich ihr nicht. Sie macht dort weiter, wo die erste Re
 Fünf Lernkurven mit neuen Startwerten; dazu die Bibliotheken der ersten Reihe, einmal mit der bisherigen, einmal mit der neuen Methode benutzt, an 5 × 400 neuen Abschlussaufgaben. Mitlaufende Kontrolle: die bisherige Methode mit gemischter Reihenfolge.
 
 Die neue Methode ersetzt die bisherige nur, wenn sie in der Abschlussprüfung mindestens einen Punkt mehr schafft, die 95-%-Spanne über null liegt, sie nicht mehr Schritte braucht und ihre Lernkurve in mindestens vier von fünf Läufen nicht schlechter ist (`reihe3.mjs · ANFORDERUNG_3`).
+
+## Ausgang und ein Nachtrag
+
+Kaum lag die einfachste Regel zur Wahl, fand GENESIS sie: Versuch 35 im vierten Lauf, „Rangfolge: Erfolg“, Ertrag 0,651 → 0,704. Bei Versuch 82 nahm sie noch einen Suchzug dazu (`rueck 2 2`, → 0,724). Diese Endfassung fällt durch: 1.209 → 1.238 von 2.000 richtig, aber 0,4 % mehr Schritte und auf fremden Familien in 0 von 5 Läufen eine gleich gute Lernkurve. Sie war zu gut auf ihre Übungswelten eingestellt.
+
+**Nachtrag**, aufgeschrieben vor dem Lauf: Der Stand **nach Versuch 35**, also nur die Rangfolge „Erfolg“, tritt mit denselben Anforderungen an, wieder mit neuen Startwerten (Kurven 16 bis 20, neue 5 × 400 Abschlussaufgaben). Verfehlt er sie, bleibt die Methode der ersten Reihe. Danach ist Schluss.
