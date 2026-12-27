@@ -7,6 +7,7 @@
 //   node tools/kern/reihe2.mjs probe     <lauf-ordner> <ziel>      zum Entwickeln, andere Startwerte
 //   node tools/kern/reihe2.mjs abschluss <lauf-ordner> <ziel>      einmal, nach dem Einfrieren
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { ergruende, lage } from '../../app/src/kern/versuche.js';
 import { ergruende as erste } from './versuche_erste.js';
 import { Raum, feld, lesbar, rechne, werte, zufall } from '../../app/src/kern/sprache.js';
@@ -96,7 +97,7 @@ export function entscheide2(B) {
   return O;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , art, lauf0, ziel, was = 'ABC', nur = 1] = process.argv, ernst = art === 'abschluss', saat = ernst ? 271227 : Number(nur) * 1000, wahl = JSON.parse(readFileSync(`${lauf0}/wahl.json`, 'utf8')), P = JSON.parse(readFileSync(`${lauf0}/kopf.json`, 'utf8')).plan, U = { neu: wahl.methode, budget: P.budget, saaten: P.saaten, kern: (s, M = wahl.methode) => kernAus(readFileSync(`${lauf0}/stand-${s}-neu-gelernt.txt`, 'utf8'), M, P.budget) }; mkdirSync(ziel, { recursive: true });
   const O = { art, saat, stand: stand(), am: new Date().toISOString(), node: process.version }, sag = (n, x) => { O[n] = x; writeFileSync(`${ziel}/reihe2.json`, JSON.stringify(O)); console.log(n, JSON.stringify(x.bericht, null, 1)); };
   if (was.includes('A')) { const A = zweifel(saat, ernst ? {} : { offen: 40, gekoppelt: 20, uebertragen: 10 }); sag('zweifel', { bericht: berichte(A), ...A }); }

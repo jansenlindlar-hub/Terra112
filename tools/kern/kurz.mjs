@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Kern } from '../../app/src/kern/kern.js';
 import { Genesis, URMETHODE } from '../../app/src/kern/genesis.js';
 import { Bibliothek } from '../../app/src/kern/bibliothek.js';
@@ -25,5 +26,5 @@ strich('4  Dasselbe Gedächtnis, ein Werkzeug fehlt'); { const w = wach[0], O = 
 
 strich('5  Wasserheber und Lastenaufzug'); { const W = new Kern({}), p = wunschprobe(W), m = aufzug(W), o = aufzug(new Kern({}), { ohne: true }); console.log(`Der Heber bricht unter Last (${p.unterLast.teil}). Einzeln geprüft hält noch: ${p.unterLast.teile.filter((q) => q.haeltBis > 0).at(-1).plan.map((q) => q.join(' ')).join(' + ')}.\nRegel aus der Messreihe: Halt = ${p.regeln[0].lesbar}\nAufzug mit Bibliothek: ${m.pruefungen} Prüfungen. Ohne: ${z(o.pruefungen)}.\n\n${m.stamm.join('\n')}`); }
 
-const datei = process.argv[2] || new URL('../../bibliothek/genesis-bibliothek.txt', import.meta.url).pathname; if (fs.existsSync(datei)) { strich('6  Die mitgelieferte Bibliothek'); const b = new Bibliothek(); b.spiele(fs.readFileSync(datei, 'utf8')); const Zb = b.zahlen(), me = b.hole('methode:gelernt'), N = Kern.aus(b, { budget: B, ...(me ? { methode: { ...me.weg, gesetze: me.zusatz.gesetze } } : {}) }), y = pruefe(N.G, T); console.log(`${Zb.eintraege} Einträge, ${Zb.kaputt} beschädigt. An denselben ${T.length} Aufgaben ${y.richtig} richtig, ${z(y.ms)} ms.`); }
+const datei = process.argv[2] || fileURLToPath(new URL('../../bibliothek/genesis-bibliothek.txt', import.meta.url)); if (fs.existsSync(datei)) { strich('6  Die mitgelieferte Bibliothek'); const b = new Bibliothek(); b.spiele(fs.readFileSync(datei, 'utf8')); const Zb = b.zahlen(), me = b.hole('methode:gelernt'), N = Kern.aus(b, { budget: B, ...(me ? { methode: { ...me.weg, gesetze: me.zusatz.gesetze } } : {}) }), y = pruefe(N.G, T); console.log(`${Zb.eintraege} Einträge, ${Zb.kaputt} beschädigt. An denselben ${T.length} Aufgaben ${y.richtig} richtig, ${z(y.ms)} ms.`); }
 console.log(`\nFertig nach ${z((performance.now() - t0) / 1000)} Sekunden.`); void Genesis; void URMETHODE;

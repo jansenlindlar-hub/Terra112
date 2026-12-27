@@ -1,6 +1,6 @@
 # GENESIS, der lernende Kern
 
-Läuft mit Node ab Fassung 20 auf Windows, Mac und Linux. Kein Netz, kein Konto, keine weiteren Pakete, keine fremde KI.
+Braucht nur Node ab Fassung 20. Kein Netz, kein Konto, keine weiteren Pakete, keine fremde KI. Geprüft unter Linux; für Windows und Mac geschrieben, dort nicht ausprobiert.
 
 ## Starten
 
