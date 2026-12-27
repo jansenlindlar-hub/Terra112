@@ -54,7 +54,8 @@ dort dürfte der Unterschied kleiner sein. **Das ist eine Schätzung, kein Messw
 
 ## Die Tests
 
-@@TESTS@@
+`node --test tools/test/*.test.mjs`: **355 Prüfungen in 35 Dateien, alle bestanden.** Neu seit 0.12.1 sind `auftakt`, `auftrag`, `entlastung`, `erfinder`, `laub`, `meer`, `notstimme`, `orchester`, `ortsklang`, `rasen`, `reise`, `saetze`, `schilder`, `schoepfung`, `vorrat`, `wasser`, `wuensche`. Nach diesem Durchgang änderten sich nur noch der
+Ankunftsort an der Kalkküste, Texte und Bilder; die Prüfungen zu Küste und Schöpfung liefen danach noch einmal.
 
 ## Im Browser durchgespielt
 
