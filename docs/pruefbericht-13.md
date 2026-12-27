@@ -16,7 +16,7 @@ die Speichergrenze von Safari sind offen. **Den Ton hat niemand gehört;** er is
 | 6 Rechenleistung | Drei Stufen aus demselben Plan; Burgen fern im Mittel mit 1 413 statt 112 793 Dreiecken, 96,9 % gleiche Silhouette (Startzahlen, die beim Bauen nicht benutzt wurden) | `auftrag.test.mjs`: Fernstufe |
 | 7 Urteil der Familie | Nur Sichtbares zählt: Startzahl 97 mit Schmuck 0,51 und 0,99 bekommt dieselbe Note; Farbvarianten sind dieselbe Idee; freiwillige A/B-Fragen | `auftrag.test.mjs`: Saat 97 |
 | 8 Lebende Küste | Dorf, Hafenstadt mit Vierteln, Höhle, Siedlung im Meer, Berufe, Handel; Karstquelle mit zwei Lösungen und dauerhaften Folgen; GENESIS baut weiter | `auftrag.test.mjs`: Karstquelle, Nöte |
-| 9 Ergebnis | Messung vor und nach den Änderungen, Bilder, Fahrt, Prüfungen | `docs/messung.md`, `docs/bilder-13/` |
+| 9 Ergebnis | Messung vor und nach den Änderungen, Bilder, Fahrt, Prüfungen; dazu frei Erfundenes ohne Sonderfall im Code | `docs/messung.md`, `docs/bilder-13/`, „Bau etwas, das aus Wind Licht macht“ |
 
 ## Verstehen, Neues, Lernen
 
@@ -61,7 +61,10 @@ Gespielt hat ein Programm mit denselben Eingaben wie ein Mensch: Stick, Umsehen,
 * Unterwelt: gewünschtes Portal, Eingang von oben gefunden, Höhle mit begehbaren Wasserläufen.
 * Speichern und neu laden: Orte, Themen, Kleidung, Wasser, Wege und Gelerntes sind wieder da. Ein Spielstand aus der veröffentlichten Fassung
   0.12.1 wird übernommen.
-@@WEBKIT@@
+* Safari-Engine (WebKit 2.52.6): dieselbe App mit zwölf Wünschen, darunter eine Erfindung, ein Schloss mit Garten, eine Schildkröte mit Stadt, eine Burg
+  unter Wasser und ein See, in dem getaucht wurde. Keine Meldung in der Konsole. Es ist nicht die App auf dem Startbildschirm eines iPhones.
+* Offline: einmal geöffnet, dann den Server abgeschaltet und neu geladen. Das Spiel startet aus dem Speicher des Geräts, die Welt entsteht, Wünsche
+  werden verstanden und gebaut.
 
 ## Beim Prüfen gefunden und behoben
 
@@ -77,6 +80,7 @@ Gespielt hat ein Programm mit denselben Eingaben wie ein Mensch: Stick, Umsehen,
 * **Blätter und Blüten** hatten schwarze Spitzen: Wo alle Punkte einer Reihe zusammenfallen, gab es keine Richtung für das Licht. Palmen bestanden aus
   breiten Lappen; jetzt haben sie Wedel aus einzelnen Fiedern.
 * **„Mach Feuer“** löschte das Lagerfeuer, und „eine Burg unter Wasser“ stand an Land.
+* **Belohnungskarte, große Schrift und die Warnung vor der Unterwelt** konnten übereinander liegen. Jetzt wartet die Schrift, und die Karte tritt zurück.
 
 ## Nicht geprüft
 

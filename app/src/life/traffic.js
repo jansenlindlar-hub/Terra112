@@ -41,6 +41,7 @@ varying vec2 vUv; varying vec3 vW;
 void main() { vUv = uv; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const BEAM_FRAG = /* glsl */ `
 varying vec2 vUv; varying vec3 vW;
+#define TERRA_SCHNITT
 ${ATMO_GLSL}
 void main() {
   // (Basis begrenzt: an Kanten kann vUv.y knapp über 1 liegen – pow einer negativen Zahl gäbe NaN und damit grelle Flecken)
@@ -53,6 +54,7 @@ void main() {
 // Weicher Schatten unter jedem Fahrzeug: setzt es auf die Straße, auch ohne Schattenkarte
 const BLOB_FRAG = /* glsl */ `
 varying vec2 vUv; varying vec3 vW;
+#define TERRA_SCHNITT
 ${ATMO_GLSL}
 void main() {
   vec2 q = abs(vUv);

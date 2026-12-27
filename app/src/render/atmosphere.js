@@ -271,7 +271,13 @@ vec3 terraSaum(vec3 col) { return uLinie.z < 0.5 ? col : gLinie < 0.0 ? col + (u
 // Luftperspektive: exponentiell nach oben dünner werdender Dunst, analytisch integriert.
 vec3 terraAtmosphere(vec3 col, vec3 wpos) {
   if (terraUnten(wpos)) {
-    if (uLinie.z > 0.5 && wpos.y > uLinie.x - 0.004) discard;          // was über dem Spiegel liegt, sieht man von hier nur durch die Oberfläche (world/dive.js)
+    if (uLinie.z > 0.5 && wpos.y > uLinie.x - 0.004) {          // was über dem Spiegel liegt, sieht man von hier nur durch die Oberfläche (world/dive.js): Himmel
+#ifdef TERRA_SCHNITT
+      discard;
+#else
+      tClear = 0.0; return terraSaum(uSkyP.y > 0.5 ? terraSkyColor(normalize(wpos - cameraPosition)) : uFogColor);
+#endif
+    }
     return terraSaum(terraWater(col, wpos));
   }
   // Wolkenschatten: aus der Schattenkarte der Wolken mit Volumen; sonst dasselbe Feld wie die gemalten Wolken am Himmel.
@@ -289,7 +295,9 @@ vec3 terraAtmosphere(vec3 col, vec3 wpos) {
   float dist = length(d);
   // Aus großer Höhe löst sich das Kachel-Land zum Rand hin auf – darunter liegt die Erdkugel (world/planet-below.js).
   // Was nah an der Kamera ist (die Figur), bleibt.
+#ifdef TERRA_SCHNITT
   if (uPatch.w > 0.0 && dist > 400.0 && terraHash(floor(gl_FragCoord.xy)) < smoothstep(uPatch.z, uPatch.w, length(wpos.xz - uPatch.xy))) discard;
+#endif
   vec3 v = d / max(dist, 0.001);
   if (uSkyP.y > 0.5) col = terraAerial(col, v, dist);
   float h0 = clamp((cameraPosition.y - uFogBase) * uFogFalloff, -3.0, 30.0);
@@ -342,6 +350,9 @@ const LUFT = 'gl_FragColor.rgb = terraAtmosphere(gl_FragColor.rgb, tSee > 0.0 ? 
 // Nur Glanz und Schaum: Dunst und Nebel stecken schon in dem, was darunter liegt
 const FILM = '{ vec3 tF = gl_FragColor.rgb; terraAtmosphere(vec3(0.0), vTerraWPos); gl_FragColor.rgb = tF * tClear; }\n';
 
+/** Welche Fassung neue Schattierer bekommen: an, wenn Bildpunkte verworfen werden dürfen. Gestellt von render/schnitt.js */
+export const SCHNITT = { an: false };
+
 /**
  * Hängt Dunst und TERRA-Shadercode an ein eingebautes three.js-Material an
  * (MeshStandardMaterial für PBR, MeshLambertMaterial als sparsame Variante).
@@ -350,6 +361,8 @@ const FILM = '{ vec3 tF = gl_FragColor.rgb; terraAtmosphere(vec3(0.0), vTerraWPo
  *   film: Dieser Stoff liegt durchsichtig über dem, was schon gezeichnet ist (die nahe Wasseroberfläche).
  */
 export function patchMaterial(material, extra = {}) {
+  // Zwei Fassungen, mit und ohne discard (render/schnitt.js). Was ohnehin Löcher hat oder durchsichtig ist, braucht nur die eine
+  const immer = !!extra.film || /\bdiscard\b/.test(`${extra.fragmentPars}${extra.fragmentMap}${extra.fragmentNormal}${extra.fragmentColor}${extra.fragmentFinal}`);
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, atmo, extra.uniforms || {});
     shader.vertexShader = shader.vertexShader
@@ -375,9 +388,9 @@ export function patchMaterial(material, extra = {}) {
     if (extra.fragmentMap) fs = fs.replace('#include <map_fragment>', extra.fragmentMap);
     if (extra.fragmentNormal) fs = fs.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n' + extra.fragmentNormal);
     fs = fs.replace('#include <color_fragment>', '#include <color_fragment>\n' + (extra.fragmentColor || '') + (extra.film ? '' : SEE));
-    shader.fragmentShader = fs;
+    shader.fragmentShader = (`${shader.customProgramCacheKey}`.endsWith('|schnitt') ? '#define TERRA_SCHNITT\n' : '') + fs;
   };
   // Gleiches Patch-Programm → gleiches kompiliertes Shader-Programm für alle Kacheln.
-  material.customProgramCacheKey = () => extra.key || 'terra-atmo';
+  material.customProgramCacheKey = function () { const m = this?.isMaterial ? this : material; return (extra.key || 'terra-atmo') + (SCHNITT.an || immer || m.schnitt || m.transparent || m.alphaTest > 0 ? '|schnitt' : ''); };
   return material;
 }

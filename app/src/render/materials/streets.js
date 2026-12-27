@@ -42,6 +42,7 @@ varying vec2 vUv; varying vec3 vW;
 void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const POOL_FRAG = /* glsl */ `
 varying vec2 vUv; varying vec3 vW;
+#define TERRA_SCHNITT
 ${ATMO_GLSL}
 void main() {
   float r = length(vUv);

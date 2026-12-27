@@ -648,7 +648,7 @@ export class TerraApp {
     if (w.own) this.planet.earth.group.visible = false; else this.planet.update(dt, env, cam.position.y);
     // Mit der Höhe zieht sich das Kachel-Land auf einen Fleck zusammen und verschwindet: Darunter liegt die Erdkugel.
     {
-      const h = cam.position.y, k = Math.min(1, Math.max(0, (h - 4000) / 8000)), gone = Math.min(1, Math.max(0, (h - 16000) / 26000));
+      const h = cam.position.y, k = Math.min(1, Math.max(0, (h - 4000) / 8000)); this.engine.schnitt.hoehe(h); const gone = Math.min(1, Math.max(0, (h - 16000) / 26000));
       const outer = (40000 - 12000 * k) * (1 - gone) ** 2, c = farRing.uRingCenter.value;
       if (k <= 0) atmo.uPatch.value.set(0, 0, 0, 0);
       else if (gone >= 1) atmo.uPatch.value.set(c.x, c.z, -1, 1e-4);

@@ -14,6 +14,7 @@ import { SkyLut } from './atmos/sky-lut.js';
 import { Clouds } from './clouds/clouds.js';
 import { PostFX } from './post.js';
 import { Vorwaermer, nachzug } from './vorwaermen.js';
+import { Schnitt, vorneZuerst } from './schnitt.js';
 import { BEWUCHS, TIERS, TOUCH_HIGH, isTouchDevice, detectTier, ResolutionGovernor } from '../core/quality.js';
 import { bus } from '../core/events.js';
 import { atmo } from './atmosphere.js';
@@ -46,7 +47,7 @@ export class Engine {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
-    this.renderer.autoClear = false;
+    this.renderer.autoClear = false; this.renderer.setOpaqueSort(vorneZuerst); this.schnitt = new Schnitt(this);          // Verdecktes nicht mitrechnen (schnitt.js)
     // Nimmt das Gerät den Grafik-Kontext weg (Speichermangel, Wechsel der App), meldet die Engine das
     // weiter. three.js zeichnet bis zur Rückkehr nichts; app.js entscheidet, wie es weitergeht.
     this.contextLost = false;

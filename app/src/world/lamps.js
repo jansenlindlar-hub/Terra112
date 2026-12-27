@@ -29,6 +29,7 @@ void main() {
 }`;
 const POINT_FRAG = /* glsl */ `
 varying vec3 vW; varying vec3 vC; varying float vK;
+#define TERRA_SCHNITT
 ${ATMO_GLSL}
 void main() {
   float r = length(gl_PointCoord - 0.5) * 2.0;

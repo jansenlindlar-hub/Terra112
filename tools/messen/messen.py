@@ -2,6 +2,7 @@
 """Vergleicht zwei Stände der App unter gleichen Bedingungen und schreibt daraus docs/messung.md.
 
   messen.py messe <marke|commit|jetzt> [--stufe medium] [--teil laden,land,kueste,fahrt,anteile,regler] [--bilder N]
+  messen.py paar <marke> <marke>       [--stufe medium]      Bildzeiten beider Stände im Wechsel, Bild für Bild; rund eine Viertelstunde
   messen.py bericht <marke> <marke>    [--stufe medium]
 
 Jeder Stand wird aus git in ein eigenes Verzeichnis ausgepackt und von hier ausgeliefert; „jetzt“ ist die Arbeitskopie. Das Ergebnis liegt als Zahlen in
@@ -11,8 +12,11 @@ Gleich gehalten werden: Fenster 390 × 844 bei zwei Bildpunkten je Punkt, innere
 Ort, Blick, Tageszeit, Wetter und der Zeitschritt. Gezeichnet wird mit SwiftShader auf dem Prozessor. Zeichenbefehle, Dreiecke, Programme, Texturen und Speicher
 gelten für jedes Gerät; Bildzeiten hier taugen nur zum Vergleich der beiden Stände auf demselben Rechner, für ein Telefon sagen sie nichts.
 
+Ein gemieteter Rechner ist nicht immer gleich schnell: Derselbe Stand brauchte eine Stunde später ein Viertel mehr. Darum laufen für die Bildzeiten beide Stände
+gleichzeitig in zwei Browsern und zeichnen abwechselnd je vier Bilder („paar“). Was der Rechner gerade tut, trifft dann beide.
+
 Braucht Python mit Playwright und Google Chrome. Kein Netz."""
-import argparse, functools, http.server, json, os, re, shutil, socketserver, subprocess, sys, tempfile, threading, time
+import argparse, functools, http.server, json, os, re, shutil, socketserver, statistics as st, subprocess, sys, tempfile, threading, time
 from datetime import date
 from playwright.sync_api import sync_playwright
 
@@ -42,6 +46,8 @@ HILF = r"""window.__M={
  stell(s){const a=__terra,w=a.world,p=a.player;if(a.autopilot)a.autopilot.active=false;const g=w.ground(s.x,s.z);let y=s.y!==undefined?s.y:g+(s.agl||0);if(s.under!==undefined)y=Math.max(w.bed(s.x,s.z)+0.6,(w.own?.snap.land.sea||0)-s.under);p.spawn(s.x,s.z,y,s.b||0,s.mode||'glide');if(s.under!==undefined){p.under=true;p.depth=s.under}p._halt=y;a.rig.pitch=s.p??0.2;a.rig.zoom=s.zoom||6;a.rig.snap(p);a.rig.bearing=s.b||0;p.vel.x=p.vel.y=p.vel.z=0;a.engine.cut?.();if(s.uhr!==undefined&&a.genesis.spiel.leben)a.genesis.spiel.phase=s.uhr-(a.genesis.spiel.leben.t%24)},
  async baue(s){const a=__terra,P=a.world.own,p=a.player,halt=()=>{p.pos.x=s.x;p.pos.z=s.z;p.pos.y=p._halt};if(P)P.eilig=true;for(let i=0;i<(s.setz||80);i++){await __M.lauf(1,0.05,false);halt()}if(P)P.eilig=false;await __M.lauf(4,0.05,false);halt();a.rig.snap(p);a.rig.bearing=s.b||0;a.rig.pitch=s.p??0.2},
  fertig(){const g=__terra.engine.renderer.getContext(),px=(__M.px||=new Uint8Array(4));g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px)},
+ /** Vier Bilder am Stück, davor eines zum Warmwerden: So kommt jede Schattenkarte einmal an die Reihe */
+ async reihe(vor,n,dt){const a=__terra,Z=[];for(let i=0;i<vor;i++){a.step(dt);__M.fertig()}for(let i=0;i<n;i++){const t0=performance.now();a.step(dt);__M.fertig();Z.push(performance.now()-t0)}return Z},
  /** n Bilder: Bildzeit bis zum letzten Bildpunkt, Anteil des Hauptfadens, Befehle und Dreiecke samt Schatten; danach m Bilder, deren Zeichenbefehle ins Leere gehen: reine Rechenzeit in JavaScript */
  async messe(n,m,dt,vor=8){const a=__terra,r=a.engine.renderer,g=r.getContext(),E={zeit:[],faden:[],js:[],rufe:[],drei:[]},auto=r.info.autoReset;for(let i=0;i<vor;i++){a.step(dt);__M.fertig()}r.info.autoReset=false;try{for(let i=0;i<n;i++){r.info.reset();const t0=performance.now();a.step(dt);const t1=performance.now();__M.fertig();const t2=performance.now();E.zeit.push(t2-t0);E.faden.push(t1-t0);E.rufe.push(r.info.render.calls);E.drei.push(r.info.render.triangles);if(i%4===3)await new Promise((q)=>setTimeout(q,0))}
   const L=['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced','drawRangeElements'];for(const k of L)g[k]=()=>{};try{for(let i=0;i<m;i++){const t0=performance.now();a.step(dt);E.js.push(performance.now()-t0);if(i%8===7)await new Promise((q)=>setTimeout(q,0))}}finally{for(const k of L)delete g[k]}}finally{r.info.autoReset=auto}
@@ -125,6 +131,39 @@ def miss_laden(pw, stand, o):
     print('laden', r, flush=True); F = s.fehler; s.zu(); return {'laden': r, 'fehler': F}
 
 
+def paarweise(S, runden, vor, n, dt):
+    """Beide Stände zeichnen im Wechsel; wer anfängt, wechselt auch. @returns Zeiten beider und das Verhältnis je Runde"""
+    Z = [[], []]; V = []
+    for i in range(runden):
+        q = [0, 0]
+        for k in ((0, 1) if i % 2 else (1, 0)): t = S[k].js("([v,n,dt])=>__M.reihe(v,n,dt)", [vor, n, dt]); Z[k] += t; q[k] = sum(t)
+        V.append(q[1] / q[0])
+    V.sort(); return {'alt': zahlen(Z[0]), 'neu': zahlen(Z[1]), 'mal': round(st.median(V), 3), 'von': round(V[len(V) // 4], 3), 'bis': round(V[(3 * len(V)) // 4], 3), 'summe': round(sum(Z[1]) / sum(Z[0]), 3), 'runden': runden}
+def paar(o):
+    ST = [Stand(o.alt), Stand(o.neu)]; W = {'alt': ST[0].commit, 'neu': ST[1].commit, 'am': date.today().isoformat(), 'ansichten': {}}; f = os.path.join(WERTE, f'paar-{o.stufe}.json')
+    def beide(js, a=None): return [s.js(js, a) if a is not None else s.js(js) for s in S]
+    try:
+        with sync_playwright() as pw:
+            S = [Seite(pw, q, '', o.stufe) for q in ST]
+            for s in S: s.js("()=>{if(__terra.state==='orbit')__terra.genesis.enter()}"); s.wahr("__terra.state==='world'||(__M.lauf(6,0.05,false),false)", 240, 120)
+            innen = beide("()=>__M.gleich(1.08)"); assert innen[0] == innen[1], innen
+            for a in [a for a in ANSICHTEN if a['welt'] == 'lusome']:
+                beide("(s)=>{__M.stell(s)}", a); beide("(s)=>__M.baue(s)", a); beide("()=>__M.reihe(0,6,1/60)"); W['ansichten'][a['n']] = paarweise(S, 12, 1, 4, 1 / 60); print(a['n'], W['ansichten'][a['n']], flush=True)
+            for s in S: s.zu()
+            S = [zur_kueste(pw, q, o)[0] for q in ST]
+            for a in [a for a in ANSICHTEN if a['welt'] not in ('lusome', 'hoehle')]:
+                if 'fahrt' in a: beide("(t)=>{const P=__terra.genesis.pruefung;P.halt=t;P.t=t*29;if(!P.an)P.fuehre();return __M.lauf(110,0.05,false)}", a['fahrt'])
+                else: beide("()=>{const P=__terra.genesis.pruefung;if(P.an)P.ende()}"); beide("(s)=>{__M.stell(s)}", a); beide("(s)=>__M.baue(s)", a)
+                beide("()=>__M.reihe(0,6,1/60)"); W['ansichten'][a['n']] = paarweise(S, 12, 1, 4, 1 / 60); print(a['n'], W['ansichten'][a['n']], flush=True)
+            for s in S: s.zu()
+            S = [zur_kueste(pw, q, o)[0] for q in ST]; beide("()=>{const P=__terra.genesis.pruefung;P.halt=0;P.t=0;if(!P.an)P.fuehre();return __M.lauf(110,0.05,false)}"); beide("()=>{const P=__terra.genesis.pruefung;P.halt=null;P.t=0}")
+            W['fahrt'] = paarweise(S, 72, 0, 4, 0.1); print('fahrt', W['fahrt'], flush=True); F = [q.fehler for q in S]
+            for s in S: s.zu()
+            json.dump(W, open(f, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); print('Meldungen', F)
+    finally:
+        for q in ST: q.zu()
+
+
 def bild(s, stand, n, o):
     if o.bild: os.makedirs(o.bild, exist_ok=True); s.p.screenshot(path=os.path.join(o.bild, f'{stand.marke} {n}.png'))
 def datei(marke, stufe): return os.path.join(WERTE, f"{re.sub(r'[^A-Za-z0-9]+', '-', marke)}-{stufe}.json")
@@ -178,13 +217,19 @@ def bericht(o):
         if x and y and x['innen'] != y['innen']: sys.exit(f"{a['n']}: innere Auflösung verschieden, {x['innen']} und {y['innen']}")
         T.append((a['titel'], x, y))
     T.append(('Messfahrt', A.get('fahrt'), B.get('fahrt'))); innen = next(y['innen'] for _, _, y in T if y); p = lambda x, f: f(x) if x else '–'
+    pf = os.path.join(WERTE, f'paar-{o.stufe}.json'); PA = json.load(open(pf, encoding='utf-8')) if os.path.exists(pf) else {}; PA = PA if PA.get('alt') == A['commit'] and PA.get('neu') == B['commit'] else {}; pro = lambda v: f'{round(100 * (v - 1)):+d} %'
     Z = [f"# Messung\n\nVergleich zweier Stände unter gleichen Bedingungen. Geschrieben von `tools/messen/messen.py bericht {o.alt} {o.neu}` aus den Zahlen in `tools/messen/werte/`.\n",
          f"| | {o.alt} | {o.neu} |\n|---|---|---|\n| Commit | `{A['commit']}` | `{B['commit']}` |\n| Gemessen am | {A['am']} | {B['am']} |\n| Stufe | {A['stufe']} | {B['stufe']} |\n",
-         f"Fenster 390 × 844 bei zwei Bildpunkten je Punkt; gezeichnet werden innen {innen[0]} × {innen[1]} Punkte, daraus wird ein Bild von {innen[2]} × {innen[3]}. Der Auflösungsregler steht still.\n\n**Grafik: SwiftShader, also Software auf {B['kerne']} Prozessorkernen, die sich die Messung mit anderer Arbeit teilt.** Zeichenbefehle, Dreiecke, Programme, Texturen und Speicher gelten für jedes Gerät. Bildzeiten taugen nur zum Vergleich der beiden Spalten und streuen um rund zehn Prozent.\n",
+         f"Fenster 390 × 844 bei zwei Bildpunkten je Punkt; gezeichnet werden innen {innen[0]} × {innen[1]} Punkte, daraus wird ein Bild von {innen[2]} × {innen[3]}. Der Auflösungsregler steht still.\n\n**Grafik: SwiftShader, also Software auf {B['kerne']} Prozessorkernen, die sich die Messung mit anderer Arbeit teilt.** Zeichenbefehle, Dreiecke, Programme, Texturen und Speicher gelten für jedes Gerät. Bildzeiten taugen nur zum Vergleich der beiden Spalten.\n",
          ARTEN,
          "## Bildzeit (Software-Grafik)\n\nMillisekunden bis zum letzten Bildpunkt: Median / 95. / 99. Perzentil. Hauptfaden: Anteil am Median, den JavaScript und das Absetzen der Befehle brauchen. JS: Rechenzeit, wenn alle Zeichenbefehle ins Leere gehen (Median / 95. Perzentil).\n", f"| Ansicht | {o.alt} | {o.neu} | Median | Hauptfaden | JS vorher | JS jetzt |\n|---|---|---|---|---|---|---|"]
     drei = lambda x: f"{x['zeit']['median']:.0f} / {x['zeit']['p95']:.0f} / {x['zeit']['p99']:.0f}"; js = lambda x: f"{x['js']['median']} / {x['js']['p95']}" if x['js']['n'] else '–'
-    for t, x, y in T: Z.append(f"| {t} | {p(x, drei)} | {p(y, drei)} | {d(x['zeit']['median'], y['zeit']['median']) if x and y else '–'} | {p(x, lambda q: str(q['anteil']))} → {p(y, lambda q: str(q['anteil']))} % | {p(x, js)} | {p(y, js)} |")
+    if PA:
+        dz = lambda q: f"{q['median']:.0f} / {q['p95']:.0f} / {q['p99']:.0f}"; Z.pop(); Z.pop(); PL = [(a['titel'], PA['ansichten'][a['n']]) for a in ANSICHTEN if a['n'] in PA['ansichten']] + [('Messfahrt', PA['fahrt'])]
+        Z += ["## Bildzeit (Software-Grafik)\n\nMillisekunden bis zum letzten Bildpunkt: Median / 95. / 99. Perzentil. Beide Stände liefen gleichzeitig in zwei Browsern und zeichneten abwechselnd je vier Bilder, damit Schwankungen des Rechners beide treffen. Unterschied: Median über die Runden, in Klammern die mittlere Hälfte der Runden.\n", f"| Ansicht | {o.alt} | {o.neu} | Unterschied |\n|---|---|---|---|", *[f"| {t} | {dz(q['alt'])} | {dz(q['neu'])} | **{pro(q['mal'])}** ({pro(q['von'])} bis {pro(q['bis'])}) |" for t, q in PL]]
+        Z += ["\n### Arbeit im Hauptfaden\n\nWas JavaScript und das Absetzen der Befehle brauchen, einzeln gemessen. Anteil am Bild; JS: Rechenzeit in Millisekunden, wenn alle Zeichenbefehle ins Leere gehen (Median / 95. Perzentil).\n", "| Ansicht | Anteil | JS vorher | JS jetzt |\n|---|---|---|---|", *[f"| {t} | {p(x, lambda q: str(q['anteil']))} → {p(y, lambda q: str(q['anteil']))} % | {p(x, js)} | {p(y, js)} |" for t, x, y in T]]
+    else:
+      for t, x, y in T: Z.append(f"| {t} | {p(x, drei)} | {p(y, drei)} | {d(x['zeit']['median'], y['zeit']['median']) if x and y else '–'} | {p(x, lambda q: str(q['anteil']))} → {p(y, lambda q: str(q['anteil']))} % | {p(x, js)} | {p(y, js)} |")
     Z += ["\n## Was gezeichnet wird\n\nJe Bild, Schatten und Nachbearbeitung eingeschlossen; Median, in Klammern das 95. Perzentil.\n", f"| Ansicht | Zeichenbefehle {o.alt} | {o.neu} | Dreiecke {o.alt} | {o.neu} | Programme | Texturen |\n|---|---|---|---|---|---|---|"]
     ru = lambda x: f"{x['rufe']['median']:.0f} ({x['rufe']['p95']:.0f})"; dr = lambda x: f"{k(x['drei']['median'])} ({k(x['drei']['p95'])})"
     for t, x, y in T: Z.append(f"| {t} | {p(x, ru)} | {p(y, ru)} | {p(x, dr)} | {p(y, dr)} | {p(x, lambda q: str(q['programme']))} → {p(y, lambda q: str(q['programme']))} | {p(x, lambda q: str(q['texturen']))} → {p(y, lambda q: str(q['texturen']))} |")
@@ -202,11 +247,11 @@ def bericht(o):
     if a and b: Z += ["\n## Mit arbeitendem Auflösungsregler\n\nDieselbe Fahrt in Echtzeit, Fenster 195 × 422, damit die Software-Grafik überhaupt in den Bereich des Reglers kommt. Er strebt 60 Bilder an; das schafft hier kein Stand, also muss er zurücknehmen: erst Fernes und Unscheinbares, dann die Auflösung, nach sechs Sekunden Dauerlast die ganze Grafikstufe. Wo er auf einem Telefon steht, zeigt erst die Messfahrt dort.\n", f"| | {o.alt} | {o.neu} |\n|---|---|---|\n| Bildzeit, Median / 95. / 99. | {a['zeit']['median']} / {a['zeit']['p95']} / {a['zeit']['p99']} ms | {b['zeit']['median']} / {b['zeit']['p95']} / {b['zeit']['p99']} ms |\n| Hauptfaden, Median | {a['faden']['median']} ms | {b['faden']['median']} ms |\n| Bilder in 29 Sekunden | {a['zeit']['n']} | {b['zeit']['n']} |\n| Bildzeit im letzten Viertel, Median | {a['letzte']['median']} ms | {b['letzte']['median']} ms |\n| Auflösung: Anfang, Median, Ende (Spanne {b['von']} … {b['bis']}) | {a['anfang']}, {a['mitte']}, {a['ende']} | {b['anfang']}, {b['mitte']}, {b['ende']} |\n| Pegel der Regelung, 1 = alles: Anfang, Ende | {a['pegel'][0]}, {a['pegel'][1]} | {b['pegel'][0]}, {b['pegel'][1]} |\n| Grafikstufe: Anfang, Ende | {a['stufen'][0]}, {a['stufen'][1]} | {b['stufen'][0]}, {b['stufen'][1]} |"]
     F = {**{f'{o.alt}: {t}': v for t, v in A.get('fehler', {}).items()}, **{f'{o.neu}: {t}': v for t, v in B.get('fehler', {}).items()}}; Z += ['\n## Meldungen der Konsole\n', '\n'.join(f'- {t}: {"; ".join(v)}' for t, v in F.items()) if F else 'Keine.', '\n' + OFFEN]
     if o.hinweis: Z.insert(3, open(o.hinweis, encoding='utf-8').read().strip() + '\n')
-    Z += ["## Wiederholen\n\n```\n" + '\n'.join(f'python3 tools/messen/messen.py messe {m} --teil {t}' for m in (o.alt, o.neu) for t in TEILE) + f"\npython3 tools/messen/messen.py bericht {o.alt} {o.neu}\n```\n\nJeder Teil dauert unter fünf Minuten. `--stufe high` misst die hohe Stufe, `--bild <ordner>` legt zu jeder Ansicht ein Bild ab. Die Ansichten stehen in `tools/messen/ansichten.json`."]
+    Z += ["## Wiederholen\n\n```\n" + '\n'.join(f'python3 tools/messen/messen.py messe {m} --teil {t}' for m in (o.alt, o.neu) for t in TEILE) + f"\npython3 tools/messen/messen.py paar {o.alt} {o.neu}\npython3 tools/messen/messen.py bericht {o.alt} {o.neu}\n```\n\nJeder Teil dauert unter fünf Minuten, der Vergleich im Wechsel rund eine Viertelstunde. `--stufe high` misst die hohe Stufe, `--bild <ordner>` legt zu jeder Ansicht ein Bild ab. Die Ansichten stehen in `tools/messen/ansichten.json`."]
     open(os.path.join(WURZEL, 'docs', 'messung.md'), 'w', encoding='utf-8').write('\n'.join(Z) + '\n'); print('docs/messung.md geschrieben')
 
 
 if __name__ == '__main__':
-    P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); U = P.add_subparsers(dest='was', required=True); m = U.add_parser('messe'); m.add_argument('marke'); m.add_argument('--teil', default=','.join(TEILE)); m.add_argument('--bilder', type=int, default=40); m.add_argument('--bild', default=''); b = U.add_parser('bericht'); b.add_argument('alt'); b.add_argument('neu'); b.add_argument('--hinweis', default='')
-    for q in (m, b): q.add_argument('--stufe', default='medium', choices=['low', 'medium', 'high'])
-    o = P.parse_args(); messe(o) if o.was == 'messe' else bericht(o)
+    P = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); U = P.add_subparsers(dest='was', required=True); m = U.add_parser('messe'); m.add_argument('marke'); m.add_argument('--teil', default=','.join(TEILE)); m.add_argument('--bilder', type=int, default=40); m.add_argument('--bild', default=''); b = U.add_parser('bericht'); b.add_argument('alt'); b.add_argument('neu'); b.add_argument('--hinweis', default=''); c = U.add_parser('paar'); c.add_argument('alt'); c.add_argument('neu')
+    for q in (m, b, c): q.add_argument('--stufe', default='medium', choices=['low', 'medium', 'high'])
+    o = P.parse_args(); {'messe': messe, 'paar': paar, 'bericht': bericht}[o.was](o)
