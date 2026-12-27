@@ -1,6 +1,6 @@
 # GENESIS I, der lernende Kern: Bericht
 
-Stand 27. Dezember 2026. Alle Zahlen stammen aus Läufen auf einem gemieteten Rechner (zwei Kerne, 8 GB, keine Grafikkarte). Die Rohdaten liegen bei. **Auf deinem iPhone 13 ist nichts davon gemessen.**
+Stand 27. Dezember 2026. Alle Zahlen stammen aus Läufen auf einem gemieteten Rechner (zwei Kerne, 8 GB, keine Grafikkarte). Die Rohdaten liegen im Paket GENESIS-Kern. **Auf einem iPhone 13 ist nichts davon gemessen.**
 
 ## Die Antwort in Kürze
 
@@ -210,5 +210,5 @@ Beide Grafikregeln liefen bei der Messung zusammen. Weil eine durchfiel, habe ic
 
 - Alle neuen Regeln in TERRA aus: `?kern=aus` an die Adresse hängen.
 - Eine einzelne Regel zurücknehmen: `bib.zurueck('regel:…')`, danach `freigeben.mjs schreibe`.
-- Der ganze Stand vor dieser Arbeit: Marke `vor-kern` im Quelltext, dieselbe Fassung wie online (0.13).
-- `main` und die Internetfassung sind unverändert.
+- Der ganze Stand vor dieser Arbeit: Fassung 0.13, im Repository der Stand `13c5328`.
+- Im Spiel arbeiten die drei Regeln ab Fassung 0.14.

@@ -1,5 +1,8 @@
 # GENESIS, der lernende Kern
 
+Diese Anleitung beschreibt das Paket GENESIS-Kern: der Kern allein, mit Rohdaten und Bibliothek. In TERRA liegen dieselben Programme unter `app/src/kern` und
+`tools/kern`; der kurze Versuch heißt dort `node tools/kern/kurz.mjs`.
+
 Braucht nur Node ab Fassung 20. Kein Netz, kein Konto, keine weiteren Pakete, keine fremde KI. Geprüft unter Linux; für Windows und Mac geschrieben, dort nicht ausprobiert.
 
 ## Starten

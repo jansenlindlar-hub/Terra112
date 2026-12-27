@@ -16,7 +16,7 @@ Umgesetzt ist die Verbindung: Worte als Grundlage, Verbote und Reihenfolge als T
 
 ## Das Band
 
-Deine Vermutung war, dass eine einzige einfache Beziehung mehrere Aufgaben zugleich übernehmen kann. Hier hat sie drei Stellen:
+Die Vermutung dahinter: Eine einzige einfache Beziehung kann mehrere Aufgaben zugleich übernehmen. Hier hat sie drei Stellen:
 
     von —weg→ nach
 

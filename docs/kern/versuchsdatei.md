@@ -96,7 +96,7 @@ Verfehlt eine Regel ihre Anforderung, bleibt das bisherige Verfahren. Der Grund 
 
 # Zweite Reihe
 
-Aufgeschrieben am 27. Dezember 2026, nach dem entscheidenden Lauf und vor dem ersten Blick auf die Fälle dieser Reihe. Der entscheidende Lauf bleibt, wie er ist: Rohdaten und Urteile stehen unverändert in `versuch/voll`.
+Aufgeschrieben am 27. Dezember 2026, nach dem entscheidenden Lauf und vor dem ersten Blick auf die Fälle dieser Reihe. Der entscheidende Lauf bleibt, wie er ist: Rohdaten und Urteile stehen unverändert im Paket GENESIS-Kern unter `versuch/lauf`.
 
 ## Warum
 
