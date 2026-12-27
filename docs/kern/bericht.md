@@ -8,13 +8,13 @@ Stand 27. Dezember 2026. Alle Zahlen stammen aus Läufen auf einem gemieteten Re
 
 | | Ergebnis |
 |---|---|
-| 2.600 neue Aufgaben | 47 % ohne Gelerntes, 60 % mit. Eine einfache Suche schafft 31 % |
+| 2.600 neue Aufgaben | 47 % ohne Gelerntes, gut 60 % mit. Eine einfache Suche schafft 31 %. An 4.000 weiteren später bestätigt (47 → 60 %) |
 | davon neue Verkettungen | 23 % → 52 % |
 | davon ganz fremde Aufgabenarten | 48 % → 46 %. Hier hilft das Gelernte nicht |
 | echter Neustart, nur die Datei | dasselbe Urteil bei 1.000 von 1.000 Aufgaben |
 | ein Werkzeug entfernt | 90 statt 153 von 153 gelöst, 5,6-mal so viel Rechenarbeit |
 | dieselbe Kopie 100 Aufgaben später | gleichauf. Sie hat sich einen anderen Weg gebaut |
-| schneller lernen | in 5 von 5 Läufen steiler als vorher. Das alte Endergebnis dreimal mit 10, 11 und 46 % der Rechenarbeit, einmal knapp nicht |
+| besser lernen lernen | in 18 von 20 Läufen mehr gelernt als mit der alten Methode, mit einem Drittel der Rechenarbeit |
 
 ## 1 Was vorher da war
 
@@ -42,7 +42,7 @@ Die drei Hypothesen aus `idee.md` und was aus ihnen wurde:
 | Hypothese | Ausgang |
 |---|---|
 | **Worte:** Wiederkehrende Stücke werden Werkzeuge | trägt. Fast der ganze Gewinn kommt daher |
-| **Gewohnheit:** Das Wahrscheinliche zuerst | trägt anders als gedacht, siehe Abschnitt 4 |
+| **Gewohnheit:** Das Wahrscheinliche zuerst | trägt kaum. Streuen hilft, siehe Abschnitt 4 |
 | **Das Vergebliche** (meine eigene): Aus nutzlosen Versuchen werden Verbote | trägt nicht. 431 Verbote brachten an 1.000 frischen Aufgaben zwei richtige mehr und kosteten 13 % mehr Zeit. Sie bleiben drin, weil das Weglassen die vorher festgelegten 15 % verfehlt |
 
 ## 3 Eine Kette aus dem Lauf
@@ -67,28 +67,35 @@ Der vorher festgelegte Sperrversuch sagt dasselbe über 20 solcher Paare. Er sag
 
 ## 4 Besser lernen lernen
 
-GENESIS hat ihre Art zu suchen umgebaut: 243 Abwandlungen in zwei Läufen zu 14 Minuten. Gewählt wurde an Übungswelten, die dabei nicht vorkamen. In eine frische Kopie kam nur die Methode, ohne Werkzeuge und Erinnerungen; ein Programm prüft das.
+GENESIS hat ihre Art zu suchen umgebaut: 243 Abwandlungen in zwei Läufen zu 14 Minuten. Gewählt wurde an Übungswelten, die dabei nicht vorkamen. In eine frische Kopie kam nur die Methode, ohne Werkzeuge und Erinnerungen; ein Programm prüft das. Dann lernten alte und neue Methode acht Aufgabenfamilien, die keine von beiden kannte.
 
-An acht Aufgabenfamilien, die keine der beiden Fassungen kannte, lernt die neue Methode in allen fünf Läufen schneller. Der Vorsprung im Mittel über die ganze Lernkurve: 5,4 · 6,7 · 1,8 · 1,2 · 4,8 von 80 Aufgaben. Das Endergebnis der alten Methode erreicht sie in drei Läufen mit 10, 11 und 46 % der Rechenarbeit (nach 60, 60 und 100 Aufgaben statt nach 140, 140 und 100). In einem Lauf fehlt ihr am Ende eine Aufgabe (52 statt 53). In einem hatte die alte Methode gar nichts dazugelernt.
+**Zwanzig unabhängige Lernläufe** (fünf im entscheidenden Lauf, fünfzehn danach mit neuen Startwerten):
 
-**Woher das kommt:** aus einer einzigen Regel, die sie erfunden hat: `(laufsumme(laufmax(Erfolg)) mod 1)`. Sie legt fest, in welcher Reihenfolge Schritte ausprobiert werden. Ohne die Regel bleibt vom Vorsprung nichts (−0,7 bis +0,2).
+| | alte Methode | neue Methode |
+|---|---:|---:|
+| richtig im Mittel über die Lernkurve, von 80 | 41,3 | 43,6 |
+| am Ende | 46,0 | 47,8 |
+| Rechenarbeit | 100 % | 32 % (29 bis 38) |
 
-**Was sie tut:** Sie streut. Ohne Regel kommen erst alle Werkzeuge an die Reihe, dann die Rechenschritte in der Folge meiner Liste. Mit ihr stehen Nachbarn weit auseinander, und die Werkzeuge verteilen sich dazwischen.
+Besser in 18 von 20 Läufen, im Mittel 2,3 Aufgaben (95-%-Spanne 1,3 bis 3,4). Der entscheidende Lauf allein sah mit 4,0 zu gut aus.
 
-**Hält das?** Ich habe nachgefragt, mit fünf neuen Startwerten und Kontrollen (`rangkontrolle.mjs`). Mittel über die Lernkurve, von 80 Aufgaben:
+**Woher das kommt.** Zwei Dinge hat sie selbst geändert:
 
-| Reihenfolge | richtig im Mittel | am Ende | Rechenarbeit, Mio. Schritte |
+1. Sie hat aufgehört, gescheiterte Aufgaben immer wieder nachzuholen, und einen Suchzug gestrichen. Daher das Drittel an Rechenarbeit.
+2. Sie hat sich eine Rangfolge gebaut, in der sie Schritte ausprobiert: `(laufsumme(laufmax(Erfolg)) mod 1)`. Daher der Vorsprung bei den richtigen Antworten. Ohne sie ist die neue Methode nur billiger, nicht besser.
+
+**Was die Rangfolge tut:** Sie streut. Ohne Regel kommen erst alle Werkzeuge an die Reihe, dann die Rechenschritte in der Folge meiner Liste. Mit ihr stehen Nachbarn weit auseinander, und die Werkzeuge verteilen sich dazwischen.
+
+**Der Einwand.** Dann müsste bloßes Mischen dasselbe leisten. Tut es: 43,0 gegen 42,8 über 15 Läufe, ihre Regel ist in 9 davon besser. Sie hat gefunden, *dass* Streuen hilft. Eine Einsicht darüber hinaus steckt nicht darin.
+
+**Noch einmal gesucht.** In der Nachfrage schnitt „Erfolgreiches zuerst“ am besten ab, die einfachste Regel überhaupt. Die konnte GENESIS nicht wählen: Mein Vorrat ließ Regeln aus nur einem Merkmal weg. Nach der Korrektur fand sie sie in der dritten Reihe von selbst (Versuch 35, Ertrag auf den Übungswelten 0,651 → 0,704) und baute weiter.
+
+| Dieselben Bibliotheken, je 2.000 neue Aufgaben | richtig | Mio. Schritte | Lernkurve nicht schlechter |
 |---|---:|---:|---:|
-| alte Methode | 42,1 | 46,0 | 1.147 bis 1.510 |
-| neue Methode, ohne Rangfolge | 42,1 | 45,4 | 398 bis 495 |
-| **neue Methode, Regel von GENESIS** | 42,8 | 47,2 | 387 bis 486 |
-| neue Methode, je Aufgabe gemischt | 44,5 | 48,8 | 334 bis 481 |
-| neue Methode, einmal gemischt | 44,1 | 48,2 | 338 bis 475 |
-| neue Methode, Erfolgreiches zuerst | 44,9 | 50,2 | 342 bis 474 |
+| Endfassung der dritten Reihe | 1.209 → 1.238 | 1,868 → 1,875 | in 0 von 5 Läufen |
+| nur „Erfolgreiches zuerst“ (Nachtrag) | 1.205 → 1.230 | 1,881 → 1,825 | in 2 von 5 Läufen |
 
-Zwei Dinge folgen daraus. **Was hält:** Die neue Methode braucht in allen zehn Läufen nur rund ein Drittel der Rechenarbeit und lernt dabei in acht mehr als die alte, in einem gleich viel, in einem weniger. GENESIS hat selbst herausgefunden, welcher Teil ihrer Pflege vergeblich war (das Nachholen gescheiterter Aufgaben) und welcher Suchzug. **Was nicht hält:** Der Vorsprung aus der Rangfolge schrumpft von 4,0 auf 0,7 Aufgaben, und Mischen kann es genauso.
-
-«DRITTE»
+Verlangt waren vier von fünf. Beide bleiben draußen, die Methode der ersten Reihe gilt weiter. „Erfolgreiches zuerst“ hilft beim Benutzen des Gelernten ein wenig (+1,3 Punkte, Spanne 0,4 bis 2,2), beim Lernen nicht.
 
 ## 5 Versuch A: eine verborgene Regel
 
@@ -168,7 +175,7 @@ Beide Grafikregeln liefen bei der Messung zusammen. Weil eine durchfiel, habe ic
 
 1. **Fremdes bleibt fremd.** Bei acht Familien, deren Gedanke beim Lernen nie vorkam, ist sie mit allem Gelernten zwei Punkte schlechter als ohne. Jedes Werkzeug wird bei jeder Suche mitprobiert; passt keines, kostet es nur.
 2. **Das eine Werkzeug ist ersetzbar.** Siehe Sperrversuch.
-3. **Der Vorsprung beim Lernen hängt an einer einzigen Regel.** Siehe Abschnitt 4.
+3. **Ihre Regel für besseres Lernen ist so gut wie Mischen.** Siehe Abschnitt 4. Verstanden hat sie dabei nichts, was ein Würfel nicht auch könnte.
 4. **Die Zielmarke des Laufs** (mehr richtig als jede Vergleichslösung in höchstens der halben Zeit) wurde verfehlt. Im Lauf sah es knapp aus: 133 statt 107 richtig in 52 % der Zeit, gemessen an einer Bibliothek. Über alle fünf und 1.000 frische Aufgaben sind es 549 statt 437 richtig in 76 % der Zeit. Mit vollem Budget braucht die gelernte Fassung sogar länger als die leere (1,5-mal), weil jedes Werkzeug mitgerechnet wird.
 5. **Die Aufgaben habe ich geschrieben.** Fremd heißt fremd für GENESIS.
 
