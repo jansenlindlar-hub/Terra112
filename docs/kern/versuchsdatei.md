@@ -166,3 +166,9 @@ Die neue Methode ersetzt die bisherige nur, wenn sie in der Abschlussprüfung mi
 Kaum lag die einfachste Regel zur Wahl, fand GENESIS sie: Versuch 35 im vierten Lauf, „Rangfolge: Erfolg“, Ertrag 0,651 → 0,704. Bei Versuch 82 nahm sie noch einen Suchzug dazu (`rueck 2 2`, → 0,724). Diese Endfassung fällt durch: 1.209 → 1.238 von 2.000 richtig, aber 0,4 % mehr Schritte und auf fremden Familien in 0 von 5 Läufen eine gleich gute Lernkurve. Sie war zu gut auf ihre Übungswelten eingestellt.
 
 **Nachtrag**, aufgeschrieben vor dem Lauf: Der Stand **nach Versuch 35**, also nur die Rangfolge „Erfolg“, tritt mit denselben Anforderungen an, wieder mit neuen Startwerten (Kurven 16 bis 20, neue 5 × 400 Abschlussaufgaben). Verfehlt er sie, bleibt die Methode der ersten Reihe. Danach ist Schluss.
+
+**Ausgang des Nachtrags:** 1.205 → 1.230 von 2.000 richtig (+1,3 Punkte, Spanne 0,4 bis 2,2), 3 % weniger Schritte; Lernkurve in 2 von 5 Läufen nicht schlechter, verlangt waren vier. Verfehlt. Es gilt weiter die Methode der ersten Reihe.
+
+# Nach allen Läufen geändert
+
+Eine Stelle, ohne Einfluss auf die Zahlen: Die Bibliothek schreibt im Browser jetzt in Bündeln statt Eintrag für Eintrag. In WebKit, dem Motor von Safari, dauerte das erste Öffnen vorher fünf Minuten, jetzt unter fünf Sekunden. Danach wiederholt: die Prüfungen, die elf Vorfälle beim Speichern und das Beispiel aus dem Bericht (wieder genau 193.714 Schritte).

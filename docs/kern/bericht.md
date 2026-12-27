@@ -25,9 +25,9 @@ Was dabei fehlte:
 - Vier Speicher nebeneinander: Spielstand mit Plänen und Erfahrung, Evolutionswelt, Bibliothek, Umbau. Keiner fragte die anderen.
 - Gesucht wurde nach Namen, nicht nach Wirkung. Was in einem Bereich gelang, war im nächsten unbekannt.
 - Kein Bereich hielt fest, **was ihm gefehlt hatte**. Darum konnte aus einem Fehlschlag kein Werkzeug werden.
-- GENESIS konnte Zahlen in ihren Regeln verstellen, aber keine neue Regel bilden.
+- In Bauhütte, Erfinder und Gespräch lernte GENESIS nur Gewichte. Die Regeln dort waren fest.
 
-`speicher.js` legt jetzt eine gemeinsame Suche über alle vier. Die Spielstände bleiben, wo und wie sie sind.
+Jetzt gibt es eine gemeinsame Suche nach Wirkung über den Erfinder, die Evolution und die neue Bibliothek (`speicher.js`). Für das Archiv liegt sie bereit, der Umbau fehlt noch. Die Spielstände bleiben, wo und wie sie sind.
 
 ## 2 Von mir und von ihr
 
@@ -52,7 +52,7 @@ Zwei Zahlenreihen, eine Antwort. Acht Beispiele, kein Hinweis, worum es geht:
     4 1 17 7   und   16 24 2 27      →  1
     11 30 22 29 10 22   und   6 25 12 8 14 17      →  3
 
-Gesucht ist, wie oft der Unterschied der beiden von einem Schritt zum nächsten steigt. Solche Aufgaben mit zwei Reihen kamen beim Lernen nicht vor. Was GENESIS sich vorher gebaut hatte:
+Gesucht ist, wie oft der Unterschied der beiden von einem Schritt zum nächsten steigt. Zwei Reihen erst zu verknüpfen und das Ergebnis dann auszuwerten, kam beim Lernen nicht vor. Was GENESIS sich vorher gebaut hatte:
 
 | nach Aufgabe | Werkzeug | tut |
 |---:|---|---|
@@ -61,7 +61,7 @@ Gesucht ist, wie oft der Unterschied der beiden von einem Schritt zum nächsten 
 | 300 | Wudin = Boken mit Rikalo | zählt Abstände über einer Schwelle |
 | 400 | Batuni = Wudin mit 0 | zählt, wie oft es aufwärts geht |
 
-Ihre Antwort nach dem Neustart: `Batuni(a − b)`, 193.714 Schritte, richtig bei allen zwölf verborgenen Eingaben. Ohne Gelerntes reichen 4 Millionen nicht. Nimmt man eines der vier Werkzeuge weg, egal welches, reichen sie ebenfalls nicht. (Aufgabe `707557-32`; das Wegnehmen habe ich nach dem Lauf am eingefrorenen Stand nachgestellt.)
+Ihre Antwort nach dem Neustart: `Batuni(a − b)`, 193.714 Schritte, richtig bei allen zwölf verborgenen Eingaben. Ohne Gelerntes reichen 4 Millionen nicht. Nimmt man eines der vier Werkzeuge weg, egal welches, und damit alles, was darauf aufbaut, reichen sie ebenfalls nicht. (Aufgabe `707557-32`; das Wegnehmen habe ich nach dem Lauf am eingefrorenen Stand nachgestellt.)
 
 Der vorher festgelegte Sperrversuch sagt dasselbe über 20 solcher Paare. Er sagt aber auch: Nach 100 weiteren Lernaufgaben löst die gesperrte Kopie genauso viele fremde Aufgaben wie die freie, 2.740 von 4.800. Das eine Werkzeug ist ein Vorsprung, kein Schicksal.
 
@@ -103,7 +103,7 @@ Drei Schalter, eine Lampe, höchstens vier Griffe am Stück.
 
 **Erste Reihe, der entscheidende Lauf:** 27 von 40 richtig, nach im Mittel 5 Versuchen statt 27 mit zufälligen Griffen. 13 falsch. Beim gekoppelten Fall fünfmal Gewissheit, wo „nicht zu entscheiden“ die Antwort gewesen wäre. Das war schlechter als alles, was ich beim Entwickeln gesehen hatte (14 von 14).
 
-Die Ursache: Zwei Erklärungen, die bei jedem erlaubten Griff dasselbe sagen, galten ihr als dieselbe. Und sie prüfte neue Griff**folgen**, nicht neue **Stellungen**.
+Die Ursache: Zwei Erklärungen, die bei jedem erlaubten Griff dasselbe sagen, galten ihr als dieselbe. Und sie sah bei neuen Folgen von Griffen nach, nicht bei neuen Stellungen der Schalter.
 
 **Zweite Reihe, frische Fälle:** Sie rechnet jede Erklärung jetzt auch in Lagen aus, die sie nicht herstellen darf, und sucht zu jeder Erklärung eine Gegenerklärung, der ein Baustein der ersten verboten ist.
 
@@ -133,7 +133,7 @@ Zweite Reihe, 16 neue Paare, 69 Fälle, in denen sie das alte Verfahren kannte:
 | neu suchen, mit allem Gelernten | 45 | 1,65 |
 | erst flicken, dann suchen (**neu aktiv**) | **58** | **0,72** |
 
-**Arbeitsschritte mit Vorgängern** (200 Werkstattpläne je Lauf, gewichtete Wartezeit): wie sie kommen 18,8, die beste bekannte einfache Regel 15,4, die Regel von GENESIS 15,4, bestmöglich 14,9. Sie hat die bekannte Regel wiedergefunden, nicht übertroffen.
+**Arbeitsschritte mit Vorgängern** (200 Werkstattpläne je Lauf, gewichtete Wartezeit): wie sie kommen 18,8, die bekannte Regel „Gewicht durch Dauer“ 15,4, die Regeln von GENESIS 15,4, bestmöglich 14,9. Sie hat die bekannte Regel wiedergefunden, nicht übertroffen.
 
 ## 7 Bibliothek, Gedächtnis, Werkstatt
 
@@ -146,7 +146,7 @@ Zweite Reihe, 16 neue Paare, 69 Fälle, in denen sie das alte Verfahren kannte:
 
 ## 8 Der Schwarm
 
-Gleiches Gesamtbudget, 720 Aufgaben. Eine einzige Suche: 436 richtig. Vier Strategien ohne Austausch: 391. Vier mit Austausch: 378. Zwölf Lösungen hatte keiner allein vollständig, aber der Aufwand für das Teilen überwiegt. **Das einfachere Verfahren gewinnt; der Schwarm bleibt ausgeschaltet.**
+Gleiches Gesamtbudget, 720 Aufgaben, mit Gelerntem. Eine einzige Suche: 436 richtig. Vier Strategien ohne Austausch: 391. Vier mit Austausch: 378. Ohne Gelerntes liegen sie dicht beieinander (324, 335, 317). Zwölf Lösungen hatte keiner allein vollständig, aber der Aufwand für das Teilen überwiegt. **Das einfachere Verfahren gewinnt; der Schwarm bleibt ausgeschaltet.**
 
 ## 9 Was in TERRA davon arbeitet
 
@@ -165,7 +165,7 @@ Die Regel im Gespräch hat dieselbe Gestalt wie die im Erfinder: Sie wurde dort 
 
 Beide Grafikregeln liefen bei der Messung zusammen. Weil eine durchfiel, habe ich die Ankunft, bei der das einen Unterschied macht (Anhöhe), mit der verbliebenen allein wiederholt: 65 und 64 % kleinerer Fehler, fertiges Bild gleich. Bildvergleich: `bildvergleich-dorf.jpg`, `bildvergleich-burgtor.jpg`.
 
-**Bildzeit:** kein Unterschied (Verhältnis 0,996 bis 1,001 in fünf Szenen, gleich viele Dreiecke). Die Regel macht das Ankommen besser, nicht das Zeichnen.
+**Bildzeit:** kein Unterschied (Verhältnis 0,996 bis 1,001 in fünf Szenen). Die Regel macht das Ankommen besser, nicht das Zeichnen. In einer der Szenen sparte die verworfene Nahstufen-Regel 63 % der Dreiecke und trotzdem keine Zeit. Auch darum bleibt sie draußen.
 
 **Engpass:** GENESIS schaltet Teile ab und misst, was sie kosten. Der größte Posten je Bild ist mit 40 % alles Übrige in der Szene (Gras, Tiere, Wasser), dann die Nachbearbeitung mit 18 % und die Bauwerke mit 14 %. An den beiden größten darf sie nichts ändern. Beim Ankommen geht fast alle Wartezeit in das Rechnen der Fernstufe.
 
@@ -186,13 +186,19 @@ Beide Grafikregeln liefen bei der Messung zusammen. Weil eine durchfiel, habe ic
 - Bei verborgenen Mechaniken findet sie in rund einem Drittel der verwickelteren Fälle keine Erklärung. Ihrer Sprache fehlt „genau eins von beiden“ für Ja-Nein-Aussagen.
 - In TERRA lernt der Kern beim Spielen noch nicht weiter. Er bringt mit, was er hier gelernt hat.
 
-## 12 Die nächste ungewöhnliche Idee
+## 12 Geprüft
+
+- **Die App:** alle 355 bisherigen Prüfungen und 27 neue.
+- **Im Browser, am Rechner:** Chrome und WebKit, der Motor von Safari. TERRA startet ohne Fehlermeldung, die drei Regeln arbeiten, Bauwerke kommen an. Der Lernkern öffnet sich in 0,5 Sekunden (Chrome) und 4,7 (WebKit) und löst das Beispiel aus Abschnitt 3 mit genau denselben 193.714 Schritten.
+- **Das Paket:** in einem leeren Ordner ausgepackt, ohne Netz gestartet, zweimal dasselbe Ergebnis.
+
+## 13 Die nächste ungewöhnliche Idee
 
 **Jede Erfindung bekommt einen Gegner.** In Versuch A hat genau das geholfen: Eine Erklärung ist erst etwas wert, wenn die beste Gegenerklärung gescheitert ist. Bisher merkt sich GENESIS zu jeder Aufgabe **eine** Lösung und baut daraus Werkzeuge. Hat sie Pech, baut sie auf einer Zufälligkeit auf.
 
 **Der entscheidende Versuch:** zwei Kopien, gleiches Budget. Die eine lernt 400 Aufgaben mit je einer Lösung. Die andere lernt 200 und sucht zu jeder eine zweite, bei der das Lieblingswerkzeug verboten ist. Gemessen wird nur an den acht fremden Familien, wo das Gelernte bisher nichts bringt. Schlägt die zweite Kopie dort den leeren Stand um mindestens drei Punkte, trägt die Idee. Sonst nicht.
 
-## 13 Zurückgehen
+## 14 Zurückgehen
 
 - Alle neuen Regeln in TERRA aus: `?kern=aus` an die Adresse hängen.
 - Eine einzelne Regel zurücknehmen: `bib.zurueck('regel:…')`, danach `freigeben.mjs schreibe`.

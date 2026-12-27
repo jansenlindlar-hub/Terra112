@@ -25,14 +25,14 @@ const teil = (s) => { const i = String(s).lastIndexOf('@'); return i < 0 ? [Stri
 
 export class Bibliothek {
   /** @param {object} o { ablage: { lies(): Promise<string>, haenge(zeile), ersetze(text) } | null, hoechst: Einträge } */
-  constructor({ ablage = null, hoechst = 4000 } = {}) { this.ablage = ablage; this.hoechst = hoechst; this.E = new Map(); this.alt = new Map(); this.nr = 0; this.kaputt = 0; this.protokoll = []; this.warte = Promise.resolve(); this.schreibt = true; }
+  constructor({ ablage = null, hoechst = 4000 } = {}) { this.ablage = ablage; this.hoechst = hoechst; this.E = new Map(); this.alt = new Map(); this.nr = 0; this.kaputt = 0; this.protokoll = []; this.warte = Promise.resolve(); this.offen = []; this.schreibt = true; }
 
   // ────────────────────────────────────────────────────────────────────────── Tagebuch ──
   static zeile(x) { const s = JSON.stringify(x); return `${summe53(s)} ${s}\n`; }
   /** Liest das Tagebuch Zeile für Zeile; an der ersten beschädigten Zeile am Ende ist Schluss, davor gilt alles */
   async oeffne() { const t = this.ablage ? await this.ablage.lies() : ''; this.spiele(t || ''); return this; }
   spiele(text) { this.schreibt = false; const L = text.split('\n'); for (let i = 0; i < L.length; i++) { const z = L[i]; if (!z) continue; const j = z.indexOf(' '), s = z.slice(j + 1); if (j < 0 || summe53(s) !== z.slice(0, j)) { this.kaputt++; continue; } let x; try { x = JSON.parse(s); } catch { this.kaputt++; continue; } this.nr = Math.max(this.nr, x.nr); this._tu(x); } this.schreibt = true; }
-  _schreibe(x) { x.nr = ++this.nr; this._tu(x); if (this.ablage && this.schreibt) { const z = Bibliothek.zeile(x); this.warte = this.warte.then(() => this.ablage.haenge(z)).catch(() => { this.kaputt++; }); } return x; }
+  _schreibe(x) { x.nr = ++this.nr; this._tu(x); if (this.ablage && this.schreibt) { this.offen.push(Bibliothek.zeile(x)); if (this.offen.length === 1) this.warte = this.warte.then(() => { const z = this.offen.join(''); this.offen = []; return this.ablage.haenge(z); }).catch(() => { this.kaputt++; }); } return x; } // Was während einer Buchung dazukommt, geht mit der nächsten zusammen: Safari braucht je Buchung ein ganzes Bild lang
   _tu(x) {
     if (x.tu === 'lege') { const e = x.e, da = this.E.get(e.id); if (da && da.v !== e.v) this._merkeAlt(da); this.E.set(e.id, e); } else if (x.tu === 'aendere') { const e = this.E.get(x.id); if (e) Object.assign(e, x.p); } else if (x.tu === 'stand') { const e = this.E.get(x.id); if (e) { e.stand[x.gebiet] = x.stand; if (x.grund) e.grund[x.gebiet] = x.grund; else delete e.grund[x.gebiet]; } } else if (x.tu === 'zurueck') { const e = this._altHole(x.id, x.v); if (e) { this._merkeAlt(this.E.get(x.id)); this.E.set(x.id, { ...kopie(e), zurueckVon: x.von }); } } else if (x.tu === 'weg') { const e = this.E.get(x.id); if (e) { this._merkeAlt(e); this.E.delete(x.id); } } else if (x.tu === 'wieder') { const e = this._altHole(x.id, x.v); if (e) this.E.set(x.id, kopie(e)); }
   }

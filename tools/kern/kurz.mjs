@@ -1,4 +1,4 @@
-// Der kurze Start: ein bis zwei Minuten, jedes Mal mit demselben Ergebnis.   node tools/kern/kurz.mjs [bibliothek.txt]
+// Der kurze Start: rund eine halbe Minute, jedes Mal mit demselben Ergebnis.   node tools/kern/kurz.mjs [bibliothek.txt]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

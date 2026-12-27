@@ -6,7 +6,7 @@ Läuft mit Node ab Fassung 20 auf Windows, Mac und Linux. Kein Netz, kein Konto,
 
 | | Befehl | Dauer |
 |---|---|---|
-| Kurzer Versuch, jedes Mal dasselbe Ergebnis | `node start-kurz.mjs` | ein bis zwei Minuten |
+| Kurzer Versuch, jedes Mal dasselbe Ergebnis | `node start-kurz.mjs` | rund eine halbe Minute |
 | Der ganze Vergleich von vorn | `node start-ausfuehrlich.mjs` | etwa eine Stunde |
 | Die zweite Reihe noch einmal | `node tools/kern/reihe2.mjs abschluss versuch/lauf versuch/neue-reihe2` | etwa eine halbe Stunde |
 | Die dritte Reihe noch einmal | `node tools/kern/reihe3.mjs versuch/lauf versuch/neue-reihe3` | etwa 25 Minuten |
