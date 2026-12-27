@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Raum, Zaehler, aufgefaltet, feld, gueltig, lesbar, rechne, werte, zufall } from '../../app/src/kern/sprache.js';
 import { Genesis, URMETHODE, artDesBands, band } from '../../app/src/kern/genesis.js';
-import { Kern } from '../../app/src/kern/kern.js';
+import { Kern, offeneFrage } from '../../app/src/kern/kern.js';
 import { Bibliothek, verweis } from '../../app/src/kern/bibliothek.js';
 import { flicke, passeAn } from '../../app/src/kern/flicken.js';
 import { ohne, pruefeWerkzeug } from '../../app/src/kern/pruefung.js';
@@ -68,6 +68,10 @@ test('Anpassen: Hilft Flicken nicht, sucht sie mit dem Rest des Budgets neu', ()
 test('Schreiben in Bündeln: Was während einer Buchung dazukommt, geht mit der nächsten zusammen, vollständig und in der Reihenfolge', async () => {
   let t = '', n = 0; const b = new Bibliothek({ ablage: { lies: async () => t, haenge: async (z) => { n++; await new Promise((r) => setTimeout(r, 2)); t += z; }, ersetze: async (x) => { t = x; } } }); for (let i = 0; i < 60; i++) b.lege({ art: 'versuch', name: `v${i}`, von: i, weg: null, nach: i, belege: [`q${i}`] }); await b.warte; assert.ok(n <= 3, `${n} Buchungen für 60 Einträge`); b.lege({ art: 'versuch', name: 'danach', von: 'x', weg: null, nach: 1, belege: ['q'] }); await b.warte;
   const c = await new Bibliothek({ ablage: { lies: async () => t, haenge: async () => {}, ersetze: async () => {} } }).oeffne(); assert.equal(c.kaputt, 0); assert.deepEqual([...c.E.keys()], [...b.E.keys()]); assert.equal(c.E.size, 61);
+});
+test('Eigene Fragen: Was sie nicht klären kann, bleibt als offene Frage mit Gegenbeispiel stehen, nach dem Neustart auch', () => {
+  const K = new Kern({ budget: 2e6, saat: 1 }); for (const q of folge(LERN, 60, 1001, {})) K.lerne(q.aufgabe, q.id); const P = K.forsche(folge(LERN, 12, 77, {}).map((q) => q.aufgabe), { fragen: 24 }); assert.ok(P.length > 3); const offen = P.filter((o) => o.folge && !o.folge.gilt), L = K.bib.liste((e) => e.art === 'frage' && e.zusatz?.forschung); assert.equal(L.length, new Set(offen.map((o) => o.frage)).size);
+  const o = { frage: 'p = q', anteil: 0.75, faelle: 200, gegen: [[18, 5]], folge: { gilt: false, runden: [] } }, v = K.bib.lege({ art: 'versuch', name: 'p = q', von: { frage: 'p = q' }, weg: null, nach: { ergebnis: 'manchmal' }, belege: ['forschung:9'] }), e = K.bib.lege(offeneFrage(o, verweis(v), 'forschung:9')); const B = new Bibliothek(); B.spiele(K.bib.text()); assert.deepEqual(B.hole(e.id).gegen, [[[18, 5]]]); assert.equal(B.hole(e.id).nach, null); assert.equal(B.hole(e.id).name, 'Wann gilt p = q?');
 });
 test('Wunschprobe: Der Heber bricht, seine Sperre hält, und der Aufzug findet sie ohne das Wort Wasser', () => { const K = new Kern({}), W = wunschprobe(K); assert.equal(W.unterLast.mangel, 'bruch'); assert.ok(W.unterLast.teile.some((t) => t.haeltBis > 0)); const m = aufzug(K), o = aufzug(new Kern({}), { ohne: true }); assert.ok(m.rueck <= 0.12); assert.ok(m.pruefungen < o.pruefungen / 20, `${m.pruefungen} gegen ${o.pruefungen}`); assert.ok(m.stamm.some((s) => /Wasserheber/.test(s))); });
 test('Zwei Erfindungen verschiedener Herkunft kommen in einer dritten zusammen', () => { const V = verbindung(); assert.ok(V.gatter.plan && V.gatter.pruefungen < V.ohne.pruefungen); assert.ok(V.gatter.stamm.some((s) => /Kran/.test(s)) && V.gatter.stamm.some((s) => /Wasserheber/.test(s))); });

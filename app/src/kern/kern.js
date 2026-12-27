@@ -18,6 +18,8 @@ import { gleichwertig, pruefeWerkzeug } from './pruefung.js';
 import { passeAn } from './flicken.js';
 
 const wid = (i) => `faehigkeit:${i}`;
+/** „Manchmal“, aber wann? Hat sie dafür keine Bedingung gefunden, bleibt genau das als offene Frage stehen, mit Gegenbeispiel und ihren gescheiterten Vermutungen */
+export const offeneFrage = (o, von, beleg) => ({ art: 'frage', name: `Wann gilt ${o.frage}?`, von: { frage: o.frage, stimmt: o.anteil, faelle: o.faelle }, nach: null, aus: [von], gegen: o.gegen ? [o.gegen] : [], belege: [beleg], zusatz: { forschung: true, vermutet: o.folge.runden || [] } });
 export class Kern {
   constructor({ bib = new Bibliothek(), methode = URMETHODE, budget = 4e6, saat = 1, gebiet = 'daten' } = {}) { this.bib = bib; this.gebiet = gebiet; this.saat = saat; this.r = zufall(saat * 31 + 5); this.G = new Genesis({ methode, budget, saat }); this._horche(); this.letzte = null; }
   static async oeffne({ ablage = null, ...o } = {}) { const bib = await new Bibliothek({ ablage, hoechst: o.hoechst || 4000 }).oeffne(); return Kern.aus(bib, o); }
@@ -72,7 +74,7 @@ export class Kern {
   // ────────────────────────────────────────────────────────────────────────── Fragen ──
   forsche(aufgaben, { fragen = 16 } = {}) {
     const P = forsche(this.G, aufgaben, this.r, { fragen }); for (const o of P) { const braucht = [...new Set([...benutzt(o.p), ...benutzt(o.q)])].map((i) => verweis(this.bib.hole(wid(i)) || { id: wid(i), v: 1 })), v = this.bib.lege({ art: 'versuch', name: o.frage, von: { frage: o.frage, typ: o.typ }, weg: null, erwartet: o.erwartet, nach: { ergebnis: o.ergebnis, anteil: o.anteil, faelle: o.faelle, geirrt: o.geirrt }, braucht, belege: [`forschung:${this.saat}`], gegen: o.gegen ? [o.gegen] : [] });
-      if (o.ergebnis === 'immer') this.bib.lege({ art: 'regel', name: o.frage, von: o.typ, weg: ['gleich', o.p, o.q], nach: 'immer', braucht, aus: [verweis(v)], belege: [`forschung:${this.saat}`], stand: { [this.gebiet]: 'erprobt' }, kosten: { spart: o.spart } }); else if (o.folge?.gilt) this.bib.lege({ art: 'regel', name: `${o.frage}, wenn ${o.folge.lesbar}`, von: o.typ, weg: ['gleich', o.p, o.q], wann: o.folge.bedingung, nach: `deckt ${o.folge.deckt}`, braucht: [...new Set([...braucht, ...[...benutzt(o.folge.bedingung)].map((i) => verweis(this.bib.hole(wid(i)) || { id: wid(i), v: 1 }))])], aus: [verweis(v)], belege: [`forschung:${this.saat}`], gegen: o.gegen ? [o.gegen] : [], stand: { [this.gebiet]: 'erprobt' } }); } return P;
+      if (o.ergebnis === 'immer') this.bib.lege({ art: 'regel', name: o.frage, von: o.typ, weg: ['gleich', o.p, o.q], nach: 'immer', braucht, aus: [verweis(v)], belege: [`forschung:${this.saat}`], stand: { [this.gebiet]: 'erprobt' }, kosten: { spart: o.spart } }); else if (o.folge?.gilt) this.bib.lege({ art: 'regel', name: `${o.frage}, wenn ${o.folge.lesbar}`, von: o.typ, weg: ['gleich', o.p, o.q], wann: o.folge.bedingung, nach: `deckt ${o.folge.deckt}`, braucht: [...new Set([...braucht, ...[...benutzt(o.folge.bedingung)].map((i) => verweis(this.bib.hole(wid(i)) || { id: wid(i), v: 1 }))])], aus: [verweis(v)], belege: [`forschung:${this.saat}`], gegen: o.gegen ? [o.gegen] : [], stand: { [this.gebiet]: 'erprobt' } }); else if (o.folge) this.bib.lege(offeneFrage(o, verweis(v), `forschung:${this.saat}`)); } return P;
   }
 
   // ───────────────────────────────────────────────────────────────────────── Werkstatt ──

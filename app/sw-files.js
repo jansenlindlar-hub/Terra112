@@ -1,5 +1,5 @@
 // Automatisch erzeugt von tools/make-shell.mjs – nicht von Hand ändern.
-self.TERRA_BUILD = 'a01894f482';
+self.TERRA_BUILD = '20d18371ee';
 self.TERRA_FILES = [
  "./",
  "assets/data/land-50m.json",
@@ -702,7 +702,7 @@ self.TERRA_FILES = [
  "vendor/skeleton-utils.js",
  "vendor/three.min.js"
 ];
-self.TERRA_LIBRARY = '565b80f65b';
+self.TERRA_LIBRARY = 'd81488faf5';
 self.TERRA_LIBRARY_FILES = [
  "assets/library/LIZENZ-wortschatz.txt",
  "assets/library/auftakt/auftakt-a.mp3",

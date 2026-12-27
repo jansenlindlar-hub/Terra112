@@ -144,11 +144,19 @@ Zweite Reihe, 16 neue Paare, 69 Fälle, in denen sie das alte Verfahren kannte:
 - **Fallgatter:** Übersetzung vom Kran, Sperre vom Wasserheber, 32 Prüfungen statt 2.635. Diese Verbindung hat sie selbst gefunden.
 - **Lohnt sich das?** In Schritten gerechnet macht sich ein Lernlauf (21 Sekunden) ab 2.313 Aufgaben bezahlt, mit der alten Methode ab 3.813. An der Uhr macht er sich bei vollem Budget nie bezahlt: Sie löst dann mehr, rechnet aber auch länger. Mit halbem Budget löst sie mehr in weniger Zeit, dann ab etwa 2.700 Aufgaben. Die Suche nach der neuen Methode kostete einmalig 28 Minuten.
 
-## 8 Der Schwarm
+## 8 Eigene Fragen
+
+Bei der Suche fällt GENESIS auf, wenn zwei verschiedene Wege zufällig dasselbe ergeben. Zufall oder Gesetz? Daraus macht sie eine Frage, legt vorher fest, wie sicher sie sich ist, und prüft an 200 frischen Fällen. Stimmt es nur manchmal, fragt sie selbst weiter: Wann?
+
+40 Fragen im Lauf: 20-mal galt es immer, 20-mal nur manchmal, und jedes Mal hatte sie „immer“ erwartet. 13-mal fand sie danach die Bedingung und prüfte auch die an frischen Fällen. Sieben Fragen sind offen; sie stehen mit Gegenbeispiel in der Bibliothek.
+
+**Eine davon.** Bleibt der größte Rückfall einer Reihe gleich, wenn die erste Zahl fehlt? (In ihrer Sprache: `Rufan(a) = Rufan(laufsumme(Rikalo(a)))`; „größter Rückfall“ und „Abstände“ sind ihre eigenen Werkzeuge.) Erwartet: ja, mit 56 %. Ergebnis: in 150 von 200 Fällen. Gegenbeispiel 18, 5, 12, 9: Der größte Rückfall ist 13, ohne die 18 nur 3. Ihr nächster Versuch suchte die Bedingung, unter der es stimmt, und fand keine.
+
+## 9 Der Schwarm
 
 Gleiches Gesamtbudget, 720 Aufgaben, mit Gelerntem. Eine einzige Suche: 436 richtig. Vier Strategien ohne Austausch: 391. Vier mit Austausch: 378. Ohne Gelerntes liegen sie dicht beieinander (324, 335, 317). Zwölf Lösungen hatte keiner allein vollständig, aber der Aufwand für das Teilen überwiegt. **Das einfachere Verfahren gewinnt; der Schwarm bleibt ausgeschaltet.**
 
-## 9 Was in TERRA davon arbeitet
+## 10 Was in TERRA davon arbeitet
 
 Die Anforderungen standen vor der Messung fest; ein Programm hat sie angewendet.
 
@@ -171,7 +179,7 @@ Beide Grafikregeln liefen bei der Messung zusammen. Weil eine durchfiel, habe ic
 
 **Ohne passende Aufgabe:** Kamera, Ton, Nachbearbeitung. Dort gibt es keine Entscheidung mit messbarem Richtig und Falsch, an der sie lernen könnte.
 
-## 10 Was am stärksten dagegen spricht
+## 11 Was am stärksten dagegen spricht
 
 1. **Fremdes bleibt fremd.** Bei acht Familien, deren Gedanke beim Lernen nie vorkam, ist sie mit allem Gelernten zwei Punkte schlechter als ohne. Jedes Werkzeug wird bei jeder Suche mitprobiert; passt keines, kostet es nur.
 2. **Das eine Werkzeug ist ersetzbar.** Siehe Sperrversuch.
@@ -179,26 +187,26 @@ Beide Grafikregeln liefen bei der Messung zusammen. Weil eine durchfiel, habe ic
 4. **Die Zielmarke des Laufs** (mehr richtig als jede Vergleichslösung in höchstens der halben Zeit) wurde verfehlt. Im Lauf sah es knapp aus: 133 statt 107 richtig in 52 % der Zeit, gemessen an einer Bibliothek. Über alle fünf und 1.000 frische Aufgaben sind es 549 statt 437 richtig in 76 % der Zeit. Mit vollem Budget braucht die gelernte Fassung sogar länger als die leere (1,5-mal), weil jedes Werkzeug mitgerechnet wird.
 5. **Die Aufgaben habe ich geschrieben.** Fremd heißt fremd für GENESIS.
 
-## 11 Offen
+## 12 Offen
 
 - Messung auf dem iPhone 13: Ankommen, Bildzeit, Wärme.
 - Die Vertipper im Sprachtest sind gewürfelt, nicht von echten Spielern.
 - Bei verborgenen Mechaniken findet sie in rund einem Drittel der verwickelteren Fälle keine Erklärung. Ihrer Sprache fehlt „genau eins von beiden“ für Ja-Nein-Aussagen.
 - In TERRA lernt der Kern beim Spielen noch nicht weiter. Er bringt mit, was er hier gelernt hat.
 
-## 12 Geprüft
+## 13 Geprüft
 
-- **Die App:** alle 355 bisherigen Prüfungen und 27 neue.
+- **Die App:** alle 355 bisherigen Prüfungen und 28 neue.
 - **Im Browser, am Rechner:** Chrome und WebKit, der Motor von Safari. TERRA startet ohne Fehlermeldung, die drei Regeln arbeiten, Bauwerke kommen an. Der Lernkern öffnet sich in 0,5 Sekunden (Chrome) und 4,7 (WebKit) und löst das Beispiel aus Abschnitt 3 mit genau denselben 193.714 Schritten.
 - **Das Paket:** in einem leeren Ordner ausgepackt, ohne Netz gestartet, zweimal dasselbe Ergebnis.
 
-## 13 Die nächste ungewöhnliche Idee
+## 14 Die nächste ungewöhnliche Idee
 
 **Jede Erfindung bekommt einen Gegner.** In Versuch A hat genau das geholfen: Eine Erklärung ist erst etwas wert, wenn die beste Gegenerklärung gescheitert ist. Bisher merkt sich GENESIS zu jeder Aufgabe **eine** Lösung und baut daraus Werkzeuge. Hat sie Pech, baut sie auf einer Zufälligkeit auf.
 
 **Der entscheidende Versuch:** zwei Kopien, gleiches Budget. Die eine lernt 400 Aufgaben mit je einer Lösung. Die andere lernt 200 und sucht zu jeder eine zweite, bei der das Lieblingswerkzeug verboten ist. Gemessen wird nur an den acht fremden Familien, wo das Gelernte bisher nichts bringt. Schlägt die zweite Kopie dort den leeren Stand um mindestens drei Punkte, trägt die Idee. Sonst nicht.
 
-## 14 Zurückgehen
+## 15 Zurückgehen
 
 - Alle neuen Regeln in TERRA aus: `?kern=aus` an die Adresse hängen.
 - Eine einzelne Regel zurücknehmen: `bib.zurueck('regel:…')`, danach `freigeben.mjs schreibe`.
