@@ -14,6 +14,8 @@ import { forsche } from './fragen.js';
 import { TEILE, beurteile, entwirf, gruppen, pruefeGruppe, pruefstand } from './geraete.js';
 import { benutzt, lesbar, schluessel, summe53, zufall } from './sprache.js';
 import { schreibeUm } from './werkzeuge.js';
+import { pruefeWerkzeug } from './pruefung.js';
+import { flicke } from './flicken.js';
 
 const wid = (i) => `faehigkeit:${i}`;
 export class Kern {
@@ -21,14 +23,14 @@ export class Kern {
   static async oeffne({ ablage = null, ...o } = {}) { const bib = await new Bibliothek({ ablage, hoechst: o.hoechst || 4000 }).oeffne(); return Kern.aus(bib, o); }
   /** Baut den lernenden Kern allein aus den Einträgen der Bibliothek auf */
   static aus(bib, o = {}) {
-    const K = new Kern({ bib, ...o }), G = K.G, F = bib.liste((e) => e.art === 'faehigkeit' && e.stand[K.gebiet] !== 'verworfen'), z = { v: 1, saat: K.saat, uhr: 0, W: F.map((e) => ({ id: e.id.split(':')[1], name: e.name, rumpf: e.weg, ein: e.von, aus: e.nach, quellen: e.belege, stufe: e.zusatz?.stufe || 1, braucht: [...benutzt(e.weg)], v: e.v, gebraucht: e.zusatz?.gebraucht || 0, seit: e.zusatz?.seit || 0, zuletzt: e.zusatz?.zuletzt || 0, ruht: !!e.zusatz?.ruht })), L: [], offen: [], erfolg: {}, zaehler: {} };
+    const K = new Kern({ bib, ...o }), G = K.G, F = bib.liste((e) => e.art === 'faehigkeit' && e.stand[K.gebiet]), z = { v: 1, saat: K.saat, uhr: 0, W: F.map((e) => ({ id: e.id.split(':')[1], name: e.name, rumpf: e.weg, ein: e.von, aus: e.nach, quellen: e.belege, stufe: e.zusatz?.stufe || 1, braucht: [...benutzt(e.weg)], v: e.v, gebraucht: e.zusatz?.gebraucht || 0, seit: e.zusatz?.seit || 0, zuletzt: e.zusatz?.zuletzt || 0, lohnt: e.zusatz?.lohnt, ruht: e.stand[K.gebiet] === 'verworfen' || !!e.zusatz?.ruht })), L: [], offen: [], erfolg: {}, zaehler: {} };
     const V = bib.liste((e) => e.art === 'versuch' && e.fertig && e.weg && e.von?.aus).sort((a, b) => (a.zusatz?.uhr || 0) - (b.zusatz?.uhr || 0)); for (const e of V) z.L.push({ t: e.weg, ein: e.von.typen, aus: e.von.aus, quelle: e.belege[0], wie: e.nach?.wie, bei: e.zusatz?.uhr || 0 });
-    // Frühere Lösungen mit den Wörtern schreiben, die seither dazugekommen sind: Daraus entstehen die nächsten
-    for (const w of z.W.slice().sort((a, b) => a.seit - b.seit)) for (const l of z.L) if (l.t && w.rumpf) l.t = schreibeUm(l.t, w.rumpf, `t:${w.id}`);
+    // Frühere Lösungen mit den Wörtern schreiben, die nach ihnen dazugekommen sind, in derselben Reihenfolge wie damals: Daraus entstehen die nächsten
+    for (const w of z.W.slice().sort((a, b) => a.seit - b.seit)) for (const l of z.L) if (l.t && w.rumpf && w.seit >= l.bei) l.t = schreibeUm(l.t, w.rumpf, `t:${w.id}`);
     for (const e of bib.liste((e) => e.art === 'frage' && e.zusatz?.aus)) z.offen.push({ a: { typen: e.zusatz.typen, aus: e.zusatz.aus, beispiele: e.von.map((v, i) => ({ ein: v, aus: e.nach[i] })) }, quelle: e.belege[0], seit: 0 });
     const m = bib.hole('versuch:stand'); if (m?.nach) { z.uhr = m.nach.uhr; z.erfolg = m.nach.erfolg; z.zaehler = m.nach.zaehler; } const N = Genesis.aus(z, { methode: G.methode, budget: G.budget, saat: K.saat }); K.G = N; K._horche(); return K;
   }
-  _horche() { this.G.beimErfinden = (w) => { const e = this.bib.lege({ id: wid(w.id), art: 'faehigkeit', name: w.name, von: w.ein, weg: w.rumpf, nach: w.aus, belege: w.quellen, aus: this._versucheZu(w.quellen), braucht: [...benutzt(w.rumpf)].map((i) => verweis(this.bib.hole(wid(i)) || { id: wid(i), v: 1 })), stand: { [this.gebiet]: 'experimentell' }, zusatz: { stufe: w.stufe, seit: w.seit, lesbar: lesbar(w.rumpf, this.G.W) } }); this.neu = (this.neu || []).concat(e.id); }; }
+  _horche() { this.G.beimErfinden = (w) => { const e = this.bib.lege({ id: wid(w.id), art: 'faehigkeit', name: w.name, von: w.ein, weg: w.rumpf, nach: w.aus, belege: w.quellen, aus: this._versucheZu(w.quellen), braucht: [...benutzt(w.rumpf)].map((i) => verweis(this.bib.hole(wid(i)) || { id: wid(i), v: 1 })), stand: { [this.gebiet]: 'experimentell' }, zusatz: { stufe: w.stufe, seit: w.seit, lesbar: lesbar(w.rumpf, this.G.W), geltung: pruefeWerkzeug(w, this.G.W) } }); this.neu = (this.neu || []).concat(e.id); }; }
   _versucheZu(Q) { const S = new Set(Q); return this.bib.liste((e) => e.art === 'versuch' && e.belege.some((q) => S.has(q))).slice(0, 8).map(verweis); }
 
   // ──────────────────────────────────────────────────────────────────────── Aufgaben ──
@@ -42,10 +44,19 @@ export class Kern {
     bib.beende(e.id, { weg: x.ausdruck, nach: { geloest: !!x.ausdruck, wie: x.wie, schritte: x.schritte, geirrt: (erwartet >= 0.5) !== !!x.ausdruck }, braucht: x.ausdruck ? [...benutzt(x.ausdruck)].map((i) => verweis(bib.hole(wid(i)) || { id: wid(i), v: 1 })) : [], zusatz: { uhr: G.uhr } });
     if (!x.ausdruck) bib.lege({ art: 'frage', von: a.beispiele.map((b) => b.ein), weg: null, nach: a.beispiele.map((b) => b.aus), belege: [quelle], aus: [verweis(e)], zusatz: { typen: a.typen, aus: a.aus } });
     // Was die Pflege geändert hat: vereinfachte Werkzeuge werden neue Fassungen, nachgeholte Fragen sind beantwortet
-    for (const [i, w] of G.W) if (alt.has(i) && alt.get(i) !== schluessel(w.rumpf)) this._fassung(w, 'vereinfacht'); else if (!alt.has(i) && w.v > 1) this._fassung(w, 'vereinfacht'); if ((G.nachgeholt || 0) > vor) this._beantwortet(); return x;
+    for (const [i, w] of G.W) if (alt.has(i) && alt.get(i) !== schluessel(w.rumpf)) this._fassung(w, 'vereinfacht'); else if (!alt.has(i) && w.v > 1) this._fassung(w, 'vereinfacht'); if ((G.nachgeholt || 0) > vor) this._beantwortet(); if (G.gelesen === G.uhr) this._ausgelesen(G.tagebuch.filter((t) => t.was === 'auslese').at(-1)); return x;
+  }
+  /** Was die Auslese ergeben hat, steht danach als Stand in der Bibliothek: erprobt, wer sich an fremden Aufgaben gelohnt hat; verworfen (für die Suche), wer mehr kostet, als er spart */
+  _ausgelesen(a) { if (!a?.wach) return; const da = new Set(a.wach); for (const w of this.G.W.values()) { const e = this.bib.hole(wid(w.id)), st = da.has(w.id) ? 'erprobt' : 'verworfen'; if (!e) continue; const grund = da.has(w.id) ? `spart ${w.lohnt} Mio. Schritte an ${a.faelle} fremden Aufgaben` : `kostet in der Suche mehr, als es spart (Auslese nach Aufgabe ${a.bei})`; if (e.stand[this.gebiet] !== st || e.zusatz?.lohnt !== w.lohnt) { this.bib.setzeStand(e.id, this.gebiet, st, grund); this.bib._schreibe({ tu: 'aendere', id: e.id, p: { zusatz: { ...e.zusatz, lohnt: w.lohnt ?? 0 } } }); } } }
+  /**
+   * Eine Bedingung hat sich geändert. GENESIS nimmt ein früheres Verfahren und tauscht die kleinste Stelle aus, die genügt. Das alte bleibt für sein
+   * Gebiet gültig; das neue ist ein eigener Eintrag mit Herkunft. @param {string} ref Versuch oder Fähigkeit, die bisher galt
+   */
+  passeAn(ref, a, quelle, { budget = this.G.budget } = {}) {
+    const alt = this.bib.hole(ref); if (!alt?.weg) return null; const v = this.bib.beginne({ art: 'versuch', id: `versuch:anpassung-${summe53(`${ref}|${quelle}`).slice(0, 8)}`, name: `Neue Bedingung: ${quelle}`, von: { ...this._blick(a), statt: verweis(alt) }, erwartet: 0.5, belege: [quelle] }), x = flicke(this.G, alt.weg, a, { budget }); this.bib.beende(v.id, { weg: x.ausdruck, nach: { geloest: !!x.ausdruck, wie: x.art, schritte: x.schritte, behalten: x.behalten ?? null, ersetzt: x.vorher !== undefined ? [lesbar(x.vorher, this.G.W), lesbar(x.nachher, this.G.W)] : null }, braucht: x.ausdruck ? [...benutzt(x.ausdruck)].map((i) => verweis(this.bib.hole(wid(i)) || { id: wid(i), v: 1 })) : [], zusatz: { uhr: this.G.uhr } }); if (x.art !== 'gilt noch') this.bib.widerspricht(alt.id, { bedingung: quelle, gilt: 'dort nicht' }); return { ...x, versuch: v, alt };
   }
   _fassung(w, grund) { const e = this.bib.hole(wid(w.id)); if (e && schluessel(e.weg) !== schluessel(w.rumpf)) { this.bib.verbessere(e.id, { weg: w.rumpf, braucht: [...benutzt(w.rumpf)].map((i) => verweis(this.bib.hole(wid(i)))), zusatz: { ...e.zusatz, lesbar: lesbar(w.rumpf, this.G.W) } }, grund); } }
-  _beantwortet() { const da = new Map(this.G.L.map((l) => [l.quelle, l])); for (const f of this.bib.liste((e) => e.art === 'frage' && e.zusatz?.aus)) { const l = da.get(f.belege[0]); if (!l) continue; const v = this.bib.liste((e) => e.art === 'versuch' && e.belege[0] === f.belege[0])[0]; if (v && !v.weg) this.bib.beende(v.id, { weg: l.t, nach: { ...v.nach, geloest: true, wie: 'nachgeholt' }, braucht: [...benutzt(l.t)].map((i) => verweis(this.bib.hole(wid(i)) || { id: wid(i), v: 1 })) }); if (!this.bib.nachfolger(f.id).length) this.bib.loesche(f.id); } }
+  _beantwortet() { const da = new Map(this.G.L.map((l) => [l.quelle, l])); for (const f of this.bib.liste((e) => e.art === 'frage' && e.zusatz?.aus)) { const l = da.get(f.belege[0]); if (!l) continue; const v = this.bib.liste((e) => e.art === 'versuch' && e.belege[0] === f.belege[0])[0]; if (v && !v.weg) this.bib.beende(v.id, { weg: l.t, zusatz: { ...v.zusatz, uhr: l.bei }, nach: { ...v.nach, geloest: true, wie: 'nachgeholt' }, braucht: [...benutzt(l.t)].map((i) => verweis(this.bib.hole(wid(i)) || { id: wid(i), v: 1 })) }); if (!this.bib.nachfolger(f.id).length) this.bib.loesche(f.id); } }
   /** Zählerstände mitschreiben, damit nach einem Neustart auch die eigenen Vorlieben wieder da sind */
   merke() { const G = this.G; for (const w of G.W.values()) { const e = this.bib.hole(wid(w.id)); if (e && (e.zusatz?.gebraucht !== w.gebraucht || !!e.zusatz?.ruht !== !!w.ruht)) this.bib._schreibe({ tu: 'aendere', id: e.id, p: { zusatz: { ...e.zusatz, gebraucht: w.gebraucht || 0, zuletzt: w.zuletzt || 0, seit: w.seit || 0, ruht: !!w.ruht } } }); } const st = { uhr: G.uhr, erfolg: G.erfolg, zaehler: G.zaehler }; if (this.bib.hole('versuch:stand')) this.bib.beende('versuch:stand', { nach: st }); else this.bib.lege({ id: 'versuch:stand', art: 'versuch', name: 'Stand', von: null, nach: st, zusatz: { uhr: 0 } }).wichtig = true; }
 

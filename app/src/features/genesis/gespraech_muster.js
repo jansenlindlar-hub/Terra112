@@ -7,6 +7,8 @@
 // davon ab, wie viel vom Satz es erklärt: Füllwörter zählen wenig, Hauptwörter viel. So gewinnt die Absicht, die den ganzen Satz meint.
 // Namen stehen als _wer (Bewohner), _geist (Familie) und _ort im Satz; das Einsetzen macht gespraech.js.
 
+import { regel } from '../../kern/einsatz.js';
+
 /** Kleinschreibung, Umlaute aufgelöst, ohne Satzzeichen: So klingt „Heißt“ wie „heisst“ */
 export const glatt = (s) => String(s || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[’'`´]/g, '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 /** Abstand zweier Wörter in Tippfehlern (bis 3); zwei vertauschte Buchstaben sind einer */
@@ -223,9 +225,15 @@ const DRAUSSEN = new Set([...FREMD, ...['de', 'en'].flatMap((l) => FERTIG[l].A.f
 export const draussen = (w) => DRAUSSEN.has(glatt(w));
 
 const MERK = new Map();
+/** Das ähnlichste bekannte Wort und woran man es misst: Tippfehler dazwischen, Länge, anderer Anfang, Unterschied der Länge, Vorsprung vor dem zweitbesten */
+export function aehnlichstes(w, l) { let g = 9, z = 9, b = null; for (const v of WORT[l]) { if (v.length < 4 || Math.abs(v.length - w.length) > 2) continue; const d = fehler(w, v) + (v[0] !== w[0] ? 0.6 : 0) + (v.length === w.length ? 0 : 0.05); if (d < g) { z = g; g = d; b = v; } else if (d < z) z = d; } return b && { wort: b, abstand: g, merkmale: [fehler(w, b), w.length, b[0] !== w[0] ? 1 : 0, Math.abs(b.length - w.length), Math.min(3, z - g)] }; }
+/** Bis zu diesem Abstand gilt ein fremdes Wort bisher als vertippt */
+export const TIPPGRENZE = (w) => (w.length > 6 ? 2.08 : 1.08);
+/** Alle bekannten Wörter ab vier Buchstaben, für die Prüfung */
+export const wortliste = (l) => [...WORT[l]].filter((w) => w.length >= 4 && /^[a-z]+$/.test(w));
 /** Ein Wort mit Tippfehler → das gemeinte Wort */
 function richte(w, l) {
-  if (w.length < 4 || w[0] === '_' || /\d/.test(w)) return w; const k = l + w; let b = MERK.get(k); if (b !== undefined) return b; b = w; if (!bekannt(w, l) && !FREMD.has(w)) { let g = w.length > 6 ? 2.08 : 1.08; for (const v of WORT[l]) { if (v.length < 4 || Math.abs(v.length - w.length) > 2) continue; const d = fehler(w, v) + (v[0] !== w[0] ? 0.6 : 0) + (v.length === w.length ? 0 : 0.05); if (d < g) { g = d; b = v; } } if (b === w) { const s = w.replace(/(.)\1+/g, '$1'); if (WORT[l].has(s)) b = s; } } if (MERK.size > 3000) MERK.clear(); MERK.set(k, b); return b;
+  if (w.length < 4 || w[0] === '_' || /\d/.test(w)) return w; const k = l + w; let b = MERK.get(k); if (b !== undefined) return b; b = w; if (!bekannt(w, l) && !FREMD.has(w)) { const q = aehnlichstes(w, l), R = regel('gespraech.tippfehler'); if (q && (R ? R(q.merkmale) : q.abstand < TIPPGRENZE(w))) b = q.wort; if (b === w) { const s = w.replace(/(.)\1+/g, '$1'); if (WORT[l].has(s)) b = s; } } if (MERK.size > 3000) MERK.clear(); MERK.set(k, b); return b;
 }
 
 /** In welcher Sprache ist das? sonst: im Zweifel */

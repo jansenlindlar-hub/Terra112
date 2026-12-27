@@ -65,10 +65,10 @@ export const LERN = {
 };
 
 // ──────────────────────────────────────────────────────────────── Kreuz: neue Verkettungen ──
-const INNEN = {
+export const INNEN = {
   abst: ['Abstände', 'L1', (x) => abst(x)], abw: ['Abweichungen vom Mittel', 'L2', (x) => x.map((v) => v - mittel(x))], vonmin: ['Abstände zum Kleinsten', 'L3', (x) => x.map((v) => v - min(x))], norm: ['auf 0 bis 1 gebracht', 'L3', (x) => x.map((v) => (v - min(x)) / spanne(x))], rueck: ['Rückstände', 'L4', (x) => lmax(x).map((v, i) => v - x[i])], lmit: ['laufende Mittel', 'L4', (x) => lauf(x).map((v, i) => v / (i + 1))], konto: ['Kontostände', 'L4', (x) => lauf(x)], ab: ['absteigend geordnet', 'L6', (x) => ab(x)], gew: ['Stelle mal Wert', 'L10', (x) => x.map((v, i) => v * (i + 1))], spiegel: ['Spiegelsummen', 'L10', (x) => x.map((v, i) => v + x[x.length - 1 - i])],
 };
-const AUSSEN = {
+export const AUSSEN = {
   mittel: ['Mittel von', 'L2', 'z', (x) => mittel(x)], spanne: ['Spannweite von', 'L3', 'z', (x) => spanne(x)], rueck: ['größter Rückfall von', 'L4', 'z', (x) => max(lmax(x).map((v, i) => v - x[i]))], ueber: ['wie viele über dem Mittel bei', 'L2', 'z', (x) => x.filter((v) => v > mittel(x) + 1e-9).length], zwei: ['zweitgrößtes von', 'L6', 'z', (x) => ab(x)[1]], anst: ['Anstiege zählen in', 'L1', 'z', (x) => abst(x).filter((v) => v > 1e-9).length], sprung: ['größter Sprung in', 'L1', 'z', (x) => max(abst(x))],
   abst: ['Abstände von', 'L1', 'l', (x) => abst(x)], abw: ['Abweichung vom Mittel bei', 'L2', 'l', (x) => x.map((v) => v - mittel(x))], auswahl: ['über dem Mittel liegende bei', 'L2', 'l', (x) => x.filter((v) => v > mittel(x) + 1e-9)], stellen: ['Reihenfolge der Stellen bei', 'L6', 'l', (x) => nach(st(x), x)], konto: ['Kontostand über', 'L4', 'l', (x) => lauf(x)], rueckst: ['Rückstände bei', 'L4', 'l', (x) => lmax(x).map((v, i) => v - x[i])],
 };

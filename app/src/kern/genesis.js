@@ -22,9 +22,9 @@ import { baueWerkzeug, schlafe, schreibeUm } from './werkzeuge.js';
 /** Womit alles beginnt: von Hand geschrieben, ohne Werkzeuge, ohne Gesetze, ohne Vorlieben */
 export const URMETHODE = {
   v: 1, suche: [['erinnern', 60], ['vor', 3], ['rueck', 1, 3], ['vor', 4], ['teilen', 24], ['vor', 60]], ordnung: null, gewicht: null, gesetze: [],
-  schlaf: { nach: 25, mind: 2, loecher: 2, hoechst: 4, ab: 2.5, andere: 0 }, pflege: ['verdichten', 'nachholen'], aktiv: 24,
+  schlaf: { nach: 25, mind: 2, loecher: 2, hoechst: 4, ab: 2.5, andere: 0, lese: 100 }, pflege: ['verdichten', 'nachholen', 'auslesen'], aktiv: 40,
 };
-export const ZUEGE = { erinnern: 1, vor: 1, rueck: 2, teilen: 1, neu: 1 }, PFLEGE = ['verdichten', 'vereinfachen', 'vergessen', 'nachholen'];
+export const ZUEGE = { erinnern: 1, vor: 1, rueck: 2, teilen: 1, neu: 1 }, PFLEGE = ['verdichten', 'vereinfachen', 'vergessen', 'nachholen', 'auslesen'];
 
 /** Ein Band. Leere Stellen sind null */
 export const band = (von, weg, nach, mehr = {}) => ({ von, weg, nach, ...mehr });
@@ -37,7 +37,7 @@ export class Genesis {
   /** @param {object} o { methode, saat, budget: Schritte je Aufgabe } */
   constructor({ methode = URMETHODE, saat = 1, budget = 4e6 } = {}) {
     this.methode = methode; this.gesetze = methode.gesetze.length ? new Gesetze(methode.gesetze) : null; this.saat = saat; this.r = zufall(saat); this.budget = budget;
-    this.W = new Map(); this.L = []; this.offen = []; this.zaehler = { aufgaben: 0, geloest: 0, lernen: 0, pflege: 0, seit: 0 }; this.erfolg = {}; this.uhr = 0; this.zugkonto = {}; this.tagebuch = []; this.horcht = null; this.nur = null;
+    this.W = new Map(); this.L = []; this.offen = []; this.zaehler = { aufgaben: 0, geloest: 0, lernen: 0, pflege: 0, seit: 0 }; this.erfolg = {}; this.uhr = 0; this.zugkonto = {}; this.tagebuch = []; this.letzte = []; this.horcht = null; this.nur = null;
   }
 
   // ───────────────────────────────────────────────────────────────────────── Bänder füllen ──
@@ -79,15 +79,15 @@ export class Genesis {
   // ─────────────────────────────────────────────────────────────────────────────── Lernen ──
   /** Eine Aufgabe, aus der gelernt werden darf. quelle: Woher sie stammt; dieselbe Quelle zählt nur einmal */
   lerne(a, quelle) {
-    this.uhr++; this.zaehler.aufgaben++; const x = this.loese(a); this.zaehler.lernen += x.schritte; if (x.art === 'loesung') this._geloest(a, x, quelle); else { this.offen.push({ a, quelle, seit: this.uhr }); if (this.offen.length > 120) this.offen.shift(); } this.zaehler.seit++; if (this.zaehler.seit >= this.methode.schlaf.nach) { this.zaehler.seit = 0; this.pflege(); } return x;
+    this.uhr++; this.zaehler.aufgaben++; const x = this.loese(a); this.zaehler.lernen += x.schritte; if (x.art === 'loesung') this._geloest(a, x, quelle); else { this.offen.push({ a, quelle, seit: this.uhr }); if (this.offen.length > 120) this.offen.shift(); } this.letzte.push({ a, quelle }); if (this.letzte.length > 60) this.letzte.shift(); this.zaehler.seit++; if (this.zaehler.seit >= this.methode.schlaf.nach) { this.zaehler.seit = 0; this.pflege(); } return x;
   }
-  _geloest(a, x, quelle) {
-    this.zaehler.geloest++; const l = { t: x.ausdruck, ein: a.typen.slice(), aus: a.aus, quelle, wie: x.wie, bei: this.uhr }; if (!this.L.some((q) => q.quelle === quelle)) this.L.push(l); if (this.L.length > 400) this.L.shift(); for (const o of new Set(teile(x.ausdruck).map((t) => t[0]))) { this.erfolg[o] = (this.erfolg[o] || 0) + 1; if (o.startsWith('t:')) { const w = this.W.get(o.slice(2)); if (w) { w.gebraucht = (w.gebraucht || 0) + 1; w.zuletzt = this.uhr; } } }
+  _geloest(a, x, quelle, bei = this.uhr) {
+    this.zaehler.geloest++; const l = { t: x.ausdruck, ein: a.typen.slice(), aus: a.aus, quelle, wie: x.wie, bei }; if (!this.L.some((q) => q.quelle === quelle)) this.L.push(l); if (this.L.length > 400) this.L.shift(); for (const o of new Set(teile(x.ausdruck).map((t) => t[0]))) { this.erfolg[o] = (this.erfolg[o] || 0) + 1; if (o.startsWith('t:')) { const w = this.W.get(o.slice(2)); if (w) { w.gebraucht = (w.gebraucht || 0) + 1; w.zuletzt = this.uhr; } } }
     // Andere Erklärungen gleicher Größe: Was in der einen Schreibweise verschieden aussieht, ist in der anderen vielleicht dasselbe
     if (this.methode.schlaf.andere) { const da = new Set([schluessel(x.ausdruck)]); l.andere = []; for (const f of (x.funde || []).slice().sort((p, q) => p.c - q.c)) { const k = schluessel(f.t); if (da.has(k) || f.c > x.kosten + 1) continue; da.add(k); l.andere.push(f.t); if (l.andere.length >= this.methode.schlaf.andere) break; } }
   }
   /** Zwischen den Aufgaben: ordnen, was da ist */
-  pflege() { for (const p of this.methode.pflege) { if (p === 'verdichten') this._verdichte(); else if (p === 'vereinfachen') this._vereinfache(); else if (p === 'vergessen') this._vergiss(); else if (p === 'nachholen') this._hole(); } }
+  pflege() { for (const p of this.methode.pflege) { if (p === 'verdichten') this._verdichte(); else if (p === 'vereinfachen') this._vereinfache(); else if (p === 'vergessen') this._vergiss(); else if (p === 'nachholen') this._hole(); else if (p === 'auslesen' && this.uhr - (this.gelesen || 0) >= (this.methode.schlaf.lese || 100)) { this.gelesen = this.uhr; this.auslese(this.fremde || this.traeume(60)); } } }
   _verdichte() {
     const { mind, loecher, hoechst, ab } = this.methode.schlaf, V = []; for (const l of this.L) { V.push({ t: l.t, ein: l.ein, quelle: l.quelle, l }); for (const t of l.andere || []) V.push({ t, ein: l.ein, quelle: l.quelle }); }
     const neu = schlafe(V, this.W, { mind, loecher, hoechst, nutzenAb: ab, schon: (this.schon ||= new Set()), verboten: this.sperre || null }); for (const v of V) if (v.l) v.l.t = v.t; for (const w of neu) { w.seit = this.uhr; w.v = 1; w.neu = true; this.tagebuch.push({ bei: this.uhr, was: 'werkzeug', id: w.id, name: w.name, rumpf: w.rumpf, quellen: w.quellen.slice(0, 12), stufe: w.stufe }); this.beimErfinden?.(w); } this.frisch = neu; return neu;
@@ -97,16 +97,42 @@ export class Genesis {
     for (const w of [...this.W.values()]) { if (!w.neu) continue; w.neu = false; const voll = aufgefaltet(w.rumpf, this.W); if (groesse(voll) > 14) continue; const Q = new Zaehler(), a = frage(voll, w.ein, this.r, { Q }); this.zaehler.pflege += Q.n; if (!a.gilt || a.art !== 'einfacher' || groesse(a.statt) >= groesse(voll)) continue;
       if (!Array.isArray(a.statt)) { w.ruht = true; this.tagebuch.push({ bei: this.uhr, was: 'verworfen', id: w.id, name: w.name, grund: 'tut nichts' }); continue; } const alt = w.rumpf; w.vorher = [...(w.vorher || []), alt]; w.rumpf = a.statt; w.v = (w.v || 1) + 1; w.braucht = [...benutzt(w.rumpf)]; w.stufe = 1; this.tagebuch.push({ bei: this.uhr, was: 'vereinfacht', id: w.id, name: w.name, vorher: alt, rumpf: w.rumpf }); for (const l of this.L) l.t = schreibeUm(l.t, w.rumpf, `t:${w.id}`); }
   }
+  /**
+   * Träume: Sie hängt zwei Verfahren aneinander, die noch nie zusammen vorkamen, und macht daraus eine Aufgabe mit bekannter Antwort. So übt sie nicht
+   * das, was war, sondern das, was kommen könnte. @returns [{ a: Aufgabe, pruef: weitere Beispiele, rumpf }]
+   */
+  traeume(zahl, { hoechst = 14 } = {}) {
+    const L = this.L.map((l) => ({ ...l, t: aufgefaltet(l.t, this.W) })).filter((l) => groesse(l.t) <= 10), innen = L.filter((l) => l.aus === 'l' && l.ein[0] === 'l' && groesse(l.t) > 1), aussen = L.filter((l) => l.ein[0] === 'l' && groesse(l.t) > 1), O = [], da = new Set(), r = this.r; if (innen.length < 3 || aussen.length < 3) return O; const B = { l: [], z: [] }; for (const q of this.letzte) for (const b of q.a.beispiele) b.ein.forEach((v, i) => B[q.a.typen[i]]?.push(v));
+    for (let n = 0; n < zahl * 40 && O.length < zahl; n++) {
+      const a = innen[Math.floor(r() * innen.length)], b = aussen[Math.floor(r() * aussen.length)], typen = [...a.ein, ...b.ein.slice(1)]; if (a === b || typen.length > 3) continue; const um = (t) => (Array.isArray(t) ? [t[0], ...t.slice(1).map(um)] : t === 'x0' ? a.t : typeof t === 'string' ? `x${Number(t.slice(1)) + a.ein.length - 1}` : t), t = um(b.t), key = schluessel(t); if (groesse(t) > hoechst || da.has(key)) continue; da.add(key);
+      const F = []; for (let v = 0; v < 60 && F.length < 12; v++) { const x0 = B.l[Math.floor(r() * B.l.length)], ein = typen.map((y, i) => { if (i === 0) return x0; const P = B[y]; if (y === 'l') { const g = P.filter((q) => q.length === x0.length); return g[Math.floor(r() * g.length)]; } return P[Math.floor(r() * P.length)]; }); if (ein.some((e) => e === undefined)) continue; const R = new Raum(1), w = rechne(t, ein.map((e, i) => feld(R, typen[i], [e])), R); if (!w) continue; const aus = werte(R, w)[0]; if (Array.isArray(aus) ? !aus.length || aus.some((q) => !Number.isFinite(q)) : !Number.isFinite(aus)) continue; F.push({ ein, aus }); }
+      if (F.length < 12 || F.every((f) => gleichWert(f.aus, F[0].aus)) || F.every((f) => gleichWert(f.aus, f.ein[0]))) continue; O.push({ a: { typen, aus: b.aus, beispiele: F.slice(0, b.aus === 'l' ? 6 : 8) }, pruef: F.slice(8), rumpf: t });
+    } return O;
+  }
+  /**
+   * Jedes Wort kostet: Es wird in jeder Suche mitprobiert. An Aufgaben, die nicht zum Gelernten gehören (fremde Entwicklungsfälle oder eigene Träume),
+   * fragt sie bei jedem Werkzeug: Was wäre ohne dich gewesen? Wer mehr kostet, als er spart, ruht. Vergessen wird nichts: Ruhende Werkzeuge bleiben in
+   * der Bibliothek und in den Werkzeugen, die auf ihnen aufbauen, und kommen beim nächsten Mal wieder zur Prüfung. F: [{ a, pruef }]
+   */
+  auslese(F, { budget = this.budget / 2 } = {}) {
+    const alle = [...this.W.values()].filter((w) => !w.verworfen), alt = this.nur, vorL = this.nurL; if (alle.length < 4 || F.length < 12) return null; const wach = new Set(alle.map((w) => w.id)); this.nurL = () => false; let runden = 0;
+    const lauf = (q) => { runden++; const x = this.loese(q.a, { budget }), gut = !!x.ausdruck && q.pruef.every((b) => { const R = new Raum(1), v = rechne(x.ausdruck, q.a.typen.map((y, i) => feld(R, y, [b.ein[i]])), R, { W: this.W }); return v && gleichWert(werte(R, v)[0], b.aus); }); this.zaehler.pflege += x.schritte; return { s: gut ? x.schritte : 1.5 * budget, gut, mit: gut ? benutzt(x.ausdruck) : new Set() }; }, summe = (M) => M.reduce((s, x) => s + x.s, 0), aktiv = this.methode.aktiv, ruhte = new Map(alle.map((w) => [w.id, w.ruht])); for (const w of alle) w.ruht = false; this.methode = { ...this.methode, aktiv: 1e9 }; this.nur = (w) => wach.has(w.id) && (!alt || alt(w));
+    try {
+      const M0 = F.map(lauf), nie = alle.filter((w) => !M0.some((m) => m.mit.has(w.id))); for (const w of nie) wach.delete(w.id); const M1 = nie.length ? F.map(lauf) : M0, je = nie.length ? Math.max(0.004, (summe(M0) - summe(M1)) / summe(M0) / nie.length) : 0.02;
+      for (const w of alle) { if (!wach.has(w.id)) { w.lohnt = 0; continue; } const I = M1.map((m, i) => i).filter((i) => M1[i].mit.has(w.id)); wach.delete(w.id); let nutzen = 0; for (const i of I) nutzen += lauf(F[i]).s - M1[i].s; const kosten = je * M1.reduce((s, m, i) => s + (I.includes(i) ? 0 : m.s), 0); w.lohnt = Number(((nutzen - kosten) / 1e6).toFixed(2)); if (nutzen > kosten) wach.add(w.id); }
+      const M2 = F.map(lauf), gut = summe(M2) <= summe(M0) * 1.001; for (const w of alle) w.ruht = gut ? !wach.has(w.id) : !!ruhte.get(w.id); const e = { bei: this.uhr, was: 'auslese', faelle: F.length, wach: gut ? [...wach] : null, geloest: [M0.filter((m) => m.gut).length, M2.filter((m) => m.gut).length], vorher: Math.round(summe(M0)), nachher: Math.round(summe(M2)), runden, jeWort: Number(je.toFixed(4)) }; this.tagebuch.push(e); return e;
+    } finally { this.nur = alt; this.nurL = vorL; this.methode = { ...this.methode, aktiv }; }
+  }
   /** Was lange niemand brauchte, ruht. Es bleibt gespeichert, macht aber die Suche nicht mehr breiter */
   _vergiss() { for (const w of this.W.values()) if (!w.ruht && this.uhr - Math.max(w.seit || 0, w.zuletzt || 0) > 75 && (w.gebraucht || 0) < 3) { w.ruht = true; this.tagebuch.push({ bei: this.uhr, was: 'ruht', id: w.id, name: w.name }); } }
   /** Offene Fragen noch einmal, sobald es neue Wörter gibt */
-  _hole() { if (!this.frisch?.length) return; const L = this.offen; this.offen = []; for (const q of L) { const x = this.loese(q.a); this.zaehler.lernen += x.schritte; if (x.art === 'loesung') { this._geloest(q.a, x, q.quelle); this.nachgeholt = (this.nachgeholt || 0) + 1; } else this.offen.push(q); } this.frisch = null; }
+  _hole() { if (!this.frisch?.length) return; const L = this.offen; this.offen = []; for (const q of L) { const x = this.loese(q.a); this.zaehler.lernen += x.schritte; if (x.art === 'loesung') { this._geloest(q.a, x, q.quelle, this.uhr + 0.5); this.nachgeholt = (this.nachgeholt || 0) + 1; } else this.offen.push(q); } this.frisch = null; }
 
   // ────────────────────────────────────────────────────────────────────────────── Zustand ──
   /** Alles, was gelernt wurde, als Daten. Die Methode steht daneben, nicht darin */
-  zustand() { return JSON.parse(JSON.stringify({ v: 1, saat: this.saat, uhr: this.uhr, zaehler: this.zaehler, erfolg: this.erfolg, W: [...this.W.values()], L: this.L, offen: this.offen, tagebuch: this.tagebuch })); }
+  zustand() { return JSON.parse(JSON.stringify({ v: 1, saat: this.saat, uhr: this.uhr, zaehler: this.zaehler, erfolg: this.erfolg, W: [...this.W.values()], L: this.L, offen: this.offen, tagebuch: this.tagebuch, letzte: this.letzte, gelesen: this.gelesen || 0 })); }
   static aus(z, { methode = URMETHODE, budget = 4e6, saat = null } = {}) {
-    const G = new Genesis({ methode, budget, saat: saat ?? z?.saat ?? 1 }); if (!z) return G; for (const w of z.W || []) if (typeof w?.id === 'string') G.W.set(w.id, { ...w }); for (const [i, w] of G.W) if (!gueltig(w.rumpf, G.W, { par: w.ein.length, ein: 0 }) || kreis(i, G.W)) G.W.delete(i); G.uhr = z.uhr || 0; Object.assign(G.zaehler, z.zaehler || {}); G.erfolg = { ...(z.erfolg || {}) }; G.L = (z.L || []).filter((l) => gueltig(l.t, G.W)).map((l) => ({ ...l })); G.offen = (z.offen || []).slice(); G.tagebuch = (z.tagebuch || []).slice(); return G;
+    const G = new Genesis({ methode, budget, saat: saat ?? z?.saat ?? 1 }); if (!z) return G; for (const w of z.W || []) if (typeof w?.id === 'string') G.W.set(w.id, { ...w }); for (const [i, w] of G.W) if (!gueltig(w.rumpf, G.W, { par: w.ein.length, ein: 0 }) || kreis(i, G.W)) G.W.delete(i); G.uhr = z.uhr || 0; Object.assign(G.zaehler, z.zaehler || {}); G.erfolg = { ...(z.erfolg || {}) }; G.L = (z.L || []).filter((l) => gueltig(l.t, G.W)).map((l) => ({ ...l })); G.offen = (z.offen || []).slice(); G.tagebuch = (z.tagebuch || []).slice(); G.letzte = (z.letzte || []).slice(); G.gelesen = z.gelesen || 0; return G;
   }
   /** Eine frische Kopie desselben Zustands: für jede Abschlussaufgabe eine eigene */
   kopie() { return Genesis.aus(this.zustand(), { methode: this.methode, budget: this.budget }); }
