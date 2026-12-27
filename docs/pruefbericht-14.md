@@ -26,12 +26,13 @@ Bedienung und Spielstände sind dieselben. Im gewöhnlichen Spiel arbeiten nur d
 
 ## Im Browser
 
-* **Wechsel von 0.13 auf 0.14** unter derselben Adresse, wie bei einem Update: In 0.13 ein Holzhaus gewünscht, dann die neue Fassung ausgeliefert. Beim ersten
-  Neuladen kommt noch die alte, beim zweiten die neue. Das Haus steht noch da, die drei Regeln arbeiten, keine Meldung in der Konsole.
+* **Wechsel von 0.13 auf 0.14** unter derselben Adresse, wie bei einem Update: In 0.13 ein Holzhaus gewünscht, dann die neue Fassung ausgeliefert. Die alte
+  Fassung startet noch ein- bis zweimal, während die neue im Hintergrund geladen wird (zwei Durchläufe: beim zweiten und beim dritten Neuladen war 0.14 da).
+  Das Haus steht noch da, die drei Regeln arbeiten, keine Fehlermeldung.
 * **Neue Erfindung in 0.14:** „Bau etwas, das aus Wind Licht macht“ wird gebaut.
 * **Ohne Netz:** Server abgeschaltet und neu geladen. 0.14 startet aus dem Speicher des Geräts, beide Bauwerke sind da.
-* **Safari-Engine:** Start ohne Fehlermeldung, die Regeln arbeiten, sechs Bauwerke kommen an. Der Lernkern öffnet sich in 4,7 Sekunden und löst eine
-  Aufgabe mit genau derselben Zahl von Schritten wie in Node und Chrome.
+* **Safari-Engine:** Start ohne Fehlermeldung, die Regeln arbeiten, sechs Bauwerke kommen an. Der Lernkern öffnet sich beim ersten Mal in 5 bis 10 Sekunden und
+  löst eine Aufgabe mit genau derselben Zahl von Schritten wie in Node und Chrome.
 
 ## Nicht geprüft
 
