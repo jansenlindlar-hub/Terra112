@@ -124,6 +124,30 @@ trägt die Erdkugel unter sich (`world/planet-below.js`), in 60 km Höhe zeigen 
 blenden ineinander (`app._stepTransit`). Der Kosmos rechnet in Metern mit doppelter Genauigkeit um einen
 wandernden Brennpunkt. Dieselbe Erde (`planet/earth.js`) dient dem Orbit-Globus und dem Kosmos.
 
+## Fassung 14: der lernende Kern
+
+`src/kern/` rechnet ohne DOM und ohne Netz und läuft genauso in Node. Er ist abschaltbar und hängt an keinem Spielstand.
+
+```
+Aufgabe ─ suche.js ─ Lösung ─ werkzeuge.js ─ neues Werkzeug ─ pruefung.js ─ bibliothek.js
+             ↑            gemeinsame Teilstücke      frische Fälle, Grenzen      │
+             └───────────────────────── nächste Aufgabe ─────────────────────────┘
+```
+
+- **Sprache und Suche.** `sprache.js` (32 Rechenschritte über Zahlen und Reihen), `suche.js` (vorwärts, rückwärts vom Ziel, geteilt), `genesis.js`
+  (Lernen, Ordnen, Auslesen), `methode.js` (die eigene Art zu suchen umbauen), `gesetze.js` (Verbote aus Vergeblichem), `flicken.js` (ein Verfahren an
+  eine neue Bedingung anpassen), `versuche.js` (verborgene Regeln durch Eingreifen), `fragen.js` (eigene Fragen), `geraete.js` (Prüfstand).
+- **Bibliothek.** `bibliothek.js`: stabile Kennungen, Fassungen, Abstammung, Ausfuhr mit Prüfsumme. Im Browser ein eigenes Fach (`terra.kern`), neben
+  den Spielständen. `features/genesis/lernkern.js` öffnet sie und nimmt beim ersten Mal `assets/library/kern.txt` auf. Im gewöhnlichen Spiel ruft
+  ihn niemand.
+- **Einsatzorte.** `einsatz.js · ORTE` zählt die Stellen auf, an denen eine gefundene Regel arbeiten darf, mit Merkmalen und bisherigem Verfahren.
+  Gefragt wird mit `regel('bauhuette.reihenfolge')`; ohne Freigabe kommt `null`, und es gilt das bisherige Verfahren. `freigaben.js` schreibt nur
+  `tools/kern/freigeben.mjs`, aus der Bibliothek. Eingehängt sind `bauhuette.js` (Reihenfolge, Nahstufe), `erfinder.js` (Hinstellen, Reihenfolge),
+  `urteil.js` (Endrunde) und `gespraech_muster.js` (Vertipper). `bauhuette/aufwand.js` übersetzt Bauaufträge in Merkmale und merkt sich, wie lange
+  dieses Gerät wirklich gebraucht hat.
+- **Neue Regel freigeben.** `docs/kern/ANLEITUNG.md` und `tools/kern/entscheiden.mjs`: Anforderung festlegen, in der App messen, dann eintragen.
+- **Abschalten.** `?kern=aus` oder nur einzelne an: `?kern=nur:erfinder.hinstellen`.
+
 ## Fassung 13: Schöpfung, Region, Erfinder
 
 Die Schöpfung liegt unter `features/genesis/schoepfung/`. Sie benutzt Bauhütte, Atelier, Familienrat und Bibliothek; eine zweite Engine gibt es

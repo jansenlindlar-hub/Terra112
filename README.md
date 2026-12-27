@@ -39,6 +39,28 @@ Damit die Regeln trotzdem nicht nur an einem Stil gesehen werden, zeigt `?style=
 `latam` … alle 14 stehen in `app/src/data/build/styles.js`) denselben Kartenausschnitt im Baustil einer anderen
 Weltregion. Das ersetzt keine echten Kacheln aus Tokio oder Lagos, aber es prüft jede Regel in jedem Stil.
 
+## Neu in Fassung 14: ein Kern, der auf eigenen Erfindungen aufbaut
+
+**Ein lernender Kern.** GENESIS löst kleine Aufgaben aus Zahlen und Reihen, findet Teilstücke, die in mehreren Lösungen wiederkehren, und macht
+daraus eigene Werkzeuge. Neue Werkzeuge bauen auf älteren auf. Im Versuch löste der Kern damit gut 60 statt 47 % von 2 600 neuen Aufgaben; bei
+ganz fremden Aufgabenarten half das Gelernte nicht. Er rechnet auf dem Gerät, ohne Netz, ohne Konto und ohne fremde KI. Seine Bibliothek mit 594
+Einträgen liegt der App bei.
+
+**Drei gelernte Regeln arbeiten im Spiel.** Jede musste Anforderungen erfüllen, die vor der Messung in der App feststanden. Zwei weitere sind daran
+gescheitert und bleiben draußen.
+
+- **Ankommen.** Welches Bauwerk zuerst? Sichtbare Fläche mal Fehler, geteilt durch Dauer; die Dauer misst die App auf dem eigenen Gerät mit. In den
+  ersten vier Sekunden ist der sichtbare Fehler 51 bis 55 % kleiner. Das vorderste Bauwerk bekommt seine feinen Details dafür etwas später. Die
+  Bildzeit ändert sich nicht.
+- **Erfinder.** Ein Entwurf wird nur noch hingestellt und vermessen, wenn er den besten schlagen kann: 36 % weniger Zeit je Wunsch, gleich gute
+  Ergebnisse.
+- **Gespräch.** Weniger unbekannte Wörter werden für Vertipper gehalten: 9,1 statt 14,6 %.
+
+**Was der Kern noch nicht tut.** Beim Spielen lernt er nicht weiter; im gewöhnlichen Spiel arbeiten nur die drei Regeln. `?kern=aus` an der Adresse
+schaltet sie ab, `await __terra.genesis.lernkern()` in der Konsole öffnet den ganzen Kern.
+
+Gemessen wurde am Rechner, nicht auf einem Telefon. Bericht: `docs/kern/bericht.md`. Was geprüft ist und was nicht: `docs/pruefbericht-14.md`.
+
 ## Neu in Fassung 13: Sag es, und es steht in der Welt
 
 **GENESIS erschafft, was man sagt.** Getippt oder gesprochen, in ganzen Sätzen: „Bau mir ein Haus auf Stelzen am See“, „Ein Drache mit drei
@@ -565,7 +587,7 @@ Eigene Pakete baut `tools/build-pack.py` aus einer MBTiles-Datei im OpenMapTiles
 
 ## Stand der Prüfung
 
-Fassung 13: siehe `docs/pruefbericht-13.md`, dazu `docs/messlatte.md` (was GENESIS kann) und `docs/messung.md` (Last). Fassung 12: `docs/pruefbericht-12.md`,
+Fassung 14: siehe `docs/pruefbericht-14.md` und `docs/kern/bericht.md`. Fassung 13: `docs/pruefbericht-13.md`, dazu `docs/messlatte.md` (was GENESIS kann) und `docs/messung.md` (Last). Fassung 12: `docs/pruefbericht-12.md`,
 Fassung 11: `docs/pruefbericht-11.md`, Fassung 10: `docs/pruefbericht-10.md`.
 
 Fassung 8 geprüft (dieselbe Umgebung: Headless-Chrome mit Software-WebGL, 390 × 844, Touch-Emulation, Zürich-Paket):
