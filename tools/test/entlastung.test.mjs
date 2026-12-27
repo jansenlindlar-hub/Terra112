@@ -35,3 +35,9 @@ test('GENESIS: Dauernd acht Bilder je Sekunde sind Überlast, ein einzelner Ries
   const [d0, d1] = fahre((l) => 120 + 160 * l, true); assert.ok(d1 < d0 * 0.6, `auch beim Laden: Pegel ${d0.toFixed(2)} → ${d1.toFixed(2)}`); const [e0, e1] = fahre((l) => 260 + 90 * l, true); assert.ok(e1 < e0 * 0.6, `beim Laden, unter vier Bildern: Pegel ${e0.toFixed(2)} → ${e1.toFixed(2)}`);
   const [c0, c1] = fahre((_, i) => (i % 50 === 49 ? 160 : 16.7)); assert.ok(c1 >= c0 - 0.02, `einzelne Riesen: Pegel ${c0.toFixed(2)} → ${c1.toFixed(2)}`);
 });
+test('GENESIS: Nach zähem Laden ist die volle Stufe bald wieder da, und eine Sekunde Stocken kostet nichts', async () => {
+  const { programs } = await import('../evolve/bench.mjs'); for (const [dauer, ms, laedt, in_] of [[6000, 80, true, 30], [6000, 45, true, 40], [1000, 100, false, 6]]) {
+    const S = new Steer({ knobs: schrauben(), ...programs('vorfahr') }); S.jump(S.levelOf()); let t = 0; const fahre = (m, z, x) => { for (const e = t + z; t < e; t += m) S.frame({ ms: m, visible: true, moving: t % 9000 < 6000, calm: t % 9000 >= 6000, scene: 'country', loading: x }); };
+    fahre(16.7, 60000, false); const vor = S.levelOf(); fahre(ms, dauer, laedt); fahre(16.7, in_ * 1000, false); assert.ok(S.levelOf() > vor - 0.12, `${dauer / 1000} s zu ${ms} ms: Pegel ${vor.toFixed(2)}, ${in_} s danach ${S.levelOf().toFixed(2)}`);
+  }
+});

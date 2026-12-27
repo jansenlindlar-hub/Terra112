@@ -1,0 +1,46 @@
+{
+ "marke": "nachher-regelung",
+ "commit": "cab5f55",
+ "stufe": "medium",
+ "am": "2026-12-27",
+ "grafik": "SwiftShader (Software)",
+ "kerne": 2,
+ "ansichten": {},
+ "regler": {
+  "zeit": {
+   "n": 35,
+   "median": 250,
+   "p95": 5583.1,
+   "p99": 13632.8,
+   "max": 13632.8
+  },
+  "faden": {
+   "n": 36,
+   "median": 16,
+   "p95": 336.4,
+   "p99": 2083.2,
+   "max": 2083.2
+  },
+  "anfang": 0.72,
+  "ende": 1,
+  "mitte": 1,
+  "von": 0.72,
+  "bis": 1,
+  "pegel": [
+   0.11,
+   0.05
+  ],
+  "innen": null,
+  "stufen": [
+   "medium",
+   "low"
+  ],
+  "letzte": {
+   "n": 8,
+   "median": 266.7,
+   "p95": 1816.6,
+   "p99": 1816.6,
+   "max": 1816.6
+  }
+ }
+}

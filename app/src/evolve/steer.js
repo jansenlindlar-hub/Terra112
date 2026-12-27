@@ -103,8 +103,8 @@ export class Steer {
   frame(f) {
     const ms = f.ms; if (!(ms > 0)) return;
     this.t += ms;
-    // Ein einzelner Riese ist ein Ausreißer (Speicherbereinigung, Laden). Fünf hintereinander sind Überlast: Sonst bliebe ein Gerät, das nur acht Bilder schafft, für immer dabei
-    this.riesen = ms > this.period * 5.2 && ms < 1500 && f.visible !== false ? (this.riesen || 0) + 1 : 0; const last = this.riesen > 4;
+    // Ein paar Riesen sind Ausreißer (Speicherbereinigung, ein neuer Schattierer). Drei Sekunden lang nur Riesen sind Überlast: Sonst bliebe ein Gerät, das acht Bilder schafft, für immer dabei
+    this.riesen = ms > this.period * 5.2 && ms < 1500 && f.visible !== false ? (this.riesen || 0) + ms : 0; const last = this.riesen > 3000;
     if ((ms > 250 && !last) || f.visible === false) { this.settle = 800; this.hidden = f.visible === false; if (ms > 5000) this.sense.work *= Math.exp(-ms / 120000); return; }   // Hintergrund oder Pause: lehrt nichts, kühlt aber
     this.hidden = false;
     // Takt: der kürzeste häufige Abstand
@@ -135,7 +135,9 @@ export class Steer {
     // Notbremse: Beim Laden ruckelt es ab und zu – sind es über Sekunden fast alle Bilder, ist es doch Überlast. Gebremst
     // wird dann, gelernt nicht, und höchstens auf die halbe Stufe: Vielleicht liegt es ja wirklich an den Kacheln.
     // Bei wenigen Bildern je Sekunde kommen in einer Viertelsekunde keine fünf zusammen; dann genügt, dass alle zu lange dauerten
-    if (a.seen <= 3 && (a.busy > 4 || (a.busy > 0 && a.ms / a.n > 60)) && a.stuck / a.busy > 0.6) { if (++this.jam === 8) this.jamFloor = this.level * 0.5; if (this.jam > 8 && this.level > this.jamFloor + 0.01) { late = a.stuck / a.busy; count = 0.5; } } else if (a.busy || a.seen > 3) this.jam = 0;
+    if (a.seen <= 3 && (a.busy > 4 || (a.busy > 0 && a.ms / a.n > 60)) && a.stuck / a.busy > 0.6) { if (++this.jam === 8) { this.jamFloor = this.level * 0.5; this.davor ||= { l: this.level, RM: this.RM.slice(), good: Array.from(this.sense.good), bad: Array.from(this.sense.bad), gut: 0 }; } if (this.jam > 8 && this.level > this.jamFloor + 0.01) { late = a.stuck / a.busy; count = 0.5; } } else if (a.busy || a.seen > 3) this.jam = 0;
+    // Ist fertig geladen und läuft es wieder, lag es an den Kacheln: Dann gilt gleich wieder, was vorher galt. Läuft es auch danach nicht, war es doch das Gerät
+    if (this.davor && !f.loading && a.seen > 3 && !a.busy) { const D = this.davor; if (late > 0.25) this.davor = null; else if (late < 0.1 && ++D.gut >= 4) { this.davor = null; this.RM.set(D.RM); D.good.forEach((v, i) => { this.sense.good[i] = v; }); D.bad.forEach((v, i) => { this.sense.bad[i] = v; }); this.level = Math.max(this.level, D.l); this.plan(this.level, cut); } }
     const I = this.sense.tick(late, count, this.level, sc, may, Math.exp(Math.min(0.4, this.base.a + this.load)));
     // Welche Stufe hielt das Gerät, solange es noch kühl war? Damit beginnt die nächste Sitzung.
     if (this.t > 5e4 && this.t < 24e4 && count > 0.5 && late < 0.05) { this.coolSum = (this.coolSum || 0) + this.level; this.coolN = (this.coolN || 0) + 1; }
