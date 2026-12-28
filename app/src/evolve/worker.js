@@ -12,7 +12,7 @@ for (const k of ['fetch', 'XMLHttpRequest', 'WebSocket', 'WebSocketStream', 'Web
   try { Object.defineProperty(self, k, { value: undefined, writable: false, configurable: false }); } catch { /* gibt es hier nicht */ }
 }
 
-let engine = null, gen = null, share = 0, unit = 3000, timer = 0, cool = 0;
+let engine = null, gen = null, share = 0, unit = 3000, timer = 0, cool = 0, getan = 0, voll = 0;
 const WORK = 24;                                                                            // Millisekunden am Stück
 const send = (m) => self.postMessage(m);
 
@@ -28,7 +28,7 @@ function loop() {
   const t = performance.now(); let err = null;
   try { while (performance.now() - t < WORK) gen.next(); } catch (e) { err = e; }
   if (err) { send({ t: 'fehler', text: String(err?.message || err).slice(0, 200) }); gen = engine.run(unit); }
-  const used = performance.now() - t;
+  const used = performance.now() - t; getan += used; if (getan - voll > 5000) { voll = getan; send({ t: 'getan', ms: getan }); }
   if (++beat % 160 === 0) { const f = fever(); if (f > 1.35) { cool = 20; send({ t: 'warm', on: true, faktor: f }); } }      // 40 s Pause
   timer = setTimeout(loop, Math.min(4000, (used * (1 - share)) / share));
 }

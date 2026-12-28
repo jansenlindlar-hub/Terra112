@@ -10,6 +10,7 @@
 // Einzelklänge entfallen. Wann was erklingt, ist aus Tageszeit, Jahreszeit, Wetter, Untergrund und Weltregion
 // GESCHÄTZT – ob an einem Ort wirklich ein Hahn kräht, weiß die Karte nicht.
 
+import { KLEIN } from '../core/geraet.js';
 import { LoopVoice } from './library.js';
 import { regionOf } from '../data/build/styles.js';
 import { seasonAt } from '../data/palette.js';
@@ -71,7 +72,7 @@ export class Ambience {
     this._t = 0; this._voices = 0; this._bellSlot = -1; this._bellQueue = 0; this._bellAt = 0;
     this.events = { birds: 0, crows: 0, dogs: 0, rooster: 0, pasture: 0, bells: 0 };
     this.last = {};
-    this.hasBeds = false;
+    this.hasBeds = false; this._weg = 0;
     this.dry = false;           // Prüfhilfe: Einzelklänge nur zählen, nicht spielen
   }
 
@@ -116,7 +117,9 @@ export class Ambience {
     const urban = clamp01(blocked * 1.3 + hard * 0.5);
 
     // ── Klangbetten
-    if (lib?.state === 'ready') {
+    // Unter der Erde hört man davon nichts. Auf kleinen Geräten gehen die langen Aufnahmen dort aus dem Speicher (ausgepackt gut 50 MB); oben sind sie nach ein, zwei Sekunden wieder da
+    if (!s.unten) this._weg = 0; else if (KLEIN && (this._weg += dt) > 4 && this.hasBeds) { for (const k of ['wind', 'rain', 'rainForest', 'cricketA', 'cricketB', 'city', 'square', 'sea', 'gulls', 'frogs']) this[k].setBuffer(null); this.hasBeds = false; lib?.vergiss(); }
+    if (lib?.state === 'ready' && !(KLEIN && this._weg > 4)) {
       this.wind.setBuffer(lib.get('wind')); this.rain.setBuffer(lib.get('rain'));
       if (forest > 0.2 && rain > 0.05) this.rainForest.setBuffer(lib.get('rain-forest'));
       this.hasBeds = !!(this.wind.buffer && this.rain.buffer);

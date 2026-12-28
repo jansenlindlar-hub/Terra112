@@ -79,10 +79,13 @@ class Vorrat {
   _hol() { if (this.aus || (!this.msoll.size && !this.mlaeuft)) return Promise.resolve(); return (this.mlaeuft ||= this._holeMoebel().catch((e) => { console.info('[genesis] Möbelbilder:', String(e?.message || e)); this.msoll.clear(); }).finally(() => { this.mlaeuft = null; })).then(() => this.msoll.size ? this._hol() : undefined); }
   gib(M) { for (const n of M) if (this.zahl[n]) this.zahl[n]--; }
   async _holeMoebel() {
-    const S = this.moebel, sp = getItem('unten', 'moebel').meta.spalten, B = await Promise.all(['c', 'f', 'h'].map((s) => flaeche(fileUrl('unten', 'moebel', s)))); while (this.msoll.size && !this.aus) {
+    const S = this.moebel, { spalten: sp, teile } = getItem('unten', 'moebel').meta, G = ['c', 'f', 'h'].map((s) => fileUrl('unten', 'moebel', s)); let B = null;
+    // Die drei ganzen Blätter belegen ausgepackt 81 MB. Darum liegt jedes Möbelbild auch einzeln da (moebel/c-00.webp …); das Blatt ist nur noch der Ersatz, wenn eines fehlt
+    const hol = async (i) => { if (!B && teile && G.every((q) => typeof q === 'string')) { try { return { Q: await Promise.all(G.map((q) => flaeche(q.replace(/moebel-([cfh])\.webp/, `moebel/$1-${String(i).padStart(2, '0')}.webp`)))), eigen: true }; } catch { /* dann das ganze Blatt */ } } B ||= await Promise.all(G.map(flaeche)); return { Q: B, X: B.map((b) => { const w = b.width / sp; return [(i % sp) * w, Math.floor(i / sp) * w, w]; }) }; };
+    while (this.msoll.size && !this.aus) {
       const fehlt = this.msoll.size; if (S.frei.length < fehlt) { const da = new Set(Object.keys(this.zahl).filter((n) => this.zahl[n] > 0).flatMap((n) => this.modelle[n]?.bilder || [])); for (const i of S.wer.slice()) if (i !== undefined && !da.has(i) && S.frei.length < fehlt) S.raeume(i); } S.weite(S.belegt + fehlt);
-      const i = this.msoll.values().next().value; S.lege(i, ...this._packe(S, B, B.map((b) => { const w = b.width / sp; return [(i % sp) * w, Math.floor(i / sp) * w, w]; }))); this.msoll.delete(i); if (!this.msoll.size) S.fertig(); await nextFrame();
-    } for (const b of B) b.close?.();
+      const i = this.msoll.values().next().value, { Q, X, eigen } = await hol(i); if (!this.aus) S.lege(i, ...this._packe(S, Q, X)); if (eigen) for (const b of Q) b.close?.(); if (this.aus) break; this.msoll.delete(i); if (!this.msoll.size) S.fertig(); await nextFrame();
+    } for (const b of B || []) b.close?.();
   }
   /** Die Netze der Möbel; bilder: ihre Lagen im Möbelstapel. 253 und mehr sind gerechnete Stoffe (stoffe.js) */
   async _netze() {

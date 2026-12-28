@@ -6,11 +6,11 @@
 import { STIMMEN } from './stimmen.js';
 import { fluestern, heller, maechtig, putze, sanft, unheimlich } from './klang.js';
 
-let ort = null, base = '', offen = new Map(), reihe = Promise.resolve();
+let ort = null, base = '', einzeln = false, offen = new Map(), reihe = Promise.resolve();
 const nummern = {}; for (const [k, s] of Object.entries(STIMMEN)) { const N = s.nr.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)); nummern[k] = new Map([...s.laute].map((c, i) => [c, N[i]])); }
 
 async function lade(k) {
-  let s = offen.get(k); if (s) return s; s = (async () => { if (!ort) { ort = await import(new URL('ort.wasm.min.mjs', base).href); ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = base; ort.env.logLevel = 'error'; } const r = await fetch(new URL(`${k}.onnx`, base)); if (!r.ok) throw new Error(`Stimme ${k} fehlt`); return ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }); })(); offen.set(k, s); s.catch(() => offen.delete(k)); return s;
+  let s = offen.get(k); if (s) return s; if (einzeln) for (const [n, a] of [...offen]) { offen.delete(n); try { await (await a).release(); } catch { /* war nicht offen */ } } s = (async () => { if (!ort) { ort = await import(new URL('ort.wasm.min.mjs', base).href); ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = base; ort.env.logLevel = 'error'; } const r = await fetch(new URL(`${k}.onnx`, base)); if (!r.ok) throw new Error(`Stimme ${k} fehlt`); return ort.InferenceSession.create(new Uint8Array(await r.arrayBuffer()), { executionProviders: ['wasm'], graphOptimizationLevel: 'disabled' /* gleich schnell, aber 60 MB weniger: „all“ rechnet die Gewichte vorab auf doppelte Größe um */ }); })(); offen.set(k, s); s.catch(() => offen.delete(k)); return s;
 }
 
 /** Was nach dem Sprechen geschieht. m: { stimme (der deutsche Mann ist dumpfer aufgenommen als die anderen), fluestern, grusel: Flüstern der Tiefe, echt: schon geflüstert, tief: 0…1, hoehe } – Lautheit für alle gleich */
@@ -23,7 +23,7 @@ async function sprich(m) {
 }
 let abbruch = 0;
 if (typeof self !== 'undefined') self.onmessage = ({ data: m }) => {
-  if (m.t === 'start') base = m.base;
+  if (m.t === 'start') { base = m.base; einzeln = !!m.einzeln; }
   if (m.t === 'lade') reihe = reihe.then(() => lade(m.stimme)).then(() => self.postMessage({ t: 'da', stimme: m.stimme })).catch((e) => self.postMessage({ t: 'fehler', text: String(e?.message || e) }));
   if (m.t === 'sprich') reihe = reihe.then(() => sprich(m)).catch((e) => self.postMessage({ t: 'fehler', id: m.id, text: String(e?.message || e) }));
   if (m.t === 'weg') reihe = reihe.then(async () => { for (const s of offen.values()) { try { (await s).release(); } catch { /* war nicht offen */ } } offen = new Map(); });

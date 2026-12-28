@@ -271,7 +271,7 @@ export class Soundscape {
       this._probeT = 0.6;
       if (tief) { this.env = null; this.reverb.set(tief[0], tief[1]); } else try { this.env = probeSurroundings(world, s, s.agl || 0); this.reverb.set(this.env.kind, this.env.wet); } catch { this.env = null; }
     }
-    if (tief) { this.wind.g.gain.setTargetAtTime(0, now, 0.4); this.rain.g.gain.setTargetAtTime(0, now, 0.4); this.ambience?.update(dt, { ...s, active: 0 }, null); this.jet?.set(0, 0); this.spatial?.update(dt, { ...s, active: 0 }); this.musik?.update(dt, null); return;
+    if (tief) { this.wind.g.gain.setTargetAtTime(0, now, 0.4); this.rain.g.gain.setTargetAtTime(0, now, 0.4); this.ambience?.update(dt, { ...s, active: 0, unten: 1 }, null); this.jet?.set(0, 0); this.spatial?.update(dt, { ...s, active: 0 }); this.musik?.update(dt, null); return;
     }
     // Mit Aufnahmen trägt das erzeugte Rauschen nur noch den Fahrtwind am Ohr und einen Rest Regen aus der Nähe
     const beds = this.ambience?.hasBeds ? 1 : 0;

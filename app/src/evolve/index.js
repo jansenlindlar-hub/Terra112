@@ -31,12 +31,16 @@ import { Schoenheit } from './schoenheit.js';
 import HIRN from './hirn_start.js';
 import { toGLSL } from './lang.js';
 import { Umbau } from '../umbau/umbau.js';
+import { KLEIN } from '../core/geraet.js';
 import { Bibliothek } from './bibliothek.js';
 
 const num = (x, a, b, d) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d), RISK = 'evolve.risiko';
 const LEVELS = ['low', 'medium', 'high'];
-// Anteil eines Rechenfadens, den das Lernen beim Spielen bekommt. Bis 0.17.0 waren es 3 %, und nur nach einem Wunsch für acht Minuten 22 %. Ruckelt das Bild oder wird das Gerät warm, pausiert es (_tick, worker.js)
-const TEIL = 0.22, TEIL_ALT = 0.03, TEIL_UMBAU = 0.021 /* das Umschreiben des Programms bleibt beim bisherigen Tempo */;
+// Anteil eines Rechenfadens, den das Lernen beim Spielen bekommt, nach einem Wunsch für acht Minuten 22 %. 0.17.1 hatte dauernd 22 %: Der Faden wuchs damit in Minuten auf das Vierfache seines Speichers, und die Welt
+// bekam alle Viertelminute statt alle zwei Minuten einen neuen Stand. Zu viel für ein Telefon. Richtig viel gelernt wird im Nachtmodus
+const TEIL = 0.03, TEIL_ZU_HOCH = 0.22;
+/** Nach so viel Rechenzeit (ms) beginnt der Hintergrundfaden auf kleinen Geräten frisch: beim Spielen, im Nachtmodus */
+const FRISCH = [20e3, 90e3], pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Was aus einem Stand der Fassungen 10 und 11 bleibt: Herzen und Ablehnungen als Beispiele für den Schönheitssinn (oder was er daraus schon gelernt hatte), die gelernte Art zu suchen als Gast im nächsten Zweikampf */
 function erbe(big) {
@@ -99,9 +103,18 @@ export class Evolution {
 
   _makeWorker() { if (this._worker === false) return null; if (this._worker) return this._worker(); return typeof Worker === 'undefined' ? null : new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: 'genesis' }); }
   _run() {
-    if (this.dreamer.started || this.asleep || !this.set.enabled || !this.set.writing) return;
-    const st = { dunkel: TIEFE.stand, ...(this.stand || { studio: ANCESTORS.studio, regel: ANCESTORS.regel, selbst: ANCESTORS.selbst, ...this.erbe }) };
-    this.dreamer.start({ seed: (this.random() * 2 ** 31) | 0, stand: { ...st, hirn: this.hirn, welt: this.world.toJSON('leicht'), ...(this.frueher ? { frueher: this.frueher } : {}) }, organs: this._organTexts() }, this.set.share);
+    if (this.dreamer.started || this.asleep || this._tief || !this.set.enabled || !this.set.writing) return;
+    this.dreamer.start(this._anfang(), this.set.share);
+  }
+  /** Womit der Hintergrundfaden beginnt: alles, was bisher gelernt ist */
+  _anfang() { const st = { dunkel: TIEFE.stand, ...(this.stand || { studio: ANCESTORS.studio, regel: ANCESTORS.regel, selbst: ANCESTORS.selbst, ...this.erbe }) }; return { seed: (this.random() * 2 ** 31) | 0, stand: { ...st, hirn: this.hirn, welt: this.world.toJSON('leicht'), ...(this.frueher ? { frueher: this.frueher } : {}) }, organs: this._organTexts() }; }
+  /**
+   * Beim Lernen wächst der Faden: nach 20 Sekunden Rechenzeit auf das Dreifache, nach drei Minuten auf das Siebenfache. Auf kleinen Geräten beginnt er darum immer wieder frisch, mit allem, was er gesichert hat.
+   * Solange ein Wunsch läuft, nicht: Den kennt nur er. @param {number} ms Rechenzeit seit seinem Beginn
+   */
+  async _frisch(ms) {
+    if (!KLEIN || this._frischt || this._tief || ms < (this.dreaming ? FRISCH[1] : FRISCH[0]) || this.dreamer.share > this.set.share + 0.01 && !this.dreaming) return; this._frischt = true;
+    try { await Promise.race([this.sichern(2500), pause(5000)]); if (!this._tief && this.dreamer.started && this.set.enabled && this.set.writing) this.dreamer.wechsle(this._anfang()); } catch { /* beim nächsten Mal */ } finally { this._frischt = false; }
   }
   _organTexts() { return Object.fromEntries([...ORGANS.keys()].map((n) => [n, this.adopt.node(n).text])); }
 
@@ -129,7 +142,7 @@ export class Evolution {
     const s = this.steer, u = s.stats[s.scene]; this.n = (this.n || 0) + 1;
     this.adopt.tick({ dt: 0.25, late, counts: count, quality: s.quality, cut, usual: { late: u.n > 600 ? u.late / u.n : 0.02, quality: u.n > 600 ? u.q / u.n : s.quality } });
     if (this.n % 4 === 0) this.dreamer.pause(!this.dreaming && (s.sense.fast > 0.05 || !calm && s.sense.calm < 3));
-    if (this.n % 4 === 0) { this.umbau.setTeil(this._gone || this.dreamer.warm ? 0 : this.dreaming ? 0.55 : this.dreamer.hold ? 0 : Math.min(TEIL_UMBAU, this.set.share * 0.7), this.dreaming); if (this.n % 120 === 0) this.umbau.wache(); }
+    if (this.n % 4 === 0) { this.umbau.setTeil(this._gone || this._tief || this.dreamer.warm ? 0 : this.dreaming ? 0.55 : this.dreamer.hold ? 0 : this.set.share * 0.7, this.dreaming); if (this.n % 120 === 0) this.umbau.wache(); }
     if (this.n % 480 === 0 && s.sense.calm > 60) this.good = Object.fromEntries(s.k.map((k) => [k.id, k.u]));   // zwei Minuten sauber: letzter guter Stand
     if (this.n % 40 === 0) setTimeout(() => { try { s.recheck(); if (!this.dreamer.hold) this.adopt.work(1.5, this.now); } catch { /* beim nächsten Mal */ } }, 0);
     if (this.n % 240 === 0) this._save();
@@ -139,6 +152,7 @@ export class Evolution {
   _news(m) {
     if (!m || typeof m !== 'object' || !this.set.enabled) return;
     if (m.t === 'welt') { this.gen = { epoche: m.welt?.epoch, ertrag: num(m.ertrag, 0, 1e5, 0), werte: Array.isArray(m.werte) ? m.werte : [], selbst: m.selbst, runde: m.runde, schulen: m.schulen, evals: num(m.evals, 0, 1e12, 0), hirn: Array.isArray(m.hirn) ? m.hirn.filter((x) => Array.isArray(x)).slice(0, 8).map((x) => [String(x[0]).slice(0, 12), num(x[1], 0, 1e12, 0), num(x[2], 0, 1, 0)]) : null }; if (this.set.writing && m.welt) { this.world.load(m.welt); for (const d of Array.isArray(m.delta) ? m.delta : []) this.world.emit(d); } this._emit('epoche', this.gen); this._saveWorld(); }
+    if (m.t === 'getan') this._frisch(num(m.ms, 0, 1e9, 0));
     if (m.t === 'welt') this.bau = m.bau && typeof m.bau === 'object' ? m.bau : null;
     if (m.t === 'ort' && m.ort && this.set.writing) { const o = this.world.neuerOrt(m.ort); if (o) { this.bib.ort(m.ort).catch(() => {}); if (m.wunsch) this._eile(false); this.world.emit({ kind: 'ort', id: o.id, wunsch: !!m.wunsch }); this._emit('ort', { id: o.id, wunsch: !!m.wunsch }); } }
     if (m.t === 'werke' && this.set.writing) this.bib.werke(m.L).catch(() => {});
@@ -181,9 +195,18 @@ export class Evolution {
   get atelier() { return this.mode || null; }
   get unten() { return this.tiefe || TIEFE.unten; }
   /** Wie der Mensch auf Szenen, Häuser und Jäger der Tiefe reagiert hat. L: [{ k, id, r }] */
-  reaktion(L) { if (!this.dreamer.started || !this.set.enabled || !this.set.writing || !L.length) return false; this.dreamer.post({ t: 'reaktion', L }); return true; }
+  reaktion(L) { if (this._tief && L.length && this.set.enabled && this.set.writing) { this._spaet = [...(this._spaet || []), ...L].slice(-60); return true; } if (!this.dreamer.started || !this.set.enabled || !this.set.writing || !L.length) return false; this.dreamer.post({ t: 'reaktion', L }); return true; }
   wunsch({ a, b = null, x, z } = {}) { if (!this.dreamer.started || !this.set.enabled || !this.set.writing) return false; this.dreamer.post({ t: 'wunsch', a, b, x, z }); this._eile(true); return true; }
   _eile(an) { clearTimeout(this._eilt); if (this.dreaming) return; this.dreamer.setShare(an ? Math.max(0.22, this.set.share) : this.set.enabled && this.set.writing ? this.set.share : 0); if (an) { this._eilt = setTimeout(() => this._eile(false), 8 * 60e3); this._eilt?.unref?.(); } }
+
+  /**
+   * In der Unterwelt und auf dem Weg dorthin gehört der Speicher dem Spiel: Der Hintergrundfaden sichert seinen Stand und wird beendet. Zurück an der Oberfläche macht er dort weiter,
+   * und was der Mensch unten gemocht oder gemieden hat, bekommt er dann nachgereicht. @param {boolean} an
+   */
+  async tauche(an) {
+    if (!!this._tief === !!an) return; this._tief = !!an; if (an) { if (this.dreamer.started && !this.dreaming) { try { await Promise.race([this.sichern(1200), pause(2500)]); } catch { /* der letzte gesicherte Stand gilt */ } if (this._tief && !this.dreaming) this.dreamer.stop(); } return; }
+    if (this.started) this._run(); const L = this._spaet; this._spaet = null; if (L?.length) this.reaktion(L);
+  }
 
   // ── Schalter des Menschen
   setEnabled(on) { on = !!on; if (on === this.set.enabled) return; this.set.enabled = on; if (!on) this.dreamer.stop(); if (this.steer) { if (on) this.steer.jump(this.steer.level); else this.steer.toDefault(); } this._shaders(!on); if (on && this.started) this._run(); this._save(true); this.umbau.halt(!on || !this.set.writing); this._emit('zustand', { enabled: on }); }
@@ -212,7 +235,7 @@ export class Evolution {
   // ── Gedächtnis
   _state() { const s = this.steer, w = this.wall(), saved = { ...(this.saved || {}) }; if (s) saved[this.level] = { t: w, s: s.toJSON() }; return { t: w, set: this.set, saved, live: s ? Object.fromEntries(s.k.map((k) => [k.id, Number(k.u.toFixed(3))])) : null, good: this.good || null, immune: this.immune, adopt: this.adopt, taste: this.taste, sessions: this.sessions.slice(-40) }; }
   _restore(s, wall) {
-    if (s.set && typeof s.set === 'object') { this.set.enabled = s.set.enabled !== false; this.set.writing = s.set.writing !== false; const n = num(s.set.share, 0, 0.5, TEIL); this.set.share = n === TEIL_ALT ? TEIL : n; }
+    if (s.set && typeof s.set === 'object') { this.set.enabled = s.set.enabled !== false; this.set.writing = s.set.writing !== false; const n = num(s.set.share, 0, 0.5, TEIL); this.set.share = n === TEIL_ZU_HOCH ? TEIL : n; }
     this.immune = new Immune(s.immune, wall); this.adopt.immune = this.immune; if (s.adopt) this.adopt.load(s.adopt); this.taste.load(s.taste);
     // Die mitgelieferten Vorfahren einer neueren Fassung der App bewerben sich wie jeder andere – sie überschreiben nichts
     for (const [name, L] of Object.entries(ANCESTORS.organe?.tree || {})) { const top = L[L.length - 1]; if (top && ORGANS.has(name) && !this.adopt.tree[name].some((n) => n.text === top.text)) this.adopt.propose(name, top.text, { from: 'Vorfahr der App', trusted: true }); }

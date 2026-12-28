@@ -5,18 +5,24 @@
 // nicht lädt – soweit der Browser das verrät. Safari nennt den Ladezustand nicht; dort steht der Hinweis in der Anzeige.
 // Nachts helfen weitere Prozessorkerne mit: Jeder Helfer übt an neuen Fassungen des Selbst. stop() beendet alles sofort.
 
+import { KLEIN } from '../core/geraet.js';
+
 export class Dreamer {
   /** @param {object} o { make(): Worker|null, engine(): Engine (Rückfall), on(nachricht), now } */
   constructor({ make, engine, on, now = () => performance.now() }) { Object.assign(this, { make, engine, on, now }); this.share = 0; this.worker = null; this.local = null; this.dreaming = false; this.warm = false; this.lock = null; this.until = 0; this.charging = null; this.started = false; this.hold = false; this.last = 0; this.help = []; }
 
   /** @param {object} init Startnachricht für die Maschine */
   start(init, share) {
-    this.init = init; this.share = share; this.started = true;
-    try { this.worker = this.make?.() || null; } catch { this.worker = null; }
+    this.init = init; this.share = share; this.started = true; this._arbeiter();
+  }
+  /** Derselbe Lerner in einem frischen Faden: Der alte wird beendet, der neue beginnt mit dem Stand, den jener gesichert hat. Traum, Anteil und Pause bleiben */
+  wechsle(init) { if (!this.worker || !this.started) return false; this.worker.terminate(); this.worker = null; this.init = init; this._arbeiter(); return true; }
+  _arbeiter() {
+    const { init } = this; try { this.worker = this.make?.() || null; } catch { this.worker = null; }
     if (this.worker) {
       this.worker.onmessage = (e) => { this.last = this.now(); const d = e.data; if (d?.t === 'warm') this.warm = !!d.on; if (d?.t === 'stand' && d.stand?.selbst) { this.init.stand = { ...this.init.stand, selbst: d.stand.selbst }; for (const w of this.help) w.postMessage({ t: 'selbst', selbst: d.stand.selbst }); } if (d?.t === 'hirn') this.init.stand = { ...this.init.stand, hirn: d.hirn }; this.on(d); };
       this.worker.onerror = (e) => { e.preventDefault?.(); this.worker?.terminate(); this.worker = null; this._local(); };       // kein Modul-Worker: selbst rechnen
-      this.worker.postMessage({ t: 'start', ...init, share });
+      this.worker.postMessage({ t: 'start', ...init, share: this.hold ? 0 : this.share });
     } else this._local();
   }
   _local() { if (this.local || !this.engine) return; const e = this.eng = this.engine({ ...this.init, out: (m) => this.on(m) }); this.local = e.run(1200); this._slice(); }
@@ -42,12 +48,12 @@ export class Dreamer {
 
   async dream({ share = 0.8, until = null } = {}) {
     if (!this.started) return false;
-    this.before ??= this.share; this.dreaming = true; this.until = until ? Number(new Date(until)) || 0 : 0; this.hold = false; this.setShare(Math.max(0.05, share)); this._helpers(Math.min(3, Math.max(0, (globalThis.navigator?.hardwareConcurrency || 2) - 2)));
+    this.before ??= this.share; this.dreaming = true; this.until = until ? Number(new Date(until)) || 0 : 0; this.hold = false; this.setShare(Math.max(0.05, share)); this._helpers(KLEIN ? 0 : Math.min(3, Math.max(0, (globalThis.navigator?.hardwareConcurrency || 2) - 2)));
     try { this.lock = await navigator.wakeLock?.request('screen'); } catch { this.lock = null; }
     try { const b = await navigator.getBattery?.(); if (b) { this.charging = b.charging; b.onchargingchange = () => { this.charging = b.charging; if (!b.charging) this.wake('akku'); }; if (!b.charging && b.level < 0.95) { await this.wake('akku'); return false; } } } catch { this.charging = null; }
     return true;
   }
-  async wake(why = 'mensch') { if (!this.dreaming) return; this.dreaming = false; this._helpers(0); this.setShare(this.before ?? 0.22); this.before = null; try { await this.lock?.release(); } catch { /* schon frei */ } this.lock = null; this.on({ t: 'wach', why }); }
+  async wake(why = 'mensch') { if (!this.dreaming) return; this.dreaming = false; this._helpers(0); this.setShare(this.before ?? 0.03); this.before = null; try { await this.lock?.release(); } catch { /* schon frei */ } this.lock = null; this.on({ t: 'wach', why }); }
   /** Der Wake Lock geht verloren, sobald die Seite verdeckt war – danach neu holen. */
   async visible() { if (this.dreaming && !(this.lock && !this.lock.released)) { try { this.lock = await navigator.wakeLock?.request('screen'); } catch { /* dann eben nicht */ } } }
   /** Sofort und ganz: alle Fäden beendet, nichts rechnet weiter. */

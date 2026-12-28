@@ -50,6 +50,9 @@ export class SoundLibrary {
     return null;
   }
 
+  /** Gibt alles her, was länger ist als ab Sekunden. Wer es wieder braucht, holt es mit get() neu */
+  vergiss(ab = 8) { for (const [id, b] of this.buffers) if (b.duration > ab) { this.buffers.delete(id); this.pending.delete(id); } }
+
   /** Zufällige fertige Aufnahme einer Gruppe oder null (stößt das Laden der Gruppe an). */
   pick(group) {
     const ids = this.groups.get(group);

@@ -7,6 +7,8 @@
 // Geht das nicht (altes Gerät, zu wenig Speicher), spricht das Gerät mit seiner eigenen Stimme, und kann es auch das nicht,
 // murmelt es, während der Text zu lesen ist.
 
+import { KLEIN } from '../core/geraet.js';
+import { FEST, streu } from './fest.js';
 import { laute } from './laute.js';
 
 /** Englische Stimmen, nach gemessener Verständlichkeit ausgesucht: Frauen, Männer. Die Listen sind verschieden lang */
@@ -18,6 +20,9 @@ const klemm = (x, a, b) => (x < a ? a : x > b ? b : x);
 const NAH = 6, FERN = 1.9;
 /** Für das Murmeln (Stimme._murmeln): die drei Hohlräume von Mund und Rachen (Hz), wenn die Lippen fast zu sind und bei fünf nachlässigen Selbstlauten */
 const ZU = [290, 1050, 2250], MUND = [[480, 1420, 2450], [430, 900, 2500], [600, 1200, 2550], [430, 1700, 2550], [350, 850, 2350]];
+
+/** Auf Telefonen und Tablets (KLEIN) liegt höchstens ein Stimmenmodell bereit (140 MB; zwei zugleich belegten 285), und nur, solange gesprochen wird */
+const RUHE = 25e3;
 
 export class Stimme {
   /** @param {object} o { scape: Soundscape der App, base: Ordner der Modelle } */
@@ -32,29 +37,35 @@ export class Stimme {
     const hoehe = (p.klein ? 1.3 : (mann ? 0.9 : 0.93) + 0.22 * r(2)) * (1 - 0.3 * tief), tempo = (0.95 + 0.16 * r(3)) * (L === 'traurig' ? 1.1 : L === 'froh' ? 0.95 : 1) * (fl ? 1.12 : 1); return { stimme, sid, hoehe, tempo, laune: L, fluestern: fl && !(de && mann), grusel: !!fluestern, leise: fl ? 0.8 : 1, lang: de ? 'de' : 'en', tief };
   }
 
-  _faden() { if (this.w) return this.w; try { const w = (this.w = new Worker(new URL('./werk.js', import.meta.url), { type: 'module', name: 'stimme' })); w.postMessage({ t: 'start', base: this.base }); w.onmessage = ({ data: m }) => this._ton(m); w.onerror = (e) => { e.preventDefault?.(); this._kaputt(); }; } catch { this._kaputt(); } return this.w; }
+  _faden() { if (this.w) return this.w; try { const w = (this.w = new Worker(new URL('./werk.js', import.meta.url), { type: 'module', name: 'stimme' })); w.postMessage({ t: 'start', base: this.base, einzeln: KLEIN }); w.onmessage = ({ data: m }) => this._ton(m); w.onerror = (e) => { e.preventDefault?.(); this._kaputt(); }; } catch { this._kaputt(); } return this.w; }
   _kaputt() { this.art = 'geraet'; this.w?.terminate(); this.w = null; for (const f of this.wartet.values()) f(null); this.wartet.clear(); }
-  _ton(m) { this.last = performance.now(); if (m.t === 'fehler' && ++this.fehler > 2) { this._kaputt(); return; } const f = this.wartet.get(m.id); if (!f) return; this.wartet.delete(m.id); if (m.t !== 'ton' || !this.s?.ctx) { f(null); return; } const b = this.s.ctx.createBuffer(1, m.a.length, m.sr); b.copyToChannel ? b.copyToChannel(m.a, 0) : b.getChannelData(0).set(m.a); this.fehler = 0; this.zuletzt = m.ms; f(b); }
+  /** Auf kleinen Geräten: Spricht eine Weile niemand, wird der Faden mit seinem Modell beendet. Fertige Sätze bleiben liegen, der nächste neue lädt es wieder (gut zwei Sekunden) */
+  _ruhe() { clearTimeout(this._zu); if (KLEIN) this._zu = setTimeout(() => { if (this.wartet.size) { this._ruhe(); return; } this.w?.terminate(); this.w = null; }, RUHE); }
+  _ton(m) { this.last = performance.now(); this._ruhe(); if (m.t === 'fehler' && ++this.fehler > 2) { this._kaputt(); return; } const f = this.wartet.get(m.id); if (!f) return; this.wartet.delete(m.id); if (m.t !== 'ton' || !this.s?.ctx) { f(null); return; } const b = this.s.ctx.createBuffer(1, m.a.length, m.sr); b.copyToChannel ? b.copyToChannel(m.a, 0) : b.getChannelData(0).set(m.a); this.fehler = 0; this.zuletzt = m.ms; f(b); }
   /** Das passende Modell schon einmal laden (ein paar Sekunden, nebenher) */
-  waerme(lang) { if (!this.an || this.art !== 'eigene' || !this.s?.ctx) return; for (const s of lang === 'de' ? ['de_m', 'de_f'] : ['en']) this._faden()?.postMessage({ t: 'lade', stimme: s }); }
+  waerme(lang) { if (KLEIN || !this.an || this.art !== 'eigene' || !this.s?.ctx) return; for (const s of lang === 'de' ? ['de_m', 'de_f'] : ['en']) this._faden()?.postMessage({ t: 'lade', stimme: s }); }
   /** Gibt den Speicher der Modelle wieder her */
   schlaf() { this.still(); this.w?.terminate(); this.w = null; for (const f of this.wartet.values()) f(null); this.wartet.clear(); this.lager.clear(); }
 
   _schluessel(text, q) { return `${q.stimme}|${q.sid}|${q.hoehe.toFixed(2)}|${q.fluestern ? 1 : 0}${q.grusel ? 2 : 0}${q.tief || 0}|${text}`; }
   /** Die tiefe Stimme wird schon in der Werkstatt gesenkt (dort bleibt sie deutlich), alle anderen beim Abspielen */
   _rate(q) { return q.tief > 0.25 ? 1 : q.hoehe; }
-  /** Legt einen Satz bereit. @returns {Promise<AudioBuffer|null>} */
-  bereite(text, q) {
-    if (!this.an || this.art !== 'eigene' || !this.s?.ctx) return Promise.resolve(null); const k = this._schluessel(text, q); let p = this.lager.get(k); if (p) return p; const w = this._faden(); if (!w) return Promise.resolve(null);
+  get klein() { return KLEIN; }
+  /** Ein Satz, der schon gesprochen da liegt (fest.js) */
+  _fest(f) { const c = this.s.ctx; return fetch(new URL(`fest/${f}.mp3`, this.base)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('fehlt')))).then((d) => new Promise((ja, nein) => { const z = c.decodeAudioData(d, ja, nein); z?.then?.(ja, nein); })); }
+  /** Legt einen Satz bereit. leicht: auf kleinen Geräten nur, wenn dafür kein Modell geladen werden muss. @returns {Promise<AudioBuffer|null>} */
+  bereite(text, q, leicht = false) {
+    if (!this.an || this.art !== 'eigene' || !this.s?.ctx) return Promise.resolve(null); const k = this._schluessel(text, q); let p = this.lager.get(k); if (p) return p; const f = this.festAus ? '' : streu(k); if (FEST.has(f)) { p = this._fest(f).catch(() => { FEST.delete(f); this.lager.delete(k); return this.bereite(text, q, leicht); }); this.lager.set(k, p); return p; }
+    if (KLEIN && leicht && !this.w) return Promise.resolve(null); const w = this._faden(); if (!w) return Promise.resolve(null);
     const id = ++this.nr; p = new Promise((ja) => this.wartet.set(id, ja)); w.postMessage({ t: 'sprich', id, stimme: q.stimme, sid: q.sid, laute: laute(text, q.lang), laenge: klemm(q.tempo * (q.tief > 0.25 ? 0.98 : q.hoehe), 0.6, 2), fluestern: q.fluestern, grusel: q.grusel, echt: q.stimme === 'de_m' && q.sid === LAUNE.fluestern, tief: q.tief > 0.25 ? klemm(q.tief, 0.3, 1) : 0, hoehe: q.hoehe, leben: q.fluestern ? 0.8 : 1 }); this.lager.set(k, p); if (this.lager.size > 28) this.lager.delete(this.lager.keys().next().value); p.then((b) => { if (!b) this.lager.delete(k); }); return p;
   }
   /**
    * Spricht einen Satz. o: { wo: () => [x, y, z] oder null (überall), v: Lautstärke, hall: 0…1, wer: Kennung (eine Person sagt nur eines zur Zeit), anfang(dauer), geist }
    * @returns {Promise<number>} Dauer in Sekunden, wenn es zu Ende ist (0: nicht gesprochen)
    */
-  async sprich(text, q, { wo = null, v = 1, hall = 0.3, wer = 'x', anfang = null, geist = false } = {}) {
+  async sprich(text, q, { wo = null, v = 1, hall = 0.3, wer = 'x', anfang = null, geist = false, leicht = false } = {}) {
     const mitte = Math.max(1.2, String(text).length * 0.062); if (!this.an) { anfang?.(mitte); return 0; } this.halt(wer); const marke = {}; this.spielt.set(wer, marke); const c = this.s?.ctx; if (!c || c.state !== 'running') { anfang?.(mitte); return 0; }
-    const b = await Promise.race([this.bereite(text, q), new Promise((r) => setTimeout(() => r(undefined), 9000))]); if (this.spielt.get(wer) !== marke) return 0; if (!b) return this.art === 'geraet' ? this._geraet(text, q, { wo, v, anfang, wer, marke }) : this._murmeln(text, q, { wo, v, hall, anfang, wer, marke });
+    const b = await Promise.race([this.bereite(text, q, leicht), new Promise((r) => setTimeout(() => r(undefined), 9000))]); if (this.spielt.get(wer) !== marke) return 0; if (!b) return this.art === 'geraet' ? this._geraet(text, q, { wo, v, anfang, wer, marke }) : this._murmeln(text, q, { wo, v, hall, anfang, wer, marke });
     const h = this._rate(q), D = b.duration / h, n = this._weg(wo, v * q.leise, hall, geist, q.tief > 0.25), s = c.createBufferSource(); s.buffer = b; s.playbackRate.value = h; s.connect(n.ein); if (geist && h !== 1) { const e = c.createBufferSource(), g = c.createGain(); e.buffer = b; e.playbackRate.value = q.hoehe * 0.94; g.gain.value = 0.5; e.connect(g); g.connect(n.ein); e.start(c.currentTime + 0.035); e.onended = () => { e.disconnect(); g.disconnect(); }; } s.onended = () => s.disconnect(); s.start(); marke.stop = () => { n.g.gain.setTargetAtTime(0, c.currentTime, 0.05); try { s.stop(c.currentTime + 0.3); } catch { /* schon zu Ende */ } }; this.s.platz?.(this._ankunft(wo?.()) * Math.min(1, v), D); anfang?.(D); await this._warte(D, n, wo, marke); n.zu(); if (this.spielt.get(wer) === marke) this.spielt.delete(wer); return D;
   }
   async _warte(D, n, wo, marke) { const t0 = performance.now(); while (performance.now() - t0 < D * 1000 && !marke.aus) { if (wo) n.setz(wo()); await new Promise((r) => setTimeout(r, 90)); } }
