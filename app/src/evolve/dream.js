@@ -47,7 +47,7 @@ export class Dreamer {
     try { const b = await navigator.getBattery?.(); if (b) { this.charging = b.charging; b.onchargingchange = () => { this.charging = b.charging; if (!b.charging) this.wake('akku'); }; if (!b.charging && b.level < 0.95) { await this.wake('akku'); return false; } } } catch { this.charging = null; }
     return true;
   }
-  async wake(why = 'mensch') { if (!this.dreaming) return; this.dreaming = false; this._helpers(0); this.setShare(this.before ?? 0.03); this.before = null; try { await this.lock?.release(); } catch { /* schon frei */ } this.lock = null; this.on({ t: 'wach', why }); }
+  async wake(why = 'mensch') { if (!this.dreaming) return; this.dreaming = false; this._helpers(0); this.setShare(this.before ?? 0.22); this.before = null; try { await this.lock?.release(); } catch { /* schon frei */ } this.lock = null; this.on({ t: 'wach', why }); }
   /** Der Wake Lock geht verloren, sobald die Seite verdeckt war – danach neu holen. */
   async visible() { if (this.dreaming && !(this.lock && !this.lock.released)) { try { this.lock = await navigator.wakeLock?.request('screen'); } catch { /* dann eben nicht */ } } }
   /** Sofort und ganz: alle Fäden beendet, nichts rechnet weiter. */

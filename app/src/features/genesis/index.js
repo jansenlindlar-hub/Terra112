@@ -28,11 +28,16 @@ export class Genesis {
     this.evo.world.on?.('change', (d) => this._changed(d));
     // Seine Meeresarten leben auch in den echten Gewässern der Erde (world/seabed.js) – als das, was sie sind: erfunden
     app.world.seabed.Flora = Flora; this._sea(); this._seaT = 0;
-    bus.on('world:enter', (e) => { if (!e?.own) this._left(); });
+    bus.on('world:enter', (e) => { if (!e?.own) this._left(); }); if (/[?&]rueckblick\b/.test(globalThis.location?.search || '')) setTimeout(() => this.rueckblick().catch((e) => console.info('[genesis] Rückblick:', String(e?.message || e))), 2500); if (/[?&]weltenbaum\b/.test(globalThis.location?.search || '')) setTimeout(() => this.weltenbaum().catch((e) => console.info('[genesis] Weltenbaum:', String(e?.message || e))), 2500);
   }
 
   /** Der lernende Kern mit seiner Bibliothek (src/kern). Wird erst beim ersten Ruf geladen; im gewöhnlichen Spiel ruft ihn niemand */
   lernkern() { return (this._lernkern ||= import('./lernkern.js').then((m) => m.oeffne(this))); }
+
+  /** Eine Entdeckung und derselbe Augenblick mit und ohne sie. Verborgen: Nur dieser Ruf oder ?rueckblick in der Adresse öffnet die Ansicht */
+  rueckblick(daten) { return import('./bauhuette/rueckblick.js').then((m) => m.oeffne(this, daten)); }
+  /** Die Forschungsansicht: welche Welt welche gegründet hat, was sie fand, und derselbe Weg mit und ohne den Fund. Verborgen wie der Rückblick */
+  weltenbaum(o) { return import('./bauhuette/weltenbaum.js').then((m) => m.oeffne(this, o)); }
 
   /** Startet den Algorithmus: Er übernimmt die Schrauben der Darstellung (core/knobs.js) und rechnet nebenher weiter. */
   async begin() {
@@ -151,7 +156,7 @@ export async function install(app) {
   const { Evolution } = await import('../../evolve/index.js');
   const g = new Genesis(app, Evolution); app.evolution = g.evo; app.genesis = g;
   // Seine Seite im Menü: Messwerte, Tagebuch, selbst geschriebener Code, Nachtmodus, Aus und Zurücksetzen
-  g.page = await import('../evolve/index.js').then((m) => m.install({ evo: g.evo })).catch((err) => { console.info('[terra] Seite von GENESIS nicht geladen:', err?.message || err); return null; });
+  g.page = await import('../evolve/index.js').then((m) => m.install({ evo: g.evo, gen: g })).catch((err) => { console.info('[terra] Seite von GENESIS nicht geladen:', err?.message || err); return null; });
   app.ui.menu.page('genesis', 'GENESIS', (body, tools) => g.panel(body, tools)); app.ui.menu.page('bibliothek', t('bbTitel'), (body, { h }) => g.saal.zeig(body, h)); if (!app.testMode || new URLSearchParams(location.search).has('evolve')) g.begin();
   // Tor auf dem Startbild: eine Kachel über den Stimmungen
   const moods = document.getElementById('moods')?.previousElementSibling, box = document.createElement('div'); box.className = 'gates'; box.id = 'gates';

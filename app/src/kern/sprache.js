@@ -91,6 +91,11 @@ op('wenn', 'X', ['bzzz', 'mlll', 'mlzl', 'mzll', 'blll'], { gleichListen: true, 
   if (!c.s) { let n = 0; for (let i = 0; i < R.k; i++) { const q = c.d[i] ? a : b, v = n; for (let j = q.s.off[i]; j < q.s.off[i + 1]; j++) O[n++] = q.d[j]; L64[i] = n - v; } return R.sig(L64); }
   const s = c.s; for (let j = 0; j < s.n; j++) { const q = c.d[j] ? a : b; O[j] = q.s ? q.d[j] : q.d[s.ex[j]]; } return s; } });
 
+// ── Dazugekommen mit GENESIS II ──
+// zahl: aus ja/nein wird 1/0. Kann nichts Neues (wenn(a, 1, 0) tut dasselbe), ist nur kürzer. Der Schritt steht nicht in der Liste, die GENESIS I
+// durchprobiert (Object.keys(OPS)): Wer ihn will, nennt ihn beim Namen. So rechnet die alte Suche Schritt für Schritt wie bisher
+op('zahl', 'E1', ['bz', 'ml'], { f: (A, O, n) => { for (let i = 0; i < n; i++) O[i] = A[i] ? 1 : 0; return true; } }); Object.defineProperty(OPS, 'zahl', { enumerable: false });
+
 /** Form einer Zahl: ein Wert je Beispiel */
 export const Z = { id: -1, zahl: true };
 export const NAMEN = Object.keys(OPS);
@@ -161,11 +166,11 @@ export function lesbar(t, W = null, ein = ['a', 'b', 'c', 'd', 'e', 'f']) {
 }
 /** Prüft einen Ausdruck von außen: nur bekannte Schritte, begrenzte Größe und Tiefe. @returns {boolean} */
 export function gueltig(t, W = null, { par = 0, ein = 6, tief = 0, max = 200 } = {}) {
-  if (tief > 24) return false; if (typeof t === 'number') return Number.isFinite(t) && Math.abs(t) < GROSS; if (typeof t === 'string') { const m = /^([xp])(\d)$/.exec(t); return !!m && Number(m[2]) < (m[1] === 'p' ? par : ein); } if (!Array.isArray(t) || t.length < 2 || t.length > 5 || typeof t[0] !== 'string' || (tief === 0 && groesse(t) > max)) return false;
+  if (tief > 24) return false; if (typeof t === 'number') return Number.isFinite(t) && Math.abs(t) < GROSS; if (typeof t === 'string') { const m = /^([xp])(\d{1,2})$/.exec(t); return !!m && Number(m[2]) < (m[1] === 'p' ? par : ein); } if (!Array.isArray(t) || t.length < 2 || t.length > 5 || typeof t[0] !== 'string' || (tief === 0 && groesse(t) > max)) return false;
   if (t[0].startsWith('t:')) { const w = W?.get(t[0].slice(2)); if (!w || w.ein.length !== t.length - 1) return false; } else { if (!Object.hasOwn(OPS, t[0]) || OPS[t[0]].sigs[0].e.length !== t.length - 1) return false; } return t.slice(1).every((q) => gueltig(q, W, { par, ein, tief: tief + 1, max }));
 }
 
 /** Prüfsumme über Text, 53 Bit; dieselbe wie im Gedächtnis der Evolution (evolve/memory.js) */
 export function summe53(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
-/** Feste Zufallsfolge */
-export const zufall = (s) => { let x = (s | 0) || 1; return () => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+/** Feste Zufallsfolge. stand und setze: damit sie nach einem Neustart genau dort weitergeht */
+export const zufall = (s) => { let x = (s | 0) || 1; const f = () => { x = (x + 0x6d2b79f5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.stand = () => x; f.setze = (y) => { x = y | 0; return f; }; return f; };

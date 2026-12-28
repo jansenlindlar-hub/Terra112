@@ -1,5 +1,6 @@
 // Die Bauhütte: Versteht sie Sätze, baut sie alles, kommt man überall hinein, und übersteht ihr Stand das Speichern?
 
+import { probiere } from '../../app/src/kern/einsatz.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { auftrag } from '../../app/src/features/genesis/bauhuette/auftrag.js';
@@ -43,4 +44,13 @@ test('Der Stand übersteht Speichern, Laden und Unsinn', async () => {
   const { Bauhuette } = await import('../../app/src/features/genesis/bauhuette/bauhuette.js'), B = Object.create(Bauhuette.prototype); Object.assign(B, { R: new Map(), s: B._leer(), grund: { setze() {} } }); const g = g0('burg'); B.s.L.push({ i: 1, w: 'o', was: 'burg', x: 10.123, y: 4, z: -7, d: 0.4, g, f: 0.42, n: { de: 'Burg Test', en: 'Castle Test' }, von: 'Leta', vi: 3, H: [4, 9], R: 26, B: 12, stk: 9100, v: 1, e: 0, lob: 0 }); B.s.kann[4] = 2; const j = JSON.parse(JSON.stringify(B.zustand())); B.lies(j); assert.equal(B.s.L.length, 1); const b = B.s.L[0]; assert.equal(b.g.s, g.s); assert.equal(b.f, 0.42); assert.deepEqual(b.H, [4, 9]); assert.equal(B.s.kann[4], 2); const a = baue(g, { tief: 1 }), c = baue(b.g, { tief: 1 }); assert.ok(Math.abs(a.stuecke - c.stuecke) < a.stuecke * 0.02);
   // Was ohne den Spieler weiterging
   B.s.wall = Date.now() - 3600e3; B.spiel = { leben: null }; B.nachholen(); assert.equal(B.s.L[0].f, 1); for (const x of [null, 7, 'x', { L: 'nein' }, { L: [{ g: { was: 'nix' } }, null, { g: { was: 'burg', gross: 'x' }, x: NaN }] }, { kann: { a: 1, 5: 'z' } }]) B.lies(x); assert.ok(B.s.L.length <= 1);
+});
+
+test('Vorausbauen: Solange ein Netz noch hochgeladen wird, wird kein anderes bestellt, und zwei Häuser verdrängen einander nicht', async () => {
+  const { Bauhuette } = await import('../../app/src/features/genesis/bauhuette/bauhuette.js'), { Voraus } = await import('../../app/src/features/genesis/bauhuette/voraus.js'), O = 'bauhuette.voraus'; probiere(O, { regel: ['minus', 1, ['durch', 'x2', 'x3']], merker: null }); try {
+    // Fünf Häuser, drei Plätze. Der Rechenfaden braucht acht Bilder, das Hochladen danach noch drei. In dieser Zeit ist der Faden frei, der Platz aber nicht
+    const Bs = [1, 2, 3, 4, 5].map((i) => ({ i, was: 'haus', x: 30 + i * 8, z: 60, R: 8 - i, f: 1 })), e = new Float64Array(16); e[10] = -1; const engine = { level: 'medium', camera: { matrixWorld: { elements: e }, fov: 60, aspect: 0.46 }, renderer: { domElement: { height: 900 } } }, lohn = { bild: 16, dauer: () => 200 }, V = new Voraus(), B = Object.create(Bauhuette.prototype), oben = []; let rechnungen = 0; Object.assign(B, { R: new Map(Bs.map((b) => [b.i, { fern: {} }])), jobs: new Map(), _weg(b, k) { this.R.get(b.i)[k] = null; }, _rechne(b) { rechnungen++; this.R.get(b.i).wnah = true; this.jobs.set(rechnungen, { b, noch: 8 }); } });
+    for (let n = 0; n < 900; n++) { for (const [k, j] of [...B.jobs]) if (!--j.noch) { B.jobs.delete(k); oben.push({ b: j.b, noch: 3 }); } for (const l of oben.splice(0)) { if (--l.noch) { oben.push(l); continue; } const R = B.R.get(l.b.i); R.wnah = false; R.nah = {}; } V.wo({ x: n * 0.05, z: 0 }, n / 60); const da = Bs.map((b) => [Math.hypot(b.x - n * 0.05, b.z) - b.R, b]).sort((p, q) => p[0] - q[0]); V.beginne(n / 60, da, engine, lohn); for (const [d, b] of da) if (B.R.get(b.i).nah) V.behaelt(b, d); B._vorausbauen(V, da); assert.ok(V.entbehrlich.length <= 3); }
+    assert.ok(rechnungen >= 3 && rechnungen <= 8, `${rechnungen} Berechnungen für drei Plätze`);
+  } finally { probiere(O, null); }
 });

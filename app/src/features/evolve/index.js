@@ -24,7 +24,7 @@ export async function install(app) {
   // Läuft ein Umbau, liegt am linken Rand die Schaltfläche zum Original (app/boot.js): Der Text im Menü weicht ihr aus
   document.documentElement.classList.toggle('umgebaut', globalThis.__umbau?.lauf?.art === 'umbau');
   const evo = () => app.evolution || app.evo;
-  return { render: (el) => renderEvolution(el, evo()), night: () => openNight(evo()) };
+  return { render: (el) => renderEvolution(el, evo(), app.genesis || app.gen || null), night: () => openNight(evo()) };
 }
 
 /** Eine einzelne Kurve über die Epochen: Linie, Endpunkt, Wert. Finger oder Maus lesen jeden Punkt ab. */
@@ -46,14 +46,15 @@ function chart(title, rows, col, digits = 0) {
 }
 
 /** Baut den Abschnitt fürs Menü. Aktualisiert sich nach jeder Epoche, solange er sichtbar ist. */
-export function renderEvolution(container, evo) {
+export function renderEvolution(container, evo, gen = null) {
   if (!evo) return;
   const root = h('section', { class: 'evo' }); container.append(root);
   const draw = () => {
     const r = evo.report(), w = r.world, G = w.wachstum, open = new Set([...root.querySelectorAll('details[open]')].map((d) => d.dataset.k)); root.textContent = '';
     const toggle = (id, label, on, fn) => { const i = h('input', { type: 'checkbox', id, checked: on }); i.addEventListener('change', () => { fn(i.checked); draw(); }); return h('label', { class: 'switch', for: id }, h('span', { text: label }), i); };
-    root.append(h('h3', { text: t('evoTitle') }), h('p', { text: r.asleep ? say('evoAsleep', { why: r.why }) : t('evoIntro') }), toggle('evo-on', t('evoOn'), r.enabled, (v) => evo.setEnabled(v)));
+    root.append(h('h3', { text: t('evoTitle') }), h('p', { text: r.asleep ? say('evoAsleep', { why: r.why }) : t('evoIntro') }), toggle('evo-on', t('evoOn'), r.enabled, (v) => { evo.setEnabled(v); gen?.spiel?.bauh?.ruhe?.(!v); }));
     if (r.enabled) root.append(toggle('evo-write', t('evoWrite'), r.writing, (v) => evo.setWriting(v)));
+    const B = gen?.spiel?.bauh; if (r.enabled && B?.forschtAn) root.append(toggle('evo-wege', t('evoPaths'), B.forschtAn(), (v) => B.forsche(v)), h('p', { class: 'muted', text: t('evoPathsInfo') }), gen.weltenbaum ? h('div', { class: 'row' }, h('button', { class: 'ghost', type: 'button', id: 'evo-baum', text: t('evoTree'), onclick: () => { gen.app?.ui?.menu?.close?.(); gen.weltenbaum(); } })) : null);
     const S = r.selbst, K = S?.koennen, now = h('p', { class: 'muted evo-now' }); root.append(now); tell(now, r);
     const stat = (v, l) => h('div', {}, h('b', { text: nf(v) }), h('span', { text: l }));
     root.append(h('div', { class: 'stats' }, stat(w.epoch, t('evoEpoch')), stat(w.arten, t('evoSpecies')), stat(w.bausteine, t('evoBlocks')), stat(w.klaenge, t('evoSounds'))));

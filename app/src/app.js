@@ -507,8 +507,8 @@ export class TerraApp {
   // ─────────────────────────────────────────────────────────── Bilder ──
 
   _tick(now) {
-    // Nachtmodus von GENESIS: Die Welt ist verdeckt, also gehört die Rechenzeit ihm
-    if (this.evolution?.dreaming) { this._last = now; setTimeout(() => requestAnimationFrame((n) => this._tick(n)), 250); return; }
+    // Nachtmodus von GENESIS oder der Rückblick: Die Welt ist verdeckt, also gehört die Rechenzeit dem, was davor liegt
+    if (this.evolution?.dreaming || this.ruht) { this._last = now; setTimeout(() => requestAnimationFrame((n) => this._tick(n)), 250); return; }
     // Kann das Gerät 60 Bilder nicht halten, zeichnet es lieber gleichmäßig jedes zweite (evolve/steer.js entscheidet)
     const every = this.evolution?.every || 1;
     if (every > 1 && (this._beat = (this._beat || 0) + 1) % every) { requestAnimationFrame((n) => this._tick(n)); return; }

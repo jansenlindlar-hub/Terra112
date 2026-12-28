@@ -35,6 +35,8 @@ import { Bibliothek } from './bibliothek.js';
 
 const num = (x, a, b, d) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d), RISK = 'evolve.risiko';
 const LEVELS = ['low', 'medium', 'high'];
+// Anteil eines Rechenfadens, den das Lernen beim Spielen bekommt. Bis 0.17.0 waren es 3 %, und nur nach einem Wunsch für acht Minuten 22 %. Ruckelt das Bild oder wird das Gerät warm, pausiert es (_tick, worker.js)
+const TEIL = 0.22, TEIL_ALT = 0.03, TEIL_UMBAU = 0.021 /* das Umschreiben des Programms bleibt beim bisherigen Tempo */;
 
 /** Was aus einem Stand der Fassungen 10 und 11 bleibt: Herzen und Ablehnungen als Beispiele für den Schönheitssinn (oder was er daraus schon gelernt hatte), die gelernte Art zu suchen als Gast im nächsten Zweikampf */
 function erbe(big) {
@@ -47,7 +49,7 @@ function erbe(big) {
 export class Evolution {
   constructor({ knobs = null, store = null, now = () => performance.now(), wall = () => Date.now(), random = Math.random, worker = undefined } = {}) {
     Object.assign(this, { knobs, store, now, wall, random }); this._handlers = new Map(); this._worker = worker;
-    this.set = { enabled: true, writing: true, share: 0.03 }; this.asleep = false; this.why = ''; this.faults = 0; this.started = false; this.gen = null; this.events = []; this.sessions = [];
+    this.set = { enabled: true, writing: true, share: TEIL }; this.asleep = false; this.why = ''; this.faults = 0; this.started = false; this.gen = null; this.events = []; this.sessions = [];
     this.immune = new Immune(null, wall()); this.adopt = new Adoption({ immune: this.immune, wall, emit: (t, d) => this._organ(t, d) }); this.adopt.load(ANCESTORS.organe);
     this.taste = new TourTaste(random); this.world = new OwnWorld({ ...ANCESTORS.welt, orte: ORTE }); this.world.onLike = (a, v) => { this.dreamer.post({ t: 'like', id: a.id, v }); this._dirty(); };
     this.small = new Slot(store, 'steuer', LIMIT_SMALL); this.big = new Slot(store, 'welt', LIMIT_WORLD); this.mind = new Slot(store, 'hirn', LIMIT_HIRN); this.stand = null; this.hirn = null; this.steer = null;
@@ -127,7 +129,7 @@ export class Evolution {
     const s = this.steer, u = s.stats[s.scene]; this.n = (this.n || 0) + 1;
     this.adopt.tick({ dt: 0.25, late, counts: count, quality: s.quality, cut, usual: { late: u.n > 600 ? u.late / u.n : 0.02, quality: u.n > 600 ? u.q / u.n : s.quality } });
     if (this.n % 4 === 0) this.dreamer.pause(!this.dreaming && (s.sense.fast > 0.05 || !calm && s.sense.calm < 3));
-    if (this.n % 4 === 0) { this.umbau.setTeil(this._gone || this.dreamer.warm ? 0 : this.dreaming ? 0.55 : this.dreamer.hold ? 0 : this.set.share * 0.7, this.dreaming); if (this.n % 120 === 0) this.umbau.wache(); }
+    if (this.n % 4 === 0) { this.umbau.setTeil(this._gone || this.dreamer.warm ? 0 : this.dreaming ? 0.55 : this.dreamer.hold ? 0 : Math.min(TEIL_UMBAU, this.set.share * 0.7), this.dreaming); if (this.n % 120 === 0) this.umbau.wache(); }
     if (this.n % 480 === 0 && s.sense.calm > 60) this.good = Object.fromEntries(s.k.map((k) => [k.id, k.u]));   // zwei Minuten sauber: letzter guter Stand
     if (this.n % 40 === 0) setTimeout(() => { try { s.recheck(); if (!this.dreamer.hold) this.adopt.work(1.5, this.now); } catch { /* beim nächsten Mal */ } }, 0);
     if (this.n % 240 === 0) this._save();
@@ -187,7 +189,7 @@ export class Evolution {
   setEnabled(on) { on = !!on; if (on === this.set.enabled) return; this.set.enabled = on; if (!on) this.dreamer.stop(); if (this.steer) { if (on) this.steer.jump(this.steer.level); else this.steer.toDefault(); } this._shaders(!on); if (on && this.started) this._run(); this._save(true); this.umbau.halt(!on || !this.set.writing); this._emit('zustand', { enabled: on }); }
   /** Darf GENESIS weiterschreiben? Aus: Welt und Programme bleiben, wie sie sind. */
   setWriting(on) { this.set.writing = !!on; if (!on) this.dreamer.stop(); else if (this.started) this._run(); this._save(true); this.umbau.halt(!on || !this.set.enabled); this._emit('zustand', { writing: this.set.writing }); }
-  setShare(x) { this.set.share = num(x, 0, 0.5, 0.03); if (!this.dreaming) this.dreamer.setShare(this.set.enabled && this.set.writing ? this.set.share : 0); this._dirty(); }
+  setShare(x) { this.set.share = num(x, 0, 0.5, TEIL); if (!this.dreaming) this.dreamer.setShare(this.set.enabled && this.set.writing ? this.set.share : 0); this._dirty(); }
 
   /** Alles vergessen: zurück zu den mitgelieferten Vorfahren. */
   async reset() {
@@ -210,7 +212,7 @@ export class Evolution {
   // ── Gedächtnis
   _state() { const s = this.steer, w = this.wall(), saved = { ...(this.saved || {}) }; if (s) saved[this.level] = { t: w, s: s.toJSON() }; return { t: w, set: this.set, saved, live: s ? Object.fromEntries(s.k.map((k) => [k.id, Number(k.u.toFixed(3))])) : null, good: this.good || null, immune: this.immune, adopt: this.adopt, taste: this.taste, sessions: this.sessions.slice(-40) }; }
   _restore(s, wall) {
-    if (s.set && typeof s.set === 'object') { this.set.enabled = s.set.enabled !== false; this.set.writing = s.set.writing !== false; this.set.share = num(s.set.share, 0, 0.5, 0.03); }
+    if (s.set && typeof s.set === 'object') { this.set.enabled = s.set.enabled !== false; this.set.writing = s.set.writing !== false; const n = num(s.set.share, 0, 0.5, TEIL); this.set.share = n === TEIL_ALT ? TEIL : n; }
     this.immune = new Immune(s.immune, wall); this.adopt.immune = this.immune; if (s.adopt) this.adopt.load(s.adopt); this.taste.load(s.taste);
     // Die mitgelieferten Vorfahren einer neueren Fassung der App bewerben sich wie jeder andere – sie überschreiben nichts
     for (const [name, L] of Object.entries(ANCESTORS.organe?.tree || {})) { const top = L[L.length - 1]; if (top && ORGANS.has(name) && !this.adopt.tree[name].some((n) => n.text === top.text)) this.adopt.propose(name, top.text, { from: 'Vorfahr der App', trusted: true }); }
