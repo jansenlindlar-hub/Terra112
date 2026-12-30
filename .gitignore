@@ -1,6 +1,0 @@
-node_modules/
-tools/assets/.cache/
-__pycache__/
-*.pyc
-tools/test/shots/
-.vendor-entry-*.js

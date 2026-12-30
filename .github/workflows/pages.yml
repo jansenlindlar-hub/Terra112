@@ -1,16 +1,9 @@
-# Testseite auf GitHub Pages: veröffentlicht den Ordner app/ unverändert (kein Build-Schritt).
-#
-# Der Ablauf startet bei jeder Änderung an app/, tut aber nichts, solange GitHub Pages für dieses
-# Repository nicht eingeschaltet ist (Settings → Pages → Source: "GitHub Actions"). Erst dieser
-# Schalter macht die Seite im Internet erreichbar – für jeden, der die Adresse kennt.
-# Mehr dazu: docs/HOSTING.md, Abschnitt "GitHub Pages".
-name: TERRA auf GitHub Pages
+name: Seite
 
 on:
   push:
     branches: [main]
     paths: ['app/**', '.github/workflows/pages.yml']
-  # von Hand: Actions → "TERRA auf GitHub Pages" → Run workflow
   workflow_dispatch:
 
 permissions:
@@ -53,10 +46,7 @@ jobs:
     steps:
       - name: Projekt holen
         uses: actions/checkout@v4
-      # Die Testseite soll in keiner Suchmaschine auftauchen. Für den öffentlichen Start die
-      # Repository-Variable TERRA_INDEXABLE auf "yes" setzen (Settings → Variables).
       - name: Suchmaschinen aussperren
-        if: vars.TERRA_INDEXABLE != 'yes'
         run: |
           sed -i 's#<meta charset="utf-8">#<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">#' app/index.html
           grep -q '<meta name="robots" content="noindex, nofollow">' app/index.html
