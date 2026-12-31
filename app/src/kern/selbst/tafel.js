@@ -1,0 +1,22 @@
+// Was die Nacht für den Tag taugt. Aus dem Wissen der Nachtschicht werden Einträge für die gemeinsame Tafel: Formen von Geräten, ohne Namen und ohne Entscheidung, die jeder andere Lerner in TERRA als Vorwissen benutzen kann.
+// Eine Form ist nur ein Vorschlag, wo man zuerst suchen könnte. Ob sie in einem Fach stimmt, entscheiden allein die Beobachtungen dort.
+import { Konto } from '../neun/konto.js';
+import { kleinst } from '../neun/geraet9.js';
+import { artVon } from '../neun/eigenvorrat.js';
+import { ausKanon, fuege } from './regeln.js';
+/** @returns {{ [form: string]: number }} Formen und ihr Gewicht, zusammen höchstens 1. fach: Gebiete aus TERRA, deren Erfahrung zuerst zählt */
+export function formenDerNacht(W, v, { hoechstens = 90, verbunde = 260, terra = [13, 14, 15], konto = new Konto(8e6) } = {}) {
+  const F = new Map(), nimm = (M, g) => { if (!(g > 0)) return; const K = kleinst({ k: 4, D: M.D, Y: M.Y.map((y) => +!!y) }); if (K.D.length < 2 || K.D.length > 9) return; const f = JSON.stringify(artVon(K.D)); F.set(f, (F.get(f) || 0) + g); }, da = (e) => terra.reduce((a, f) => a + (e.f[f] || 0), 0);
+  /* Was ihr in TERRAs eigenen Gebieten wirklich begegnet ist */ const G = [...W.geraete].map(([w, e]) => [w, da(e)]).filter(([, n]) => n > 0), sg = G.reduce((a, [, n]) => a + n, 0); for (const [w, n] of G) nimm(ausKanon(w), (0.6 * n) / sg);
+  /* Teile, die sich irgendwo bewährt haben */ const T = W.teile.filter((t) => !t.ruht && (t.von === 'beobachtet' || t.begegnet || t.gut)), s = T.reduce((a, t) => a + t.z.n + 4 * da(t.z), 0) || 1; for (const t of T) nimm(ausKanon(t.w), ((sg ? 0.2 : 0.5) * (t.z.n + 4 * da(t.z))) / s);
+  /* Was sie daraus bauen würde */ const faecher = sg ? terra : ['tafel']; try { for (const f of faecher) { let n = 0, g = 0; const L = []; for (const e of W.vermutungen(f, v, konto)) { const M = fuege(W.teile[e.a].T, W.teile[e.b].T, e.P, e.T, e.O, konto); if (M.D.length < 2 || M.D.length > 9 || new Set(M.Y).size < 2) continue; L.push([M, e.g]); g += e.g; if (++n >= verbunde / faecher.length) break; } for (const [M, q] of L) nimm(M, ((sg ? 0.2 : 0.5) * q) / (g || 1) / faecher.length); } } catch (e) { if (!e.leer) throw e; }
+  return Object.fromEntries([...F].sort((x, y) => y[1] - x[1]).slice(0, hoechstens).map(([f, g]) => [f, +g.toFixed(5)]));
+}
+/** Alle Maschinen, die sie aus ihrem Wissen bauen würde, die vertrautesten zuerst, in jeder Verteilung der Rollen und mit beiden Vorzeichen */
+export function* maschinenDerNacht(W, v, { r = Math.random, verbunde = 120 } = {}) {
+  const P = []; for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) for (let c = 0; c < 4; c++) for (let d = 0; d < 4; d++) if (new Set([a, b, c, d]).size === 4) P.push([a, b, c, d]); const L = [], nimm = (M, g) => { const K = kleinst({ k: 4, D: M.D, Y: M.Y.map((y) => +!!y) }); if (K.D.length > 1 && K.D.length < 8) L.push([g, K]); }, T = W.teile.filter((t) => !t.ruht), s = T.reduce((a, t) => a + t.z.n, 0) || 1; for (const t of T) nimm(ausKanon(t.w), (3 * t.z.n) / s); const K = new Konto(6e6); try { let n = 0; for (const e of W.vermutungen('tafel', v, K)) { nimm(fuege(W.teile[e.a].T, W.teile[e.b].T, e.P, e.T, e.O, K), e.g * 40); if (++n > verbunde) break; } } catch (e) { if (!e.leer) throw e; }
+  /* Vertrautes kommt eher zuerst, aber nicht immer: So haben auch seltenere Formen eine Aussicht */ for (const x of L) x[0] = Math.log(x[0] + 1e-9) - 1.4 * Math.log(-Math.log(r() * 0.999998 + 1e-6)); L.sort((a, b) => b[0] - a[0]); const da = new Set(); for (let runde = 0; runde < 48; runde++) for (const [, M] of L) { const q = P[(runde * 7 + Math.floor(r() * 24)) % 24], um = r() < 0.5; const D = M.D.map((z) => { const n = new Array(4); z.forEach((t, x) => { n[q[x]] = t; }); return n; }), Y = M.Y.map((y) => (um ? y ^ 1 : y)), w = `${D.join('/')}|${Y.join('')}`; if (da.has(w)) continue; da.add(w); yield { k: 4, D, Y }; }
+}
+
+/** Was die Nachtschicht an die gemeinsame Tafel gibt: nur, was die unabhängige Prüfung bestanden hat. o: { staende, schloesser, formen, runde } → [[Kennung, Inhalt, Beleg]] */
+export function eintraege(o) { const L = Object.entries(o.staende).map(([id, s]) => [id, s.M, { ...s.beleg, runde: o.runde }]); if (o.schloesser.length >= 3) L.push(['schloesser', o.schloesser, { zahl: o.schloesser.length, runde: o.runde }]); const f = Object.keys(o.formen).length; if (f >= 10) L.push(['formen', o.formen, { zahl: f, runde: o.runde }]); return L; }

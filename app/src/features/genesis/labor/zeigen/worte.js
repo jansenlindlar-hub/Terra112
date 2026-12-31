@@ -1,0 +1,10 @@
+// Eine gelernte Maschine in Alltagsworten. Jeder Satz ist aus der Maschine abgelesen, nicht geraten.
+const liste = (L) => (L.length < 2 ? L.join('') : `${L.slice(0, -1).join(', ')} und ${L.at(-1)}`);
+/** M: { D, Y } mit Y wahr/falsch · N(x): Name eines Ereignisses · tut: Name des Ergebnisses */
+export function inWorten(M, N, tut) {
+  const k = M.D[0].length, da = [0]; for (const s of da) for (const t of M.D[s]) if (!da.includes(t)) da.push(t); const ja = da.filter((s) => M.Y[s]), nein = da.filter((s) => !M.Y[s]), S = []; if (!ja.length) return [`${tut}: nie.`]; if (!nein.length) return [`${tut}: immer.`];
+  const vor = new Map([[0, []]]), Q = [0]; let weg = M.Y[0] ? [] : null; for (const s of Q) { if (weg) break; for (let x = 0; x < k; x++) { const t = M.D[s][x]; if (vor.has(t)) continue; vor.set(t, [...vor.get(s), x]); Q.push(t); if (M.Y[t] && !weg) weg = vor.get(t); } } S.push(weg.length ? `Kürzester Weg zu „${tut}“: ${weg.map(N).join(', ')}.` : `„${tut}“ gilt von Anfang an.`);
+  const X = Array.from({ length: k }, (_, x) => x), nichts = X.filter((x) => da.every((s) => M.D[s][x] === s)), vorn = X.filter((x) => da.length > 1 && nein.every((s) => M.D[s][x] === 0) && !M.Y[0] && !nichts.includes(x)); if (nichts.length) S.push(`${liste(nichts.map(N))} ${nichts.length > 1 ? 'ändern' : 'ändert'} nichts.`); if (vorn.length && nein.length > 1) S.push(`Bei ${liste(vorn.map(N))} beginnt es von vorn.`);
+  const aus = X.filter((x) => ja.every((s) => !M.Y[M.D[s][x]])), bleibt = X.filter((x) => ja.every((s) => M.Y[M.D[s][x]])); if (bleibt.length === k) S.push('Danach bleibt es dabei, was auch kommt.'); else if (aus.length === k) S.push('Es gilt immer nur für diesen einen Augenblick.'); else { if (aus.length) S.push(`Zu Ende ist es bei ${liste(aus.map(N))}.`); if (bleibt.length && !nichts.length) S.push(`Es hält an bei ${liste(bleibt.map(N))}.`); }
+  S.push(da.length === 2 ? 'Dafür muss sie sich genau eine Sache merken.' : `Dafür unterscheidet sie ${da.length} Lagen.`); return S;
+}

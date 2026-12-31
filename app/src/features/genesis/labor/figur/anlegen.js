@@ -1,0 +1,19 @@
+// Vom Foto zur Figur, Schritt für Schritt und ganz auf dem Gerät: Gesicht finden, Form anpassen, Haut übertragen, Figur bauen. Das Foto lebt nur im Arbeitsspeicher.
+import { ausschnitt, inPunkten, kleiner, urteil } from '../../../../figur/foto.js';
+import { mitErkenner } from '../../../../figur/marken.js';
+import { rechne } from '../../../../figur/rechnen.js';
+export const SCHRITTE = [['finde', 'Gesicht finden'], ['form', 'Form anpassen'], ['haut', 'Haut und Farben übertragen'], ['bau', 'Figur bauen']];
+export const LEER = Object.freeze({ v: 1, form: { gross: {}, fein: {} }, haut: '#c99b80', lippen: '#a8584f', augen: '#6a4a2e', haar: { art: 'kurz', farbe: '#3a2a20' }, kleid: { oben: '#3f5a6b', hose: '#2c3440', schuhe: '#dcd6ca' } });
+/**
+ * fotos: [{ bild: canvas, f35 }] zuerst von vorn, dann von der Seite. melde(Schritt, Zustand, ms)
+ * @returns {{ b: Beschreibung, gesicht: JPEG, mess: Zeiten und Abweichung, hinweise: [Text], funde }}
+ */
+export async function anlegen(fotos, { melde = () => {}, haar = null } = {}) {
+  const zeit = {}, tu = async (k, f) => { const t = performance.now(); melde(k, 'laeuft'); const r = await f(); zeit[k] = Math.round(performance.now() - t); melde(k, 'fertig', zeit[k]); return r; }, hinweise = [];
+  const M = await tu('finde', () => mitErkenner(async (e) => { const A = []; for (const [i, f] of fotos.entries()) { const k = kleiner(f.bild, 1280); let m = await e.finde(k); if (!m && k.width !== f.bild.width) m = await e.finde(kleiner(f.bild, 2000)); if (!m) throw Object.assign(new Error(i ? 'Auf dem Seitenfoto finde ich kein Gesicht. Etwas weniger zur Seite gedreht geht oft besser.' : 'Auf diesem Foto finde ich kein Gesicht. Gerade von vorn, gut beleuchtet und ohne Sonnenbrille klappt es am besten.'), { welches: i }); const s = f.bild.width / m.w; const p = m.p.map((q) => [q[0] * s, q[1] * s, q[2] * s]), u = urteil({ ...m, p, w: f.bild.width, h: f.bild.height }, i > 0); if (i === 0 && Math.abs(u.drehung) > 38) throw Object.assign(new Error('Das erste Foto muss von vorn sein. Dieses Gesicht ist zur Seite gedreht.'), { welches: 0 }); hinweise.push(...u.hinweise); A.push({ w: f.bild.width, h: f.bild.height, p, u }); } return A; }));
+  const fpx = fotos.map((f, i) => (f.f35 ? inPunkten(f.f35, M[i].w, M[i].h) : null)), e = await tu('form', () => rechne('passe', { bilder: M.map(({ w, h, p }) => ({ w, h, p })), brennweite: fpx }));
+  const A = fotos.map((f, i) => ({ ...ausschnitt(f.bild, M[i].p), W: M[i].w, H: M[i].h, p: M[i].p, lage: e.lage[i], mimik: e.mimik[i] })), breite = Math.max(...A.map((a) => a.gross)), H = await tu('haut', () => rechne('haut', { form: e.form, fotos: A, o: { groesse: breite > 620 ? 2048 : 1024 } }, A.map((a) => a.d.buffer)));
+  const g = e.form.gross.geschlecht || 0, b = { ...LEER, form: { gross: { ...e.form.gross }, fein: e.form.fein, rest: e.form.rest }, haut: H.haut, lippen: H.lippen, augen: H.augen, haar: { art: haar || (g > 0.05 ? 'kurz' : 'bob'), farbe: H.haar, ansatz: H.ansatz } }; return { b, gesicht: H.gesicht, hinweise, funde: M.map((m) => ({ w: m.w, h: m.h, p: m.p })), lage: e.lage, mimik: e.mimik, mess: { zeit, abweichung: e.fehler, fotos: fotos.length, ausFoto: H.anteil, gespiegelt: H.gespiegelt, gesichtsbreite: Math.round(breite) } };
+}
+/** Unabhängige Prüfung: Wie weit liegt die fertige Form neben einem Foto, das sie nie gesehen hat? Nur der Blickwinkel wird neu bestimmt */
+export async function pruefeMit(foto, b) { const m = await mitErkenner((e) => e.finde(kleiner(foto.bild, 1280))); if (!m) throw new Error('Auf dem Prüffoto finde ich kein Gesicht'); const br = foto.f35 ? inPunkten(foto.f35, m.w, m.h) : null, B = [{ w: m.w, h: m.h, p: m.p }], q = await rechne('passe', { bilder: B, brennweite: br, fest: b.form }), leer = await rechne('passe', { bilder: B, brennweite: br, fest: { gross: {}, fein: {} } }); return { figur: q.fehler, grundfigur: leer.fehler }; }

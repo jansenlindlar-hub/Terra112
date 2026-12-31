@@ -1,0 +1,14 @@
+// Selbstprüfung des Hörers: Ein Satz aus der eigenen Sprachausgabe, dessen Lautzeiten bekannt sind, wird wie eine fremde Aufnahme abgehört. Trifft der Mund die Laute?
+import { hoere, lautstaerkeSpur } from '../figur/hoeren.js';
+import { NAMEN, mundlage } from '../figur/sprechen.js';
+/* Drei Sätze mit vielen Lippenlauten: Die Sprachausgabe klingt jedes Mal ein wenig anders, ein einzelner Satz wäre ein Glücksspiel */
+const TEXTE = ['Papa bringt am Abend ein paar blaue Blumen mit.', 'Peter malte im Bad viele bunte Bilder.', 'Bitte bleib noch bei mir, Mama backt Pfannkuchen.'];
+export function vergleiche(wahr, spur) { let zu = 0, nz = 0, auf = 0, na = 0; const A = [], B = [], T = wahr.e.at(-1); for (let i = 0; i < wahr.v.length; i++) { const m = [], a = wahr.a[i], e = Math.max(wahr.e[i], a + 0.02); for (let t = a - 0.02; t <= e + 0.02; t += 0.01) m.push(mundlage(spur, t)?.w || { offen: 0, zu: 0 }); if (NAMEN[wahr.v[i]] === 'PBM') { nz++; if (Math.max(...m.map((x) => x.zu)) > 0.5 && Math.min(...m.map((x) => x.offen)) < 0.2) zu++; } if (NAMEN[wahr.v[i]] === 'A') { na++; if (Math.max(...m.map((x) => x.offen)) > 0.28) auf++; } } for (let t = 0; t < T; t += 0.02) { A.push(mundlage(wahr, t)?.w.offen || 0); B.push(mundlage(spur, t)?.w.offen || 0); } const n = A.length, ma = A.reduce((s, x) => s + x, 0) / n, mb = B.reduce((s, x) => s + x, 0) / n; let sab = 0, sa = 0, sb = 0; for (let i = 0; i < n; i++) { sab += (A[i] - ma) * (B[i] - mb); sa += (A[i] - ma) ** 2; sb += (B[i] - mb) ** 2; } return { zu, nz, auf, na, gleichlauf: sab / Math.sqrt(sa * sb || 1) }; }
+async function einSatz(S, text, q) {
+  const b = await S.bereite(text, q); if (!b?.spur) throw new Error('Die eigene Sprachausgabe ist noch nicht geladen. Bitte einmal eine Figur sprechen lassen.'); const c = Float32Array.from(b.getChannelData(0)); let x = 7; for (let i = 0; i < c.length; i++) { x = (x * 1103515245 + 12345) & 0x7fffffff; c[i] = 0.6 * c[i] + 0.004 * (x / 0x3fffffff - 1); } /* leiser und mit etwas Rauschen, wie ein Raum */
+  const t = performance.now(), spur = hoere({ getChannelData: () => c, sampleRate: b.sampleRate }), ms = performance.now() - t; return { r: vergleiche(b.spur, spur), l: vergleiche(b.spur, lautstaerkeSpur(b)), ms, gelernt: spur.art === 'gelernt' };
+}
+export async function hoerprobe(S) {
+  const q = S.profil({ a: 5, g: 1, s: 0.1 }, 'de', {}), L = []; for (const t of TEXTE) L.push(await einSatz(S, t, q)); const z = (f) => L.reduce((s, x) => s + f(x), 0), r = { zu: z((x) => x.r.zu), nz: z((x) => x.r.nz), auf: z((x) => x.r.auf), na: z((x) => x.r.na), gleichlauf: z((x) => x.r.gleichlauf) / L.length }, ms = z((x) => x.ms), laut = z((x) => x.l.zu);
+  return { ok: L.every((x) => x.gelernt) && r.zu >= r.nz * 0.6 && r.gleichlauf > 0.45, text: `Lippen geschlossen bei ${r.zu} von ${r.nz} M, B und P (nur nach Lautstärke: ${laut}), Kiefer offen bei ${r.auf} von ${r.na} A, drei Sätze abgehört in ${Math.round(ms)} ms`, ...r, ms };
+}

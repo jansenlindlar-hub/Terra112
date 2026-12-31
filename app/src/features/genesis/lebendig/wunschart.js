@@ -1,0 +1,33 @@
+// Wunschtiere: „ein blauer Löwe mit Flügeln“ wird aus dem echten Löwen gezüchtet, nicht neu gezeichnet.
+//
+// Ein Gedanke (schoepfung/verstand.js) nennt eine Art und was an ihr anders sein soll: Farbe, Fellmuster, Flügel, Hörner, ein fremder Kopf, mehrere Köpfe, Augenfarbe. Daraus wird hier ein eigener Eintrag wie in arten.js, einmal je Gedanke.
+// Was sich so nicht züchten lässt (ein Hund aus Holz, eine Kuh mit Hut), bekommt null: Dann zeichnet GENESIS es weiter selbst.
+
+import { FARBEN } from '../schoepfung/formen.js';
+import { ARTEN } from './arten.js';
+import { HELL } from './fell.js';
+
+const mal = (c, k) => c.map((x) => Math.min(1, x * k)), misch = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
+const HORN = { stier: ['hoerner', { art: 'rind', l: 1.2 }], kuh: ['hoerner', { art: 'rind' }], bison: ['hoerner', { art: 'rind', l: 0.8 }], ziege: ['hoerner', { art: 'ziege', l: 1.2 }], steinbock: ['hoerner', { art: 'ziege', l: 1.9, d: 1.5 }], widder: ['hoerner', { art: 'widder', l: 1.5, d: 1.7 }], schaf: ['hoerner', { art: 'widder', l: 1.3, d: 1.5 }], einhorn: ['hoerner', { art: 'eins', l: 1.3 }], hirsch: ['geweih', { enden: 5, l: 1.1, d: 1.35 }], rentier: ['geweih', { enden: 4, l: 1.4 }], elch: ['geweih', { schaufel: 1 }], nashorn: ['hoerner', { art: 'nase', l: 1.1 }], drache: ['hoerner', { art: 'spiess', l: 1.1, d: 1.5 }], teufel: ['hoerner', { art: 'ziege', l: 0.8 }] };
+const MUSTER = { streifen: [1, [0.004, 0.003, 0.003], 26, 1], punkte: [2, [0.006, 0.005, 0.005], 14, 1], flecken: [2, [0.02, 0.012, 0.008], 6.5, 1], rosetten: [3, [0.01, 0.006, 0.004], 16, 1], karo: [4, [0.02, 0.012, 0.01], 9, 1], netz: [4, [0.2, 0.05, 0.01], 12, 1] };
+const GEFIEDERT = new Set(['1', 'adler', 'engel', 'vogel', 'taube', 'schwan', 'rabe', 'eule', 'falke', 'pegasus', 'greif', 'phoenix', 'papagei', 'moewe', 'geier', 'storch']), HAEUTIG = new Set(['drache', 'eisdrache', 'fledermaus', 'teufel', 'flugsaurier', 'gargoyle']);
+const VOGEL = /^(spatz|gans|gansweiss|ente|erpel|huhn|huhnweiss|hahn)$/;
+/** Wie die Flügel am Körper sitzen, je nach Grundtier */
+const fluegelAn = (aus, haut) => ({ ...(haut ? { art: 'haut', t: 0.42 } : { t: 0.38 }), s: /^(mann|frau)|mensch/.test(aus) ? 0.82 : VOGEL.test(aus) ? 1.3 : aus === 'schaeferhund' || aus === 'beagle' ? 1.35 : 1.15, arm: 0.024 });
+
+/** Wie erfüllbar ist dieser Wunsch? @returns {string|null} Kennung einer Art in ARTEN */
+export function wunschArt(d, basis, REZ = null) {
+  const k = d.k || {}, frei = new Set(['fluegel', 'horn', 'kopf', 'koepfe', 'muster', 'maehne']); for (const q in k) if (!frei.has(q)) return null; const augen = (d.tr || []).filter((t) => t.w === 'augen' && t.fa); if ((d.tr || []).length > augen.length) return null; if (d.st && d.st !== 'regenbogen' && d.st !== 'fell') return null;
+  const mensch = /^(mann|frau)\d/.test(basis), key = `${basis}~${JSON.stringify([d.fa || 0, d.st === 'regenbogen' ? 1 : 0, k, augen[0]?.fa || 0])}`; if (ARTEN[key]) return key; const Q = ARTEN[basis] || { aus: basis, mass: {} }; if (mensch && (d.fa || d.st || k.horn || k.muster || k.koepfe)) return null;
+  const A = { ...Q, mass: { ...Q.mass }, fell: { ...(Q.fell || { m: 0, g: 0 }) }, teile: [...(Q.teile || [])], saat: Q.saat || 7 };
+  if (d.fa) { const c = FARBEN[d.fa]; if (!c) return null; const hell = c[0] + c[1] + c[2] > 1.9; A.fell.a = mal(c, hell ? 0.62 : 0.3); A.fell.b = mal(c, hell ? 1.08 : 1.35); A.fell.m = 1; A.fell.g = Math.max(A.fell.g || 0, 0.9); if (A.fell.bauch) A.fell.bauch = [misch(c, [0.9, 0.9, 0.9], 0.55), A.fell.bauch[1]]; delete A.fell.fluegel; if (A.haar) A.haar = [mal(c, 0.16), mal(c, 0.75)]; else A.haar = [mal(c, 0.3), mal(c, 1.1)]; if (A.fell.muster && [10, 12, 13].includes(A.fell.muster[0])) delete A.fell.muster; }
+  if (d.st === 'regenbogen') { A.fell.a ||= [0.2, 0.2, 0.2]; A.fell.b ||= [0.9, 0.9, 0.9]; A.fell.m = 1; A.fell.g = 1; A.fell.muster = [17, [1, 1, 1], 1, 1]; delete A.fell.fluegel; A.haar = [[0.5, 0.05, 0.3], [0.1, 0.5, 0.8]]; }
+  if (k.muster) { const M = MUSTER[k.muster]; if (!M) return null; const dunkel = d.fa === 'schwarz' || (!d.fa && !Q.fell && (HELL[Q.aus] || 1) < 0.06); A.fell.muster = [M[0], dunkel ? [0.75, 0.74, 0.7] : M[1], M[2], M[3]]; if (!d.fa && !Q.fell) A.fell.m = 0.0001; }
+  if (augen.length) { const c = FARBEN[augen[0].fa]; if (!c) return null; A.auge = [mal(c, 1.3), Q.auge?.[1] || 0.016, Q.auge?.[2] || 0]; }
+  if (k.horn) { const H = HORN[k.horn === 1 ? 'stier' : k.horn]; if (!H) return null; A.teile = A.teile.filter(([n]) => n !== 'hoerner' && n !== 'geweih'); A.teile.push(H); A.horn ||= k.horn === 'einhorn' ? ['#c8a45c', '#f8ecc8'] : ['#3a3026', '#d8ccb0']; }
+  if (k.maehne) { /* Mähne und Schweif in eigener Farbe; das Pferd bekommt dafür dieselbe Mähne wie Zebra und Einhorn, nur anders gefärbt */ const c = FARBEN[k.maehne]; if (!c || !(Q.aus === 'pferd' || (Q.teile || []).some(([n]) => n === 'maehne'))) return null; if (!A.teile.some(([n]) => n === 'maehne')) A.teile.push(['maehne', ARTEN.einhorn.teile.find(([n]) => n === 'maehne')[1]]); const hell = c[0] + c[1] + c[2] > 1.9; A.haar = [mal(c, hell ? 0.6 : 0.35), mal(c, hell ? 1.06 : 1.2)]; }
+  if (k.koepfe) { if (k.koepfe < 2 || k.koepfe > 7) return null; A.teile.push(['koepfe', { n: k.koepfe }]); }
+  if (k.fluegel) { const f = String(k.fluegel), haut = HAEUTIG.has(f); if (!haut && !GEFIEDERT.has(f)) return null; if (A.flug === undefined || haut) { A.teile = A.teile.filter(([n]) => n !== 'fluegel'); A.teile.push(['fluegel', fluegelAn(Q.aus, haut)]); if (!haut) { A.feder = 1; const V = ARTEN[f]; A.haar = V?.haar || (d.fa ? [mal(FARBEN[d.fa], 0.5), misch(FARBEN[d.fa], [0.9, 0.9, 0.9], 0.35)] : Q.haar || ['#b8b2aa', '#f8f5ee']); } } }
+  if (k.kopf) { const wer = REZ?.(k.kopf), V = wer && (ARTEN[wer] || { aus: wer, mass: {} }); if (!V || V.b || Q.b) return null; const m2 = /^(mann|frau)\d/.test(wer); A.b = { aus: V.aus, mass: V.mass, teile: (V.teile || []).filter(([n]) => ['hoerner', 'geweih', 'schnabel', 'rundohr', 'bart', 'schopf', 'zaehne', 'saebel', 'ohrfedern', 'maehne'].includes(n)), ohneKopf: 0 }; if (V.ohneKopf) return null; A.kopf = { am: mensch && !m2 ? 'Neck' : 'Head', s: 0, neig: mensch ? 0.12 : 0 }; A.fell = m2 ? { ...A.fell, zwei: 3 } : mensch ? { ...(V.fell || { m: 0, g: 0 }), zwei: 1 } : { ...A.fell, zwei: 2 }; if (!mensch && !m2) { A.haar = [V.fell?.a || '#3a2a1c', V.fell?.b || '#b09070']; A.kopfm = V.fell ? 1 : 0; } A.horn = V.horn || A.horn; A.auge = augen.length ? A.auge : V.auge || A.auge; A.nase = V.nase; A.teile = A.teile.filter(([n]) => ['fluegel', 'quaste', 'zotteln', 'stacheln', 'federn'].includes(n)); if (!mensch && !m2 && Q.fell === undefined) A.fell.m = 0; }
+  if (!A.haar_ && Q.haar_) A.haar_ = Q.haar_; ARTEN[key] = A; return key;
+}

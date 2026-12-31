@@ -1,0 +1,77 @@
+{
+ "fassung": 1,
+ "pakete": {
+  "figur": {
+   "name": "Grundfigur",
+   "zweck": "Ein vorbereiteter Mensch mit Skelett, Fingern, Augenlidern, Zähnen, Zunge und Reglern für Form und Mimik. Jede eigene Figur entsteht daraus.",
+   "fassung": "1",
+   "herkunft": "MakeHuman Community (Grundnetz und Formregler), Skelettnamen aus Microsoft Rocketbox",
+   "lizenz": "CC0 1.0 (MakeHuman-Daten), MIT (Rocketbox)",
+   "dateien": [
+    [
+     "grund.json",
+     22544,
+     "d91e121013a823ade7e4b3d295fa01b2a65245b7ea9e5970c52b9650c86766f8"
+    ],
+    [
+     "grund.bin",
+     2228264,
+     "4606918b2861f12f9955ec5daa5e24813919d5569a72b61b2c8c2e7d7e5e75c6"
+    ]
+   ],
+   "braucht": [],
+   "mindest": "jedes Gerät, auf dem TERRA läuft",
+   "ersatz": "die fertigen Figuren aus dem Menü",
+   "probe": "grund.json",
+   "groesse": 2250808,
+   "unterwegs": 1065357
+  },
+  "gesicht": {
+   "name": "Gesichtserkennung",
+   "zweck": "Findet 478 Punkte in einem Gesicht. Das Bild bleibt dabei auf dem Gerät.",
+   "fassung": "0.4.1633559619",
+   "herkunft": "Google MediaPipe Face Mesh, npm @mediapipe/face_mesh",
+   "lizenz": "Apache-2.0",
+   "dateien": [
+    [
+     "face_mesh.js",
+     64913,
+     "5db8555ac80ca2ad7366fbb3ea53c0d0959609fc9abb7b8be37a74ec1ac4ba9c"
+    ],
+    [
+     "face_mesh.binarypb",
+     939,
+     "139546bf05aebb33e2611b6b945f3a1629c316ca924e33cec1547c85ddef9f53"
+    ],
+    [
+     "face_mesh_solution_packed_assets_loader.js",
+     8928,
+     "e5de8685b299184813f7cec668e499023937ae521b70f60cd0fc4832930446e0"
+    ],
+    [
+     "face_mesh_solution_simd_wasm_bin.js",
+     330166,
+     "ca291877afb9c13308cf6be42f23cd39f1adf0036bb63ecad2ce16073bcf07c7"
+    ],
+    [
+     "face_mesh_solution_packed_assets.data",
+     3986256,
+     "dbe5905c582c0462cdaea17e7e6ecea92edaa8cccc515c5e2e7291f2cbb5fb99"
+    ],
+    [
+     "face_mesh_solution_simd_wasm_bin.wasm",
+     6161697,
+     "fb9e9cfe8b83a914e40eab2efd3b0d92a61f82a7c968589f223ab2a7e331d314"
+    ]
+   ],
+   "braucht": [
+    "figur"
+   ],
+   "mindest": "WebAssembly mit SIMD (iOS ab 16.4), WebGL",
+   "ersatz": "Figur ohne Foto anlegen und Form von Hand einstellen",
+   "probe": "face_mesh.binarypb",
+   "groesse": 10552899,
+   "unterwegs": 5467302
+  }
+ }
+}

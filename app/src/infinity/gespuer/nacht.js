@@ -1,0 +1,14 @@
+// Was die Nachtschicht für das Fühlen tun darf: nachrechnen, ob Hand, Kanten und Abspielen bei jedem Bildtakt stimmen, und Varianten zurechtlegen. Vorlieben fasst sie nicht an.
+import { FELDER } from './stoffe.js';
+import { ladeFeld } from './relief.js';
+import { Abspieler, GRENZE, Mitschrift, Strich } from './strich.js';
+const TAKTE = { 60: () => 1 / 60, 30: () => 1 / 30, 12: () => 1 / 12, ungleich: (i) => [0.016, 0.033, 0.081, 0.016, 0.12, 0.008][i % 6] };
+/** Ein Feld, eine Zähigkeit, ein Bildtakt. @returns {string|null} was nicht stimmt */
+export function ablauf(F, haptik, takt, saat = 1) {
+  const M = new Mitschrift(F.id, haptik); let a = saat * 7919; const r = () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296); let x = 0, z = 0, t = 0; const S = new Strich(F); for (let k = 0; k < 6; k++) { const u = (r() - 0.5) * F.breite * 0.9, v = (r() - 0.5) * F.tiefe * 0.94, n = Math.max(3, Math.round(12 + 60 * r())); for (let i = 1; i <= n; i++) { t += 1 / 60; const p = x + ((u - x) * i) / n, q = z + ((v - z) * i) / n; if (!S.an) { S.beginne(p, q, t); M.nimm(t, p, q, 1); continue; } S.zu(p, q, t, haptik); M.nimm(t, p, q, 1); if (Math.hypot(S.finger.x - S.hand.x, S.finger.z - S.hand.z) > GRENZE + 1e-6) return 'Hand zu weit hinter dem Finger'; } x = u; z = v; } const h = { ...S.hand }; S.ende(t); if (S.hand.x !== h.x || S.hand.z !== h.z) return 'Die Hand läuft nach'; M.nimm(t + 1e-3, x, z, 0);
+  const soll = M.spur(F).E, A = new Abspieler(M, F), L = []; let s = 0, i = 0; while (s < M.dauer + 0.3) { const d = TAKTE[takt](i++); for (const e of A.weiter(d).faellig) L.push(s + e.ab); s += d; } if (L.length !== soll.length) return `${L.length} statt ${soll.length} Kanten`; return L.some((v, k) => Math.abs(v - soll[k].t) > 1e-6) ? 'Eine Kante kam zur falschen Zeit' : null;
+}
+export async function vorbereiten(g, laeuft = () => true) {
+  let faelle = 0; const L = []; for (const [n, f] of Object.entries(FELDER)) { const F = f(); await ladeFeld(F); for (const h of [0, 0.3, 0.6, 1]) for (const t of Object.keys(TAKTE)) { if (!laeuft()) return { zeit: Date.now(), faelle, fehler: L.length, varianten: 0 }; const e = ablauf(F, h, t, faelle + 1); faelle++; if (e) L.push(`${n}, Zähigkeit ${h}, Takt ${t}: ${e}`); await new Promise((r) => setTimeout(r, 4)); } }
+  g.vorbereitet = []; const F = FELDER.steg(); for (let i = 0; i < 4; i++) { const p = g.sp.naechstes(F); g.vorbereitet.push({ a: p.a, b: p.b, warum: p.warum, urteil: null }); } g.tafel.schreibe({ k: 'takt', art: 'technik', text: L.length ? `${L.length} von ${faelle} Abläufen stimmten nicht, zuerst: ${L[0]}` : `${faelle} Abläufe nachgerechnet, jede Kante zur richtigen Zeit`, geraet: g.geraet(), ausgabe: 'keine', umgebung: '*' }); return { zeit: Date.now(), faelle, fehler: L.length, erste: L.slice(0, 3), varianten: g.vorbereitet.length };
+}

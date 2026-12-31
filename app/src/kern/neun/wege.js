@@ -1,0 +1,42 @@
+// Die Lösungswege von GENESIS IX für Reihen mit Gedächtnis. Alle bezahlen aus einem Konto, alle dürfen dieselben Fragen stellen, alle geben eine kleine Maschine ab oder lassen die Aufgabe offen.
+//   B fenster   die letzten Zeichen genügen
+//   C tabelle   bewährter Lerner für Zustände und Übergänge, jede Stelle wird einzeln erfragt
+//   D merkmale  vorgegebene Zähler und Schalter auswählen und kombinieren
+//   E eigen     eigene Übergänge aus Verwechslungen, dazu eigene Rechenregeln für Ereignisse (Kammer)
+import { Konto, Zugang } from './konto.js';
+import { Erinnerer } from './erinnerer.js';
+import { Kammer } from './kammer.js';
+import { Fragenwahl } from './fragen9.js';
+import { alsTabelle, kleinste9 } from './maschine9.js';
+import { merkmalSchritt, merkmalStart, vorrat } from './merkmale.js';
+/** Was das Verkleinern und Abgeben eines Modells höchstens kostet. Dieser Betrag bleibt immer zurückgelegt */
+export const ruecklage = (e) => 3 * e.Z.length * (e.k + 1) * 4 + 60;
+/**
+ * Kontrollfragen stellen, bis genug in Folge richtig waren oder der Vorrat bis auf die Rücklage verbraucht ist. Ein Fehler wird zerlegt, und die Prüfung beginnt von vorn.
+ * zuerst: Fragen, die anderswo einen verborgenen Fehler aufgedeckt haben · halt(e, folge): eigene Entscheidung, wann es genügt
+ */
+export function kontrolliere(e, { art = 'eigen', genug = 25, vorgabe, gestalten = null, rollen = true, stil, wahl = null, melde = null, zuerst = [], halt = null, bisLeer = false } = {}) {
+  const F = wahl || new Fragenwahl(e, art, { ...(vorgabe ? { vorgabe } : {}), gestalten, rollen, ...(stil ? { stil } : {}) }), Q = [...zuerst]; e.F = F; e.fund = []; let folge = 0; const voll = () => { let s = e.schritt(); melde?.(s); while (s.was !== 'vollstaendig') { if (s.was === 'gegenbeispiel' || s.was === 'riss') { folge = 0; if (s.w) e.fund.push(s.w); } s = e.schritt(); melde?.(s); } }; for (;;) { voll(); e.folge = folge; if ((halt && halt(e, folge)) || (bisLeer ? e.konto.rest < ruecklage(e) + 2 * e.zg.preis + 60 : folge >= genug)) return folge; const eigen = !Q.length, w = eigen ? F.naechste() : Q.shift(); if (!eigen && e.zg.kennt(w) && e.lauf(w) === e.zg.M.get(w)) continue; const y = e.zg.f(w, 'kontrolle'), p = e.lauf(w); if (eigen) F.ergebnis(p !== y); if (p === y) { folge++; melde?.({ was: 'kontrolle', gut: true, w }); } else { melde?.({ was: 'kontrolle', gut: false, w, y, p }); e.fund.push(w); e.zerlege(w); folge = 0; } }
+}
+/** Ein Lauf bis zum Ende oder bis das Konto leer ist. Danach gibt es keine unbezahlte Endauswahl: Es gilt, was zuletzt geprüft vorlag */
+export function abschliessen(konto, tun) { const R = { art: 'offen', grund: 'Vorrat aufgebraucht', modell: null, geprueft: 0 }; try { tun(R); } catch (f) { if (!f.leer) throw f; if (f.deckel) R.grund = 'mehr Zustände als erlaubt'; } R.kosten = konto.n; R.teile = { ...konto.teile }; return R; }
+/** mindest: So viele Kontrollfragen in Folge muss ein Modell bestanden haben, sonst bleibt die Aufgabe offen */
+export function tabellenweg(zg, o = {}) { const { mindest = 10, kammer = null, vor = null, je = false } = o; let e; const R = abschliessen(zg.konto, (R) => { e = new Erinnerer(zg, { kammer, vor, je, saat: o.saat || 1 }); const n = kontrolliere(e, o); R.modell = e.klein(); R.geprueft = n; if (n >= mindest) { R.art = 'geloest'; R.grund = `${n} eigene Kontrollfragen in Folge richtig`; } else R.grund = `nur ${n} Kontrollfragen in Folge richtig`; }); R.fragen = zg.fragen; R.zustaende = e?.Z.length || 0; R.fund = e?.fund || []; R.e = e; return R; }
+/** Das kleinste Fenster, das zu allen Beispielen passt; fehlende Lagen werden erfragt */
+export function fensterweg(zg, { bis = 4, genug = 25, art = 'eigen', vorgabe, saat = 1 } = {}) {
+  const R = abschliessen(zg.konto, (R) => { for (let w = 0; w <= bis; w++) { const P = {}; let gut = true; for (const b of zg.B) { zg.konto.zahle(w + 1, 'fenster'); const s = b.w.slice(-w || b.w.length); if (P[s] === undefined) P[s] = b.y; else if (P[s] !== b.y) { gut = false; break; } } if (!gut) continue; const n = zg.k ** w; if (n > 300) break; const M = { art: 'fenster', w, P }, alle = ['']; for (const s of alle) { if (P[s] === undefined) P[s] = zg.f(s.length < w ? s : s, 'einordnen'); if (s.length < w) for (let x = 0; x < zg.k; x++) alle.push(s + x.toString(36)); } const T = alsTabelle(M, zg.k), e = pruefling(zg, T, saat), F = new Fragenwahl(e, art, vorgabe ? { vorgabe } : {}); let folge = 0, falsch = false; for (const b of zg.B) if (e.lauf(b.w) !== b.y) { falsch = true; break; } while (!falsch && folge < genug) { const q = F.naechste(), y = zg.f(q, 'kontrolle'); if (e.lauf(q) !== y) falsch = true; else folge++; } if (falsch) continue; R.modell = kleinste9(T, zg.konto); R.art = 'geloest'; R.fenster = w; R.geprueft = folge; R.grund = `die letzten ${w} Zeichen genügen, ${folge} Kontrollfragen richtig`; return; } R.grund = `kein Fenster bis ${bis} passt`; }); R.fragen = zg.fragen; return R;
+}
+/** Ein fertiges Modell so verpacken, dass Kontrollfragen daran gestellt werden können */
+export function pruefling(zg, T, saat = 1) { const U = new Array(T.D.length).fill(null), Q = [0]; U[0] = ''; for (const s of Q) for (let x = 0; x < zg.k; x++) { const t = T.D[s][x]; if (U[t] === null) { U[t] = U[s] + x.toString(36); Q.push(t); } } const e = Object.create(Erinnerer.prototype); Object.assign(e, { zg, k: zg.k, konto: zg.konto, B: zg.B, je: !!T.je, z: saat, baum: { e: '', k: new Map() }, gegen: 0, Z: T.D.map((d, i) => ({ u: U[i] ?? '', y: T.Y[i], Y: T.je ? T.Y[i] : null, D: d, A: new Uint8Array(zg.k).fill(1), n: new Uint8Array(zg.k) })) }); return e; }
+/** Auswahl und Kombination vorgegebener Merkmale: erst einzelne, dann ein zweites zu den besten. Gegenbeispiele werden sofort wiederverwendet, kurze zuerst */
+export function merkmalsweg(zg, { genug = 25, art = 'eigen', vorgabe, saat = 1, breite = 6, reihe = null } = {}) {
+  const { konto, k } = zg, L = reihe || vorrat(k), W = new Map(), wert = (r, w) => { const q = `${r}|${w}`; konto.zahle(1, 'nachschlagen'); let s = W.get(q); if (s === undefined) { konto.zahle(w.length, 'merkmale'); s = merkmalStart(L[r]); for (const c of w) s = merkmalSchritt(L[r], s, parseInt(c, 36)); W.set(q, s); } return s; };
+  const R = abschliessen(konto, (R) => {
+    const B = zg.B.map((b) => ({ ...b })).sort((a, b) => a.w.length - b.w.length); B.unshift({ w: '', y: zg.f('') }); const paare = []; { const a = B.find((b) => b.y === 0), b = B.find((q) => q.y === 1); if (a && b) paare.push([a, b]); }
+    const passt = (I) => { const T = new Map(); for (const b of B) { const s = I.map((r) => wert(r, b.w)).join(); const v = T.get(s); if (v === undefined) T.set(s, b); else if (v.y !== b.y) { paare.unshift([v, b]); return null; } } return T; };
+    const pruefe = (I) => { for (;;) { const T = passt(I); if (!T) return false; const M = { art: 'merkmale', R: I.map((r) => L[r]), P: Object.fromEntries([...T].map(([s, b]) => [s.split(',').join(''), b.y])) }, voll = alsTabelle(M, k, 400); if (!voll) return false; konto.zahle(voll.D.length * k, 'merkmale'); const e = pruefling(zg, voll, saat); let neu = false; for (let s = 0; s < voll.Y.length; s++) if (voll.Y[s] === undefined) { const w = e.Z[s].u; B.push({ w, y: zg.f(w, 'einordnen') }); neu = true; } if (neu) continue; const F = new Fragenwahl(e, art, vorgabe ? { vorgabe } : {}); let folge = 0, fehl = null; while (folge < genug) { const q = F.naechste(), y = zg.f(q, 'kontrolle'); if (e.lauf(q) !== y) { fehl = { w: q, y }; break; } folge++; } if (fehl) { B.push(fehl); if (!passt(I)) return false; continue; } R.modell = kleinste9(voll, konto); R.merkmale = I.map((r) => L[r]); R.art = 'geloest'; R.geprueft = folge; R.grund = `${I.length} vorgegebene Merkmale, ${folge} Kontrollfragen richtig`; return true; } };
+    const trennt = (I, [a, b]) => I.some((r) => wert(r, a.w) !== wert(r, b.w)), G = []; for (let r = 0; r < L.length; r++) { let n = 0; for (const p of paare.slice(0, 8)) { if (!trennt([r], p)) break; n++; } G.push([n, r]); if (n < Math.min(8, paare.length)) continue; if (pruefe([r])) return; }
+    G.sort((a, b) => b[0] - a[0] || a[1] - b[1]); for (const [, r1] of G.slice(0, breite)) for (let r2 = 0; r2 < L.length; r2++) { if (r2 === r1) continue; let ok = true; for (const p of paare.slice(0, 12)) if (!trennt([r1], p) && !trennt([r2], p)) { ok = false; break; } if (ok && pruefe([r1, r2])) return; } R.grund = 'kein Merkmal und kein Paar passt';
+  }); R.fragen = zg.fragen; return R;
+}
+export { Kammer, Konto, Zugang };

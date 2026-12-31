@@ -1,0 +1,20 @@
+// Anfassen im Labor: Der Finger streicht über das Ding im Schaukasten, und jeder Stoff klingt so wie am Fühltisch (infinity/gespuer). Gedreht wird weiter mit zwei Fingern oder nach dem Loslassen.
+// Der Weg des Fingers wird auf der Oberfläche gemessen, in wirklichen Millimetern des Dings. Was am Fühltisch bestätigt oder abgeschaltet wurde, gilt auch hier.
+import * as T from '../../../../vendor/three.min.js';
+import { Kontaktklang } from '../../../infinity/gespuer/klang.js';
+import { ladeFeld } from '../../../infinity/gespuer/relief.js';
+import { FELDER, stofffeld } from '../../../infinity/gespuer/stoffe.js';
+const WIE = { metall: 'metall', holz: 'rau', stein: 'stein', weich: 'tuch', laub: 'algen', lose: 'stein', glas: 'glas', licht: 'glas', lack: 'lack' };
+export class Anfassen {
+  constructor(app, kasten) { this.app = app; this.K = kasten; this.strahl = new T.Raycaster(); this.v2 = new T.Vector2(); this.id = null; this.F = new Map(); for (const f of [FELDER.steg, FELDER.bank]) ladeFeld(f()); const m = new T.Mesh(new T.SphereGeometry(1, 20, 14), new T.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.55, depthTest: false })); m.renderOrder = 9; m.visible = false; this.punkt = m; kasten.szene.add(m); }
+  _ton() { const s = this.app?.sound; s?.unlock?.(); if (!s?.ctx || !s.enabled) return null; if (!this.ton) { const g = this.app.infinity?.gespuer; this.ton = new Kontaktklang(s.ctx, s.master, { hall: null, ausgabe: g?.ein.ausgabe || 'lautsprecher' }); this.ton.pegel = g?.ein.pegel ?? 1; const r = g?.ein.klang ? g.tafel.gilt('koerper', 'trocken') : null; this.ton.stelle({ raum: 0, koerper: r ? r.stufe : 0, vorklang: 0, laut: 1 }); } return this.ton; }
+  _treffer(e) { const K = this.K, r = K.r.domElement.getBoundingClientRect(); this.v2.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2); this.strahl.setFromCamera(this.v2, K.kam); const h = K.G ? this.strahl.intersectObject(K.G, true).find((x) => x.object.userData.art && x.object.userData.art !== 'geist') : null; return h ? { p: h.point, art: h.object.userData.art } : null; }
+  /** @returns {boolean} true: Der Finger liegt auf dem Ding, dreht also nicht */
+  an(e) { if (this.id !== null) { this.los(); return false; } const h = this._treffer(e); if (!h) return false; this.id = e.pointerId; this.h = h; this.t = e.timeStamp; this.x = this.z = 0; this._ton(); this._zeig(h.p); return true; }
+  zieh(e) {
+    if (e.pointerId !== this.id) return false; if (e.type === 'pointerup' || e.type === 'pointercancel') { this.los(); return true; } const h = this._treffer(e), k = this._ton(); if (!h) { k?.halt(); this.h = null; this._zeig(null); return true; } const dt = Math.max(0.001, Math.min(0.1, (e.timeStamp - this.t) / 1000)); this.t = e.timeStamp; if (this.h) { const dx = (h.p.x - this.h.p.x) * 1000, dy = (h.p.y - this.h.p.y) * 1000, dz = (h.p.z - this.h.p.z) * 1000, w = Math.hypot(dx, dy, dz), stoff = WIE[h.art] || 'rau'; let F = this.F.get(stoff); if (!F) this.F.set(stoff, (F = stofffeld(stoff))); /* waagerecht und senkrecht werden zu den beiden Richtungen des Fotos */ const nx = this.x + Math.hypot(dx, dz) * Math.sign(dx + dz || 1), nz = this.z - dy + (Math.abs(dy) < 0.3 * w ? 0.25 * w : 0); if (w > 0.3 && k) { const E = h.art === this.h.art ? F.kanten(this.x, this.z, nx, nz) : [{ u: 0.5, art: 'fuge', kraft: 0.8, ton: null, rille: -1 }]; k.strich({ dauer: Math.min(dt, 0.03), v: Math.min(420, w / dt), stoff, ereignisse: E, druck: 0.6 }); } else k?.halt(); this.x = nx; this.z = nz; } this.h = h; this._zeig(h.p); clearTimeout(this._z); this._z = setTimeout(() => this.ton?.halt(), 60); return true;
+  }
+  los() { this.id = null; this.h = null; this.ton?.halt(); this._zeig(null); }
+  _zeig(p) { const m = this.punkt; m.visible = !!p; if (p) { m.position.copy(p); m.scale.setScalar(0.012 * this.K.gross); } this.K.mal(); }
+  weg() { clearTimeout(this._z); this.los(); this.ton?.weg(); this.ton = null; this.punkt.removeFromParent(); this.punkt.geometry.dispose(); this.punkt.material.dispose(); }
+}

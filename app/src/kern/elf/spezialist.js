@@ -1,0 +1,40 @@
+// Der experimentierfreudige Spezialist. Er sieht Geräte ohne jeden Zweck, zerlegt sie in Grundwirkungen, lernt daraus, wie Dinge in dieser Welt verbunden werden, und erfindet Verbindungen, die er noch nie gesehen hat.
+// Was er träumt, ist eine Fantasie: Es gilt nur unter dem Naturgesetz, das er annimmt. Erst ein Versuch in der Werkstatt macht daraus eine wiederholbare Beobachtung.
+import { AUSGANG, GESETZE, KOPPLUNG, TEILUNG, allein, alsTeil, ausKanon, byteForm, kanon, verbinde } from './verbund.js';
+const K4 = 4, summe = (L) => L.reduce((a, b) => a + b, 0), norm = (L) => { const s = summe(L); return L.map((x) => x / s); };
+/** Ein Teil mit vertauschten Rollen: Welches Ereignis der Auslöser ist, weiß man vorher nicht */
+const gedreht = (A) => ({ ...A, f: [A.f[1], A.f[0], ...A.f.slice(2)] });
+/** Alle Rezepte aus diesen Teilen, jedes nur einmal: Was sich nur im Aufschreiben unterscheidet, zählt nicht doppelt */
+export function rezepte(T) { const L = []; T.forEach((A, a) => T.forEach((B, b) => KOPPLUNG.forEach((art, ia) => AUSGANG.forEach((aus, io) => TEILUNG.forEach((teil, it) => { if (art === 'neben' && (io === 0 || a > b)) return; if (art === 'kette' && it === 1) return; const za = A.f.length > 1, zb = B.f.length > 1; if (it === 2 && !(za && zb)) return; const da = it > 0 && za ? [0, 1] : [0], db = zb && (art === 'kette' || it > 0) ? [0, 1] : [0]; for (const x of da) for (const y of db) L.push({ a, b, art: ia, aus: io, teil: it, da: x, db: y }); }))))); return L; }
+export class Traumwerk {
+  /** teile: Grundwirkungen als Teile (alsTeil) · G: angenommenes Naturgesetz */
+  constructor(teile, G, R = rezepte(teile)) { this.T = teile; this.G = G; this.R = R; this.n = R.length; this.U = teile.map((A) => (A.f.length > 1 ? gedreht(A) : A)); }
+  roh(i, K) { const r = this.R[i]; return verbinde((r.da ? this.U : this.T)[r.a], (r.db ? this.U : this.T)[r.b], KOPPLUNG[r.art], AUSGANG[r.aus], TEILUNG[r.teil], GESETZE[this.G], K4, K); }
+  /** Ein Rezept im Kopf ausführen und im Spiegel ansehen. @returns { w: Wirkung als Text, M, r } oder null */
+  baue(i, K) { const r = this.R[i], M = this.roh(i, K); if (!M || M.D.length < 2 || M.D.length > 12 || new Set(M.Y).size < 2) return null; return { w: kanon(M, K), M, r }; }
+}
+/** Ein grober Fingerabdruck, der weder von den Namen der Ereignisse noch von der Umkehrung der Anzeige abhängt. Verschiedene Abdrücke heißen: sicher verschiedene Wirkung. Nur bei gleichem Abdruck lohnt der teure Blick in den Spiegel */
+export function abdruck(M, K = null) { const n = M.D.length, k = M.k, T = new Int8Array(n).fill(-1), L = [0]; T[0] = 0; for (const s of L) for (const t of M.D[s]) if (T[t] < 0) { T[t] = T[s] + 1; L.push(t); } const S = []; for (let i = 0; i < n; i++) S[T[i]] = (S[T[i]] || 0) + 1; const E = []; for (let x = 0; x < k; x++) { let fest = 0; const B = new Set(); for (let i = 0; i < n; i++) { const t = M.D[i][x]; if (t === i) fest++; B.add(t); } E.push(fest * 32 + B.size); } const eins = M.Y.reduce((a, y) => a + (y ? 1 : 0), 0); K?.zahle(n * k * 2, 'vergleichen'); return `${n}|${Math.min(eins, n - eins)}|${S.join()}|${E.sort((a, b) => a - b).join()}`; }
+/** Welche der beobachteten Wirkungen sind Grundwirkungen? Die, die sich aus den übrigen kleineren nicht zusammensetzen lassen. Ohne Vorwissen: die kleinsten zuerst */
+export function grundwirkungen(W, K, hoechstens = 6) { const L = [...W].map((w) => ({ w, n: w.indexOf('|') / K4, b: byteForm(w) })).sort((a, b) => a.n - b.n || a.b - b.b); K.zahle(L.length * 4, 'ordnen'); return L.filter((x) => x.n <= 4).slice(0, hoechstens).map((x) => x.w); }
+export class Spezialist {
+  constructor({ konto, zufall = Math.random }) { this.K = konto; this.r = zufall; this.B = new Map(); }
+  /** Beobachtete Wirkungen aufnehmen (Text → wie oft gesehen) */
+  sieh(M) { const w = kanon(M, this.K); this.B.set(w, (this.B.get(w) || 0) + 1); return w; }
+  /**
+   * Aus den Beobachtungen lernen: Welches Naturgesetz erklärt am meisten? Wie oft kommt welche Verbindung, welche Anzeige, welches Paar vor?
+   * Rezepte mit gleicher Wirkung teilen sich den Beleg, denn an der Wirkung allein sind sie nicht zu unterscheiden
+   */
+  lerne({ gesetze = null, grund = null } = {}) {
+    const W = [...this.B.keys()]; this.grund = grund || grundwirkungen(W, this.K); this.T = this.grund.map((w) => alsTeil(ausKanon(w, K4))); this.K.zahle(this.T.length * 20, 'ordnen'); const GR = new Set(this.grund), da = new Set(W), AB = new Set(W.map((w) => abdruck(ausKanon(w, K4), this.K))); this.tafel = []; this.offen = []; let best = null; const R = rezepte(this.T), neben = []; this.K.zahle(R.length, 'ordnen');
+    for (const g of gesetze || GESETZE.keys()) { const t = new Traumwerk(this.T, g, R), F = new Map(), dazu = (w, r, n) => { let e = F.get(w); if (!e) F.set(w, (e = { w, n, rez: [] })); e.rez.push(r); }; /* Reicht der Vorrat nicht mehr für ein ganzes Gesetz, bleibt es ungeprüft; ein halb geprüftes wäre im Nachteil */ if (this.K.rest < 160000) { this.offen.push(g); continue; } const T = this.K.teil(this.K.rest - 150000); try { for (let i = 0; i < R.length; i++) { /* Nebeneinander hängt an keinem Gesetz: einmal rechnen genügt */ const fest = R[i].art === 0; if (fest && neben.fertig) continue; const M = t.roh(i, T); if (!M || M.D.length < 2 || !AB.has(abdruck(M, T))) continue; const w = kanon(M, T); if (!da.has(w)) continue; if (fest) neben.push([w, R[i], M.D.length]); else dazu(w, R[i], M.D.length); } } catch (x) { if (!x.leer) throw x; this.offen.push(g); continue; } neben.fertig = true; for (const [w, r, n] of neben) dazu(w, r, n); let erklaert = 0; for (const w of da) if (!GR.has(w) && F.has(w)) erklaert++; this.tafel[g] = { F, erklaert, g }; if (!best || erklaert > best.erklaert) best = this.tafel[g]; }
+    this.gesetz = best?.g ?? 0; this.sitte = this._sitte(best?.F); return this;
+  }
+  /** Gewohnheiten schätzen: jede Beobachtung verteilt ihr Gewicht auf die Rezepte, die sie erklären; dreimal nachgebessert */
+  _sitte(F) { const nT = this.T.length, S = { art: KOPPLUNG.map(() => 1), aus: AUSGANG.map(() => 1), teil: TEILUNG.map(() => 1), a: Array(nT).fill(1), b: Array(nT).fill(1), paar: Array(nT * nT).fill(0.35) }; if (!F) return this._fertig(S); const B = [...this.B].filter(([w]) => F.has(w)).map(([w, n]) => [F.get(w).rez, n]); let P = this._fertig(S); for (let v = 0; v < 4; v++) { const Q = { art: KOPPLUNG.map(() => 0.6), aus: AUSGANG.map(() => 0.6), teil: TEILUNG.map(() => 0.6), a: Array(nT).fill(0.6), b: Array(nT).fill(0.6), paar: Array(nT * nT).fill(0.12) }; for (const [R, n] of B) { const g = R.map((r) => this.wert(r, P)), s = summe(g); R.forEach((r, i) => { const x = (n * g[i]) / s; Q.art[r.art] += x; Q.aus[r.aus] += x; Q.teil[r.teil] += x; Q.a[r.a] += x; Q.b[r.b] += x; Q.paar[r.a * nT + r.b] += x; }); this.K.zahle(R.length * 6, 'schätzen'); } P = this._fertig(Q); } return P; }
+  _fertig(S) { const nT = this.T.length, a = norm(S.a), b = norm(S.b), p = norm(S.paar); return { art: norm(S.art), aus: norm(S.aus), teil: norm(S.teil), paar: p.map((x, i) => 0.5 * x + 0.5 * a[Math.floor(i / nT)] * b[i % nT]) }; }
+  wert(r, P) { return P.art[r.art] * P.aus[r.aus] * P.teil[r.teil] * P.paar[r.a * this.T.length + r.b]; }
+  /** Alles, was er sich unter diesem Gesetz und dieser Gewohnheit vorstellen kann, das Wahrscheinlichste zuerst. Teuer: Jede Vorstellung kommt vor den Spiegel */
+  ausdenken({ g = this.gesetz, P = this.sitte, hoechstens = Infinity } = {}) { const t = new Traumwerk(this.T, g), F = new Map(), O = t.R.map((r, i) => [this.wert(r, P), i]).sort((a, b) => b[0] - a[0]); this.K.zahle(O.length * 2, 'ordnen'); try { for (const [p, i] of O.slice(0, hoechstens)) { const x = t.baue(i, this.K); if (!x) continue; const e = F.get(x.w); if (e) { e.p += p; e.rez.push(x.r); } else F.set(x.w, { w: x.w, n: x.M.D.length, p, b: byteForm(x.w), g, rez: [x.r] }); } } catch (x) { if (!x.leer) throw x; } const L = [...F.values()], s = summe(L.map((x) => x.p)); for (const x of L) x.p /= s; return L.sort((x, y) => y.p - x.p); }
+}
+export { byteForm, kanon };

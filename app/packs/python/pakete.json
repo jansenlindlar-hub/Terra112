@@ -1,0 +1,236 @@
+{
+ "autograd": {
+  "datei": "autograd-1.9.1-py3-none-any.whl",
+  "version": "1.9.1",
+  "lizenz": "MIT",
+  "bytes": 54387,
+  "sha256": "b788bae3fa010cbffb4cfb7b8ba2a3f0daa6072a8506da6164c779fe9cf3e05a",
+  "braucht": [
+   "numpy"
+  ]
+ },
+ "flexcache": {
+  "datei": "flexcache-0.3-py3-none-any.whl",
+  "version": "0.3",
+  "lizenz": "BSD License",
+  "bytes": 13263,
+  "sha256": "d43c9fea82336af6e0115e308d9d33a185390b8346a017564611f1466dcd2e32",
+  "braucht": [
+   "typing-extensions"
+  ]
+ },
+ "flexparser": {
+  "datei": "flexparser-0.4-py3-none-any.whl",
+  "version": "0.4",
+  "lizenz": "BSD License",
+  "bytes": 27625,
+  "sha256": "3738b456192dcb3e15620f324c447721023c0293f6af9955b481e91d00179846",
+  "braucht": [
+   "typing-extensions"
+  ]
+ },
+ "geographiclib": {
+  "datei": "geographiclib-2.1-py3-none-any.whl",
+  "version": "2.1",
+  "lizenz": "MIT",
+  "bytes": 40740,
+  "sha256": "e2a873b9b9e7fc38721ad73d5f4e6c9ed140d428a339970f505c07056997d40b",
+  "braucht": []
+ },
+ "lark": {
+  "datei": "lark-1.3.1-py3-none-any.whl",
+  "version": "1.3.1",
+  "lizenz": "MIT License",
+  "bytes": 113151,
+  "sha256": "c629b661023a014c37da873b4ff58a817398d12635d3bbb2c5a03be7fe5d1e12",
+  "braucht": []
+ },
+ "mido": {
+  "datei": "mido-1.3.3-py3-none-any.whl",
+  "version": "1.3.3",
+  "lizenz": "MIT License",
+  "bytes": 54614,
+  "sha256": "01033c9b10b049e4436fca2762194ca839b09a4334091dd3c34e7f4ae674fd8a",
+  "braucht": [
+   "packaging"
+  ]
+ },
+ "mpmath": {
+  "datei": "mpmath-1.4.1-py3-none-any.whl",
+  "version": "1.4.1",
+  "lizenz": "BSD-3-Clause",
+  "bytes": 567787,
+  "sha256": "dc4f0ea2304480d4a9a48a94c1020571558ade522b44a6912efac63a586e140f",
+  "braucht": []
+ },
+ "networkx": {
+  "datei": "networkx-3.7-py3-none-any.whl",
+  "version": "3.7",
+  "lizenz": "BSD-3-Clause",
+  "bytes": 2142205,
+  "sha256": "e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0",
+  "braucht": []
+ },
+ "num2words": {
+  "datei": "num2words-0.5.14-py3-none-any.whl",
+  "version": "0.5.14",
+  "lizenz": "GNU Library or Lesser General Public License (LGPL)",
+  "bytes": 163525,
+  "sha256": "1c8e5b00142fc2966fd8d685001e36c4a9911e070d1b120e1beb721fa1edb33d",
+  "braucht": []
+ },
+ "numpy": {
+  "datei": "numpy-2.6.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+  "version": "2.6.0",
+  "lizenz": "BSD-3-Clause AND 0BSD AND MIT AND CC0-1.0",
+  "bytes": 5494273,
+  "sha256": "25d2d483a1f15de63ea4a840f2ba0995bcf6e752a51394d67d3460632022a7fc",
+  "braucht": []
+ },
+ "numpy-financial": {
+  "datei": "numpy_financial-1.0.0-py3-none-any.whl",
+  "version": "1.0.0",
+  "lizenz": "BSD License",
+  "bytes": 14025,
+  "sha256": "bae534b357516f12258862d1f0181d911032d0467f215bfcd1c264b4da579047",
+  "braucht": [
+   "numpy"
+  ]
+ },
+ "opensimplex": {
+  "datei": "opensimplex-0.4.5.1-py3-none-any.whl",
+  "version": "0.4.5.1",
+  "lizenz": "MIT License",
+  "bytes": 267959,
+  "sha256": "876514ffafd647d3149d662701e42f687560f01fbdd18a731ea8a35b476d3109",
+  "braucht": [
+   "numpy"
+  ]
+ },
+ "packaging": {
+  "datei": "packaging-26.4-py3-none-any.whl",
+  "version": "26.4",
+  "lizenz": "Apache-2.0 OR BSD-2-Clause",
+  "bytes": 140049,
+  "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+  "braucht": []
+ },
+ "periodictable": {
+  "datei": "periodictable-2.1.0-py3-none-any.whl",
+  "version": "2.1.0",
+  "lizenz": "Public Domain",
+  "bytes": 830749,
+  "sha256": "e9155d2bf5ac10050abeff2f99096d4f04312c0c8a6bb432e28744367c5064b3",
+  "braucht": [
+   "numpy"
+  ]
+ },
+ "perlin-noise": {
+  "datei": "perlin_noise-1.13-py3-none-any.whl",
+  "version": "1.13",
+  "lizenz": "MIT License",
+  "bytes": 5847,
+  "sha256": "09f274c8da38f5a2a48b1626032a1b7738990df758a3bc7549ff3464869c6ca4",
+  "braucht": []
+ },
+ "pint": {
+  "datei": "pint-0.26.2-py3-none-any.whl",
+  "version": "0.26.2",
+  "lizenz": "BSD-3-Clause",
+  "bytes": 351853,
+  "sha256": "c94124cdb19baa1a84bb65c8bb9a620a9636b9b9cd80f32f30ad7ff795ea2eb8",
+  "braucht": [
+   "flexcache",
+   "flexparser",
+   "platformdirs",
+   "typing-extensions"
+  ]
+ },
+ "platformdirs": {
+  "datei": "platformdirs-4.16.0-py3-none-any.whl",
+  "version": "4.16.0",
+  "lizenz": "MIT",
+  "bytes": 95660,
+  "sha256": "b1e850499b77dd0c1d949a34c72f54efa964c59e66eb94bcc9ea05ceeb33dc18",
+  "braucht": []
+ },
+ "pygltflib": {
+  "datei": "pygltflib-1.16.5-py3-none-any.whl",
+  "version": "1.16.5",
+  "lizenz": "MIT License",
+  "bytes": 27557,
+  "sha256": "41d3349c59dcf1586faeaee29c967be07ac2bf7cecdb8ae2b527da1f25afdaac",
+  "braucht": []
+ },
+ "pyphen": {
+  "datei": "pyphen-0.19.0-py3-none-any.whl",
+  "version": "0.19.0",
+  "lizenz": "GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1",
+  "bytes": 2093883,
+  "sha256": "2e0551b3ac0073fdde50524d9a60f7a7489553790ab5e92d848b924ba800babb",
+  "braucht": []
+ },
+ "simpy": {
+  "datei": "simpy-4.1.2-py3-none-any.whl",
+  "version": "4.1.2",
+  "lizenz": "MIT License",
+  "bytes": 27375,
+  "sha256": "43071f84b6512c9b4fcb33ef057f240ccb1d1f3b263f9b4f9229d072e310b372",
+  "braucht": []
+ },
+ "snowballstemmer": {
+  "datei": "snowballstemmer-3.2.1-py3-none-any.whl",
+  "version": "3.2.1",
+  "lizenz": "BSD-3-Clause",
+  "bytes": 115895,
+  "sha256": "694eb9753e14fb8ad77297fe440605711166191bdffe332027a36c58b5085d78",
+  "braucht": []
+ },
+ "svgpathtools": {
+  "datei": "svgpathtools-1.8.0-py2.py3-none-any.whl",
+  "version": "1.8.0",
+  "lizenz": "MIT License",
+  "bytes": 70703,
+  "sha256": "783f6d32b37e1d6090fb31d56e6925909682b24ed50c361119a732d1a2c646f2",
+  "braucht": [
+   "numpy",
+   "svgwrite"
+  ]
+ },
+ "svgwrite": {
+  "datei": "svgwrite-1.4.3-py3-none-any.whl",
+  "version": "1.4.3",
+  "lizenz": "MIT License",
+  "bytes": 67122,
+  "sha256": "bb6b2b5450f1edbfa597d924f9ac2dd099e625562e492021d7dd614f65f8a22d",
+  "braucht": []
+ },
+ "sympy": {
+  "datei": "sympy-1.14.0-py3-none-any.whl",
+  "version": "1.14.0",
+  "lizenz": "BSD License",
+  "bytes": 6299353,
+  "sha256": "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5",
+  "braucht": [
+   "mpmath"
+  ]
+ },
+ "trimesh": {
+  "datei": "trimesh-5.2.6-py3-none-any.whl",
+  "version": "5.2.6",
+  "lizenz": "MIT License",
+  "bytes": 761788,
+  "sha256": "157a7a72b69928e3664e308635e9ab70cd494fa49d6dbaab8882b6d1e65a7ae4",
+  "braucht": [
+   "numpy"
+  ]
+ },
+ "typing-extensions": {
+  "datei": "typing_extensions-4.16.0-py3-none-any.whl",
+  "version": "4.16.0",
+  "lizenz": "PSF-2.0",
+  "bytes": 45571,
+  "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+  "braucht": []
+ }
+}

@@ -1,0 +1,15 @@
+// Ein gefundenes Teil zum Anfassen: Tasten und eine Lampe, dazu ein Satz, was es tut. Gerechnet wird nur aus dem Text, den GENESIS gespeichert hat.
+import { h } from '../huelle.js';
+import { alsTeil, ausKanon, anzeigeInWorten, inWorten } from '../../../../kern/selbst/regeln.js';
+const RANG = ['', 'ersten', 'zweiten', 'dritten', 'vierten', 'fünften', 'sechsten', 'siebten', 'achten'], gleich = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+/** Was tut dieses Teil? Ein Satz, wo es einen gibt, sonst seine Lagen */
+export function teilWort(w) {
+  const T = alsTeil(ausKanon(w)), n = T.n, ruhe = Array.from({ length: n }, (_, i) => i), nur = T.Y.reduce((a, y) => a + y, 0) === 1 && T.Y[n - 1], rest = gleich(T.rest, ruhe) ? '' : T.rest.every((x) => x === 0) ? ' Alles andere setzt es zurück.' : ' Alles andere bringt es ein Stück zurück oder weiter.', art = (f) => (gleich(f, ruhe) ? 'tut nichts' : f.every((x) => x === 0) ? 'setzt es zurück' : f.every((x) => x === n - 1) ? 'bringt es sofort ans Ziel' : gleich(f, ruhe.map((i) => Math.min(n - 1, i + 1))) ? 'rückt es eine Stufe weiter' : gleich(f, ruhe.map((i) => (i + 1) % n)) ? 'rückt es eine Stufe weiter, am Ende beginnt es von vorn' : gleich(f, ruhe.map((i) => Math.max(0, i - 1))) ? 'nimmt eine Stufe zurück' : `führt von Stufe ${ruhe.map((i) => i + 1).join(', ')} nach ${f.map((x) => x + 1).join(', ')}`);
+  if (T.f.length === 1 && nur && gleich(T.f[0], ruhe.map((i) => Math.min(n - 1, i + 1)))) return `Geht beim ${RANG[n - 1] || `${n - 1}.`} Mal an und bleibt an.${rest}`; if (T.f.length === 1 && nur && gleich(T.f[0], ruhe.map((i) => (i + 1) % n))) return n === 2 ? `Wechselt jedes Mal zwischen aus und an.${rest}` : `Leuchtet jedes ${RANG[n - 1].replace(/n$/, '')} Mal, danach beginnt das Zählen neu.${rest}`; return `${n} Stufen, ${T.Y.reduce((a, y) => a + y, 0) === 1 ? `an auf Stufe ${T.Y.indexOf(1) + 1}` : `an auf den Stufen ${T.Y.map((y, i) => (y ? i + 1 : 0)).filter(Boolean).join(' und ')}`}. ${T.f.map((f, i) => `${T.f.length > 1 ? `Taste ${i + 1}` : 'Die Taste'} ${art(f)}`).join(', ')}.${rest}`;
+}
+/** Zum Ausprobieren: jede Rolle eine Taste, dazu eine für „irgendetwas anderes“ */
+export function geraetchen(w) {
+  const T = alsTeil(ausKanon(w)), lampe = h('i', { class: 'na-lampe' }), stufen = h('span', { class: 'na-stufen' }), sag = h('span', { class: 'na-nur', role: 'status' }); let z = 0; const mal = () => { lampe.classList.toggle('an', !!T.Y[z]); sag.textContent = T.Y[z] ? 'an' : 'aus'; stufen.replaceChildren(...T.Y.map((_, i) => h('i', { class: i === z ? 'hier' : '' }))); }, druck = (f) => () => { z = f[z]; mal(); }; mal();
+  return h('div', { class: 'na-geraet' }, lampe, stufen, h('div', { class: 'na-tasten' }, T.f.map((f, i) => h('button', { type: 'button', text: T.f.length > 1 ? String(i + 1) : 'Taste', onclick: druck(f) })), T.rest.some((x, i) => x !== i) ? h('button', { type: 'button', text: 'anderes', onclick: druck(T.rest) }) : null), sag);
+}
+export { anzeigeInWorten, inWorten };

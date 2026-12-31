@@ -1,0 +1,28 @@
+/* Reisebegleiter: eine Karte aus dunklem Glas unter dem Ortsnamen. Die Höhenleiste rechts bleibt frei. */
+.guide {
+  position: absolute; z-index: 6;
+  left: calc(var(--safe-l) + var(--edge)); right: calc(var(--safe-r) + var(--edge) + 62px);
+  top: calc(var(--safe-t) + 98px); max-width: 440px; max-height: 46vh; overflow: auto;
+  padding: 12px 14px 12px; border-radius: 16px;
+  background: var(--glass-strong); border: 1px solid var(--line);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  color: var(--foam); font: 400 15px/1.5 var(--body); pointer-events: auto;
+}
+.guide header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.guide-who { font: 400 17px/1.2 var(--display); }
+.guide-src { flex: 1; color: var(--haze); font-size: 13px; }
+.guide-x { width: 32px; height: 32px; margin: -6px -6px 0 0; border-radius: 50%; color: var(--haze); font-size: 22px; line-height: 1; }
+.guide-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.guide.is-busy .guide-text { color: var(--haze); }
+.guide-choices, .guide-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.guide-choices button, .guide-row button, .guide-ask button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 13.5px; color: var(--foam); }
+.guide-choices button.is-on { background: var(--foam); color: var(--ink); border-color: var(--foam); }
+.guide-links { display: grid; gap: 4px; margin-top: 8px; font-size: 13px; }
+.guide-links a { color: var(--sky); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guide-ask { display: flex; gap: 6px; margin-top: 10px; }
+.guide-ask input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(241, 245, 243, 0.07); color: var(--foam); font: inherit; font-size: 16px; }
+.guide-ask input::placeholder { color: var(--haze); }
+.guide-note { margin: 8px 0 0; color: var(--haze); font-size: 12.5px; }
+.guide-note:empty, .guide-links:empty, .guide-choices:empty { display: none; }
+.guide button:focus-visible, .guide input:focus-visible, .guide a:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+.actions #btn-guide { grid-column: 1; grid-row: 1; }

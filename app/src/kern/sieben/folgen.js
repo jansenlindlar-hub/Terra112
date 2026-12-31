@@ -1,0 +1,7 @@
+// Rechengewohnheiten: Welcher Schritt folgt üblicherweise auf welchen? Gezählt wird in Rechenwegen, die sich bewährt haben. In der Suche werden gewohnte Folgen billiger, ungewohnte teurer; verboten ist keine.
+const name = (p) => (p.args ? p.op + (p.je ? '@' : '') : 'x');
+/** Zählt Übergänge (innerer Schritt → äußerer Schritt), jeder gemeinsame Teil einmal */
+export function zaehleFolgen(p, w = 1, Z = {}) { const da = new Set(), geh = (q) => { if (!q.args) return; const k = JSON.stringify(q); if (da.has(k)) return; da.add(k); const a = name(q.args[0]); const r = (Z[a] ||= {}); r[name(q)] = (r[name(q)] || 0) + w; q.args.forEach(geh); }; geh(p); return Z; }
+export const addiere = (...L) => { const S = {}; for (const Z of L) if (Z) for (const a in Z) for (const b in Z[a]) (S[a] ||= {})[b] = (S[a][b] || 0) + Z[a][b]; return S; };
+/** Aus Zählungen wird die Preisänderung in Bits: Wahrscheinlichkeit nach diesem Vorgänger gegen die allgemeine */
+export function folgepreis(Z, { kraft = 1, glatt = 6, grenze = 4 } = {}) { const U = {}; let n = 0; const S = {}; for (const a in Z) { S[a] = 0; for (const b in Z[a]) { U[b] = (U[b] || 0) + Z[a][b]; n += Z[a][b]; S[a] += Z[a][b]; } } if (!n) return null; const arten = Object.keys(U).length + 40; return (davor, g) => { const pu = ((U[g] || 0) + 0.3) / (n + 0.3 * arten), z = Z[davor], pf = ((z?.[g] || 0) + glatt * pu) / ((S[davor] || 0) + glatt); return kraft * Math.max(-grenze, Math.min(grenze, -Math.log2(pf / pu))); }; }

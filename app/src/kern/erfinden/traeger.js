@@ -1,0 +1,19 @@
+// Welches Teil ist wofür gut? GENESIS nimmt ein Ding, nimmt Teile weg und prüft, was danach noch geht. Übrig bleibt der Kern: die wenigen Teile, ohne die der Zweck verloren wäre (Implosion).
+// Der Kern merkt sich nur, woher er kommt (Ding, Größe, Nummern der Teile). Alles andere lässt sich jederzeit neu aufschreiben.
+import { nimmAuf } from './aufnahme.js';
+import { ZWECKE, baue, raster, schwer, steht } from './pruefer.js';
+/** Kleinste Teilmenge, die noch taugt (halbieren, dann einzeln). Zählt die Versuche mit */
+export function kern(L, taugt, budget = 90) { let A = L.slice(), n = 2, v = 0; while (A.length >= 2 && v < budget) { const g = Math.ceil(A.length / n); let weiter = false; for (let i = 0; i < A.length && v < budget; i += g) { const B = A.filter((_, j) => j < i || j >= i + g); v++; if (B.length && taugt(B)) { A = B; n = Math.max(n - 1, 2); weiter = true; break; } } if (!weiter) { if (g <= 1) break; n = Math.min(A.length, n * 2); } } return { A, versuche: v }; }
+export const groesse = (L, s) => L.map((t) => ({ ...t, p: t.p.map((v) => v * s), s: t.s * s }));
+/** Erfüllt diese Teilmenge den Zweck, wenn der Boden dort bleibt, wo er beim ganzen Ding war? (Stützen besorgt später der Erfinder) */
+function kann(L, z, w, boden, gross) { const D = baue(L); if (!D) return false; D.boden = boden; D.wurzel = false; D.gross = gross; const G = raster(D); return !!ZWECKE[z].f(D, G, w); }
+const STUFEN = { fassen: [1, 5, 20, 80], steigen: [0.8, 1.5, 2.5], leuchten: [0.5, 1, 1.6, 2.4], ablegen: [1, 2, 3, 4], aufhaengen: [1, 2, 4, 6] };
+/** Wie groß ist das Ding wirklich? Kleines ist im Spiel übergroß gezeichnet, deshalb werden auch kleinere Fassungen befragt */
+export const STUFE = [1, 0.6, 0.35, 0.2];
+/** Alle Träger eines Dings: [{ k, s, z, w, kern: [Nummern], voll: Anzahl }] */
+export function traegerVon(k, { hoechstens = 90, nur = null } = {}) {
+  const A = nimmAuf(k); if (!A || A.fehler || !A.L.length || A.L.length > hoechstens) return []; const alle = A.L.map((t, i) => ({ ...t, nr: i })), aus = [], fertig = new Set();
+  const G0 = baue(alle)?.gross || 0; for (const s of STUFE) { if (s < 0.5 && G0 > 2.6) break; if (s < 1 && G0 > 5) break; const L = groesse(alle, s), D = baue(L); if (!D || D.gross < 0.12 || D.gross > 9) continue; const boden = D.boden, gross = D.gross, G = raster(D); for (const z of Object.keys(ZWECKE)) { if (fertig.has(z) || (nur && !nur.includes(z))) continue; const S = STUFEN[z] || [1]; let w = 0; for (const q of S) { if (!ZWECKE[z].f(D, G, q)) break; w = q; } if (!w) continue; fertig.add(z); /* Räder sollen das ganze Ding tragen, nicht nur sich selbst: Sein Schwerpunkt liegt zwischen ihnen, auch wenn die Last etwas verrutscht (so weit, wie es das ganze Ding aushält) */ const s0 = z === 'rollen' ? schwer(D) : null, b0 = D.hi[0] - D.lo[0], t0 = D.hi[2] - D.lo[2], traegt = (q, f) => q && [[0, 0], [f, 0], [-f, 0], [0, f], [0, -f]].every(([a, b]) => steht(q, [1000 * s0.kg, s0.p[0] + a * b0, s0.p[2] + b * t0])), f0 = s0 ? [0.25, 0.2, 0.15, 0.1, 0.05, 0].find((f) => traegt(D, f)) : 0, taugt = (B) => kann(B, z, w, boden, gross) && (!s0 || traegt(baue(B), f0 ?? 0)); if (!taugt(L)) continue; const { A: K } = kern(L.slice().sort((a, b) => (b.zier || 0) - (a.zier || 0)), taugt); aus.push({ k, s, z, w, kern: K.map((t) => t.nr).sort((a, b) => a - b), voll: L.length }); } } return aus;
+}
+/** Kerne, die dasselbe tun und fast gleich aussehen, werden einer (der mit den wenigsten Teilen) */
+export function schluessel(T, L) { const K = T.kern.map((i) => L[i]), D = baue(groesse(K, T.s)); if (!D) return null; const r = (v) => Math.round(Math.log2(Math.max(0.02, v)) * 2), [b, h, t] = [0, 1, 2].map((i) => D.hi[i] - D.lo[i]), q = [r(b), r(t)].sort((x, y) => x - y); return [T.z, T.w, K.map((x) => x.form).sort().join('+'), q.join(','), r(h), Math.round(D.lo[1] * 4)].join('|'); }

@@ -1,0 +1,7 @@
+/* Quellenangabe der Luftbild-Ebene: steht über der Kartenangabe, solange die Ebene aktiv ist. */
+.credit-imagery {
+  position: absolute; left: calc(var(--safe-l) + 12px); bottom: calc(var(--safe-b) + 22px);
+  max-width: min(64vw, 420px); font-size: 9.5px; line-height: 1.25; color: rgba(241, 245, 243, 0.62);
+  text-shadow: 0 1px 3px rgba(6, 14, 26, 0.9); pointer-events: none;
+}
+.credit-imagery[hidden] { display: none; }

@@ -1,0 +1,12 @@
+[
+ {"name":"OdeNet (Offenes deutsches Wortnetz)","wozu":"deutsche Wörter und ihre Bedeutungsgruppen","fassung":"8ba7412","woher":"github.com/hdaSprachtechnologie/odenet","erlaubnis":"CC BY-SA 4.0","aenderung":"nur Grundformen und Begriffsnummern übernommen, auf 16.000 häufige Wörter gekürzt"},
+ {"name":"UniMorph Deutsch","wozu":"gebeugte Formen, etwa „kehrte“ zu „kehren“","fassung":"d226d21","woher":"github.com/unimorph/deu","erlaubnis":"CC BY-SA 3.0","aenderung":"nur häufige Formen, Hauptwörter getrennt von Tätigkeitswörtern"},
+ {"name":"UD German GSD","wozu":"Wortformen aus echten Sätzen, abgetrennte Vorsilben","fassung":"f223fbc","woher":"github.com/UniversalDependencies/UD_German-GSD","erlaubnis":"CC BY-SA 4.0","aenderung":"ausgezählt, keine Sätze übernommen"},
+ {"name":"Open English WordNet","wozu":"englische Wörter und Begriffe","fassung":"31eff73","woher":"github.com/globalwordnet/english-wordnet","erlaubnis":"CC BY 4.0","aenderung":"auf 12.000 häufige Wörter gekürzt"},
+ {"name":"UniMorph Englisch","wozu":"englische Formen","fassung":"66e0e9e","woher":"github.com/unimorph/eng","erlaubnis":"CC BY-SA 4.0","aenderung":"nur häufige Formen"},
+ {"name":"UD English EWT","wozu":"englische Wortformen aus echten Sätzen","fassung":"491be06","woher":"github.com/UniversalDependencies/UD_English-EWT","erlaubnis":"CC BY-SA 4.0","aenderung":"ausgezählt, keine Sätze übernommen"},
+ {"name":"Chinese Open Wordnet","wozu":"chinesische Wörter und Begriffe","fassung":"406bf83","woher":"github.com/omwn/omw-data","erlaubnis":"eigene freie Lizenz, Text im Quellordner","aenderung":"auf 12.000 häufige Wörter gekürzt"},
+ {"name":"UD Chinese GSDSimp","wozu":"chinesische Wortgrenzen","fassung":"b79a1c2","woher":"github.com/UniversalDependencies/UD_Chinese-GSDSimp","erlaubnis":"CC BY-SA 4.0","aenderung":"ausgezählt, keine Sätze übernommen"},
+ {"name":"Collaborative Interlingual Index","wozu":"verbindet die drei Wortnetze über gemeinsame Nummern","fassung":"a895d7e","woher":"github.com/globalwordnet/cili","erlaubnis":"CC BY 4.0","aenderung":"nur die Zuordnung der Nummern"},
+ {"name":"wordfreq","wozu":"wie häufig ein Wort ist","fassung":"3.1.1","woher":"pypi.org/project/wordfreq","erlaubnis":"Apache 2.0, Daten CC BY-SA 4.0","aenderung":"nur zum Kürzen benutzt"}
+]
