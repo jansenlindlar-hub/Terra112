@@ -7,7 +7,7 @@
 // Die Dateiliste mit Prüfsummen steht in sw-files.js und wird mit `npm run shell` neu erzeugt.
 
 // Die Kennung dahinter trägt make-shell ein. Nur wenn sich diese Datei selbst ändert, bemerkt jeder Browser eine neue Fassung.
-importScripts('sw-files.js?10f8e5e6f5');
+importScripts('sw-files.js?973c280a05');
 
 const HUELLE = 'terra-shell-', SHELL = HUELLE + self.TERRA_BUILD;
 const PACKS = 'terra-packs-v1';

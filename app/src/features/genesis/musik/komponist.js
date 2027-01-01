@@ -61,6 +61,7 @@ export class Komponist {
   stand() { return { v: 1, gen: this.gen, versuche: this.versuche, herzen: this.herzen, gespielt: this.gespielt, w: this.w ? { w: this.w.map((x) => Number(x.toFixed(3))), b: this.w.b } : null }; }
   lies(j) { if (!j || j.v !== 1) return false; this.gen = Number(j.gen) || 0; this.versuche = Number(j.versuche) || 0; for (const [k, v] of Object.entries(j.herzen || {}).slice(0, 5000)) this.herzen[k] = Math.sign(Number(v)) || 0; for (const [k, v] of Object.entries(j.gespielt || {}).slice(0, 5000)) this.gespielt[k] = klemm(Number(v) || 0, 0, 1e6); if (Array.isArray(j.w?.w)) this.w = Object.assign(j.w.w.map((x) => klemm(Number(x) || 0, -3, 3)), { b: Number(j.w.b) || 0 }); return true; }
 }
-const RUHEBANK = new Vorrat(120);
+/** Gerechnet wird Spur für Spur, da genügen wenige Töne zugleich (je 0,8 MB) */
+const RUHEBANK = new Vorrat(28);
 /** Ein Kind (oder ein Neues) entwerfen: das beste aus ein paar Versuchen, danach einmal ganz angehört. Rechnet nur, hält nichts fest */
 export function zuechte({ ge, a = null, b = null, s, n = 3, klang = true, dauer = null, skala = null }) { const r = rng(s >>> 0); let best = null; for (let i = 0; i < n; i++) { let g = !a ? wuerfle(r, { genre: ge, dauer, skala }) : b && r() < 0.8 ? mische(a, b, r) : aendere(a, r); if (a && b && r() < 0.4) g = aendere(g, r, 0.6); g = pruefe(g); if (!g) continue; const u = bewerte(g); if (!best || u.note > best.note) best = u; } if (!best) return null; const f = merkmale(best.g, best.m); let note = best.note; if (klang && (note > SCHWELLE - 0.06 || dauer || skala)) { const k = pruefeKlang(best.g, best.P, RUHEBANK); note = 0.68 * note + 0.32 * k.klang; best.klang = k.klang; } return { g: best.g, note, ort: best.ort, f, teile: best.teile, klang: best.klang }; }

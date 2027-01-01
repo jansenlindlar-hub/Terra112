@@ -12,6 +12,7 @@
 // So entfernt sich die App nie weiter als ein Dutzend ungeprüfter Schritte von dem, was bekannt ist.
 
 import { gib, nimm, schlaefer } from '../core/faeden.js';
+import { KLEIN } from '../core/geraet.js';
 import VORFAHREN from './vorfahren.js';
 import { hash } from './kennung.js';
 
@@ -46,7 +47,7 @@ export class Umbau {
   // ── Der Faden
   _los() {
     if (this.faden || !this.laeuft || this.grund || !this.s.an || this.hold) return;
-    if (!this.nacht) { if (this.s.webtod >= 2 || globalThis.__terra?.guard?.vorsicht) return; /* nach einem Absturz am letzten Tag webt sie nur noch im Nachtmodus: Weben braucht kurz über 100 MB */ if (!this._ruhig() || !nimm('umbau')) { this._spaeter ||= setTimeout(() => { this._spaeter = null; this._plane(); }, 5e3); return; } }
+    if (!this.nacht) { if (KLEIN || this.s.webtod >= 2) return; /* Weben braucht gemessen bis zu 325 MB. Auf Telefonen geht das nur im Nachtmodus, wenn die Welt ruht */ if (!this._ruhig() || !nimm('umbau')) { this._spaeter ||= setTimeout(() => { this._spaeter = null; this._plane(); }, 5e3); return; } }
     let w; try { w = this._worker ? this._worker() : new Worker(new URL('./faden.js', import.meta.url), { type: 'module', name: 'umbau' }); } catch (e) { this.grund = String(e?.message || e).slice(0, 80); return; } this.faden = w; this.seit = this.wall(); if (!this.nacht) this._marke(true);
     w.onmessage = (e) => this._post(e.data); w.onerror = (e) => { e.preventDefault?.(); this._note('fehler', String(e.message || 'Faden').slice(0, 120)); this._stop(); };
     const z = this.s.nachgemessen === this.boot.fassung ? [] : [...new Set(this.s.bank.fest.map((c) => c.ziel))]; this.misst = this.nacht; w.postMessage({ t: 'start', root: this.boot.root, fassung: this.boot.fassung, teil: this.teil, bank: this.s.bank, stadt: 'zurich', rechnen: this.nacht, nachmessen: z });
