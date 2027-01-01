@@ -3,6 +3,7 @@
 
 import { TerraApp } from './app.js';
 import { host } from './platform/host.js';
+import { bus } from './core/events.js';
 import { toast } from './ui/feedback.js';
 import { t } from './ui/i18n.js';
 
@@ -22,20 +23,26 @@ app.start().catch((err) => {
 
 if (!host.embedded && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   const sw = navigator.serviceWorker, known = !!sw.controller;   // known: Diese Seite kommt schon aus einer gespeicherten Fassung
-  const stand = () => caches.keys().then((keys) => { app.build = keys.find((k) => k.startsWith('terra-shell-'))?.slice(12) || ''; }).catch(() => {});
-  stand();
+  // Stand der Aktualisierung fürs Menü: wie viel von einer neuen Fassung schon geladen ist (null: keine unterwegs), ob sie ganz da ist, und sieh() fragt sofort nach
+  const F = (app.fassung = { anteil: null, da: false, sieh: null }), sag = () => bus.emit('fassung', F);
   const anmelden = () => sw.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' }).then((reg) => {
-    // Vom Home-Bildschirm bleibt die App oft tagelang offen: beim Zurückkommen nachsehen, höchstens einmal je Stunde
-    let asked = Date.now();
-    if (known) setTimeout(() => reg.update().catch(() => {}), 5000);   // sonst lässt sich mancher Browser damit eine halbe Minute Zeit
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > 36e5) { asked = Date.now(); reg.update().catch(() => {}); } });
+    // Vom Home-Bildschirm bleibt die App oft tagelang offen: beim Zurückkommen nachsehen, höchstens einmal je Stunde. Ist ein Laden
+    // abgebrochen (Bildschirm aus, andere App), schon nach einer Minute: Der Service Worker macht dort weiter, wo er war
+    let asked = Date.now(); const frage = () => { asked = Date.now(); return reg.update(); };
+    F.sieh = async () => { await frage(); return F.da || !!(reg.installing || reg.waiting); };
+    if (known) setTimeout(() => frage().catch(() => {}), 5000);   // sonst lässt sich mancher Browser damit eine halbe Minute Zeit
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > (F.anteil === null || F.da ? 36e5 : 6e4)) frage().catch(() => {}); });
   }).catch((err) => console.info('[terra] Kein Service Worker', err?.message || err));
   // boot.js lädt diese Datei nach – dann kann „load“ schon vorbei sein
   if (document.readyState === 'complete') anmelden(); else addEventListener('load', anmelden);
-  // Eine neue Fassung ist vollständig geladen. Gesagt wird es nur am Globus, nie mitten in einer Tour.
+  // Der Service Worker einer neuen Fassung meldet, wie weit er ist. An diesem Wort erkennt er auch, dass diese Seite selbst Bescheid sagt (sw.js, wechsle)
+  sw.addEventListener('message', (e) => { if (e.data?.type === 'fassung-laedt' && known && !F.da) { F.anteil = e.data.fertig / e.data.von; sag(); } });
+  // Eine neue Fassung ist vollständig geladen. Im Menü steht es ab jetzt oben, als Hinweis erscheint es einmal, und nie mitten in einer Tour, einem Film oder einem Gespräch.
+  const ruhig = () => !document.hidden && !app.guide?.active && !app.ruht && (app.state === 'orbit' || app.state === 'world') && !['auftakt', 'menue', 'tour', 'film', 'sprich', 'mg'].some((k) => document.body.dataset[k]);
   sw.addEventListener('controllerchange', () => {
-    if (!known) { stand(); return; }
-    const tell = () => { if (app.state === 'orbit' && !document.hidden) toast(t('updateReady'), 12000, { label: t('updateNow'), run: () => location.reload() }); else setTimeout(tell, 5000); };
+    if (!known) return;
+    F.da = true; sag();
+    const tell = () => { if (ruhig()) toast(t('updateReady'), 12000, { label: t('updateNow'), run: () => location.reload() }); else setTimeout(tell, 5000); };
     tell();
   });
 }

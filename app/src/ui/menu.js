@@ -9,6 +9,7 @@ import { stimmRegler } from './stimmregler.js';
 import { ACCENT_COLORS, availableFigures } from '../avatar/index.js';
 import { fileUrl, credits, listAreas } from '../library/library.js';
 import { CONFIG } from '../config.js';
+import { bus } from '../core/events.js';
 import { host } from '../platform/host.js';
 import { KLEIN } from '../core/geraet.js';
 
@@ -66,6 +67,22 @@ export class Menu {
     this.body.textContent = '';
     this.body.scrollTop = 0;
     const own = this.pages?.[tab]; if (own) own(this.body, { h }); else this[`_${tab}`]();
+    this._fassung(tab);
+  }
+
+  /** Ganz oben: welche Fassung läuft (Einstellungen und Über TERRA) und in jedem Reiter, wenn eine neue geladen wird oder bereitliegt (main.js). */
+  _fassung(tab) {
+    this._fassungAus?.(); this._fassungAus = null;
+    const F = this.app.fassung, zeile = h('div', { class: 'fassung', role: 'status' }), hier = tab === 'settings' || tab === 'about';
+    let sagt = '';
+    const male = () => {
+      const laedt = F && !F.da && F.anteil !== null && F.anteil < 1, text = F?.da ? t('updateReady') : laedt ? t('updateLoading', { n: Math.floor(F.anteil * 100) }) : sagt;
+      const knopf = F?.da ? h('button', { class: 'cta', type: 'button', text: t('updateNow'), onclick: () => location.reload() })
+        : hier && F?.sieh && !laedt && !sagt ? h('button', { class: 'ghost', type: 'button', text: t('updateLook'), onclick: async () => { sagt = t('updateAsking'); male(); try { sagt = await F.sieh() ? t('updateLoading', { n: 0 }) : t('updateNone'); } catch { sagt = t('updateOffline'); } male(); } }) : null;
+      zeile.replaceChildren(...[hier ? h('b', { text: `TERRA ${CONFIG.version}` }) : null, text ? h('span', { text }) : null, knopf].filter(Boolean));
+      zeile.hidden = !zeile.firstChild;
+    };
+    male(); this.body.prepend(zeile); this._fassungAus = bus.on('fassung', male);
   }
 
   /** Eigene Seite einer Erweiterung: legt einen Reiter vor den Einstellungen an. @param {(body: HTMLElement, tools: object) => void} draw */
@@ -323,6 +340,6 @@ export class Menu {
         li('Technik: ', link('three.js', 'https://threejs.org/'), ' (MIT), earcut (ISC), acorn (MIT). Schriften: Marcellus, Hanken Grotesk, Caveat (SIL OFL)')),
       this._libraryCredits(link),
       ...(this.app.service.packs?.length ? [h('h3', { text: t('packsHeading') }), ...this.app.service.packs.map((p) => h('p', { text: `${p.name}: ${p.note || p.attribution || ''}` }))] : []),
-      h('p', { class: 'version', text: `TERRA ${CONFIG.version}${this.app.build ? ` (Stand ${this.app.build.slice(0, 6)})` : ''}, Qualität ${this.app.engine.tierId}${this.app.engine.tierId === 'medium' && this.app.engine.tier.ssao ? ' + (Telefon „Hoch“)' : ''}, Nahschatten ${this.app.engine.tier.nearShadows || 'aus'}, Pipeline ${this.app.service.mode}` }));
+      h('p', { class: 'version', text: `TERRA ${CONFIG.version}${(k => (k ? ` (Stand ${k.slice(0, 6)})` : ''))(document.querySelector('script[data-fassung]')?.dataset.fassung)}, Qualität ${this.app.engine.tierId}${this.app.engine.tierId === 'medium' && this.app.engine.tier.ssao ? ' + (Telefon „Hoch“)' : ''}, Nahschatten ${this.app.engine.tier.nearShadows || 'aus'}, Pipeline ${this.app.service.mode}` }));
   }
 }
