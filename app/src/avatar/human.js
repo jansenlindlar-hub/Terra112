@@ -52,7 +52,7 @@ async function loadTemplate(id, lite = false) {
   scene.traverse((o) => { if (o.isSkinnedMesh) { const slot = o.material?.userData?.slot || o.material?.name; if (slot in meshes) { meshes[slot] = o; o.userData.slot = slot; } } });
   if (!meshes.body) throw new Error('Modell ohne Körper');
   const info = gltf.parser.json.extras?.terra || {};
-  const rig = buildRig(scene);
+  const rig = buildRig(scene); rig.spreiz = info.spreiz || 0;
 
   // Sohlen auf den Boden: Stand-Pose einnehmen und den tiefsten Punkt des Körpers suchen
   let groundOffset = 0;

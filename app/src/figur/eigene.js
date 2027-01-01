@@ -11,7 +11,7 @@ import { gepackteTextur, leseGepackt, packung } from '../library/gepackt.js';
 import * as L from './speicher.js';
 import { summeHex } from '../kern/pruefsumme.js';
 /** BAUART steigt, wenn sich die Regeln zum Bauen ändern: Fertige Netze werden dann neu gerechnet, die Beschreibung bleibt */
-export const FASSUNG = 1, BAUART = 7; let bereit = null; const hoert = new Set();
+export const FASSUNG = 1, BAUART = 8; let bereit = null; const hoert = new Set();
 export const horche = (f) => { hoert.add(f); return () => hoert.delete(f); };
 const melde = () => { for (const f of hoert) try { f(); } catch { /* egal */ } };
 const eintrag = (f) => ({ id: f.id, eigen: true, sex: (f.b.form?.gross?.geschlecht ?? 0) >= 0 ? 'm' : 'f', motion: (f.b.form?.gross?.geschlecht ?? 0) >= 0 ? 'motion-m' : 'motion-f', name: f.name, lead: 12, crowd: false, stand: f.geaendert });

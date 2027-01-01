@@ -420,6 +420,7 @@ export class Animator {
       d.chest[0] += this.slope * 0.12 * this.moving; d.upper[0] += this.slope * 0.12 * this.moving;
     }
 
+    if (rig.spreiz) { d.armL[2] += rig.spreiz; d.armR[2] -= rig.spreiz; d.foreL[2] -= rig.spreiz * 0.45; d.foreR[2] += rig.spreiz * 0.45; } /* kräftige Figuren: Arme neben dem Bauch */
     // ── 5. Drehungen anwenden: L' = C · D · C⁻¹ · L
     const q = pose.q, conj = rig.conj, joints = this.joints;
     for (let j = 0; j < NJ; j++) {

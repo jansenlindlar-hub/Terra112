@@ -7,6 +7,7 @@ import { Bild, jpeg } from './malen.js';
 import { augenrauheit, kopfrelief, stoffwerk } from './relief.js';
 import { packeBild } from './astc.js';
 import { alsGlb } from './schreiben.js';
+import { druck as alsDruck } from './druck.js';
 import { stoff as stoffVomFoto } from './stoff.js';
 const bildVon = async (blob, n) => { const im = await createImageBitmap(blob), b = n || im.width, c = new OffscreenCanvas(b, b), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, b, b); im.close?.(); const B = Object.assign(Object.create(Bild.prototype), { b, h: b, d: g.getImageData(0, 0, b, b).data, voll: new Uint8Array(b * b).fill(1) }); c.width = c.height = 0; return B; };
 const png = async (B) => { const c = new OffscreenCanvas(B.b, B.h); c.getContext('2d').putImageData(new ImageData(B.d, B.b, B.h), 0, 0); return new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()); };
@@ -16,7 +17,9 @@ const getrennt = async (B, guete) => { const F = new Bild(B.b, B.h), A = new Bil
 const halb = (B) => { if (B.b <= 1024) return B; const n = B.b >> 1, H = new Bild(n); if (B.art) H.art = new Uint8Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, j = y * 2 * B.b + x * 2; for (let c = 0; c < 4; c++) H.d[i * 4 + c] = (B.d[j * 4 + c] + B.d[(j + 1) * 4 + c] + B.d[(j + B.b) * 4 + c] + B.d[(j + B.b + 1) * 4 + c]) / 4; if (H.art) H.art[i] = B.art[j]; } return H; };
 const gewebe = async (s, b) => (s && (b.kleid?.foto?.oben || b.kleid?.foto?.hose) ? bildVon(new Blob([s], { type: 'image/jpeg' }), 2048) : null);
 const TUN = {
-  async stoff({ form, foto, p, haut: h, n }) { const G = await lade(), r = stoffVomFoto(G, form, foto, p, { haut: h, n }); return { stoff: r.bild ? await jpeg(r.bild, 0.88) : null, foto: r.foto, farben: r.farben, hinweise: r.hinweise, mess: r.mess, schnitt: r.schnitt }; },
+  /** Irgendein Bild als Stoff */
+  async druck({ form, foto, n, nur, alt }) { const G = await lade(), r = alsDruck(G, form, foto, { n, nur, alt: alt ? { foto: alt.foto, bild: await bildVon(new Blob([alt.stoff], { type: 'image/jpeg' }), n) } : null }); return { stoff: await jpeg(r.bild, 0.9), foto: r.foto, farben: r.farben, hinweise: r.hinweise, mess: r.mess, schnitt: r.schnitt }; },
+  async stoff({ form, foto, p, haut: h, n, nur, stueck, pruefe, messen, aermel, bein, alt }) { const G = await lade(), r = stoffVomFoto(G, form, foto, p, { haut: h, n, nur, stueck, pruefe, messen, aermel, bein, alt: alt ? { foto: alt.foto, bild: await bildVon(new Blob([alt.stoff], { type: 'image/jpeg' }), n || 2048) } : null }); return { stoff: r.bild ? await jpeg(r.bild, 0.88) : null, foto: r.foto, farben: r.farben, hinweise: r.hinweise, mess: r.mess, schnitt: r.schnitt, leib: r.leib }; },
   async passe({ bilder, brennweite, fest = null }) { const G = await lade(), t = performance.now(), e = passe(G, bilder, { brennweite, fest }); return { ...e, ms: performance.now() - t }; },
   async haut({ form, fotos, o }) { const G = await lade(), t = performance.now(), H = haut(G, form, fotos, o), blob = await jpeg(H.bild, 0.92); return { gesicht: blob, haut: H.haut, lippen: H.lippen, augen: H.augen, haar: H.haar, ansatz: H.ansatz, anteil: H.anteil, gespiegelt: H.gespiegelt, ms: performance.now() - t }; },
   /** Für TERRA: Netz ohne Bilder, dazu die Bilder einzeln */
