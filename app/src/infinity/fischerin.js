@@ -53,7 +53,7 @@ export class Fischerin {
     this.welt = new Rahmen('WELT'); this.zimmer = new Rahmen('ZIMMER', { eltern: this.welt, e: 0, T: [b.x, b.y, b.z], R: Qachse(0, 1, 0, b.d), bindung: 'fischerturm' }); this.muschel = new Rahmen('MUSCHEL_KERBE', { eltern: this.zimmer, e: -3, lage: () => lage(this.tau), bindung: 'muschel' }); this.muschel.lage = (z) => lage(this.ab === null ? -1 : z - this.ab);
     const M = this.kerbe.baueMuschel(); this.app.engine.scene.add(M); M.matrixAutoUpdate = true; this._marit(); this._tuer(); this.phase = 'stufe'; this.wer = 0; return true;
   }
-  _weg() { if (this.an) { this.kerbe.verlasse(); delete document.body.dataset.klein; } this.phase = 'aus'; if (this.q) { this.S?.schoepf?.region?.leute?._weg(this.q); this.q = null; } this.kerbe.muschel.removeFromParent(); this.b = null; this.tuer = null; this.keil = null; }
+  _weg() { if (this.an) { this.kerbe.verlasse(); delete document.body.dataset.klein; } this.phase = 'aus'; if (this.q) { this.S?.schoepf?.region?.leute?._weg(this.q); this.q = null; } this.kerbe.muschel.removeFromParent(); this.kerbe.ruhe(); this.b = null; this.tuer = null; this.keil = null; }
   /** Punkt des Zimmers in der Welt */
   _w(p) { return this.zimmer.hinauf(p); }
   _marit() { const L = this.S.schoepf.region.leute, q = (this.q = { i: 90001, b: 'fischer', art: 'f', volk: 'steg', s: 26, n: 'Marit', fig: null, d: 9, v: 0, x: 0, z: 0, y: 0, yaw: 0 }); L._zeig(q); this._maritAuf(0); }

@@ -7,6 +7,7 @@
 
 import * as THREE from '../../vendor/three.min.js';
 import { loadArea, loadTexture, getItem } from '../library/library.js';
+import { packung } from '../library/gepackt.js';
 
 /** Einheitskugel als Gradnetz; die Bildkoordinaten hängen an den Ecken (keine Naht, kein atan im Shader). */
 export function latLonSphere(lonSeg = 128, latSeg = 64, radius = 1) {
@@ -70,7 +71,8 @@ export function spaceTexture(id, slots, { srgb = true, anisotropy = 4, wrapS = t
     pending.set(key, loadArea('space').then(async (m) => {
       if (!m) return null;
       const item = getItem('space', id);
-      const slot = slots.find((s) => item?.files?.[s]);
+      // Gepackt (library/gepackt.js) sind die Aufnahmen mit 4.096 Punkten; sie brauchen weniger Grafikspeicher als die ungepackten mit 2.048 und kommen darum auch auf dem Telefon
+      const slot = (packung() && slots.find((s) => item?.files?.[`${s}.a`])) || slots.find((s) => item?.files?.[s]);
       if (!slot) return null;
       const t = await loadTexture('space', id, slot, { srgb, repeat: false, anisotropy, flipY: false });
       if (t) { t.wrapS = wrapS ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; }

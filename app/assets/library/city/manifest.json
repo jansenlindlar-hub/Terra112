@@ -32,6 +32,10 @@
      "bytes": 210178,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "brick-dark/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Gemeinfrei gestellt (README des Spiegels: \"contributed by members of the OpenStreetMap community … and released into the Public Domain\"). Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand a7f03da, Datei textures/MarekSeamlessBrick003.jpg. Nur ein Farbfoto: Normale und Rauheit sind aus der Helligkeit GESCHÄTZT (city-pack.mjs).",
@@ -77,6 +81,10 @@
      "bytes": 129854,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "brick-red/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -122,6 +130,10 @@
      "bytes": 94551,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "concrete/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -167,6 +179,10 @@
      "bytes": 105020,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "concrete-board/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Gemeinfrei gestellt (README des Spiegels: \"contributed by members of the OpenStreetMap community … and released into the Public Domain\"). Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand a7f03da, Datei textures/MarekConcrete0001.jpg. Nur ein Farbfoto: Normale und Rauheit sind aus der Helligkeit GESCHÄTZT (city-pack.mjs).",
@@ -212,6 +228,10 @@
      "bytes": 85549,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "glass-curtain/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -261,6 +281,10 @@
      "bytes": 78199,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "metal-corrugated/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -306,6 +330,10 @@
      "bytes": 178999,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "plaster-rough/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Gemeinfrei gestellt (README des Spiegels: \"contributed by members of the OpenStreetMap community … and released into the Public Domain\"). Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f, Datei textures/Fabi2-putz1.png. Nur ein Farbfoto: Normale und Rauheit sind aus der Helligkeit GESCHÄTZT (city-pack.mjs).",
@@ -351,6 +379,10 @@
      "bytes": 95794,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "plaster-smooth/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -396,6 +428,10 @@
      "bytes": 79705,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "roof-beaver/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Gemeinfrei gestellt (README des Spiegels: \"contributed by members of the OpenStreetMap community … and released into the Public Domain\"). Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand a7f03da, Datei textures/MarekTile0006_grey.jpg. Nur ein Farbfoto: Normale und Rauheit sind aus der Helligkeit GESCHÄTZT (city-pack.mjs).",
@@ -441,6 +477,10 @@
      "bytes": 199504,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "roof-bitumen/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -486,6 +526,10 @@
      "bytes": 243411,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "roof-gravel/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -531,6 +575,10 @@
      "bytes": 40392,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "roof-metal/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -576,6 +624,10 @@
      "bytes": 100345,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "roof-pantile/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -621,6 +673,10 @@
      "bytes": 178726,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "roof-slate/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -666,6 +722,10 @@
      "bytes": 50374,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "roof-solar/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -711,6 +771,10 @@
      "bytes": 147306,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "stone-ashlar/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -756,6 +820,10 @@
      "bytes": 52097,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "tiles-white/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",
@@ -801,6 +869,10 @@
      "bytes": 109662,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "wood-boards/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Gemeinfrei gestellt (README des Spiegels: \"contributed by members of the OpenStreetMap community … and released into the Public Domain\"). Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand a7f03da, Datei textures/DE20B5outsideWoodWall0001.jpg. Nur ein Farbfoto: Normale und Rauheit sind aus der Helligkeit GESCHÄTZT (city-pack.mjs).",
@@ -846,6 +918,10 @@
      "bytes": 131913,
      "width": 512,
      "height": 512
+    },
+    "a": {
+     "path": "wood-siding/color.astc",
+     "bytes": 1526436
     }
    },
    "note": "Bezogen über den Spiegel github.com/tordanik/OSM2World-default-style (CC0-1.0, COPYING.txt), Stand 856826f. Aufbereitet mit tools/assets/scripts/city-pack.mjs: Farbe normiert und mit Verdeckung, Normale + Rauheit in einem Bild.",

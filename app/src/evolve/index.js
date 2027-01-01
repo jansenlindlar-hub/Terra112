@@ -67,6 +67,8 @@ export class Evolution {
   _emit(type, data) { for (const fn of [...(this._handlers.get(type) || [])]) { try { fn(data); } catch (err) { console.error('[genesis] Handler', type, err); } } }
 
   /** Läuft die Bildqualität gerade unter GENESIS? Sonst soll der alte Regler (core/quality.js) übernehmen. */
+  /** Ab welchem Pegel der halbe Takt besser ist als ein weicheres Bild (Stufe, core/quality.js) */
+  setLieber30(x) { this.lieber30 = x; if (this.steer) this.steer.lieber30 = x ?? 0.02; }
   get steers() { return this.started && this.set.enabled && !this.asleep && !!this.steer; }
   get enabled() { return this.set.enabled; }
   /** Nur jedes n-te Bild zeichnen (1: jedes) – so entsteht ein gleichmäßiger Takt, wenn 60 Bilder nicht zu halten sind. */
@@ -76,13 +78,14 @@ export class Evolution {
   get dreaming() { return this.dreamer.dreaming; }
 
   /** @param {object} o { level:'high'|'medium'|'low', device, crashed } – darf nach einem Stufenwechsel erneut gerufen werden */
-  async start({ level = 'medium', device = {}, crashed = false } = {}) {
-    const wall = this.wall(), again = this.started; this.level = LEVELS.includes(level) ? level : 'medium'; this.device = device;
+  async start({ level = 'medium', stufe = null, device = {}, crashed = false } = {}) {
+    const wall = this.wall(), again = this.started; this.level = LEVELS.includes(level) ? level : 'medium'; this.stufe = stufe || this.level; this.device = device;      // stufe: unter diesem Namen merkt sich die Regelung, was sie gelernt hat („Höchste“ hat einen eigenen)
     if (!again) {
       const s = await this.small.load(), big = await this.big.load(); this.hirn = await this.mind.load(); let risk = null; try { risk = await this.store?.get(RISK, null); } catch { /* egal */ }
       const orte = await this.bib.orte(); this.gesehen = (await this.bib.hole('sonst', 'besucht')) || {};
       if (s) this._restore(s, wall);
-      if (crashed) { const live = s?.live && typeof s.live === 'object' ? s.live : {}, good = s?.good && typeof s.good === 'object' ? s.good : {}; this.immune.blame({ risk: risk && typeof risk === 'object' ? risk : null, raised: Object.keys(live).slice(0, 32).map((id) => [id, num(live[id], 0, 1, 0), num(good[id], 0, 1, 0.5)]), organs: this.adopt.recent() }, wall); for (const [name] of ORGANS) { const n = this.adopt.node(name); if (n.gen && this.immune.banned(n.hash, wall)) n.out = 'nach einem Absturz'; } }
+      // Nach einem Absturz steht unter Verdacht, was zuletzt geändert wurde: eine Schraube, die Speicher kostet, und frisch eingesetzte Programme. Schärfe, Bewuchs und Wolken können nichts dafür und bleiben, wie sie sind
+      if (crashed) { this.immune.blame({ risk: risk && typeof risk === 'object' ? risk : null, raised: [], organs: this.adopt.recent() }, wall); for (const [name] of ORGANS) { const n = this.adopt.node(name); if (n.gen && this.immune.banned(n.hash, wall)) n.out = 'nach einem Absturz'; } }
       // Eine Welt aus der Zeit vor Gehirn und Familie (Fassung 10) wird nicht weitergeführt: Es gilt die mitgelieferte. Mit herüber kommen die Herzen des Menschen und, als Herausforderer, was GENESIS auf diesem Gerät über das Suchen gelernt hat.
       // Ebenso eine aus Fassung 11, die weniger Epochen zählt als die mitgelieferte. Was in der alten Welt gewachsen war, geht nicht verloren: Es kommt in die Bibliothek (erinnerung.js).
       if (big?.welt && (!Array.isArray(big.welt.stimmung) || num(big.welt.epoch, 0, 1e7, 0) < this.world.epoch)) { this.erbe = erbe(big); this.frueher = big; }
@@ -92,9 +95,9 @@ export class Evolution {
     }
     this.started = true;
     if (this.knobs && !this.asleep) {
-      if (!this.steer) { this.steer = new Steer({ knobs: this.knobs, regler: this.adopt.current('regler'), lerner: this.adopt.current('lerner'), onRisk: (id, from, to) => { try { this.store?.set(RISK, { id, from, to, t: this.wall() }); } catch { /* egal */ } } }); this.steer.onTick = (a, b, c, d) => this._tick(a, b, c, d); } else this.steer.recheck();
+      if (!this.steer) { this.steer = new Steer({ lieber30: this.lieber30, knobs: this.knobs, regler: this.adopt.current('regler'), lerner: this.adopt.current('lerner'), onRisk: (id, from, to) => { try { this.store?.set(RISK, { id, from, to, t: this.wall() }); } catch { /* egal */ } } }); this.steer.onTick = (a, b, c, d) => this._tick(a, b, c, d); } else this.steer.recheck();
       this.steer.caps = this.immune.limits(wall);
-      if (this.set.enabled) { const m = this.saved?.[this.level]; if (m) { this.steer.load_(m.s, (wall - num(m.t, 0, wall, 0)) / 1000); this.steer.jump(this.steer.start ?? this.steer.level); } else if (!again) this.steer.jump(this.steer.level); }
+      if (this.set.enabled) { const m = this.saved?.[this.stufe]; if (m) { this.steer.load_(m.s, (wall - num(m.t, 0, wall, 0)) / 1000); this.steer.jump(this.steer.start ?? this.steer.level); } else if (!again) this.steer.jump(this.steer.level); }
     }
     if (!again && !this.asleep) this._run();
     if (!again) { this.umbau.hold = !this.set.enabled || !this.set.writing; if (this.umbau.boot) { this.umbau.zeig(); setTimeout(() => this.umbau.start().catch((e) => this.events.push({ t: this.wall(), text: `Umbau: ${String(e?.message || e).slice(0, 160)}` })), 15e3); } }
@@ -230,10 +233,10 @@ export class Evolution {
   dreamState() { return { on: this.dreaming, warm: this.dreamer.warm, awake: !!this.dreamer.lock, charging: this.dreamer.charging, gen: this.gen, world: { epoch: this.world.epoch, name: this.world.name } }; }
 
   /** Der Grafikspeicher ging verloren. Lag die Seite gerade im Hintergrund, sagt das nichts über die Last. */
-  trouble(kind = 'gfx') { if (!this.steer || this.steer.hidden || this.steer.settle > 700) return; const good = this.good || {}; this.immune.blame({ raised: this.steer.k.map((k) => [k.id, k.u, good[k.id] ?? k.def]), organs: this.adopt.recent() }, this.wall()); this.events.push({ t: this.wall(), text: String(kind).slice(0, 20) }); this._save(true); }
+  trouble(kind = 'gfx') { if (!this.steer || this.steer.hidden || this.steer.settle > 700) return; this.immune.blame({ raised: [], organs: this.adopt.recent() }, this.wall()); this.events.push({ t: this.wall(), text: String(kind).slice(0, 20) }); this._save(true); }
 
   // ── Gedächtnis
-  _state() { const s = this.steer, w = this.wall(), saved = { ...(this.saved || {}) }; if (s) saved[this.level] = { t: w, s: s.toJSON() }; return { t: w, set: this.set, saved, live: s ? Object.fromEntries(s.k.map((k) => [k.id, Number(k.u.toFixed(3))])) : null, good: this.good || null, immune: this.immune, adopt: this.adopt, taste: this.taste, sessions: this.sessions.slice(-40) }; }
+  _state() { const s = this.steer, w = this.wall(), saved = { ...(this.saved || {}) }; if (s) saved[this.stufe || this.level] = { t: w, s: s.toJSON() }; return { t: w, set: this.set, saved, live: s ? Object.fromEntries(s.k.map((k) => [k.id, Number(k.u.toFixed(3))])) : null, good: this.good || null, immune: this.immune, adopt: this.adopt, taste: this.taste, sessions: this.sessions.slice(-40) }; }
   _restore(s, wall) {
     if (s.set && typeof s.set === 'object') { this.set.enabled = s.set.enabled !== false; this.set.writing = s.set.writing !== false; const n = num(s.set.share, 0, 0.5, TEIL); this.set.share = n === TEIL_ZU_HOCH ? TEIL : n; }
     this.immune = new Immune(s.immune, wall); this.adopt.immune = this.immune; if (s.adopt) this.adopt.load(s.adopt); this.taste.load(s.taste);

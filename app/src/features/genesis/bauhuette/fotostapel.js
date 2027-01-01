@@ -2,16 +2,19 @@
 //
 // Jede Ecke eines Scans kennt nur die Nummer ihres Fotos. Eine winzige Tafel (256 Punkte je Reihe) sagt dem Zeichenprogramm, auf welchem Platz es liegt, wie weit es
 // schon eingeblendet ist und wie rau und metallisch sein Gegenstand ist. Was weit weg ist, behält die mittleren Farben seiner Ecken und braucht keinen Platz.
+//
+// Liest das Gerät die Packung der Grafikkarte (flaechenstapel.js, packung), liegen die Fotos gepackt da: 48 Plätze in 7,5 statt 32 in 43 MB (tools/scans/packen.py).
 
 import * as THREE from '../../../../vendor/three.min.js';
 import { makeArray } from '../../../render/materials/city-library.js';
 import { ECHT, ECHT_NAME, echtUrl } from '../schoepfung/echt.js';
+import { packung, packStapel, leseGepackt, legeGepackt } from './flaechenstapel.js';
 
-const PLAETZE = { high: [512, 32], medium: [512, 20], low: [256, 12] }, REIHEN = 4;
+const PLAETZE = { high: [512, 32], medium: [512, 20], low: [256, 12] }, GEPACKT = [512, 48], REIHEN = 4;
 let da = null;
 class Fotostapel {
   constructor(renderer, stufe) {
-    const [S, n] = PLAETZE[stufe] || PLAETZE.medium; this.r = renderer; this.S = S; this.n = n; this.bild = makeArray(renderer, S, n, false, Math.min(4, renderer.capabilities.getMaxAnisotropy()), THREE.ClampToEdgeWrapping); this.zeug = new Uint8Array(256 * REIHEN * 4); this.tafel = new THREE.DataTexture(this.zeug, 256, REIHEN, THREE.RGBAFormat, THREE.UnsignedByteType); this.tafel.minFilter = this.tafel.magFilter = THREE.NearestFilter; this.tafel.generateMipmaps = false;
+    this.gepackt = packung(renderer); const [S, n] = this.gepackt ? GEPACKT : PLAETZE[stufe] || PLAETZE.medium, an = Math.min(stufe === 'low' ? 4 : 8, renderer.capabilities.getMaxAnisotropy()); this.r = renderer; this.S = S; this.n = n; this.bild = this.gepackt ? packStapel(renderer, S, n, 6, an, THREE.ClampToEdgeWrapping) : makeArray(renderer, S, n, false, Math.min(4, an), THREE.ClampToEdgeWrapping); this.zeug = new Uint8Array(256 * REIHEN * 4); this.tafel = new THREE.DataTexture(this.zeug, 256, REIHEN, THREE.RGBAFormat, THREE.UnsignedByteType); this.tafel.minFilter = this.tafel.magFilter = THREE.NearestFilter; this.tafel.generateMipmaps = false;
     this.platz = new Array(n).fill(-1); this.wo = new Map(); this.nah = new Map(); this.H = []; this.laedt = new Set(); this.uhr = 0; this.t = 0; this.stufen = Math.log2(S) + 1; ECHT_NAME.forEach((k, i) => { if (i < 256 * REIHEN) { this.zeug[i * 4 + 2] = Math.round((ECHT[k].rau ?? 0.6) * 255); this.zeug[i * 4 + 3] = Math.round((ECHT[k].metall ?? 0) * 255); } }); this.tafel.needsUpdate = true; this.u = { tFoto: { value: this.bild }, tFotoP: { value: this.tafel } };
   }
   /** Dieses Netz trägt diese Fotos (Nummern). Ist es nah genug, bekommen sie einen Platz; ist es aus der Welt genommen, vergisst der Stapel es */
@@ -24,11 +27,13 @@ class Fotostapel {
   }
   async lade(i, p) {
     this.laedt.add(i); try {
+      if (this.gepackt) { const r = await fetch(echtUrl(ECHT_NAME[i], 'astc')); if (!r.ok) throw new Error(`HTTP ${r.status}`); const q = leseGepackt(await r.arrayBuffer())[0]; if (this.weg) return; legeGepackt(this.r, this.bild, p, q); this._da(i, p); return; }
       const b = await fetch(echtUrl(ECHT_NAME[i], 'webp')).then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); }), m = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); if (this.weg) return; const c = (this.c ||= document.createElement('canvas')), gl = this.r.getContext(), st = this.r.state, g = (c.width = c.height = this.S, c.getContext('2d', { willReadFrequently: true })); g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, this.S, this.S); m.close?.();
       const tex = this.r.properties.get(this.bild).__webglTexture; for (let k = 0, s = this.S; k < this.stufen; k++, s >>= 1) { const d = g.getImageData(0, 0, s, s).data; st.bindTexture(gl.TEXTURE_2D_ARRAY, tex); for (const [a, w] of [[gl.UNPACK_FLIP_Y_WEBGL, false], [gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false], [gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE], [gl.UNPACK_ALIGNMENT, 4]]) st.pixelStorei ? st.pixelStorei(a, w) : gl.pixelStorei(a, w); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, k, 0, 0, p, s, s, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); st.unbindTexture(); if (s > 1) { g.globalCompositeOperation = 'copy'; g.drawImage(c, 0, 0, s, s, 0, 0, s >> 1, s >> 1); g.globalCompositeOperation = 'source-over'; } }
-      this.wo.set(i, p); this.zeug[i * 4] = p; this.zeug[i * 4 + 1] = 1; this.tafel.needsUpdate = true;
+      this._da(i, p);
     } catch { if (this.platz[p] === i) this.platz[p] = -1; this.nah.delete(i); } finally { this.laedt.delete(i); }
   }
+  _da(i, p) { this.wo.set(i, p); this.zeug[i * 4] = p; this.zeug[i * 4 + 1] = 1; this.tafel.needsUpdate = true; }
   dispose() { this.weg = true; this.bild.dispose(); this.tafel.dispose(); }
 }
 /** Der eine Stapel, den alle teilen: oben, unten, Dinge und Wesen */

@@ -14,6 +14,10 @@
      "bytes": 363094,
      "width": 2048,
      "height": 1024
+    },
+    "color.a": {
+     "path": "callisto/color.astc",
+     "bytes": 1797528
     }
    },
    "note": "Callisto Voyager-Galileo SSI Global Mosaic 1 km, als callisto-2k.jpg; für TERRA um 180° Länge versetzt (0° in die Bildmitte; geprüft an Valhalla) und Flächen ohne Daten mit dem Ton der Umgebung gefüllt (tools/assets/scripts/space-build.mjs). Bezogen aus github.com/anipatke/Astraeus (packages/astraeus-data), dort mit dieser Herkunft verzeichnet.",
@@ -42,6 +46,10 @@
      "bytes": 303416,
      "width": 2048,
      "height": 1024
+    },
+    "day4k.a": {
+     "path": "earth/day-4k.astc",
+     "bytes": 4988120
     }
    },
    "note": "Wolkenfreies Mosaik aus MODIS-Aufnahmen (Terra), mit Relief und Meeresboden schattiert. Bezogen als earth-bmng-july-4k.jpg aus github.com/anipatke/Astraeus (dort mit dieser Herkunft verzeichnet).",
@@ -70,6 +78,10 @@
      "bytes": 954698,
      "width": 2048,
      "height": 1024
+    },
+    "aux4k.a": {
+     "path": "earth-layers/aux2-4k.astc",
+     "bytes": 4988120
     }
    },
    "note": "Rot: Stadtlichter (Wurzel der Helligkeit) aus earth_night_4096.jpg; Grün: Wolken aus earth_bump_roughness_clouds_4096.jpg (beide three.js-Beispiele, dort aus Solar System Scope, CC BY 4.0); Blau: Schneedecke des Nordwinters als Unterschied des Januar- zum Juli-Mosaik von Blue Marble (earth-blue-marble.jpg aus three-globe, earth-bmng-july-4k.jpg aus Astraeus). Erzeugt von tools/assets/scripts/space-build.mjs.",
@@ -98,6 +110,10 @@
      "bytes": 410163,
      "width": 2048,
      "height": 1024
+    },
+    "aux4k.a": {
+     "path": "earth-relief/aux1-4k.astc",
+     "bytes": 4988120
     }
    },
    "note": "Rot/Grün: Flächennormale (Ost/Nord), gerechnet aus dem NASA-Höhenbild earth-topology.png (github.com/vasturiano/three-globe, MIT), 16-fach überhöht. Blau: Wasser, aus dem Rauheitskanal von earth_bump_roughness_clouds_4096.jpg (three.js-Beispiele; laut webgpu_tsl_earth.html aus den Texturen von Solar System Scope, CC BY 4.0). Erzeugt von tools/assets/scripts/space-build.mjs.",
@@ -120,6 +136,10 @@
      "bytes": 438355,
      "width": 2048,
      "height": 1024
+    },
+    "color.a": {
+     "path": "europa/color.astc",
+     "bytes": 1797528
     }
    },
    "note": "Europa Voyager-Galileo SSI Global Mosaic 500 m, als europa-2k.jpg; für TERRA um 180° Länge versetzt (0° in die Bildmitte; geprüft am Krater Pwyll) und die Fläche ohne Daten am Südpol mit dem Ton der Umgebung gefüllt (tools/assets/scripts/space-build.mjs). Bezogen aus github.com/anipatke/Astraeus (packages/astraeus-data), dort mit dieser Herkunft verzeichnet.",
@@ -142,6 +162,10 @@
      "bytes": 417754,
      "width": 2048,
      "height": 1024
+    },
+    "color.a": {
+     "path": "ganymede/color.astc",
+     "bytes": 1797528
     }
    },
    "note": "Globales Voyager-Galileo-Mosaik des USGS, als ganymede-2k.jpg (2048 × 1024), unverändert; 0° Länge in der Bildmitte (geprüft am Krater Tros). Bezogen aus github.com/anipatke/Astraeus (packages/astraeus-data), dort mit dieser Herkunft verzeichnet. Der Spiegel stützt die Lizenz auf den Eintrag „USGS / NASA, Public Domain“ seiner Vorlage, ohne die USGS-Seite selbst geöffnet zu haben.",
@@ -164,6 +188,10 @@
      "bytes": 364824,
      "width": 2048,
      "height": 1024
+    },
+    "color.a": {
+     "path": "io/color.astc",
+     "bytes": 1797528
     }
    },
    "note": "Io Galileo SSI Global Color Merge Mosaic 1 km, als io-2k.jpg (2048 × 1024), unverändert; 0° Länge (Jupiter zugewandt) in der Bildmitte (geprüft an Pele und Loki). Bezogen aus github.com/anipatke/Astraeus (packages/astraeus-data), dort mit dieser Herkunft verzeichnet.",
@@ -186,6 +214,10 @@
      "bytes": 498976,
      "width": 2048,
      "height": 1024
+    },
+    "color.a": {
+     "path": "jupiter/color.astc",
+     "bytes": 1797528
     }
    },
    "note": "2k_jupiter.jpg, unverändert (bytegleich mit jupiter-2k.jpg im npm-Paket astraeus). Nach NASA-Aufnahmen; die Wolkenbänder sind die von damals, nicht von heute.",
@@ -226,6 +258,14 @@
      "bytes": 394879,
      "width": 2048,
      "height": 1024
+    },
+    "color4k.a": {
+     "path": "mars/color-4k.astc",
+     "bytes": 4988120
+    },
+    "normal4k.a": {
+     "path": "mars/normal-4k.astc",
+     "bytes": 4988120
     }
    },
    "note": "Einzelheiten: Viking-Farbmosaik MDIM 2.1 (Ebene Mars_Viking_MDIM21_ClrMosaic_global_232m, Kacheln der Stufe 3 = 4096 × 2048). Farbstimmung: die bisherige Karte 2k_mars.jpg von Solar System Scope (CC BY 4.0) – das Viking-Mosaik liefert nur das feine Hell-Dunkel. Relief: Normalen aus MOLA-Höhen (Ebene Mars_MGS_MOLA_DEM_mosaic_global_463m_8, 8 Bit), 5-fach überhöht, in ebenem Gelände geglättet. Erzeugt von tools/assets/scripts/space-trek.py. Lizenz: die Farbgebung stammt aus einer CC-BY-4.0-Karte (Solar System Scope), die Bild- und Höhendaten sind gemeinfrei (NASA/USGS).",
@@ -266,6 +306,14 @@
      "bytes": 750624,
      "width": 2048,
      "height": 1024
+    },
+    "color4k.a": {
+     "path": "mercury/color-4k.astc",
+     "bytes": 4988120
+    },
+    "normal4k.a": {
+     "path": "mercury/normal-4k.astc",
+     "bytes": 4988120
     }
    },
    "note": "Helligkeit: MDIS-Grundkarte bei hohem Sonnenstand (Ebene Mercury_MESSENGER_MDIS_Basemap_LOI_Mosaic_Global_166m, Stufe 3 = 4096 × 2048), leicht warm getönt; Lücken an den Polen aufgefüllt. Relief: Normalen aus dem USGS-Höhenmodell (Mercury_Messenger_USGS_DEM_Global_665m_v2, 8 Bit), 5-fach überhöht. Erzeugt von tools/assets/scripts/space-trek.py.",
@@ -294,6 +342,10 @@
      "bytes": 285978,
      "width": 2048,
      "height": 1024
+    },
+    "color4k.a": {
+     "path": "milkyway/color-4k.astc",
+     "bytes": 4988120
     }
    },
    "note": "Foto-Mosaik des gesamten Himmels (GigaGalaxy Zoom, 2009), aufgenommen über Monate – Venus und Jupiter stehen deshalb dort, wo sie damals standen. Bezogen als eso_milkyway.jpg (4096 × 2048) aus github.com/typpo/spacekit. Lage geprüft mit tools/assets/scripts/space-skycheck.mjs: galaktische Plattkarte, Mitte Länge 0°, Länge wächst nach links – aber um 3,75° verdreht; meta.frame ist die an 80 Sternen angepasste Drehung (Restfehler im Median 0,14°).",
@@ -352,6 +404,14 @@
      "bytes": 873274,
      "width": 2048,
      "height": 1024
+    },
+    "color4k.a": {
+     "path": "moon/color-4k.astc",
+     "bytes": 4988120
+    },
+    "normal4k.a": {
+     "path": "moon/normal-4k.astc",
+     "bytes": 4988120
     }
    },
    "note": "Farbe: lroc_color_poles_8k.tif (Weitwinkelkamera LROC, 2019), verkleinert. Normalen: aus ldem_16_uint.tif (Laser-Höhenmesser LOLA, 16 Punkte je Grad), 1,5-fach überhöht, erzeugt von tools/assets/scripts/space-build.mjs. Beide Originale bezogen aus github.com/yigitserce/gcs_code (unveränderte Kopien der NASA-Dateien; Maße geprüft).",
@@ -374,6 +434,10 @@
      "bytes": 241580,
      "width": 2048,
      "height": 1024
+    },
+    "color.a": {
+     "path": "neptune/color.astc",
+     "bytes": 1797528
     }
    },
    "note": "2k_neptune.jpg, unverändert (bytegleich mit neptune-2k.jpg im npm-Paket astraeus).",
@@ -402,6 +466,10 @@
      "bytes": 12119,
      "width": 2048,
      "height": 125
+    },
+    "color.a": {
+     "path": "saturn/color.astc",
+     "bytes": 1797528
     }
    },
    "note": "2k_saturn.jpg und 2k_saturn_ring_alpha.png (Ringprofil von innen nach außen mit Durchsicht), unverändert. Farben laut Hersteller nach Cassini.",
@@ -424,6 +492,10 @@
      "bytes": 822427,
      "width": 2048,
      "height": 1024
+    },
+    "color.a": {
+     "path": "sun/color.astc",
+     "bytes": 1797528
     }
    },
    "note": "2k_sun.jpg, unverändert (bytegleich mit sun-2k.jpg im npm-Paket astraeus). Kein Foto der ganzen Sonne: eine Karte nach Sonnenaufnahmen; Bewegung und Korona erzeugt TERRA.",
@@ -446,6 +518,10 @@
      "bytes": 99216,
      "width": 2048,
      "height": 1024
+    },
+    "color.a": {
+     "path": "titan/color.astc",
+     "bytes": 1797528
     }
    },
    "note": "Titan Global Map – June 2015 (PIA19658), Helligkeitskarte der Cassini-Kamera bei 938 nm, als titan-4k.jpg; für TERRA auf 2048 verkleinert, um 180° Länge versetzt, orange getönt und im Kontrast stark gedämpft (tools/assets/scripts/space-build.mjs): Im sichtbaren Licht verbirgt der Dunst die Oberfläche fast ganz. Bezogen aus github.com/anipatke/Astraeus (packages/astraeus-data), dort mit dieser Herkunft verzeichnet.",
@@ -468,6 +544,10 @@
      "bytes": 77751,
      "width": 2048,
      "height": 1024
+    },
+    "color.a": {
+     "path": "uranus/color.astc",
+     "bytes": 1797528
     }
    },
    "note": "2k_uranus.jpg, unverändert (bytegleich mit uranus-2k.jpg im npm-Paket astraeus).",
@@ -490,6 +570,10 @@
      "bytes": 229696,
      "width": 2048,
      "height": 1024
+    },
+    "color.a": {
+     "path": "venus/color.astc",
+     "bytes": 1797528
     }
    },
    "note": "2k_venus_atmosphere.jpg, unverändert. Die Oberfläche der Venus ist im sichtbaren Licht nie zu sehen; gezeigt wird die Wolkendecke als Rekonstruktion.",

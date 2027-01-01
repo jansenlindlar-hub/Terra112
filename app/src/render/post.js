@@ -16,6 +16,9 @@
 // als volle Auflösung mit Kantenglättung; wer stehen bleibt oder langsam schwebt, sieht das Bild binnen einer halben
 // Sekunde schärfer werden, als es in einem Durchgang möglich wäre. Weil die Zahl der Punkte sich ohne Umbau der Puffer
 // ändern lässt (nur der Ausschnitt wird kleiner), kann die Leistungsregelung sie in jedem Bild nachstellen.
+//
+// Drei Größen also (Fassung 0.24): gezeichnet wird iw × ih, das Gedächtnis hält w × h, und das fertige Bild hat W × H, auf Telefonen jeden Punkt des
+// Bildschirms. Der letzte Schritt legt das Gedächtnis mit einem scharfen Filter auf den Bildschirm; Korn und Filmkurve rechnen dort schon in voller Feinheit.
 
 import * as THREE from '../../vendor/three.min.js';
 import { atmo, ATMO_GLSL } from './atmosphere.js';
@@ -233,7 +236,7 @@ uniform vec2 uOut;       // Punkte des fertigen Bildes
 uniform vec2 uJit;       // Versatz des Rasters in Punkten
 uniform mat4 uProjInv, uCamW, uPrevVP;
 uniform vec3 uCamPos; uniform float uGroundY, uMaxN, uReset, uAO, uSSR;
-uniform vec4 uMover; uniform vec3 uMoverD;
+uniform vec4 uMover; uniform vec3 uMoverD; uniform float uKenn;
 float Y[9];             // Helligkeit der neun Nachbarn
 vec3 enc(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
 vec3 dec(vec3 c) { return c / max(1.0 - max(c.r, max(c.g, c.b)), 2e-3); }
@@ -261,7 +264,7 @@ vec3 kante(vec3 c, vec2 px, float k) {
 void main() {
   vec2 px = vUv * uIn;
   ivec2 i0 = ivec2(floor(px - uJit)), hiI = ivec2(uIn) - 1;
-  vec3 sum = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(1e3), hi = vec3(0.0); float ws = 0.0, wm = 0.0, dmin = 1.0, mirS = 0.0;
+  vec3 sum = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(1e3), hi = vec3(0.0); float ws = 0.0, wm = 0.0, dmin = 1.0, mirS = 0.0, kenn = 1.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     ivec2 q = clamp(i0 + ivec2(x, y), ivec2(0), hiI);
     vec4 s = texelFetch(tScene, q, 0);
@@ -271,20 +274,34 @@ void main() {
     if (!(dot(c, vec3(1.0)) < 9.0)) c = vec3(0.0);
     sum += c * w; ws += w; wm = max(wm, w); mirS += clamp(1.0 - s.a, 0.0, 1.0) * w;
     m1 += c; m2 += c * c; lo = min(lo, c); hi = max(hi, c); Y[(y + 1) * 3 + x + 1] = dot(c, vec3(0.299, 0.587, 0.114));
-    dmin = min(dmin, texelFetch(tDepth, q, 0).x);
+    float dq = texelFetch(tDepth, q, 0).x; if (dq < dmin) { dmin = dq; kenn = s.a; }
   }
+  // Die eigene Figur steht mit Deckkraft 2 im Bild (avatar/avatars.js). Sie fliegt mit der Kamera mit, der Boden daneben nicht
+  bool fig = false;
   // Wo war dieser Punkt im letzten Bild?
   vec4 h = uProjInv * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
   vec3 rayV = h.xyz / h.w; rayV /= -rayV.z;
   vec3 W;
   if (dmin >= 0.99999) { vec3 dw = normalize(mat3(uCamW) * rayV); W = uCamPos + dw * (dw.y < -0.002 ? clamp((uCamPos.y - uGroundY) / -dw.y, 100.0, 90000.0) : 90000.0); }
   else W = (uCamW * vec4(rayV * -viewZ(dmin), 1.0)).xyz;
-  if (uMover.w > 0.0 && distance(W, uMover.xyz) < uMover.w) W -= uMoverD;       // die Figur fliegt mit der Kamera mit
+  if (uMover.w > 0.0) { float e = distance(W, uMover.xyz) / uMover.w; if (uKenn > 0.5 ? kenn > 1.5 && e < 1.5 : e < 1.0) { fig = uKenn > 0.5; W -= uMoverD; } }
   vec4 p = uPrevVP * vec4(W, 1.0);
   vec2 q = p.xy / p.w * 0.5 + 0.5;
   bool ok = uReset < 0.5 && p.w > 0.0 && q.x > 0.001 && q.x < 0.999 && q.y > 0.001 && q.y < 0.999;
   vec3 cur = sum / ws; m1 /= 9.0;
-  float jung = 1.0 - smoothstep(1.0, 4.0, ok ? texture2D(tHist, q).a : 0.0); if (jung > 0.02) cur = kante(cur, px, jung);
+  // Die Zahl der gesammelten Bilder trägt ein Vorzeichen: negativ heißt, hier war die Figur. Ist sie weitergeschwungen, darf ihr altes Bild nicht stehen bleiben (und umgekehrt).
+  // Am Rand wandert die Grenze mit dem Raster um einen Punkt; dort genügt ein Nachbar von gleicher Art
+  float alt = 0.0;
+  if (ok) {
+    ivec2 hq = ivec2(q * uOut), hm = ivec2(uOut) - 1; alt = texelFetch(tHist, clamp(hq, ivec2(0), hm), 0).a;
+    if (uKenn > 0.5 && uMover.w > 0.0 && (alt < 0.0) != fig) {
+      int r = int(ceil(1.2 * uOut.x / uIn.x)); bool da = false;
+      for (int i = 0; i < 4; i++) if ((texelFetch(tHist, clamp(hq + ivec2(i < 2 ? -r : r, (i & 1) == 0 ? -r : r), ivec2(0), hm), 0).a < 0.0) == fig) da = true;
+      if (!da) ok = false;
+    }
+    alt = abs(alt);
+  }
+  float jung = 1.0 - smoothstep(1.0, 4.0, ok ? alt : 0.0); if (jung > 0.02) cur = kante(cur, px, jung);
   vec3 sd = sqrt(max(m2 / 9.0 - m1 * m1, 0.0));
 
   // Verdeckung und Spiegelung gelten für das neue Bild; ihr Rauschen mittelt das Gedächtnis weg
@@ -317,7 +334,7 @@ void main() {
   float n = 0.0; vec3 old = curE;
   if (ok) {
     vec4 g = history(q);
-    n = clamp(texture2D(tHist, q).a, 0.0, 64.0);
+    n = clamp(alt, 0.0, 64.0);
     old = enc(max(g.rgb, 0.0));
     if (!(dot(old, vec3(1.0)) < 9.0)) { old = curE; n = 0.0; }
     float speed = length((q - vUv) * uOut);
@@ -330,7 +347,7 @@ void main() {
     old = cl;
   }
   float al = clamp(wm / (n * 0.55 + wm), 0.02, 1.0);
-  gl_FragColor = vec4(dec(mix(old, curE, al)), n + wm);
+  gl_FragColor = vec4(dec(mix(old, curE, al)), fig ? -n - wm : n + wm);
 }`;
 
 // Das Auge: mittlere Helligkeit des Bildes (Mitte zählt mehr) und langsames Nachziehen, heller schneller als dunkler.
@@ -404,8 +421,24 @@ const COMPOSITE = (tone = GENE_TONE_SEED) => /* glsl */ `
 varying vec2 vUv;
 uniform sampler2D tScene; uniform sampler2D tBloom; uniform sampler2D tAO; uniform sampler2D tRays; uniform sampler2D tEye; uniform sampler2D tLoc;
 uniform float uExposure, uBloom, uRays, uAO, uSat, uContrast, uVignette, uGrain, uTime, uFringe, uFade, uSharp, uKey, uEyeK, uEyeMax, uLocK, uDrall, uWelle, uUhr, uHalo;
-uniform vec3 uTint; uniform vec3 uShadowTint; uniform vec3 uFadeColor; uniform float uAlpha; uniform vec2 uUv, uTexel;
+uniform vec3 uTint; uniform vec3 uShadowTint; uniform vec3 uFadeColor; uniform float uAlpha; uniform vec2 uUv, uTexel; uniform float uGross;
 ${tone}
+vec3 zus(vec3 c) { return c / (1.0 + max(c.r, max(c.g, c.b))); }
+vec3 aus(vec3 c) { return c / max(1.0 - max(c.r, max(c.g, c.b)), 2e-3); }
+/**
+ * Vom Bildgedächtnis auf den feineren Bildschirm: kubisch in fünf Abfragen, mit mehr Zug als Catmull-Rom (uGross 0,5 … 0,8), damit Kanten stehen statt zu
+ * verschwimmen. Ein heller oder dunkler Saum kann nicht entstehen: Der Wert bleibt nahe bei dem, was die vier nächsten Punkte hergeben.
+ */
+vec3 fein(vec2 uv) {
+  vec2 g = 1.0 / uTexel, p = uv * g - 0.5, c = floor(p), f = p - c, f2 = f * f, f3 = f2 * f; float A = uGross;
+  vec2 w0 = -A * f + 2.0 * A * f2 - A * f3, w1 = 1.0 + (A - 3.0) * f2 + (2.0 - A) * f3, w2 = A * f + (3.0 - 2.0 * A) * f2 + (A - 2.0) * f3, w3 = A * (f3 - f2), w12 = w1 + w2;
+  vec2 m = (c + 0.5 + w2 / w12) * uTexel, l = (c - 0.5) * uTexel, r = (c + 2.5) * uTexel; ivec2 i = ivec2(c), hi = ivec2(g) - 1;
+  vec3 a = zus(texelFetch(tScene, clamp(i, ivec2(0), hi), 0).rgb), b = zus(texelFetch(tScene, clamp(i + ivec2(1, 0), ivec2(0), hi), 0).rgb), d = zus(texelFetch(tScene, clamp(i + ivec2(0, 1), ivec2(0), hi), 0).rgb), e = zus(texelFetch(tScene, clamp(i + 1, ivec2(0), hi), 0).rgb);
+  vec3 mn = min(min(a, b), min(d, e)), mx = max(max(a, b), max(d, e)), sp = (mx - mn) * 0.18;
+  vec4 s = vec4(zus(texture2D(tScene, m).rgb), 1.0) * (w12.x * w12.y) + vec4(zus(texture2D(tScene, vec2(m.x, l.y)).rgb), 1.0) * (w12.x * w0.y) + vec4(zus(texture2D(tScene, vec2(l.x, m.y)).rgb), 1.0) * (w0.x * w12.y)
+         + vec4(zus(texture2D(tScene, vec2(r.x, m.y)).rgb), 1.0) * (w3.x * w12.y) + vec4(zus(texture2D(tScene, vec2(m.x, r.y)).rgb), 1.0) * (w12.x * w3.y);
+  return aus(clamp(s.rgb / s.a, max(mn - sp, 0.0), min(mx + sp, 0.9995)));
+}
 float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 void main() {
   vec2 c2 = vUv - 0.5, wv = vUv;
@@ -416,7 +449,7 @@ void main() {
   if (uFringe > 0.0) {
     vec2 off = c2 * dot(c2, c2) * uFringe * uUv;
     col = vec3(texture2D(tScene, uv + off).r, texture2D(tScene, uv).g, texture2D(tScene, uv - off).b);
-  } else col = texture2D(tScene, uv).rgb;
+  } else col = uGross > 0.0 ? fein(uv) : texture2D(tScene, uv).rgb;
   if (uSharp > 0.0) {
     // Schärfe zurückholen, die das Gedächtnis kostet – nur so viel, wie die Nachbarn hergeben (kein Heiligenschein)
     vec3 a = texture2D(tScene, uv + vec2(uTexel.x, 0.0)).rgb, b = texture2D(tScene, uv - vec2(uTexel.x, 0.0)).rgb;
@@ -467,10 +500,10 @@ export class PostFX {
     this.renderer = renderer;
     const gl = renderer.getContext();
     this.supported = renderer.capabilities.isWebGL2 !== false && !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
-    this.options = { msaa: 4, ssao: false, rays: true, fringe: true, temporal: 0, ssr: 0, aoSamples: 8 };
+    this.options = { msaa: 4, ssao: false, rays: true, fringe: true, temporal: 0, ged: 1, ssr: 0, aoSamples: 8 };          // ged: Breite des Gedächtnisses im Verhältnis zur Leinwand
     this.scene = null; this.still = null;        // still: Ziel für Globus und Kosmos (volle Auflösung, Kantenglättung des Geräts)
     this.mips = [];
-    this.w = 0; this.h = 0;
+    this.W = 0; this.H = 0; this.w = 0; this.h = 0;
     this.scale = 1;                               // Anteil der Bildbreite, der wirklich gezeichnet wird (nur mit Gedächtnis)
     this.maxScale = 1;
     this.iw = 0; this.ih = 0;
@@ -492,7 +525,7 @@ export class PostFX {
       ssr: pass(SSR, { ...atmo, tScene: t(), tDepth: t(), uProj: m4(), uProjInv: m4(), uCamW: m4(), uView: m4(), uCamPos: { value: new THREE.Vector3() }, uUv: v2(1, 1), uFrame: { value: 0 }, uGroundY: { value: 0 }, uWave: { value: 1 } }, { SSR_N: 18 }),
       temporal: pass(TEMPORAL, {
         tScene: t(), tDepth: t(), tHist: t(), tAO: { value: this.white }, tSSR: { value: this.black }, uIn: v2(), uUv: v2(1, 1), uOut: v2(), uJit: v2(), uProjInv: m4(), uCamW: m4(), uPrevVP: m4(),
-        uCamPos: { value: new THREE.Vector3() }, uGroundY: { value: 0 }, uMaxN: { value: 24 }, uReset: { value: 1 }, uAO: { value: 0 }, uSSR: { value: 0 }, uMover: { value: new THREE.Vector4(0, 0, 0, 0) }, uMoverD: { value: new THREE.Vector3() },
+        uCamPos: { value: new THREE.Vector3() }, uGroundY: { value: 0 }, uMaxN: { value: 24 }, uReset: { value: 1 }, uAO: { value: 0 }, uSSR: { value: 0 }, uMover: { value: new THREE.Vector4(0, 0, 0, 0) }, uMoverD: { value: new THREE.Vector3() }, uKenn: { value: 0 },
       }),
       eye: pass(EYE, { tSrc: t(), tPrev: t(), uUv: v2(1, 1), uRate: { value: 0.05 }, uReset: { value: 1 } }),
       loc: pass(LOC, { tSrc: t(), tPrev: t(), uUv: v2(1, 1), uCell: v2(1 / LOC_W, 1 / LOC_H), uRate: { value: 0.2 }, uReset: { value: 1 } }),
@@ -500,7 +533,7 @@ export class PostFX {
       comp: pass(COMPOSITE(), {
         tScene: t(), tBloom: t(), tAO: t(), tRays: t(), tEye: t(), tLoc: t(), uEyeMax: { value: 1.75 }, uLocK: { value: 0 },
         uExposure: { value: 1 }, uBloom: { value: 0.1 }, uRays: { value: 0 }, uAO: { value: 0.85 }, uSat: { value: 1.06 }, uContrast: { value: 1.04 },
-        uVignette: { value: 0.22 }, uGrain: { value: 0.018 }, uTime: { value: 0 }, uFringe: { value: 0.012 }, uFade: { value: 0 }, uAlpha: { value: 1 }, uSharp: { value: 0 }, uKey: { value: 0.3 }, uDrall: { value: 0 }, uWelle: { value: 0 }, uUhr: { value: 0 }, uHalo: { value: 0 }, uEyeK: { value: 0 },
+        uVignette: { value: 0.22 }, uGrain: { value: 0.018 }, uTime: { value: 0 }, uFringe: { value: 0.012 }, uFade: { value: 0 }, uAlpha: { value: 1 }, uSharp: { value: 0 }, uGross: { value: 0 }, uKey: { value: 0.3 }, uDrall: { value: 0 }, uWelle: { value: 0 }, uUhr: { value: 0 }, uHalo: { value: 0 }, uEyeK: { value: 0 },
         uTint: { value: new THREE.Color(1, 1, 1) }, uShadowTint: { value: new THREE.Color(0, 0, 0) }, uFadeColor: { value: new THREE.Color(0, 0, 0) }, uUv: v2(1, 1), uTexel: v2(),
       }),
     };
@@ -525,6 +558,16 @@ export class PostFX {
   setSsrSteps(n) { const d = this.m.ssr.defines; if (d.SSR_N !== n) { d.SSR_N = n; this.m.ssr.needsUpdate = true; } }
 
   get temporal() { return this.options.temporal > 0; }
+  /**
+   * Behält dieses Gerät eine Deckkraft von 2 im Zwischenbild? Daran erkennt das Bildgedächtnis die eigene Figur (avatar/avatars.js). Einmal gemessen, an einem einzigen Punkt; kappt die
+   * Grafikkarte bei 1, gilt wie bis Fassung 0.23 eine Kugel um die Figur
+   */
+  _kennung() {
+    const r = this.renderer, gl = r.getContext(), T = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false }), m = pass('void main() { gl_FragColor = vec4(0.25, 0.5, 0.75, 1.0); }', {}), f = new Float32Array(4), vor = r.getRenderTarget();
+    m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = m.blendDstAlpha = THREE.ZeroFactor; m.blendSrcAlpha = THREE.ConstantAlphaFactor; m.blendAlpha = 2;
+    try { this._draw(m, T); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, f); } catch { f.fill(0); }
+    r.setRenderTarget(vor); T.dispose(); m.dispose(); return Math.abs(f[3] - 2) < 0.05 && Math.abs(f[1] - 0.5) < 0.05;
+  }
   /** Zeichnet das Gedächtnis gerade frisch (Ankunft, Schnitt)? Das alte Bild verwerfen. */
   cut() { this._reset = true; this._eyeReset = true; }
   /** Anteil der Bildbreite, der gezeichnet wird – jederzeit änderbar, ohne die Puffer neu anzulegen. */
@@ -537,13 +580,12 @@ export class PostFX {
   }
 
   _resize() {
-    const size = this.renderer.getDrawingBufferSize(this._sz || (this._sz = new THREE.Vector2()));
-    const w = size.x, h = size.y;
+    const size = this.renderer.getDrawingBufferSize(this._sz || (this._sz = new THREE.Vector2())), o = this.options, tmp = this.temporal, g = tmp ? Math.min(1, o.ged || 1) : 1;
+    const w = Math.round(size.x * g), h = Math.round(size.y * g); this.W = size.x; this.H = size.y;
     if (w !== this.w || h !== this.h) {
       this.w = w; this.h = h;
       for (const k of ['scene', 'still', 'aoA', 'aoB', 'rayT', 'ssrT', 'hisA', 'hisB', 'schT']) { this[k]?.dispose(); this[k] = null; }
       for (const m of this.mips) { m.down.dispose(); m.up.dispose(); }
-      const o = this.options, tmp = this.temporal;
       const aw = Math.ceil(w * this.maxScale), ah = Math.ceil(h * this.maxScale);
       const samples = tmp ? 0 : Math.min(o.msaa, this.renderer.capabilities.maxSamples || 0);
       // Eine lesbare Tiefe brauchen Verdeckung, Spiegelung und Gedächtnis; ohne sie bleibt es beim einfachen
@@ -553,21 +595,35 @@ export class PostFX {
       else opts.resolveDepthBuffer = false;
       if (tmp) { opts.minFilter = opts.magFilter = THREE.LinearFilter; }
       this.scene = this._target(aw, ah, opts);
-      if (tmp) { this.hisA = this._target(w, h); this.hisB = this._target(w, h); this._reset = true; }
       this.mips = [];
       let mw = Math.floor(w / 2), mh = Math.floor(h / 2);
       for (let i = 0; i < 6 && mw > 8 && mh > 8; i++) {
-        this.mips.push({ down: this._target(mw, mh), up: this._target(mw, mh), w: mw, h: mh });
+        this.mips.push({ down: this._licht(mw, mh), up: this._licht(mw, mh), w: mw, h: mh });
         mw = Math.floor(mw / 2); mh = Math.floor(mh / 2);
       }
-      const hw = Math.floor(aw / 2), hh = Math.floor(ah / 2);
-      if (o.ssao) { this.aoA = this._target(hw, hh); this.aoB = this._target(hw, hh); }
-      if (o.ssr && tmp) this.ssrT = this._target(hw, hh);
-      this.rayT = this._target(Math.floor(w / 4), Math.floor(h / 4));
+      this.rayT = this._licht(Math.floor(w / 4), Math.floor(h / 4));
       if (!this.locA) { this.locA = this._target(LOC_W, LOC_H); this.locB = this._target(LOC_W, LOC_H); }
       if (!this.eyeA) { this.eyeA = this._target(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.eyeB = this._target(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this._eyeReset = true; }
     }
-    this.iw = this.temporal ? Math.max(8, Math.round(w * this.scale)) : w; this.ih = this.temporal ? Math.max(8, Math.round(h * this.scale)) : h;
+    this.iw = tmp ? Math.max(8, Math.round(w * this.scale)) : w; this.ih = tmp ? Math.max(8, Math.round(h * this.scale)) : h;
+  }
+
+  /** Was nur ein Bild der Welt braucht: Gedächtnis, Verdeckung, Spiegelung. Entsteht mit dem ersten und geht, wenn Globus oder Kosmos eine Weile den Schirm haben */
+  _welt() {
+    const o = this.options, { w, h } = this, hw = Math.floor(this.scene.width / 2), hh = Math.floor(this.scene.height / 2);
+    if (this.temporal && !this.hisA) { this.hisA = this._target(w, h); this.hisB = this._target(w, h); this._reset = true; }
+    if (o.ssao && !this.aoA) { this.aoA = this._target(hw, hh); this.aoB = this._target(hw, hh); }
+    if (o.ssr && this.temporal && !this.ssrT) this.ssrT = this._target(hw, hh);
+    this._fern = 0;
+  }
+  _gib(...K) { for (const k of K) { this[k]?.dispose(); this[k] = null; } }
+  /** Hinter dem Schleier gewechselt: Was die andere Seite brauchte, geht sofort zurück, nicht erst nach ein paar Sekunden. @param {boolean} welt true: Die Welt ist verlassen, false: der Globus */
+  ruhe(welt) { if (welt) this._gib('hisA', 'hisB', 'aoA', 'aoB', 'ssrT', 'schT'); else this._gib('still'); this._reset = true; }
+
+  /** Ziel für reines Licht ohne Durchsicht: drei Zahlen in 32 statt 64 Bit, wo die Grafikkarte das zeichnen kann */
+  _licht(w, h, opts = {}) {
+    if (this.knapp === undefined) { this.knapp = false; if (this.renderer.getContext().getExtension('EXT_color_buffer_float')) { const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, depthBuffer: false }), r = this.renderer, war = r.getRenderTarget(), gl = r.getContext(); try { r.setRenderTarget(t); this.knapp = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; } catch { /* dann mit 64 */ } r.setRenderTarget(war); t.dispose(); } }
+    return this._target(w, h, this.knapp ? { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, ...opts } : opts);
   }
 
   /**
@@ -575,7 +631,7 @@ export class PostFX {
    * @param {THREE.Camera} camera  @param {THREE.Matrix4} farProj Projektion der Fernsicht (bekommt denselben Versatz)
    */
   begin(camera, farProj) {
-    this._resize();
+    this._resize(); this._welt();
     this._projInv.copy(camera.projectionMatrixInverse);
     this._vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frame = (this.frame + 1) % 4096;
@@ -602,7 +658,7 @@ export class PostFX {
   get target() {
     this._resize();
     if (!this.temporal) return this.scene;
-    if (!this.still) this.still = this._target(this.w, this.h, { depthBuffer: true, samples: Math.min(this.options.msaa || 2, this.renderer.capabilities.maxSamples || 0), resolveDepthBuffer: false });
+    if (!this.still) this.still = this._licht(this.w, this.h, { depthBuffer: true, samples: Math.min(this.options.msaa || 2, this.renderer.capabilities.maxSamples || 0), resolveDepthBuffer: false });
     this._stillAge = 0;
     return this.still;
   }
@@ -624,7 +680,9 @@ export class PostFX {
     const shadowAuto = r.shadowMap.autoUpdate, needs = r.shadowMap.needsUpdate;
     r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false;
     const cam = p.camera, from = world || !this.temporal ? this.scene : this.still;
-    if (!world && this.still) this._stillAge = 0; else if (this.still && ++this._stillAge > 900) { this.still.dispose(); this.still = null; }   // nach einer Weile in der Welt: Speicher zurückgeben
+    // Was gerade niemand braucht, gibt seinen Speicher zurück: das große Ziel für Globus und Kosmos gleich nach der Ankunft in der Welt, umgekehrt das Gedächtnis der Welt nach ein paar Sekunden
+    if (!world && this.still) { this._stillAge = 0; if (this.hisA && ++this._fern > 240) this._gib('hisA', 'hisB', 'aoA', 'aoB', 'ssrT', 'schT'); } else if (this.still && ++this._stillAge > 24) this._gib('still');
+    if (this.schT && world && !(p.fokus?.blende > 0.5) && ++this._schAlter > 120) this._gib('schT');
     const su = this.iw / this.scene.width, sv = this.ih / this.scene.height;
 
     // Umgebungsverdeckung
@@ -658,12 +716,13 @@ export class PostFX {
       u.uIn.value.set(this.iw, this.ih); u.uUv.value.set(su, sv); u.uOut.value.set(this.w, this.h); u.uJit.value.set(this.jitter[0], this.jitter[1]);
       u.uProjInv.value.copy(this._projInv); u.uCamW.value.copy(cam.matrixWorld); u.uPrevVP.value.copy(this._prevVP); u.uCamPos.value.copy(cam.position);
       u.uGroundY.value = p.groundY || 0; u.uReset.value = this._reset ? 1 : 0; u.uAO.value = ao === this.white ? 0 : 0.85; u.uSSR.value = ssr === this.black ? 0 : 1;
+      if (this.kenn === undefined) { this.kenn = this._kennung(); u.uKenn.value = this.kenn ? 1 : 0; }
       if (mv) { u.uMover.value.set(mv.x, mv.y, mv.z, mv.r); u.uMoverD.value.set(mv.x - this._mover.x, mv.y - this._mover.y, mv.z - this._mover.z); this._mover.set(mv.x, mv.y, mv.z); } else u.uMover.value.w = 0;
       this._draw(m.temporal, this.hisB);
       [this.hisA, this.hisB] = [this.hisB, this.hisA];
       this._prevVP.copy(this._vp); this._reset = false;
       source = this.hisA.texture; ao = this.white;
-      if (p.fokus && p.fokus.blende > 0.5) { const s = m.schaerfe.uniforms; this.schT ||= this._target(this.w, this.h); s.tSrc.value = source; s.tDepth.value = this.scene.depthTexture; s.uUvD.value.set(su, sv); s.uProjInv.value.copy(this._projInv); s.uPx.value.set(1 / this.w, 1 / this.h); s.uFokus.value = p.fokus.d; s.uBlende.value = p.fokus.blende; s.uMax.value = Math.max(4, Math.min(26, this.w * 0.0135)); this._draw(m.schaerfe, this.schT); source = this.schT.texture; }
+      if (p.fokus && p.fokus.blende > 0.5) { const s = m.schaerfe.uniforms; this.schT ||= this._licht(this.w, this.h); this._schAlter = 0; s.tSrc.value = source; s.tDepth.value = this.scene.depthTexture; s.uUvD.value.set(su, sv); s.uProjInv.value.copy(this._projInv); s.uPx.value.set(1 / this.w, 1 / this.h); s.uFokus.value = p.fokus.d; s.uBlende.value = p.fokus.blende; s.uMax.value = Math.max(4, Math.min(26, this.w * 0.0135)); this._draw(m.schaerfe, this.schT); source = this.schT.texture; }
     }
 
     const look = ROH ? nackt(p.look) : p.look;
@@ -715,7 +774,7 @@ export class PostFX {
     const u = m.comp.uniforms;
     u.tScene.value = source; u.uUv.value.set(uvx, uvy); u.uTexel.value.set(1 / this.w, 1 / this.h);
     u.tBloom.value = up; u.tAO.value = ao; u.uAO.value = ao === this.white ? 0 : 0.85; u.tRays.value = rays; u.tEye.value = this.eyeA.texture; u.tLoc.value = this.locA.texture; u.uEyeMax.value = look.eyeMax ?? 1.75; u.uLocK.value = eyeK > 0 ? look.local || 0 : 0;
-    u.uSharp.value = tmp ? 0.16 : 0; u.uKey.value = look.key ?? 0.3; u.uEyeK.value = eyeK;
+    const gross = this.W > this.w * 1.02; u.uGross.value = gross ? (tmp ? 0.72 : 0.55) : 0; u.uSharp.value = tmp && !gross ? 0.16 : 0; u.uKey.value = look.key ?? 0.3; u.uEyeK.value = eyeK;
     u.uExposure.value = look.exposure ?? 1; u.uBloom.value = look.bloom ?? 0.1; u.uRays.value = rayStrength;
     u.uDrall.value = look.drall || 0; u.uWelle.value = look.welle || 0; u.uUhr.value = (performance.now() / 1000) % 1000;
     u.uSat.value = look.sat ?? 1.05; u.uContrast.value = look.contrast ?? 1.04;

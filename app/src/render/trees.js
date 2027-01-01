@@ -509,6 +509,7 @@ export class Forest {
     this.atlas.value = this._rt.texture;
     this.gain.value = 2;
     this.legacy = false;
+    for (const t of [this._painted, this._paintedWinter]) t?.dispose();      // die gemalten Kronen geben den Grafikspeicher her; braucht man sie noch einmal, lädt three sie von selbst wieder hoch
   }
 
   /** Beim ersten Wald: Bibliothek holen, Arten wachsen lassen, Fernbild aufnehmen. */
@@ -672,7 +673,7 @@ export class Forest {
   dispose() {
     this.clear();
     for (const p of this.pool) if (p) for (const m of [p.bark, p.leaves]) { m.parent?.remove(m); m.geometry.dispose(); m.dispose?.(); }
-    for (const p of this.protos) { p.barkGeo.dispose(); p.leafGeo.dispose(); p.barkMat?.dispose(); p.leafMat?.dispose(); p.leafDepth?.dispose(); }
+    for (const p of this.protos) { p.barkGeo.dispose(); p.leafGeo.dispose(); p.barkMat?.dispose(); p.leafMat?.dispose(); p.leafDepth?.dispose(); for (const t of [p.barkMap, p.barkNormal, p.summerMap, p.twigMap]) t?.dispose(); }
     this._rt?.dispose(); this._rt = null;
     this._painted?.dispose(); this._paintedWinter?.dispose(); this._painted = this._paintedWinter = null;
     this.pool = []; this.protos = [];

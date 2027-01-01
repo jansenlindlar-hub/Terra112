@@ -21,6 +21,18 @@ app.start().catch((err) => {
     : `TERRA konnte nicht starten. Bitte die Seite neu laden.\n(${String(err?.message || err).slice(0, 140)})`;
 });
 
+/** Ein Hinweis stört gerade niemanden: keine Tour, kein Film, kein Gespräch, kein Menü */
+const ruhig = () => !document.hidden && !app.guide?.active && !app.ruht && (app.state === 'orbit' || app.state === 'world') && !['auftakt', 'menue', 'tour', 'film', 'sprich', 'mg'].some((k) => document.body.dataset[k]);
+// Seit 0.24 gibt es die Bildstufe „Höchste“. Wer „Hoch“ sieht oder früher selbst heruntergestellt hat (und gepackte Bilder lesen kann, also ein neueres Telefon
+// hält), erfährt das einmal, mit einer Taste dazu; umgestellt wird nichts von selbst
+const kannMehr = () => app.engine?.level === 'high' || (['low', 'medium'].includes(app.settings.quality) && !!app.engine?.renderer?.extensions?.has('WEBGL_compressed_texture_astc'));
+const stelleVor = () => {
+  const S = app.settings; if (!S?.hints || S.hints.hoechste || S.quality === 'max' || new URLSearchParams(location.search).has('q')) return;
+  if (app.state !== 'world' || !kannMehr() || !ruhig() || !document.getElementById('toast')?.hidden) { setTimeout(stelleVor, 5000); return; }
+  S.hints.hoechste = true; app.saveSettings(); toast(t('neuHoechste'), 16000, { label: t('neuHoechsteAn'), run: () => app.setQuality('max') });
+};
+setTimeout(stelleVor, 40000);
+
 if (!host.embedded && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   const sw = navigator.serviceWorker, known = !!sw.controller;   // known: Diese Seite kommt schon aus einer gespeicherten Fassung
   // Stand der Aktualisierung fürs Menü: wie viel von einer neuen Fassung schon geladen ist (null: keine unterwegs), ob sie ganz da ist, und sieh() fragt sofort nach
@@ -38,7 +50,6 @@ if (!host.embedded && 'serviceWorker' in navigator && (location.protocol === 'ht
   // Der Service Worker einer neuen Fassung meldet, wie weit er ist. An diesem Wort erkennt er auch, dass diese Seite selbst Bescheid sagt (sw.js, wechsle)
   sw.addEventListener('message', (e) => { if (e.data?.type === 'fassung-laedt' && known && !F.da) { F.anteil = e.data.fertig / e.data.von; sag(); } });
   // Eine neue Fassung ist vollständig geladen. Im Menü steht es ab jetzt oben, als Hinweis erscheint es einmal, und nie mitten in einer Tour, einem Film oder einem Gespräch.
-  const ruhig = () => !document.hidden && !app.guide?.active && !app.ruht && (app.state === 'orbit' || app.state === 'world') && !['auftakt', 'menue', 'tour', 'film', 'sprich', 'mg'].some((k) => document.body.dataset[k]);
   sw.addEventListener('controllerchange', () => {
     if (!known) return;
     F.da = true; sag();

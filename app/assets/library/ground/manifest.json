@@ -26,6 +26,16 @@
      "bytes": 368577,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "asphalt/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.10833,
+      0.10833,
+      0.10833,
+      0.52688
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Asphalt003). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -62,6 +72,16 @@
      "bytes": 489422,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "asphalt-worn/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.05249,
+      0.05404,
+      0.06251,
+      0.81223
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Asphalt010). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -98,6 +118,16 @@
      "bytes": 340958,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "ballast/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.17932,
+      0.17998,
+      0.17153,
+      0.47435
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Gravel020). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -226,6 +256,16 @@
      "bytes": 267861,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "cobble/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.17025,
+      0.16685,
+      0.17763,
+      0.53832
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/PavingStones033). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -263,6 +303,16 @@
      "bytes": 139483,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "concrete/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.48188,
+      0.48188,
+      0.48188,
+      0.5154
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Concrete034). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -304,6 +354,16 @@
      "bytes": 497679,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "forest/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.12823,
+      0.07918,
+      0.06059,
+      0.54797
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Ground042). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -340,6 +400,16 @@
      "bytes": 302731,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "gravel/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.24722,
+      0.24303,
+      0.22185,
+      0.5338
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Gravel004). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -376,6 +446,16 @@
      "bytes": 715042,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "lawn/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.06026,
+      0.10846,
+      0.0231,
+      0.54403
+     ]
     }
    },
    "note": "Bezogen über github.com/pmndrs/market-assets (Commit c9cfa02, files/materials/grass). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -501,6 +581,16 @@
      "bytes": 459733,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "meadow/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.23792,
+      0.2186,
+      0.07961,
+      0.6834
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Ground003). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -542,6 +632,16 @@
      "bytes": 308251,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "pavers/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.13587,
+      0.14788,
+      0.1356,
+      0.66387
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/PavingStones072). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -579,6 +679,16 @@
      "bytes": 458588,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "rock/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.08711,
+      0.08655,
+      0.07076,
+      0.68211
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Rock034). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -620,6 +730,16 @@
      "bytes": 189925,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "sand/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.70744,
+      0.51328,
+      0.31119,
+      0.71325
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Ground033). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -661,6 +781,16 @@
      "bytes": 167538,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "snow/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.57465,
+      0.58241,
+      0.58767,
+      0.5098
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Snow006). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",
@@ -702,6 +832,16 @@
      "bytes": 235202,
      "width": 1024,
      "height": 1024
+    },
+    "a": {
+     "path": "soil/stapel.astc",
+     "bytes": 1526436,
+     "mittel": [
+      0.57408,
+      0.3564,
+      0.19558,
+      0.5127
+     ]
     }
    },
    "note": "Bezogen über github.com/tordanik/OSM2World-default-style (Commit 856826f, textures/cc0textures/Ground026). Normale auf OpenGL-Konvention geprüft; arh.jpg = Verdeckung (R), Rauheit (G), Höhe (B), gepackt von tools/assets/scripts/ground-pack.mjs.",

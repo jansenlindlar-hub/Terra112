@@ -6,6 +6,7 @@
 
 import * as THREE from '../../vendor/three.min.js';
 import { unwrapPNG } from '../data/png.js';
+import { packung, holeGepackt, gepackteTextur } from './gepackt.js';
 
 const ROOT = new URL('../../assets/library/', import.meta.url);
 const areas = new Map();     // bereich → Promise<manifest | null>
@@ -68,14 +69,17 @@ export async function loadBytes(area, id, slot) {
 
 /**
  * Textur aus der Bibliothek. Farbbilder kommen als sRGB, alles andere (Normalen, Rauheit …) linear.
- * @param {object} [o] { srgb, repeat = true, anisotropy = 4, flipY = true, mipmaps = true, max: größte Kantenlänge }
+ * Liest das Gerät gepackte Bilder und liegt eines daneben (Name im Manifest mit der Endung ".a"), kommt dieses: mit voller Auflösung, auch wenn max kleiner ist, denn es braucht
+ * trotzdem weniger Speicher. Ein solches Bild hat kein image zum Auslesen (roh: true verlangt das gewöhnliche).
+ * @param {object} [o] { srgb, repeat = true, anisotropy = 4, flipY = true, mipmaps = true, max: größte Kantenlänge, roh }
  * @returns {Promise<THREE.Texture|null>}
  */
 export function loadTexture(area, id, slot = 'color', o = {}) {
-  const k = `${area}/${id}/${slot}/${o.flipY === false ? 'n' : 'f'}`;
+  const k = `${area}/${id}/${slot}/${o.flipY === false ? 'n' : 'f'}${o.roh ? 'r' : ''}`;
   if (!textures.has(k)) {
-    textures.set(k, loadArea(area).then(() => {
-      const url = fileUrl(area, id, slot);
+    textures.set(k, loadArea(area).then(async () => {
+      const url = fileUrl(area, id, slot), pack = !o.roh && o.flipY === false && fileUrl(area, id, `${slot}.a`);
+      if (pack && packung()) { try { return gepackteTextur((await holeGepackt(pack))[0], { srgb: o.srgb ?? (slot === 'color' || slot === 'emissive'), repeat: o.repeat !== false, anisotropy: o.anisotropy ?? 4 }); } catch (e) { console.info('[terra] Gepacktes Bild nicht geladen:', `${area}/${id}/${slot}`, String(e?.message || e)); } }
       if (!url) return null;
       return new Promise((resolve) => {
         const img = new Image();

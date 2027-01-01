@@ -8,7 +8,8 @@ import { zeit } from './core/zeitkonto.js';
 import { CONFIG, applyConfigOverrides } from './config.js';
 import { bus } from './core/events.js';
 import { Store } from './core/store.js';
-import { CrashGuard, LoadWatch, lowerTier } from './core/guard.js';
+import { CrashGuard, LoadWatch } from './core/guard.js';
+import { Mitlauf } from './core/geraetebericht.js';
 import { sunAltitudeDeg, sunPosition } from './geo/astro.js';
 import { TileService } from './data/tile-service.js';
 import { Engine } from './render/engine.js';
@@ -92,16 +93,11 @@ export class TerraApp {
     $('veil-meta').textContent = t('tagline');
 
     this.engine = new Engine($('view'));
-    this.engine.setQuality(params.get('q') || this.settings.quality);
-    // Absturzschutz: Ist die letzte Sitzung mitten im Bild abgebrochen, startet TERRA eine Stufe sparsamer.
-    this.guard = new CrashGuard(!this.testMode && !params.get('q'));
+    // Absturzschutz: Ist die letzte Sitzung mitten im Bild abgebrochen, geht es am selben Ort weiter und TERRA spart, was man nicht sieht (core/guard.js).
+    // Die gewählte Stufe bleibt: Ein schlechteres Bild hat noch keinen Absturz verhindert
+    this.guard = new CrashGuard(!this.testMode && !params.get('q'), CONFIG.version); this.mitlauf = new Mitlauf();
+    this.engine.setQuality(params.get('q') || this.settings.quality, this.guard.vorsicht > 1);
     this.loadWatch = new LoadWatch();
-    // (gerechnet wird mit engine.level – der Stufe wie im Menü –, nicht mit tierId: Telefon-„Hoch“ trägt die Kennung
-    // 'medium' und fiele sonst in einem Schritt auf 'low', also auf eine Welt ohne Menschen, Verkehr und Ausstattung)
-    if (this.guard.limit(this.engine.level) !== this.engine.level) {
-      if (this.settings.quality !== 'auto') { this.settings.quality = 'auto'; this.saveSettings(); }
-      this.engine.setQuality(this.guard.limit(this.engine.level));
-    }
     this.guard.run(this.engine.level);
     // Wann die Seite zuletzt in den Vordergrund kam – für _gfxLost()
     this._shownAt = 0;
@@ -296,6 +292,7 @@ export class TerraApp {
       await dive;
       await sleep(300);
       this.ui.orbit.show(false);
+      this.engine.post.ruhe(false); this.globe.ruhe();      // hinter dem Schleier ist die Kugel fort: Ihre Bilder machen Platz, bevor eine Stadt geladen wird
     } else if (from === 'cosmos') {
       // Wiedereintritt ohne Schnitt: Der Kosmos sinkt bis in 60 km Höhe über den Ort, währenddessen lädt die Welt im
       // Hintergrund (siehe step → _warmWorld). Dann blenden beide Bilder ineinander, und die Figur fällt in der Welt weiter.
@@ -335,7 +332,7 @@ export class TerraApp {
     } else {
       await veil.show(card);
       this.ui.hud.show(false);
-      this.world.leave();
+      this.world.leave(); this.engine.post.ruhe(false);      // die Zwischenbilder des Globus gehen, bevor eine Stadt geladen wird
     }
     this.player.spawned = false;
     this.world.enter(place.lat, place.lon);
@@ -443,6 +440,16 @@ export class TerraApp {
     this.travelTo(place);
   }
 
+  /**
+   * Unten am Boden verdeckt das Land die Erdkugel. Nach ein paar Sekunden geben ihre Aufnahmen und die der Milchstraße darum den Grafikspeicher her, in einer Stadt wird er gebraucht.
+   * Steigt man wieder, kommen sie zurück: eine je Bild, und ehe die Kugel bei 1.200 Metern zu sehen ist (world/planet-below.js)
+   */
+  _kugel(dt, h) {
+    const P = this.engine.renderer.properties, da = (t) => !!P.get(t).__webglTexture;
+    if (h < 600) { this._tief = (this._tief || 0) + dt; if (this._tief > 4) { this._tief = 0; if ((this._tiefMal || 0) < 2 && this.globe.bilder.some(da)) { this._tiefMal = (this._tiefMal || 0) + 1; this.globe.ruhe(); } } return; }
+    this._tief = 0; if (h < 800) return; this._tiefMal = 0; const t = this.globe.bilder.find((x) => !da(x)); if (t) this.engine.renderer.initTexture(t);
+  }
+
   async returnToOrbit() {
     if (this.state !== 'world') return;
     this.state = 'travel';
@@ -450,9 +457,10 @@ export class TerraApp {
     const g = this.world.own ? { lat: this.globe.lat, lon: this.globe.lon } : this.world.toGeo(this.player.pos.x, this.player.pos.z, {});
     if (!this.world.own) this._flushDistance();
     await veil.show({});
-    await this.globe.waerme();
+    // Erst die Welt freigeben, dann die Bilder des Globus holen: Beides zugleich im Grafikspeicher wäre zu viel für ein Telefon
     this.ui.hud.show(false);
-    this.world.leave();
+    this.world.leave(); this.engine.post.ruhe(true);
+    await this.globe.waerme();
     this.player.spawned = false;
     this.avatars.local.root.visible = false;
     this.globe.setView(g.lat, g.lon);
@@ -480,27 +488,29 @@ export class TerraApp {
     if (this._beatClock < 5000) return;
     this._beatClock = 0;
     const busy = this.state === 'world' && (this.service?.backlog || 0) > 4;
-    this.guard.beat({ tier: this.engine.level, stress: this.loadWatch.stressed || busy, place: this._guardPlace() });
+    const b = this.engine.buch?.stand();
+    this.guard.beat({ tier: this.engine.hoechste ? 'max' : this.engine.level, stress: this.loadWatch.stressed || busy, place: this._guardPlace(), eigen: !!this.world?.own, wo: this._wo(), tun: this._tun(), mb: b?.ges ?? null, spitze: b?.spitze ?? null, ms: Math.round(this.loadWatch.avg) });
   }
+  /** Ort und Tätigkeit in Worten, für die Liste der Abbrüche */
+  _wo() { if (this.state === 'orbit') return 'Globus'; if (this.state === 'cosmos') return 'Kosmos'; const g = this.genesis, o = this.world?.own; if (!o) return this.state === 'world' ? 'auf der Erde' : this.state; try { const S = g?.spiel; return [g?.snap?.name || 'Welt von GENESIS', S?.tiefe?.unten ? 'Unterwelt' : '', S?.place?.welt ? `in ${S.place.welt.name?.de || S.place.welt.n?.de || S.place.welt.name || 'einer eigenen Welt'}` : ''].filter(Boolean).join(' · ').slice(0, 60); } catch { return 'Welt von GENESIS'; } }
+  _tun() { const d = document.body.dataset, l = document.querySelector('.labor[role=dialog]')?.getAttribute('aria-label'); return l ? `Labor: ${l}` : d.film ? 'Film' : d.mg ? 'Minispiel' : d.tour ? 'Tour' : d.auftakt ? 'Vorspann' : d.menue ? 'Menü' : this.state === 'travel' || this.state === 'loading' ? 'lädt' : (this.service?.backlog || 0) > 4 ? 'lädt nach' : ''; }
 
-  /** Das Gerät kommt nicht hinterher: eine Stufe sparsamer zeichnen (Telefon-„Hoch“ → „Ausgewogen“ → „Sparsam“). */
+  /** Das Gerät kommt auch mit dem gröbsten Bild dieser Stufe nicht hinterher. Die Stufe bleibt trotzdem, wie sie gewählt ist; einmal je Sitzung steht da, was hilft */
   _relieve() {
-    if (this.engine.level === 'low' || this._relieved === this.engine.level) return;
-    this._relieved = this.engine.level;
-    if (this.settings.quality !== 'auto') { toast(t('guardHint'), 6000); return; }
-    this._applyQuality(this.guard.trouble(this.engine.level));
-    toast(t('guardEased'), 5200);
+    if (this.engine.level === 'low' || this._relieved) return;
+    this._relieved = true; if (!this.engine.hoechste) return;
+    toast(t('guardHint'), 6000);
   }
 
-  /** Der Grafik-Kontext ist weg (meist Speichermangel): sparsamer neu laden und am selben Ort weitermachen. */
+  /** Der Grafik-Kontext ist weg (meist Speichermangel): neu laden und am selben Ort weitermachen. */
   _gfxLost() {
     if (this._reloading) return;
     this._reloading = true;
     // Nimmt das System den Kontext weg, während die Seite im Hintergrund liegt oder gerade erst zurückkommt (iOS tut das
     // beim Wechsel der App und beim Sperren des Geräts), sagt das nichts über die Last: neu laden, die Stufe bleibt.
     const away = document.visibilityState !== 'visible' || (this._shownAt > 0 && performance.now() - this._shownAt < 4000);
-    if (!away) this.guard.trouble(this.engine.level);
-    this.guard.leaving(this._guardPlace());
+    if (!away) this.guard.grafik();
+    this.guard.leaving(this._guardPlace(), !!this.world?.own);
     veil.show({ kicker: t('guardKicker'), name: 'TERRA', meta: away ? '' : t('guardReload') });
     setTimeout(() => { try { location.reload(); } catch { /* dann bleibt der Schleier stehen */ } }, 1400);
   }
@@ -520,7 +530,7 @@ export class TerraApp {
     this._last = now;
     this._guardTick(zu ? Math.min(16, ms) : ms);
     this.genesis?.report(ms);
-    const t0 = performance.now(); try { this.step(dt); } catch (err) { console.error('[terra] Fehler im Bild', err); }
+    const t0 = performance.now(); this.mitlauf.bild(ms, this.faden || 0); try { this.step(dt); } catch (err) { console.error('[terra] Fehler im Bild', err); } this.faden = performance.now() - t0;          // so lange hatte der Hauptfaden mit diesem Bild zu tun
     if (!zu) zeit.bild(ms, performance.now() - t0 - zeit.heute);   // was dieses Bild übrig lässt, kommt aufs Sparkonto (core/zeitkonto.js)
     requestAnimationFrame((n) => this._tick(n));
   }
@@ -649,7 +659,7 @@ export class TerraApp {
       1 - env.state.night * 0.62 + (env.state.flash || 0) * 0.9); // nachts kaum zu sehen – bis ein Blitz die Tropfen trifft
 
     this._focus.set(p.pos.x, p.pos.y, p.pos.z);
-    if (w.own) this.planet.earth.group.visible = false; else this.planet.update(dt, env, cam.position.y);
+    if (w.own) this.planet.earth.group.visible = false; else { this.planet.update(dt, env, cam.position.y); this._kugel(dt, cam.position.y); }
     // Mit der Höhe zieht sich das Kachel-Land auf einen Fleck zusammen und verschwindet: Darunter liegt die Erdkugel.
     {
       const h = cam.position.y, k = Math.min(1, Math.max(0, (h - 4000) / 8000)); this.engine.schnitt.hoehe(h); const gone = Math.min(1, Math.max(0, (h - 16000) / 26000));
@@ -740,13 +750,12 @@ export class TerraApp {
   setQuality(id) {
     this.settings.quality = id;
     this.saveSettings();
-    this.guard.clear(); // bewusst gewählt: die Begrenzung nach einem Absturz gilt nicht mehr
     this._applyQuality(id);
   }
 
   /** Stellt eine Stufe ein, ohne die gespeicherte Wahl zu ändern. */
   _applyQuality(id) {
-    this.engine.setQuality(id);
+    this._relieved = false; this.engine.setQuality(id);
     setMaterialQuality(this.engine.tier.pbr);
     this.engine.shadowEvery = this.engine.treeReach = this.engine.floraReach = undefined;     // Schrauben gehören zur Stufe
     this.traffic.setCount(this.engine.tier.cars || 0);

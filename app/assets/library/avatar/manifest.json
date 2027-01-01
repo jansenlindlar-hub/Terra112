@@ -90,6 +90,54 @@
      "bytes": 6572,
      "width": 256,
      "height": 256
+    },
+    "body-color.a": {
+     "path": "human-f1/body-color.astc",
+     "bytes": 900120
+    },
+    "body-normal.a": {
+     "path": "human-f1/body-normal.astc",
+     "bytes": 900120
+    },
+    "body-rough.a": {
+     "path": "human-f1/body-rough.astc",
+     "bytes": 158472
+    },
+    "head-color.a": {
+     "path": "human-f1/head-color.astc",
+     "bytes": 900120
+    },
+    "head-normal.a": {
+     "path": "human-f1/head-normal.astc",
+     "bytes": 227720
+    },
+    "head-rough.a": {
+     "path": "human-f1/head-rough.astc",
+     "bytes": 158472
+    },
+    "hair-color.a": {
+     "path": "human-f1/hair-color.astc",
+     "bytes": 900120
+    },
+    "hair-alpha.a": {
+     "path": "human-f1/hair-alpha.astc",
+     "bytes": 900120
+    },
+    "body-color-s.a": {
+     "path": "human-f1/body-color-s.astc",
+     "bytes": 227720
+    },
+    "head-color-s.a": {
+     "path": "human-f1/head-color-s.astc",
+     "bytes": 227720
+    },
+    "hair-color-s.a": {
+     "path": "human-f1/hair-color-s.astc",
+     "bytes": 227720
+    },
+    "hair-alpha-s.a": {
+     "path": "human-f1/hair-alpha-s.astc",
+     "bytes": 227720
     }
    },
    "note": "Geriggte Figur (Biped-Skelett, 81 Knochen). Aus FBX/TGA gewandelt mit tools/assets/scripts/avatar-build.mjs: Meter, +Y oben, +Z vorn; Glanzbild zu Rauheit umgerechnet; Haar in Farbe und Deckkraft getrennt. Vorschaubild: tools/assets/scripts/avatar-thumbs.py.",
@@ -188,6 +236,54 @@
      "bytes": 5884,
      "width": 256,
      "height": 256
+    },
+    "body-color.a": {
+     "path": "human-f2/body-color.astc",
+     "bytes": 900120
+    },
+    "body-normal.a": {
+     "path": "human-f2/body-normal.astc",
+     "bytes": 900120
+    },
+    "body-rough.a": {
+     "path": "human-f2/body-rough.astc",
+     "bytes": 158472
+    },
+    "head-color.a": {
+     "path": "human-f2/head-color.astc",
+     "bytes": 900120
+    },
+    "head-normal.a": {
+     "path": "human-f2/head-normal.astc",
+     "bytes": 227720
+    },
+    "head-rough.a": {
+     "path": "human-f2/head-rough.astc",
+     "bytes": 158472
+    },
+    "hair-color.a": {
+     "path": "human-f2/hair-color.astc",
+     "bytes": 900120
+    },
+    "hair-alpha.a": {
+     "path": "human-f2/hair-alpha.astc",
+     "bytes": 900120
+    },
+    "body-color-s.a": {
+     "path": "human-f2/body-color-s.astc",
+     "bytes": 227720
+    },
+    "head-color-s.a": {
+     "path": "human-f2/head-color-s.astc",
+     "bytes": 227720
+    },
+    "hair-color-s.a": {
+     "path": "human-f2/hair-color-s.astc",
+     "bytes": 227720
+    },
+    "hair-alpha-s.a": {
+     "path": "human-f2/hair-alpha-s.astc",
+     "bytes": 227720
     }
    },
    "note": "Geriggte Figur (Biped-Skelett, 81 Knochen). Aus FBX/TGA gewandelt mit tools/assets/scripts/avatar-build.mjs: Meter, +Y oben, +Z vorn; Glanzbild zu Rauheit umgerechnet; Haar in Farbe und Deckkraft getrennt. Vorschaubild: tools/assets/scripts/avatar-thumbs.py.",
@@ -286,6 +382,54 @@
      "bytes": 7827,
      "width": 256,
      "height": 256
+    },
+    "body-color.a": {
+     "path": "human-m1/body-color.astc",
+     "bytes": 900120
+    },
+    "body-normal.a": {
+     "path": "human-m1/body-normal.astc",
+     "bytes": 900120
+    },
+    "body-rough.a": {
+     "path": "human-m1/body-rough.astc",
+     "bytes": 158472
+    },
+    "head-color.a": {
+     "path": "human-m1/head-color.astc",
+     "bytes": 900120
+    },
+    "head-normal.a": {
+     "path": "human-m1/head-normal.astc",
+     "bytes": 227720
+    },
+    "head-rough.a": {
+     "path": "human-m1/head-rough.astc",
+     "bytes": 158472
+    },
+    "hair-color.a": {
+     "path": "human-m1/hair-color.astc",
+     "bytes": 900120
+    },
+    "hair-alpha.a": {
+     "path": "human-m1/hair-alpha.astc",
+     "bytes": 900120
+    },
+    "body-color-s.a": {
+     "path": "human-m1/body-color-s.astc",
+     "bytes": 227720
+    },
+    "head-color-s.a": {
+     "path": "human-m1/head-color-s.astc",
+     "bytes": 227720
+    },
+    "hair-color-s.a": {
+     "path": "human-m1/hair-color-s.astc",
+     "bytes": 227720
+    },
+    "hair-alpha-s.a": {
+     "path": "human-m1/hair-alpha-s.astc",
+     "bytes": 227720
     }
    },
    "note": "Geriggte Figur (Biped-Skelett, 81 Knochen). Aus FBX/TGA gewandelt mit tools/assets/scripts/avatar-build.mjs: Meter, +Y oben, +Z vorn; Glanzbild zu Rauheit umgerechnet; Haar in Farbe und Deckkraft getrennt. Vorschaubild: tools/assets/scripts/avatar-thumbs.py.",
@@ -360,6 +504,38 @@
      "bytes": 7420,
      "width": 256,
      "height": 256
+    },
+    "body-color.a": {
+     "path": "human-m2/body-color.astc",
+     "bytes": 900120
+    },
+    "body-normal.a": {
+     "path": "human-m2/body-normal.astc",
+     "bytes": 900120
+    },
+    "body-rough.a": {
+     "path": "human-m2/body-rough.astc",
+     "bytes": 158472
+    },
+    "head-color.a": {
+     "path": "human-m2/head-color.astc",
+     "bytes": 900120
+    },
+    "head-normal.a": {
+     "path": "human-m2/head-normal.astc",
+     "bytes": 227720
+    },
+    "head-rough.a": {
+     "path": "human-m2/head-rough.astc",
+     "bytes": 158472
+    },
+    "body-color-s.a": {
+     "path": "human-m2/body-color-s.astc",
+     "bytes": 227720
+    },
+    "head-color-s.a": {
+     "path": "human-m2/head-color-s.astc",
+     "bytes": 227720
     }
    },
    "note": "Geriggte Figur (Biped-Skelett, 81 Knochen). Aus FBX/TGA gewandelt mit tools/assets/scripts/avatar-build.mjs: Meter, +Y oben, +Z vorn; Glanzbild zu Rauheit umgerechnet; Haar in Farbe und Deckkraft getrennt. Vorschaubild: tools/assets/scripts/avatar-thumbs.py.",
@@ -446,6 +622,46 @@
      "bytes": 16333,
      "width": 256,
      "height": 256
+    },
+    "body-color-s.a": {
+     "path": "human-f3/body-color-s.astc",
+     "bytes": 900120
+    },
+    "body-color.a": {
+     "path": "human-f3/body-color.astc",
+     "bytes": 2497752
+    },
+    "body-normal.a": {
+     "path": "human-f3/body-normal.astc",
+     "bytes": 900120
+    },
+    "body-rough.a": {
+     "path": "human-f3/body-rough.astc",
+     "bytes": 158472
+    },
+    "hair-alpha-s.a": {
+     "path": "human-f3/hair-alpha-s.astc",
+     "bytes": 452728
+    },
+    "hair-alpha.a": {
+     "path": "human-f3/hair-alpha.astc",
+     "bytes": 1250744
+    },
+    "hair-color-s.a": {
+     "path": "human-f3/hair-color-s.astc",
+     "bytes": 452728
+    },
+    "hair-color.a": {
+     "path": "human-f3/hair-color.astc",
+     "bytes": 1250744
+    },
+    "head-color-s.a": {
+     "path": "human-f3/head-color-s.astc",
+     "bytes": 900120
+    },
+    "head-color.a": {
+     "path": "human-f3/head-color.astc",
+     "bytes": 2497752
     }
    },
    "note": "Erfundene erwachsene Figur, kein Abbild einer echten Person. Gebaut mit MakeHuman/MPFB2 in Blender (tools/assets/scripts/avatar-mh/mh_build.py) und auf das Biped-Skelett der TERRA-Figuren umgesetzt (rerig.py): gleiche 81 Knochen, gleiche Achsen – alle Aufnahmen passen. Haut unter der Kleidung ist entfernt, die Hauttextur enthält nur sichtbare Partien. Haarfarbe umgefärbt. Lizenzen je Teil (CC0, CC BY 3.0, CC BY 4.0) stehen unter meta.parts; genannt werden müssen Elvaerwyn, punkduck und culturalibre.",
@@ -594,6 +810,78 @@
      "bytes": 11441,
      "width": 256,
      "height": 256
+    },
+    "body-color-s.a": {
+     "path": "human-f4/body-color-s.astc",
+     "bytes": 900120
+    },
+    "body-color.a": {
+     "path": "human-f4/body-color.astc",
+     "bytes": 2497752
+    },
+    "body-normal.a": {
+     "path": "human-f4/body-normal.astc",
+     "bytes": 2497752
+    },
+    "body-rough.a": {
+     "path": "human-f4/body-rough.astc",
+     "bytes": 626328
+    },
+    "gear-color-s.a": {
+     "path": "human-f4/gear-color-s.astc",
+     "bytes": 900120
+    },
+    "gear-color.a": {
+     "path": "human-f4/gear-color.astc",
+     "bytes": 2497752
+    },
+    "gear-normal.a": {
+     "path": "human-f4/gear-normal.astc",
+     "bytes": 900120
+    },
+    "gear-rough.a": {
+     "path": "human-f4/gear-rough.astc",
+     "bytes": 626328
+    },
+    "glass-alpha.a": {
+     "path": "human-f4/glass-alpha.astc",
+     "bytes": 40136
+    },
+    "glass-color.a": {
+     "path": "human-f4/glass-color.astc",
+     "bytes": 40136
+    },
+    "glass-rough.a": {
+     "path": "human-f4/glass-rough.astc",
+     "bytes": 40136
+    },
+    "hair-alpha-s.a": {
+     "path": "human-f4/hair-alpha-s.astc",
+     "bytes": 900120
+    },
+    "hair-alpha.a": {
+     "path": "human-f4/hair-alpha.astc",
+     "bytes": 2497752
+    },
+    "hair-color-s.a": {
+     "path": "human-f4/hair-color-s.astc",
+     "bytes": 900120
+    },
+    "hair-color.a": {
+     "path": "human-f4/hair-color.astc",
+     "bytes": 2497752
+    },
+    "hair-normal.a": {
+     "path": "human-f4/hair-normal.astc",
+     "bytes": 900120
+    },
+    "head-color-s.a": {
+     "path": "human-f4/head-color-s.astc",
+     "bytes": 900120
+    },
+    "head-color.a": {
+     "path": "human-f4/head-color.astc",
+     "bytes": 2497752
     }
    },
    "note": "Erfundene erwachsene Figur nach einer Entwurfsvorlage, kein Abbild einer echten Person. Körper mit MakeHuman/MPFB2 gebaut und einmal verfeinert; Kleidung als Schalen aus dem Körpernetz geschnitten (Säume, Stoffdicke), Haut darunter entfernt; Tarnmuster, Paspeln, Tattoos, Make-up, Gebrauchsspuren, Kappe, Haar, Brille und Zubehör rechnerisch erzeugt (tools/assets/scripts/avatar-mh/fig). Skelett: Biped der TERRA-Figuren.",

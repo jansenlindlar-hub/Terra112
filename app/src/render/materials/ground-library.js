@@ -10,9 +10,12 @@
 //   medium  Farbe 768 px, Relief 512 px  (rund 64 MB mit Mipmaps – weniger als 14 Texturen zu 1024)
 //   high    Farbe 1024 px, Relief 1024 px
 //   low     keine Bibliothek, der Shader bleibt prozedural
+// Liest das Gerät gepackte Bilder (library/gepackt.js, iPhone), kommen beide Stapel auf jeder Stufe mit vollen 1024 px und brauchen zusammen 21 MB. Dann packt auch kein Worker.
 
 import * as THREE from '../../../vendor/three.min.js';
 import { loadArea, fileUrl, loadTexture } from '../../library/library.js';
+import { packung, packStapel, holeGepackt, legeGepackt } from '../../library/gepackt.js';
+import { nextFrame } from './city-library.js';
 
 export const GROUND_LAYERS = 14;
 /** Lagen der Stapel – wie meta.layer in tools/assets/sources/ground.json. */
@@ -109,14 +112,30 @@ async function packer() {
   }
 }
 
-async function load([sizeC, sizeN], anisotropy, token) {
+/** Gepackt: Farbe und Form liegen fertig in einer Datei je Material, mit allen Verkleinerungen */
+async function loadPacked(renderer, items, anisotropy, token) {
+  const u = groundLib.uniforms, waves = await loadTexture('ground', 'water-normal', 'normal', { anisotropy: Math.min(4, anisotropy) }); if (token !== generation) return;
+  const color = packStapel(renderer, 1024, GROUND_LAYERS, 6, anisotropy, THREE.RepeatWrapping, true), nr = packStapel(renderer, 1024, GROUND_LAYERS, 5, anisotropy);
+  try {
+    for (const it of items) {
+      const L = it.meta.layer, [c, n] = await holeGepackt(fileUrl('ground', it.id, 'a')); if (token !== generation) { color.dispose(); nr.dispose(); return; }
+      legeGepackt(renderer, color, L, c); legeGepackt(renderer, nr, L, n); const s = it.meta.scale || [3, 3];
+      u.uLayerScale.value[L].set(1 / s[0], 1 / s[1], it.meta.structured ? 1 : 0, 0); u.uLayerAvg.value[L].fromArray(it.files.a.mittel); u.uLayerGain.value[L].fromArray(it.meta.gain || [1, 1, 1]); await nextFrame();
+    }
+  } catch (e) { color.dispose(); nr.dispose(); throw e; }
+  if (token !== generation) { color.dispose(); nr.dispose(); return; }
+  if (waves) u.tWaterN.value = waves; u.tGroundColor.value.dispose(); u.tGroundNR.value.dispose(); u.tGroundColor.value = color; u.tGroundNR.value = nr; groundLib.state = 'ready';
+}
+
+async function load([sizeC, sizeN], anisotropy, token, renderer) {
   const manifest = await loadArea('ground');
   if (!manifest) throw new Error('assets/library/ground fehlt');
   const items = manifest.items.filter((it) => Number.isInteger(it.meta?.layer) && it.meta.layer >= 0 && it.meta.layer < GROUND_LAYERS && it.files?.color && it.files?.normal && it.files?.arh);
   if (new Set(items.map((it) => it.meta.layer)).size < GROUND_LAYERS) throw new Error('Bodenmaterialien unvollständig');
+  const u = groundLib.uniforms;
+  if (renderer && packung(renderer) && items.every((it) => it.files.a?.mittel)) { await loadPacked(renderer, items, anisotropy, token); return; }
   const bytesC = sizeC * sizeC * 4, bytesN = sizeN * sizeN * 4;
   const colorData = new Uint8Array(GROUND_LAYERS * bytesC), nrData = new Uint8Array(GROUND_LAYERS * bytesN);
-  const u = groundLib.uniforms;
   const pack = await packer();
   try {
     let next = 0;
@@ -151,7 +170,7 @@ async function load([sizeC, sizeN], anisotropy, token) {
 }
 
 /** Bibliothek für diese Qualitätsstufe anfordern (mehrfacher Aufruf ist harmlos). */
-export function requestGroundLibrary(tierId, anisotropy = 4) {
+export function requestGroundLibrary(tierId, anisotropy = 4, renderer = null) {
   const sizes = SIZES[tierId] || null;
   if (!sizes) { releaseGroundLibrary(); return; }
   if (groundLib.state !== 'idle' && groundLib.sizes === sizes) return;
@@ -159,7 +178,7 @@ export function requestGroundLibrary(tierId, anisotropy = 4) {
   groundLib.sizes = sizes;
   groundLib.state = 'loading';
   const token = generation;
-  load(sizes, anisotropy, token).catch((err) => {
+  load(sizes, anisotropy, token, renderer).catch((err) => {
     if (token !== generation) return;
     console.info('[terra] Bodenbibliothek nicht geladen – der Boden bleibt prozedural.', err?.message || err);
     groundLib.state = 'missing';

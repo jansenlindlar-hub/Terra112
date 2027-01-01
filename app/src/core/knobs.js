@@ -14,7 +14,7 @@ export class Knobs {
 
   _make() {
     const app = this.app, e = app.engine, T = e.tier, G = e.governor, L = [], add = (id, o, get, set) => L.push({ id, kind: 'render', erst: ZUERST[id], ...o, get, set });
-    if (G.temporal) add('inner', { type: 'float', min: G.min, max: G.max, step: 0.02, def: G.max, weight: 0.34, smooth: true, cost: 'gpu' }, () => G.ratio, (v) => { G.ratio = v; e.post.setScale(v / G.out); });
+    if (G.temporal) add('inner', { type: 'float', min: G.min, max: G.max, step: 0.02, def: G.max, weight: 0.34, smooth: true, cost: 'gpu' }, () => G.ratio, (v) => { G.ratio = v; e.post.setScale(v / G.ged); });
     if (T.clouds && e.clouds) {
       const o = e.clouds.options, C = T.clouds;
       add('clouds.steps', { type: 'int', min: 14, max: Math.round(C.steps * 1.35), step: 2, def: C.steps, weight: 0.10, smooth: true, cost: 'gpu' }, () => o.steps, (v) => { o.steps = v; });

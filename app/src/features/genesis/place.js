@@ -20,6 +20,7 @@ import { Meer } from './meer/index.js';
 import { Meeresorte } from './meer/orte.js';
 import { bodenfotosAn, bodenfotosAus, bodenfotosTakt, gesteine } from './bodenfotos.js';
 import { farbklang } from './farbklang.js';
+import { flaechenstapelDa } from './bauhuette/flaechenstapel.js';
 import { lage } from './stoff.js';
 import { t, getLanguage } from '../../ui/i18n.js';
 import { neu } from '../../infinity/schalter.js';
@@ -30,6 +31,7 @@ const NONE = -Infinity;
 export class OwnPlace {
   /** @param {object} o { engine, snap } snap: Schnappschuss aus evolve/world.js */
   constructor({ engine, snap }) {
+    this.flaechen = flaechenstapelDa()?.wach() || null; this.flaechenDa = !this.flaechen; this.flaechen?.finally(() => { this.flaechenDa = true; });      // kommt man aus der Tiefe oder von der Erde, holt der Stapel seine Oberflächen zurück (bauhuette/flaechenstapel.js, ruhe)
     this.engine = engine; this.snap = snap; this.uhr = 10.5; const O = this.orte = new Orte({ engine, land: (x, z) => { const l = this.snap.land; return seegrund(x, z, l.js(x, z), l.sea || 0); } }); O.setze(snap.orte || []); this.baugrund = null; this.baeche = [];                  // Bachläufe (region/bett.js)
     // Das Land in Schichten: Formel, unter Wasser zum Meeresgrund geformt, und Orte, darauf Bauplätze (trocken), ebene Plätze unter den Bauwerken am Meeresgrund, darin Teiche und Seen (h)
     const seen = this._seen = new Gewaesser(), trocken = this.trocken = (x, z) => { const y0 = O.hoehe(x, z), y = this.baugrund ? this.baugrund.hoehe(x, z, y0) : y0; let b = y; for (const B of this.baeche) b = B.hoehe(x, z, b); return b; }, sea = snap.land.sea || 0, eben = (x, z, y) => (y < sea && this.meer ? this.meer.ebne(x, z, y) : y), h = this.h = (x, z) => seen.hoehe(x, z, eben(x, z, trocken(x, z))); this._wunsch = []; this._gefuellt = 0; this._seeT = 0;
@@ -109,7 +111,7 @@ export class OwnPlace {
   get dunkel() { const h = this.uhr; return h > 12 ? Math.min(1, Math.max(0, (h - 19.4) / 1.6)) : Math.min(1, Math.max(0, (5.6 - h) / 1.4)); }
   /** … und der Himmel, wie er gerade ist: mit der Stimmung der Gegend */
   get himmel() { return this._himmel; }
-  get ready() { return !this.flora.todo.length && this.meer.nahFertig && this.terrain.built > 24 && this.terrain.pending < 12 && this.flora.cells[0].size > 90 && this.orte.fertig; }
+  get ready() { return this.flaechenDa && !this.flora.todo.length && this.meer.nahFertig && this.terrain.built > 24 && this.terrain.pending < 12 && this.flora.cells[0].size > 90 && this.orte.fertig; }
 
   /**
    * Die Stimmung der Gegend liegt in der Luft: Im Unheimlichen zieht der Himmel zu, Nebel steht zwischen den Bäumen, die Farben

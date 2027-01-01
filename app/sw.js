@@ -7,11 +7,14 @@
 // Die Dateiliste mit Prüfsummen steht in sw-files.js und wird mit `npm run shell` neu erzeugt.
 
 // Die Kennung dahinter trägt make-shell ein. Nur wenn sich diese Datei selbst ändert, bemerkt jeder Browser eine neue Fassung.
-importScripts('sw-files.js?f50eb33587');
+importScripts('sw-files.js?f89a2b0c61');
 
 const HUELLE = 'terra-shell-', SHELL = HUELLE + self.TERRA_BUILD;
 const PACKS = 'terra-packs-v1';
-const LIBRARY = `terra-library-${self.TERRA_LIBRARY || '0'}`;
+// Die Fotos der vorigen Fassung gelten weiter, wenn sich an keiner Datei etwas geändert hat (das prüft make-shell). Sonst müsste ein Telefon jedes Bild nach jeder Aktualisierung noch einmal laden.
+const BIBLIOTHEKEN = [self.TERRA_LIBRARY || '0', ...(self.TERRA_LIBRARY_ERBT || [])].map((k) => `terra-library-${k}`);
+let bibName;
+const bibliothek = () => (bibName ||= caches.keys().then((da) => BIBLIOTHEKEN.find((n) => da.includes(n)) || BIBLIOTHEKEN[0]).catch(() => { bibName = null; return BIBLIOTHEKEN[0]; }));
 const MERK = 'terra-seiten';
 const DATEIEN = self.TERRA_FILES, SUMMEN = self.TERRA_SUMS;
 const isLibrary = (path) => path.includes('/assets/library/') || path.includes('/assets/live/');
@@ -76,10 +79,10 @@ const merke = async (z) => { zettel = z; const c = await caches.open(MERK); if (
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const offen = await seiten('all'), namen = await caches.keys();
+    const offen = await seiten('all'), namen = await caches.keys(), bib = await bibliothek();
     let von = null;
     for (const k of namen) {
-      if (k.startsWith('terra-library-') && k !== LIBRARY) await caches.delete(k);
+      if (k.startsWith('terra-library-') && k !== bib) await caches.delete(k);
       if (!k.startsWith(HUELLE) || k === SHELL) continue;
       // Die älteste vollständige Hülle ist die laufende; spätere sind abgebrochene Versuche
       if (!von && offen.length && await (await caches.open(k)).match('index.html')) von = k; else await caches.delete(k);
@@ -150,7 +153,7 @@ self.addEventListener('fetch', (event) => {
       return res;
     }
     if (isLibrary(url.pathname)) {
-      const lib = await caches.open(LIBRARY);
+      const lib = await caches.open(await bibliothek());
       const stored = await lib.match(req);
       if (stored) return stored;
       const res = await fetch(req);
@@ -165,8 +168,10 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data?.type !== 'cache-library') return;
   event.waitUntil((async () => {
-    const lib = await caches.open(LIBRARY);
-    const files = self.TERRA_LIBRARY_FILES || [];
+    const lib = await caches.open(await bibliothek());
+    // Von Bildern, die es gepackt und ungepackt gibt, nur die Hälfte, die dieses Gerät zeigen kann
+    const ohne = new Set(event.data.gepackt === undefined ? [] : self.TERRA_LIBRARY_NUR?.[event.data.gepackt ? 'roh' : 'gepackt'] || []);
+    const files = (self.TERRA_LIBRARY_FILES || []).filter((_, i) => !ohne.has(i));
     let done = 0, failed = 0;
     if (!files.length) event.source?.postMessage({ type: 'cache-library-progress', done: 0, total: 0, failed: 0 });
     for (const file of files) {

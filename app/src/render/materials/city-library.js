@@ -7,11 +7,13 @@
 //
 // Speicher: Schichten × Kante² × 4 Byte × 1,33 (Mipmaps) × 2 Arrays –
 //   "medium": 12 × 512² → rund 34 MB,  "high": 12 × 1024² → rund 134 MB.
+// Gepackt (library/gepackt.js, iPhone): 12 × 1024² → 18 MB, auf jeder Stufe volle Auflösung.
 
 import * as THREE from '../../../vendor/three.min.js';
 import { loadFiles, getItem, fileUrl } from '../../library/library.js';
 import { atmo } from '../atmosphere.js';
 import { MAX_LAYERS } from '../../data/build/styles.js';
+import { packung, packStapel, holeGepackt, legeGepackt } from '../../library/gepackt.js';
 
 function dummyArray(srgb) {
   const t = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, 1);
@@ -70,6 +72,13 @@ export function makeArray(renderer, size, depth, srgb, anisotropy, wrap = THREE.
   return t;
 }
 
+/** Speicher freigeben: In einer eigenen Welt steht keine Stadt der Erde. Die nächste Stadtkachel holt alles wieder */
+export function releaseCityLibrary() {
+  cityLibrary.token = (cityLibrary.token || 0) + 1; cityTex.uPhotoOn.value = 0;
+  for (const [u, srgb] of [[cityTex.tCityC, true], [cityTex.tCityN, false]]) if (u.value.gepackt || u.value.image.depth > 1) { u.value.dispose(); u.value = dummyArray(srgb); }
+  Object.assign(cityLibrary, { state: 'idle', style: null, size: 0 });
+}
+
 /**
  * Sorgt dafür, dass die Materialien des Baustils geladen sind (einmal je Stil und Stufe).
  * Kehrt sofort zurück; der Shader merkt über uPhotoOn, wann es so weit ist.
@@ -89,9 +98,9 @@ export function ensureCityLibrary(renderer, style, o = {}) {
     const gl = renderer.getContext(), state = renderer.state;
     if (typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext)) { cityLibrary.state = 'missing'; return; }
     // mindestens zwei Schichten, damit es sicher ein Array bleibt
-    const depth = Math.max(2, ids.length);
-    const colorTex = makeArray(renderer, size, depth, true, o.anisotropy || 4);
-    const nrTex = makeArray(renderer, size, depth, false, Math.min(2, o.anisotropy || 2));
+    const depth = Math.max(2, ids.length), pack = packung(renderer) && ids.every((id) => fileUrl('city', id, 'a'));
+    const colorTex = pack ? packStapel(renderer, 1024, depth, 6, o.anisotropy || 4, THREE.RepeatWrapping, true) : makeArray(renderer, size, depth, true, o.anisotropy || 4);
+    const nrTex = pack ? packStapel(renderer, 1024, depth, 5, Math.min(2, o.anisotropy || 2)) : makeArray(renderer, size, depth, false, Math.min(2, o.anisotropy || 2));
     const upload = (tex, layer, image) => {
       state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(tex).__webglTexture);
       const set = state.pixelStorei ? (k, v) => state.pixelStorei(k, v) : (k, v) => gl.pixelStorei(k, v);
@@ -102,17 +111,17 @@ export function ensureCityLibrary(renderer, style, o = {}) {
     for (let i = 0; i < ids.length; i++) {
       // Stufe "medium" lädt die Bilder in halber Kantenlänge (ein Viertel der Datenmenge), sofern die Bibliothek sie hat
       const small = size <= 512;
-      const [c, n] = await Promise.all([bitmap((small && fileUrl('city', ids[i], 'color512')) || fileUrl('city', ids[i], 'color'), size),
+      const [c, n] = pack ? await holeGepackt(fileUrl('city', ids[i], 'a')) : await Promise.all([bitmap((small && fileUrl('city', ids[i], 'color512')) || fileUrl('city', ids[i], 'color'), size),
         bitmap((small && fileUrl('city', ids[i], 'nr512')) || fileUrl('city', ids[i], 'nr'), size)]);
       if (token !== cityLibrary.token) { c.close?.(); n.close?.(); colorTex.dispose(); nrTex.dispose(); return; }
-      upload(colorTex, i, c); upload(nrTex, i, n);
+      if (pack) { legeGepackt(renderer, colorTex, i, c); legeGepackt(renderer, nrTex, i, n); } else { upload(colorTex, i, c); upload(nrTex, i, n); }
       c.close?.(); n.close?.();
       const m = getItem('city', ids[i]).meta || {}, sz = m.size || [2, 2];
       cityTex.uCityA.value[i].set(1 / sz[0], 1 / sz[1], m.metal || 0, m.gain || 2.5);
       cityTex.uCityB.value[i].set(m.bump ?? 1, m.cells ? m.cells[0] : 0, m.cells ? m.cells[1] : 0, 0);
       await nextFrame();
     }
-    for (const tex of [colorTex, nrTex]) {
+    if (!pack) for (const tex of [colorTex, nrTex]) {
       state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(tex).__webglTexture);
       gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
       state.unbindTexture();
@@ -121,8 +130,8 @@ export function ensureCityLibrary(renderer, style, o = {}) {
     if (token !== cityLibrary.token) { colorTex.dispose(); nrTex.dispose(); return; }
     const oldC = cityTex.tCityC.value, oldN = cityTex.tCityN.value;
     cityTex.tCityC.value = colorTex; cityTex.tCityN.value = nrTex;
-    if (oldC.image.depth > 1) oldC.dispose();
-    if (oldN.image.depth > 1) oldN.dispose();
+    if (oldC.image.depth > 1 || oldC.gepackt) oldC.dispose();
+    if (oldN.image.depth > 1 || oldN.gepackt) oldN.dispose();
     cityTex.uPhotoT0.value = atmo.uTime.value;
     cityTex.uPhotoOn.value = 1;
     cityLibrary.state = 'ready';

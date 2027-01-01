@@ -16,7 +16,7 @@
 
 import * as THREE from '../../../vendor/three.min.js';
 import { atmo } from '../atmosphere.js';
-import { FULL_VERT, MARCH, RESOLVE, SHADOW } from './shaders.js';
+import { FULL_VERT, HIMMEL, MARCH, RESOLVE, SHADOW } from './shaders.js';
 
 const SHADOW_SIZE = 256, SHADOW_WIDTH = 22000;
 const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULL_VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
@@ -68,8 +68,8 @@ export class Clouds {
     // Schicht am Himmel: legt das fertige Wolkenbild hinter das Land (nach Sternen und Sonne gezeichnet)
     this.mesh = new THREE.Mesh(this.tri.geometry, new THREE.ShaderMaterial({
       vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.9999, 1.0); }',
-      fragmentShader: 'uniform sampler2D tCloud; uniform vec4 uCloudView;\nvoid main() { gl_FragColor = texture2D(tCloud, gl_FragCoord.xy * uCloudView.xy); }',
-      uniforms: { tCloud: atmo.tCloud, uCloudView: atmo.uCloudView }, depthTest: false, depthWrite: false, toneMapped: false,
+      fragmentShader: HIMMEL,
+      uniforms: { ...shared, tCloud: atmo.tCloud, tCloudD: atmo.tCloudD, uCloudView: atmo.uCloudView, uFein: (this.fein = v(1)) }, depthTest: false, depthWrite: false, toneMapped: false,
       // Der Alphakanal des Zwischenbilds trägt die Spiegelkraft (render/post.js) und bleibt unberührt
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     }));

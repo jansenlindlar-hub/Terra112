@@ -136,7 +136,7 @@ vec3 roh = vRoh * vRoh; float gwT = clamp(dot(vRoh - uBodM, uBodA), -1.0, 1.0); 
 float gwKu = vKarte.z - vKarte.y;
 gwC = mix(mix(uKl[0], uKl[1], clamp(0.58 + gwTon * 0.9, 0.0, 1.0)), uKl[2], 0.7 * smoothstep(0.2, 1.0, gwTon * 0.8 + 0.5 * gwKu + 0.35 * smoothstep(30.0, 170.0, gwH)));
 gwC = mix(gwC, uKl[9], 0.7 * smoothstep(0.3, 0.6, gwH / uAmp));
-float gwWi = (1.0 - gwFels) * (1.0 - gwSand) * (1.0 - gwErde);
+float gwWi = (1.0 - gwFels) * (1.0 - gwSand) * (1.0 - gwErde), gwObn = smoothstep(0.3, 0.72, (cameraPosition.y - gwP.y) / max(gwD, 0.01)) * smoothstep(7.0, 20.0, gwD);          // gwObn: von oben gesehen. Dort sieht man auf die Spitzen des Grases, nicht zwischen die Halme
 // Waldboden (Zwilling von wald() in haine.js): Moos und Laub im Schatten der Kronen. Nah werfen die Bäume ihren Schatten selbst
 float gwWald = smoothstep(0.56, 0.665, terraNoise(gp * 0.0036 + 41.3) * 0.62 + gwB * 0.26 + gwC3 * 0.12) * (1.0 - smoothstep(0.5, 0.75, gwS)) * smoothstep(4.0, 9.0, gwH) * (1.0 - smoothstep(0.34, 0.5, gwH / uAmp)); gwBluet *= 1.0 - 0.85 * gwWald;
 gwC = mix(gwC, mix(uKl[0], uKl[8], 0.18 + 0.3 * gwC3) * mix(0.82, 0.56, smoothstep(60.0, 260.0, gwD)), 0.8 * gwWald * gwWi);
@@ -157,7 +157,7 @@ vec2 gwWg = gwD < 260.0 ? gwWege(gp, (gwC3 - 0.5) * 0.55 + (terraNoise(gp * 1.7)
 ${SPUR_FARBE} gwSpec = mix(mix(0.32, 0.75, gwFels), 0.6, gwSand); gwDurch = 0.85 * gwWi;
 ${lib ? /* glsl */ `if (uFo > 0.01 && gwD < 620.0) {
   // Zehn Lagen aus Fotos: Rasen in den Mulden, magere Wiese auf den Kuppen, Bergwiese mit Steinen zum Fels hin, Laubstreu unter den Bäumen, Erde, Geröll am Fuß der Felsen, Kiesbänke im Sand, zwei Gesteine
-  float grob = smoothstep(11.0, 46.0, gwD), k = uFo * (1.0 - smoothstep(320.0, 620.0, gwD)), wd = gwWi * smoothstep(0.25, 0.75, gwWald), gr = gwWi - wd, be = gr * smoothstep(0.34, 0.6, gwS + (gwB - 0.5) * 0.5 + 0.25 * smoothstep(0.18, 0.4, gwH / uAmp)), saft = (gr - be) * smoothstep(0.12, -0.2, gwTon + (gwC3 - 0.5) * 0.5), ha = gwErde * smoothstep(0.46, 0.6, gwB * 0.55 + gwC3 * 0.45), ki = gwSand * smoothstep(0.56, 0.68, gwC3 * 0.6 + gwB * 0.4), fz = smoothstep(0.44, 0.56, gwB * 0.7 + gwA * 0.3 + (gwC3 - 0.5) * 0.25), fn = 1.0 - smoothstep(5.0, 15.0, gwD);
+  float grob = smoothstep(11.0, 46.0, gwD), k = uFo * (1.0 - smoothstep(320.0, 620.0, gwD)), wd = gwWi * smoothstep(0.25, 0.75, gwWald), gr = gwWi - wd, be = gr * smoothstep(0.34, 0.6, gwS + (gwB - 0.5) * 0.5 + 0.25 * smoothstep(0.18, 0.4, gwH / uAmp)), saft = (gr - be) * max(smoothstep(0.12, -0.2, gwTon + (gwC3 - 0.5) * 0.5), 0.8 * gwObn), ha = gwErde * smoothstep(0.46, 0.6, gwB * 0.55 + gwC3 * 0.45), ki = gwSand * smoothstep(0.56, 0.68, gwC3 * 0.6 + gwB * 0.4), fz = smoothstep(0.44, 0.56, gwB * 0.7 + gwA * 0.3 + (gwC3 - 0.5) * 0.25), fn = 1.0 - smoothstep(5.0, 15.0, gwD);
   if (gwFels > 0.03) { vec3 st = mix(gwSt, gwGr, 0.3 * smoothstep(0.62, 0.86, gwN.y + (gwC3 - 0.5) * 0.3)); gwWand(${LAGE.fels}, gwFels * (1.0 - fz), st, 0.6, gwP, gwN, dX, dY, grob, fn); gwWand(${LAGE.fels2}, gwFels * fz, st, 0.6, gwP, gwN, dX, dY, grob, fn); }
   gwLage(${LAGE.rasen}, saft, gwGr, 0.25, gp, dX.xz, dY.xz, grob); gwLage(${LAGE.wiese}, gr - be * smoothstep(6.0, 22.0, gwD) - saft, gwGr, 0.22, gp, dX.xz, dY.xz, grob); gwLage(${LAGE.berg}, be * smoothstep(6.0, 22.0, gwD), gwGr, 0.45, gp, dX.xz, dY.xz, grob); gwLage(${LAGE.laub}, wd, max(gwGr * 2.4, vec3(0.115, 0.095, 0.062)), 0.75, gp, dX.xz, dY.xz, grob);
   gwLage(${LAGE.erde}, gwErde - ha, gwEr, 0.45, gp, dX.xz, dY.xz, grob); gwLage(${LAGE.geroell}, ha, gwEr, 0.6, gp, dX.xz, dY.xz, grob); gwLage(${LAGE.kies}, ki, gwSd, 0.7, gp, dX.xz, dY.xz, grob); gwLage(${LAGE.sand}, gwSand - ki, gwSd, 0.35, gp, dX.xz, dY.xz, grob);
@@ -168,7 +168,7 @@ ${lib ? /* glsl */ `if (uFo > 0.01 && gwD < 620.0) {
 #ifdef GW_KARG
 gwC = mix(gwC, uKl[1], 0.3 * gwWi) * 1.4;          // hier steht wenig Gras, und das einfache Licht kennt keinen Widerschein: Der Boden selbst muss hell und grün sein
 #else
-gwC *= 1.0 - 0.42 * uRasen * gwWi * (1.0 - 0.9 * gwWald) * (1.0 - smoothstep(16.0, 74.0, gwD));
+gwC *= 1.0 - 0.42 * uRasen * gwWi * (1.0 - 0.9 * gwWald) * (1.0 - smoothstep(16.0, 74.0, gwD)) * (1.0 - 0.9 * gwObn);
 #endif
 #ifndef GW_KARG
 { float b = gBoe(gp, uTime); gwC *= 1.0 + gwWi * (0.17 * b - 0.05) * smoothstep(14.0, 60.0, gwD);

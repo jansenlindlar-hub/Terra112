@@ -32,6 +32,12 @@ const W1 = { x: 0, y: 0, z: 0 }, W2 = { x: 0, y: 0, z: 0 };
 const istWesen = (look) => !!planVon(look?.figure || look?.fig), echtArt = (look) => echtVon(look?.figure || look?.fig);
 const ARTEN = { ...WESEN, ...VERWORFENE };
 
+/**
+ * Die eigene Figur steht mit Deckkraft 2 im Bild. Daran erkennt das Bildgedächtnis (render/post.js) jeden ihrer Punkte: Er fliegt mit der Kamera mit, der Boden daneben nicht, und wo ein
+ * Arm weiterschwingt, bleibt kein Schatten von ihm stehen. Die Farbe ändert das nicht, nur die Deckkraft wird beim Ablegen verdoppelt
+ */
+const kennzeichne = (wurzel) => wurzel.traverse((o) => { for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) if (!m.transparent && m.blending === THREE.NormalBlending) { m.blending = THREE.CustomBlending; m.blendEquation = m.blendEquationAlpha = THREE.AddEquation; m.blendSrc = THREE.OneFactor; m.blendDst = m.blendDstAlpha = THREE.ZeroFactor; m.blendSrcAlpha = THREE.ConstantAlphaFactor; m.blendAlpha = 2; m.needsUpdate = true; } });
+
 export class AvatarSystem {
   constructor({ scene, world, presence }) {
     this.scene = scene;
@@ -158,7 +164,7 @@ export class AvatarSystem {
       this._footing(a, player, s);
       // Laternenlicht am Ort der Figur (aus der Lichtkarte des Bodens), nach oben schwächer
       { const L = night > 0.02 && player.agl < 30 ? this.world.tiles?.lightAt?.(player.pos.x, player.pos.z) : null, k = L ? L.lamp * Math.max(0, 1 - player.agl / 14) : 0; s.lamp = damp(s.lamp || 0, k, 6, dt); s.lampWhite = L ? L.white : 0.3; }
-      a.update(dt, s);
+      a.update(dt, s); if (a !== this._kenn || !(this._kt = ((this._kt || 0) + 1) % 40)) { this._kenn = a; kennzeichne(a.root); }
     }
 
     // ── andere Menschen

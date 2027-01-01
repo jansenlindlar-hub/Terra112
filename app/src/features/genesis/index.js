@@ -8,6 +8,8 @@ import { t, getLanguage } from '../../ui/i18n.js';
 import { toast, veil } from '../../ui/feedback.js';
 import { bus } from '../../core/events.js';
 import { OwnPlace } from './place.js';
+import { flaechenstapelDa } from './bauhuette/flaechenstapel.js';
+import { gestaltenAlt } from './lebendig/gestalt.js';
 import { OwnSound } from './sound.js';
 import { auftakt } from './auftakt.js';
 import { Flora } from './flora.js';
@@ -42,7 +44,7 @@ export class Genesis {
   /** Startet den Algorithmus: Er übernimmt die Schrauben der Darstellung (core/knobs.js) und rechnet nebenher weiter. */
   async begin() {
     const app = this.app, e = app.engine, touch = matchMedia('(pointer: coarse)').matches;
-    const go = () => this.evo.start?.({ level: e.level, crashed: !!app.guard.crashed, device: { dpr: devicePixelRatio || 1, w: innerWidth, h: innerHeight, cores: navigator.hardwareConcurrency || 0, gpu: '', touch } });
+    const go = () => this.evo.start?.({ level: e.level, stufe: e.hoechste ? 'max' : e.level, crashed: !!app.guard.crashed, device: { dpr: devicePixelRatio || 1, w: innerWidth, h: innerHeight, cores: navigator.hardwareConcurrency || 0, gpu: '', touch } });
     try { await go(); } catch (err) { console.info('[terra] GENESIS startet nicht:', err?.message || err); return; }
     this.sammler.beginne(); if (!/Firefox/.test(navigator.userAgent)) this.evo.bib.dauerhaft();                                     // Firefox fragt den Menschen; dort erst auf der Seite der Bibliothek
     this.running = true; bus.on('quality', () => { this.running = false; Promise.resolve(go()).finally(() => { this.running = true; }); });
@@ -59,8 +61,8 @@ export class Genesis {
   report(ms) {
     this.nebenher?.bild(ms); if (!this.running || !(ms > 0)) return; const a = this.app, st = a.state, p = a.player, w = a.world, agl = p.agl || 0, moving = st === 'world' && (p.speed > 1.5 || Math.hypot(a.input.move.x, a.input.move.y) > 0.1), veiled = document.getElementById('veil').classList.contains('is-on');
     const space = st === 'cosmos', kind = st === 'world' && !w.own ? w.tiles.surfaceAt(p.pos.x, p.pos.z) : null, cut = veiled || st !== this._st; this._st = st; this._calm = moving ? 0 : (this._calm || 0) + ms;
-    a.engine.steered = !!this.evo.steers;
-    this.evo.frame({ ms, dt: ms / 1000, scene: space ? 'space' : st === 'orbit' ? 'orbit' : agl > 900 ? 'clouds' : p.overWater ? 'water' : kind === 'forest' ? 'forest' : kind === 'hard' ? 'city' : 'country', night: w.env.state.night || 0, speed: p.speed || 0, moving, loading: st === 'loading' || st === 'travel' || !!a.engine.vor || (a.service?.backlog || 0) > 2 || (w.own?.terrain.pending || 0) > 6, visible: document.visibilityState === 'visible', cut, calm: this._calm > 900 });
+    a.engine.steered = !!this.evo.steers; a.engine.every = this.evo.every; if (this._l30 !== a.engine.tier) { this._l30 = a.engine.tier; this.evo.setLieber30?.(a.engine.tier.lieber30); }
+    this.evo.frame({ ms, faden: a.faden || 0, grafik: a.engine.zaun?.ms || 0, dt: ms / 1000, scene: space ? 'space' : st === 'orbit' ? 'orbit' : agl > 900 ? 'clouds' : p.overWater ? 'water' : kind === 'forest' ? 'forest' : kind === 'hard' ? 'city' : 'country', night: w.env.state.night || 0, speed: p.speed || 0, moving, loading: st === 'loading' || st === 'travel' || !!a.engine.vor || (a.service?.backlog || 0) > 2 || (w.own?.terrain.pending || 0) > 6, visible: document.visibilityState === 'visible', cut, calm: this._calm > 900 });
     if (this.evo.strained && !this._told) { this._told = true; a._relieve(); }
   }
 
@@ -78,7 +80,7 @@ export class Genesis {
     document.body.dataset.own = '1'; app.ui.menu.tab = 'genesis';
     this.place = new OwnPlace({ engine: app.engine, snap: s }); if (this.ankunft && this.place.h(this.ankunft[0], this.ankunft[1]) > (s.land.sea || 0) + 0.4) this.place._start = { x: this.ankunft[0], z: this.ankunft[1] };
     if (app.infinity) app.infinity.gestalt(); else app.avatars.setGestalt('wesen');       // das gewählte Wesen – oder, auf Wunsch, ein Mensch (infinity/index.js)
-    app.globe.ruhe();
+    app.globe.ruhe(); app.engine.post.ruhe(false); app.world.tiles?.ruhe?.();
     app.world.enterOwn(this.place); app.world.env.timeOffset = 0; this.spiel.betritt(this.place);
     app._loadingSince = performance.now(); app.state = 'loading';
     this.sound?.stop(); this.sound = app.sound.ctx ? new OwnSound(app.sound, s, { sprache: getLanguage, ...(await this.sammler.fuerKlang()) }) : null; this.sammler.klang = this.sound; this.sound?.musikRegler(app.settings.musikAus ? 0 : app.settings.musik ?? 1); app.sound.hush = true;
@@ -117,14 +119,14 @@ export class Genesis {
   /** Durch das Tor ins Innere von GENESIS (innen/) */
   innen(o) { (this.schwelle ||= new Schwelle({ spiel: this.spiel })).hinein(o); }
 
-  _left() { if (!this.place) return; this.app.avatars.setGestalt(null); this.spiel.verlasse(); this.place = null; if (this.app.ui.menu.tab === 'genesis') this.app.ui.menu.tab = 'journal'; delete document.body.dataset.own; this.sammler.gedaechtnis().catch(() => {}); this.sound?.stop(); this.sound = this.sammler.klang = null; this.app.sound.hush = false; }
+  _left() { if (!this.place) return; { const F = flaechenstapelDa(); F?.ruhe(24); F?.weiter(); } setTimeout(() => { if (!this.inside) gestaltenAlt(0); }, 2500); this.app.infinity?.dinge?.verlasse(); this.app.avatars.setGestalt(null); this.spiel.verlasse(); this.place = null; if (this.app.ui.menu.tab === 'genesis') this.app.ui.menu.tab = 'journal'; delete document.body.dataset.own; this.sammler.gedaechtnis().catch(() => {}); this.sound?.stop(); this.sound = this.sammler.klang = null; this.app.sound.hush = false; }
 
   /** GENESIS hat etwas verändert. Kleine Änderungen sammeln sich eine Weile, dann kommen sie zusammen in die Welt. */
   _changed(d) { this.onChange?.(d); this._seaDirty = true; if (!this.inside) return; (this._pending || (this._pending = [])).push(d); }
 
   frame(dt) {
     if (this._seaDirty && (this._seaT += dt) > 4 && !this.inside) { this._seaDirty = false; this._seaT = 0; this._sea(); }
-    if (!this.inside) { if (this.place && this.app.state === 'orbit') this._left(); return; }
+    if (!this.inside) { if (this.place && this.app.state === 'orbit') this._left(); flaechenstapelDa()?.frame(dt, this.app.engine.camera); return; }
     if (!this.unten) this.sound?.update(dt, this.app); if (this.app.state === 'world') this.spiel.frame(dt);
     if (!this._pending || this.unten || !this.place || this.place.welt) return;
     this._wait = (this._wait || 0) + dt; if (this._wait < 3) return;

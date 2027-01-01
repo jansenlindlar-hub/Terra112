@@ -158,7 +158,9 @@ export class Flora {
   // ───────────────────────────────────────────────────── Bilder der Arten ──
 
   _atlas() {
-    this.rt = new THREE.WebGLRenderTarget(COLS * TILE, ROWS * TILE, { depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    // Der Bogen selbst braucht keine Tiefe (das waren 12 MB, die nie jemand las). Jede Art wird auf einer eigenen kleinen Fläche aufgenommen, mit vierfacher Kantenglättung, und dann auf ihren Platz kopiert
+    this.rt = new THREE.WebGLRenderTarget(COLS * TILE, ROWS * TILE, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    this.feld = new THREE.WebGLRenderTarget(TILE, TILE, { depthBuffer: true, samples: Math.min(4, this.engine.renderer.capabilities.maxSamples || 0), resolveDepthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     this.shot = new THREE.Scene(); this.lens = new THREE.OrthographicCamera(-1, 1, 1, 0, -50, 50); this.fresh = true;
     // Aufnahme: Farbe (als Wurzel gespeichert, damit dunkle Töne nicht stufen) mit etwas eigener Verschattung
     this.film = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'attribute vec3 color; varying vec3 vC; varying vec3 vN; void main(){ vC = color; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 vC; varying vec3 vN; void main(){ float u = normalize(vN + 1e-5).y; gl_FragColor = vec4(sqrt(clamp(vC * (0.72 + 0.28 * abs(u)), 0.0, 1.0)), 1.0); }' });
@@ -173,10 +175,14 @@ export class Flora {
     if (k.laub) { const { position: p, aBlatt: t } = k.full.geometry.attributes, B = t.array; let u = 1e9, o = 0, w = 0.1; for (let i = 0; i < p.count; i++) if (B[i * 4 + 2] > 63) { const y = p.getY(i); u = Math.min(u, y); o = Math.max(o, y); w = Math.max(w, Math.hypot(p.getX(i), p.getZ(i))); } this.filmLaub.uniforms.uKrone.value.set(u, o, w, k.krone); }
     const m = new THREE.Mesh(k.bild || k.full.geometry, k.laub ? this.filmLaub : this.film); m.frustumCulled = false; this.shot.add(m);
     const c = r.getClearColor(new THREE.Color()), a = r.getClearAlpha(), pad = 3, sh = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; r.autoClear = false; r.setClearColor(0x000000, 0);
-    if (this.fresh) { this.fresh = false; this.rt.viewport.set(0, 0, this.rt.width, this.rt.height); this.rt.scissorTest = false; r.setRenderTarget(this.rt); r.clear(true, true, true); }
-    this.rt.scissorTest = true; this.rt.scissor.set(x, y, TILE, TILE); this.rt.viewport.set(x + pad, y + pad, TILE - pad * 2, TILE - pad * 2); r.setRenderTarget(this.rt); r.clear(true, true, true); r.render(this.shot, this.lens);
-    r.setRenderTarget(t); r.autoClear = auto; r.setClearColor(c, a); r.shadowMap.needsUpdate = sh; this.shot.remove(m); this.rt.scissorTest = false; this.rt.viewport.set(0, 0, this.rt.width, this.rt.height);
+    if (this.fresh) { this.fresh = false; r.setRenderTarget(this.rt); r.clear(true, false, false); this._klein(); }
+    const F = this.feld; F.viewport.set(0, 0, TILE, TILE); r.setRenderTarget(F); r.clear(true, true, true); F.viewport.set(pad, pad, TILE - pad * 2, TILE - pad * 2); r.setRenderTarget(F); r.render(this.shot, this.lens);
+    { const gl = r.getContext(), st = r.state; r.setRenderTarget(null); st.bindFramebuffer(gl.FRAMEBUFFER, r.properties.get(F).__webglFramebuffer); st.bindTexture(gl.TEXTURE_2D, r.properties.get(this.rt.texture).__webglTexture); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, x, y, 0, 0, TILE, TILE); st.unbindTexture(); st.bindFramebuffer(gl.FRAMEBUFFER, null); }
+    r.setRenderTarget(t); r.autoClear = auto; r.setClearColor(c, a); r.shadowMap.needsUpdate = sh; this.shot.remove(m);
+    // Die Verkleinerungen entstehen einmal, wenn gerade keine weitere Aufnahme folgt, nicht nach jeder einzelnen für den ganzen Bogen
+    clearTimeout(this._kleinUhr); this._kleinUhr = setTimeout(() => this._klein(), 60);
   }
+  _klein() { const r = this.engine.renderer, gl = r.getContext(), T = r.properties.get(this.rt.texture).__webglTexture; if (!T || this.engine.contextLost) return; r.state.bindTexture(gl.TEXTURE_2D, T); gl.generateMipmap(gl.TEXTURE_2D); r.state.unbindTexture(); }
 
   _cards() {
     const max = this.maxCards = this.engine.level === 'high' ? 26000 : this.engine.level === 'low' ? 5000 : 14000, g = new THREE.InstancedBufferGeometry();
@@ -480,5 +486,5 @@ totalEmissiveRadiance += diffuseColor.rgb * (vGlow * (0.04 + 0.62 * uNight) + uN
     const soll = (this.engine.level === 'high' ? 480e3 : this.engine.level === 'low' ? 170e3 : 300e3) * (this.rasen ? 0.64 : 1); this.fein = Math.min(1, Math.max(0.35, this.fein * (S.tris > soll ? 0.93 : S.tris < soll * 0.8 ? 1.03 : 1)));
   }
 
-  dispose() { this.rasen?.dispose(); for (const D of this.extra) this._drop(D.k); this.extra = []; for (const k of this.kinds) this._drop(k); this.kinds = []; for (const c of this.cells) c.leeren(); this.schar?.dispose(); this.kram?.dispose(); this.cards.geometry.dispose(); this.cards.material.dispose(); this.rt.dispose(); this.film.dispose(); this.filmLaub?.dispose(); this.laubTiefe?.dispose(); this.scene.remove(this.group); }
+  dispose() { this.rasen?.dispose(); for (const D of this.extra) this._drop(D.k); this.extra = []; for (const k of this.kinds) this._drop(k); this.kinds = []; for (const c of this.cells) c.leeren(); this.schar?.dispose(); this.kram?.dispose(); this.cards.geometry.dispose(); this.cards.material.dispose(); clearTimeout(this._kleinUhr); this.rt.dispose(); this.feld.dispose(); this.film.dispose(); this.filmLaub?.dispose(); this.laubTiefe?.dispose(); this.scene.remove(this.group); }
 }

@@ -20,6 +20,13 @@ extendStrings({
 const PI = Math.PI, klemm = (x, a, b) => (x < a ? a : x > b ? b : x), glatt = (a, b, x) => { const q = klemm((x - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); }, misch = (a, b, k) => a + (b - a) * k, wink = (a) => Math.atan2(Math.sin(a), Math.cos(a)), schlaf = (ms) => new Promise((r) => setTimeout(r, ms));
 const N = 260;
 
+/** Zurück dorthin, wo man in dieser Welt war, ohne Flug: an die letzte Stelle, und war man unten, gleich wieder hinunter. Nach einem Abbruch, wenn der Auftakt ausgeschaltet ist */
+export async function zurueck(app, gen) {
+  const S = gen.spiel, bis = async (f, ms) => { const e = performance.now() + ms; while (!f()) { if (performance.now() > e) return false; await schlaf(60); } return true; };
+  if (!(await bis(() => app.state === 'orbit', 30000))) return false; await Promise.race([S.geladen, schlaf(4000)]); gen.ankunft = S.s.zuletzt || null; await gen.enter(); gen.ankunft = null; const w = S.s.tiefort;
+  if (w && !w.w && !(w.n >= 2) && await bis(() => app.state === 'world' && gen.place && S.an && S.leben && S.O, 45000)) await S.tiefe.wieder(); return true;
+}
+
 export class Auftakt {
   constructor(app, gen, X) { this.app = app; this.gen = gen; this.X = X; this.kurz = X.kurz; this.active = false; this.t = 0; this.phase = 'wartet'; this.loadAt = null; }
 
@@ -102,4 +109,4 @@ export class Auftakt {
 }
 
 /** Beim Start der App: Läuft der Auftakt, fliegt er von selbst weiter in diese Welt */
-export function auftakt(app, gen) { const X = globalThis.__auftakt; try { localStorage.setItem('terra.auftakt.lang', getLanguage()); } catch { /* egal */ } if (!X?.aktiv) return null; const A = (gen.auftritt = new Auftakt(app, gen, X)); A.lauf().catch((e) => { console.info('[genesis] Auftakt', String(e?.stack || e)); if (app.guide === A) app.guide = A.guideAlt; A.active = false; A.knopf?.remove(); X.schluss(700); X.frei(); X.klangAus?.(2); if (app.state === 'world') { app.input.setMode('world'); app.rig.endFilm?.(); app.rig.snap(app.player); gen.sound?.musikLaut?.(1); } }); return A; }
+export function auftakt(app, gen) { const X = globalThis.__auftakt; try { localStorage.setItem('terra.auftakt.lang', getLanguage()); } catch { /* egal */ } if (!X?.aktiv) { if (app.guard?.eigen) zurueck(app, gen).catch((e) => console.info('[genesis] Wiedereinstieg', String(e?.message || e))); return null; } const A = (gen.auftritt = new Auftakt(app, gen, X)); A.lauf().catch((e) => { console.info('[genesis] Auftakt', String(e?.stack || e)); if (app.guide === A) app.guide = A.guideAlt; A.active = false; A.knopf?.remove(); X.schluss(700); X.frei(); X.klangAus?.(2); if (app.state === 'world') { app.input.setMode('world'); app.rig.endFilm?.(); app.rig.snap(app.player); gen.sound?.musikLaut?.(1); } }); return A; }

@@ -11,6 +11,10 @@
 //
 // Fest und nicht entwickelbar sind die Schutzregeln: nie außerhalb der Grenzen, nie zwei Änderungen zugleich, harte
 // Schrauben nur an Schnitten, Deckel aus der Quarantäne, höchstens wenige Schritte je Minute nach oben (Envelope).
+//
+// Seit Fassung 0.24 gilt dreierlei dazu. Kam ein Bild zu spät, weil der Hauptfaden zu tun hatte, hilft ein gröberes Bild nicht; es zählt dann nicht als Ruckeln.
+// Bevor das Bild weich wird, halbiert sich lieber der Takt: Unter dem Pegel „lieber30“ kommen 30 gleichmäßige, scharfe Bilder je Sekunde statt 60 weicher. Und
+// zurück auf 60 geht es erst, wenn Hauptfaden und Grafikkarte nachweislich Luft haben (render/zaun.js); wer dabei zurückfällt, wartet jedes Mal doppelt so lange.
 
 import { Machine } from './lang.js';
 import { Sense, Envelope } from './arena.js';
@@ -22,12 +26,13 @@ const clamp = (x, a, b) => (x > a ? (x < b ? x : b) : a);
 export const value = (u) => 1.35 * u - 0.35 * u * u;
 
 export class Steer {
-  constructor({ knobs, regler, lerner, onRisk = null }) {
+  constructor({ knobs, regler, lerner, onRisk = null, lieber30 = 0.02 }) {
+    this.lieber30 = lieber30; this.faden = 0; this.dick = 0; this.leicht = 0; this.zurueck = 0; this.warte = 15e3; this.pace = 1;
     this.knobs = knobs; this.vm = new Machine(); this.lm = new Machine(); this.sense = new Sense(); this.env = new Envelope(); this.onRisk = onRisk;
     this.RM = new Float64Array(4); this.RO = new Float64Array(1); this.LI = new Float64Array(6); this.LO = new Float64Array(1); this.LM = new Float64Array(2);
     this.setPrograms(regler, lerner);
     this.k = []; this.level = 0.5; this.every = 1; this.T = 1000 / 60; this.period = 1000 / 60; this.caps = new Map();
-    this.hist = new Float64Array(120); this.acc = { ms: 0, n: 0, late: 0, seen: 0, sum: 0, busy: 0, stuck: 0 }; this.jam = 0; this.jamFloor = 0; this.settle = 600; this.poor = 0; this.scene = 6; this.changes = 0; this.ticks = 0; this.stats = Array.from({ length: 7 }, () => ({ n: 0, late: 0, q: 0 })); this.hold = 0; this.lastHard = -1e9; this.t = 0; this.glide = -1; this.hidden = false; this.faults = 0; this.binned = 0; this.reset();
+    this.hist = new Float64Array(120); this.acc = { ms: 0, n: 0, late: 0, seen: 0, sum: 0, busy: 0, stuck: 0, fad: 0 }; this.jam = 0; this.jamFloor = 0; this.settle = 600; this.poor = 0; this.scene = 6; this.changes = 0; this.ticks = 0; this.stats = Array.from({ length: 7 }, () => ({ n: 0, late: 0, q: 0 })); this.hold = 0; this.lastHard = -1e9; this.t = 0; this.glide = -1; this.hidden = false; this.faults = 0; this.binned = 0; this.reset();
     this.attach(knobs.list());
   }
 
@@ -109,8 +114,10 @@ export class Steer {
     this.hidden = false;
     // Takt: der kürzeste häufige Abstand
     if (ms > 4 && ms < 60) { this.hist[ms * 2 | 0]++; if (++this.binned === 90) this._pulse(); }
-    const cut = !!f.cut, quiet = !cut && !f.loading, a = this.acc, calm = f.calm === undefined ? !f.moving : !!f.calm;
-    if (!quiet) this.settle = cut ? 450 : 260; else if (this.settle > 0) this.settle -= ms;
+    const cut = !!f.cut, a = this.acc, calm = f.calm === undefined ? !f.moving : !!f.calm, P0 = this.period;
+    // War der Hauptfaden schuld? Dann brauchte er selbst den größten Teil des Takts, und die Grafikkarte, soweit gemessen, nicht
+    const faden = !cut && !f.loading && ms > P0 + this.T * 0.5 && f.faden > P0 * 0.75 && !(f.grafik > P0 * 0.75), quiet = !cut && !f.loading && !faden;
+    if (faden) { this.faden++; a.fad++; this.settle = Math.max(this.settle, P0 * 1.5); } else if (!quiet) this.settle = cut ? 450 : 260; else if (this.settle > 0) this.settle -= ms;
     a.ms += ms; a.n++;
     if (quiet && this.settle <= 0) { const P = this.period; if (ms > P * 5.2 && !last) this.settle = 90; else { a.seen++; a.sum += Math.min(ms, P * 5.2); if (ms > P + this.T * 0.5) a.late++; } }
     if (f.loading && !cut) { a.busy++; if (ms > this.period + this.T * 0.5) a.stuck++; }
@@ -125,8 +132,14 @@ export class Steer {
       if (Math.abs(t / this.T - 1) > 0.08) { if (t < this.T && this.every > 1) this.setEvery(1); this.T = t; this.setEvery(this.every); } break; }
     for (let i = 0; i < 120; i++) h[i] *= 0.4; this.binned = 0;
   }
+  /** Halber Takt. Die gewonnene Zeit fließt gleich in Schärfe (rund die Hälfte davon, den Rest holt sich der Regler selbst) */
+  _halb() {
+    const last = this.load; if (this.probe && this.t - this.probe < 12e4) this.warte = Math.min(6e5, this.warte * 2); else this.warte = 15e3;
+    this.setEvery(this.every * 2); this.zurueck = this.t + this.warte; this.leicht = 0; this.probe = 0; if (this.pace !== 2 || this.lieber30 <= 0.02) return;
+    this.RM.set(this.regler?.sig.init || [0, 0, 0, 0]); this.sense.good.fill(0.3); this.sense.bad.fill(1); this.sense.fast = 0; this.level = clamp((last + 0.35) / this.spanAll, 0, 1); this.plan(this.level, true); this.glide = -1;
+  }
   /** Ziel: 60 Bilder je Sekunde oder das Nächste, was der Takt sauber teilt; pace verdoppelt den Abstand noch einmal. */
-  setEvery(n) { const base = Math.max(1, Math.round(1000 / 62 / this.T)); this.pace = n > base ? 2 : 1; this.every = base * this.pace; if (this.T * this.every > 40) this.every = Math.max(1, Math.floor(40 / this.T)); this.period = this.T * this.every; }
+  setEvery(n) { const vor = this.every, base = Math.max(1, Math.round(1000 / 62 / this.T)); this.pace = n > base ? 2 : 1; this.every = base * this.pace; if (this.T * this.every > 40) this.every = Math.max(1, Math.floor(40 / this.T)); this.period = this.T * this.every; if (this.every !== vor) { this.hist.fill(0); this.binned = 0; } }
 
   _tick(f, cut, calm) {
     const a = this.acc; let count = a.seen / a.n, late = a.seen ? a.late / a.seen : 0; const name = SCENE_NAMES.indexOf(f.scene), sc = name < 0 ? 1 : name, may = calm || cut, st = this.stats[sc]; this.ticks++;
@@ -145,10 +158,15 @@ export class Steer {
     const next = this.env.apply(this.RO[0], this.level, may, this.sense);
     if (next !== this.level) { this.level = next; this.plan(next, cut); if (this.RO[0] < 0) this.glide = -1; }
     else if (cut && this.ticks % 2 === 0) this.plan(this.level, true);
-    // Reicht selbst das Sparsamste nicht: nur jedes zweite Bild zeichnen (gleichmäßig ist ruhiger als mal so, mal so)
-    if (this.level <= 0.02 && late > 0.15 && a.seen > 3) { if (++this.poor > 12) { this.poor = 0; if (this.pace !== 2) this.setEvery(this.every * 2); else this.strained = true; } } else if (this.poor > 0) this.poor--;
-    if (this.pace === 2 && cut && this.level > 0.9) this.setEvery(1);
-    a.ms = a.n = a.late = a.seen = a.sum = a.busy = a.stuck = 0;
+    // Reicht es nur noch für ein weiches Bild, oder kommt der Hauptfaden nicht nach: jedes zweite zeichnen (gleichmäßig ist ruhiger als mal so, mal so)
+    const halb = this.pace === 2, boden = halb ? 0.02 : Math.max(0.02, this.lieber30);
+    if (this.level <= boden && (late > 0.15 || (!halb && this.level < boden - 0.03 && this.sense.bad[sc] < boden)) && a.seen > 3) { if (++this.poor > 12) { this.poor = 0; if (!halb) this._halb(); else this.strained = true; } } else if (this.poor > 0) this.poor--;
+    if (!halb && a.n > 5 && a.fad > a.n * 0.25) { if (++this.dick > 20) { this.dick = 0; this._halb(); } } else if (this.dick > 0) this.dick--;
+    if (halb && this.level > 0.9) {
+      const T = this.T, frei = f.grafik > 0 ? f.grafik < T * 0.6 && !(f.faden > T * 0.6) : cut; this.leicht = frei ? this.leicht + 1 : 0;
+      if (this.leicht > (f.grafik > 0 ? 24 : 0) && this.t > this.zurueck) { this.leicht = 0; this.probe = this.t; this.setEvery(1); }
+    }
+    a.ms = a.n = a.late = a.seen = a.sum = a.busy = a.stuck = a.fad = 0;
     this.onTick?.(late, count, cut, calm);
   }
 
@@ -167,6 +185,8 @@ export class Steer {
   /** Übernimmt Gelerntes; alles wird begrenzt, Unbekanntes ignoriert. age: Sekunden seit dem Speichern (inzwischen abgekühlt) */
   load_(j, age = 1e9) {
     if (!j || typeof j !== 'object') return false;
+    // Andere Grenzen der Schärfe als beim Speichern (neue Fassung, andere Stufe): Die Kosten je Schraube gelten weiter, der alte Pegel und die alten Grenzen nicht
+    { const k = this.k.find((x) => x.id === 'inner'), q = k && j.k?.inner; if (k && (!Array.isArray(q) || Math.abs(q[2] - k.min) > 1e-3 || Math.abs(q[3] - k.max) > 1e-3)) j = { k: j.k, base: j.base, T: j.T, stats: j.stats }; }
     const f = (x, a, b, d) => (typeof x === 'number' && Number.isFinite(x) ? clamp(x, a, b) : d);
     for (const k of this.k) { const q = j.k && Object.hasOwn(j.k, k.id) ? j.k[k.id] : null; if (!Array.isArray(q)) continue; const r = (k.max - k.min) / Math.max(1e-6, Math.abs(f(q[3], -1e9, 1e9, k.max) - f(q[2], -1e9, 1e9, k.min))); k.a = clamp(f(q[0], 0.003, 2.5, k.a) * clamp(r, 0.1, 10), 0.003, 2.5); k.m0 = f(q[1], 0, 4, k.m0); }
     if (Array.isArray(j.base)) { this.base.a = f(j.base[0], -4, 1.5, -1.1); this.base.m0 = f(j.base[1], 0, 4, 0.3); }

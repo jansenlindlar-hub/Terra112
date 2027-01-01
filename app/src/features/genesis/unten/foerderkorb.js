@@ -54,7 +54,7 @@ export class Foerderkorb {
   /** Um so viel liegt der Boden hier höher, weil der Korb da ist (index.js fragt danach) */
   hub(x, z) { const d = Math.max(Math.abs(x - this.x), Math.abs(z - this.z)); return d < (this.da ? HK + 0.15 : 4) ? this.hoehe : 0; }
   /** Die Wände hören auf, und man ist da */
-  ueberspringen() { if (this.da) return; if (this.auf) { this._fertig(); return; } if (this.ziel === undefined) this._ankunft(); this.t0 = this.t - 4.9; }
+  ueberspringen() { if (this.da || this.eilt) return; this.eilt = true; /* nur einmal: Jeder weitere Griff begänne die Ankunft sonst von vorn */ if (this.auf) { this._fertig(); return; } if (this.ziel === undefined) this._ankunft(); this.t0 = this.t - 4.9; }
   _einmal(k, f) { if (this.getan[k]) return; this.getan[k] = 1; f(); }
   _ankunft() { this.von = this.s; this.vs = Math.max(this.v, 1.5); const k = Math.ceil((this.s + this.vs * 2.6) / STK); this.kEnde = k; this.ziel = k * STK + 3.5; this.t0 = this.t; }
 
@@ -96,5 +96,5 @@ export class Foerderkorb {
     const u = glatt(0.5, 2.6, this.t - this.t1), P = this.W.app.player.pos, dx = P.x - this.x, dz = P.z - this.z, d = Math.hypot(dx, dz); if (!this.raus && d > 2.3) { this.raus = true; this.W.app.rig.firstPerson = this._first; } this.tor.position.x = -u * (2 * HK - 0.2); this.tor.position.z = u > 0.02 ? 0.06 : 0; this._leuchte(dt, L); if (d > 30 && !this.W._sieht(this.x, this.y + 1.5, this.z, this.W.app.engine.camera)) { this.weg(); return; }
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw), a = dx * c - dz * s, b = dx * s + dz * c, r = 0.36; let na = a, nb = b; if (Math.abs(a) < HK + r && Math.abs(b) < HK + r) { const drin = Math.abs(a) < HK && b > -HK && b < HK + r; if (drin) { na = klemm(a, -HK + r, HK - r); nb = Math.max(b, -HK + r); if (u < 0.8) nb = Math.min(nb, HK - r); } else if (Math.abs(a) >= HK) na = Math.sign(a) * (HK + r); else if (b <= -HK) nb = -HK - r; } if (na !== a || nb !== b) { P.x = this.x + na * c + nb * s; P.z = this.z - na * s + nb * c; }
   }
-  weg() { const W = this.W; if (!W) return; for (const j of [this.wer, this.gast]) if (j) W._figurWeg(j); this.g.removeFromParent(); const G = new Set(this.g.children.map((m) => m.geometry)); for (const g of G) g.dispose(); this.el.remove(); delete document.body.dataset.fahrt; if (W.fahrt === this) W.fahrt = null; this.W = null; this._fertig(); }
+  weg() { const W = this.W; if (!W) return; if (!this.raus) { this.raus = true; W.app.rig.firstPerson = this._first; } /* wer im Korb blieb, behielte sonst den Blick aus den eigenen Augen, auch oben */ for (const j of [this.wer, this.gast]) if (j) W._figurWeg(j); this.g.removeFromParent(); const G = new Set(this.g.children.map((m) => m.geometry)); for (const g of G) g.dispose(); this.el.remove(); delete document.body.dataset.fahrt; if (W.fahrt === this) W.fahrt = null; this.W = null; this._fertig(); }
 }

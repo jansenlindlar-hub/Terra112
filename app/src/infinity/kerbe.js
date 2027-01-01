@@ -66,6 +66,8 @@ export class Kerbe {
   }
   // ───────────────────────────────────────────────────────────── Die Muschel als Ding ──
   /** Das Netz der Muschel, in Millimetern. Hängt entweder im Zimmer (Maßstab 1:1000) oder in der Schlucht */
+  /** Die Küste ist verlassen: Die Muschel gibt ihren Grafikspeicher her (gut 2 MB). Liegt sie wieder da, lädt three sie von selbst hoch */
+  ruhe() { for (const m of this.netze || []) m.geometry.dispose(); }
   baueMuschel() { if (this.stoff) return this.muschel; this.stoff = this.F.stoff ? this.F.stoff(U.uKRaum) : schalenstoff(this.F.LINIEN, this.F.name); const G = oberseite(0, this.F); this.netze = G.map((g) => { const m = new THREE.Mesh(g, this.stoff); m.castShadow = m.receiveShadow = true; this.muschel.add(m); return m; }); const u = new THREE.Mesh(unterseite(), this.stoff); u.castShadow = true; this.muschel.add(u); this.netze.push(u); return this.muschel; }
 
   // ───────────────────────────────────────────────────────────── Das Land in der Kerbe ──

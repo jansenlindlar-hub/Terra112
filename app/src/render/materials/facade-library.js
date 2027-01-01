@@ -6,12 +6,14 @@
 // fehlt, bleibt es bei der gezeichneten Darstellung; danach blendet der Shader weich über.
 //
 // Speicher: 20 Schichten × Kante² × 4 Byte × 1,33 (Mipmaps) × 2 Arrays – 256 Punkte: 14 MB, 512 Punkte: 56 MB.
+// Gepackt (library/gepackt.js, iPhone): 512 Punkte, 9 MB.
 
 import * as THREE from '../../../vendor/three.min.js';
 import { loadFiles, fileUrl } from '../../library/library.js';
 import { atmo } from '../atmosphere.js';
 import { FACADE_LAYERS } from '../../data/build/styles.js';
 import { bitmap, makeArray, nextFrame } from './city-library.js';
+import { packung, packStapel, holeGepackt, legeGepackt } from '../../library/gepackt.js';
 
 function dummyArray(srgb) {
   const t = new THREE.DataArrayTexture(new Uint8Array([200, 200, 200, 255]), 1, 1, 1);
@@ -31,6 +33,13 @@ export const facadeTex = {
 
 export const facadeLibrary = { state: 'idle', size: 0, error: null };
 
+/** Speicher freigeben, wie releaseCityLibrary */
+export function releaseFacadeLibrary() {
+  facadeLibrary.token = (facadeLibrary.token || 0) + 1; facadeTex.uFacOn.value = 0;
+  for (const [u, srgb] of [[facadeTex.tFacC, true], [facadeTex.tFacN, false]]) if (u.value.gepackt || u.value.image.depth > 1) { u.value.dispose(); u.value = dummyArray(srgb); }
+  Object.assign(facadeLibrary, { state: 'idle', size: 0 });
+}
+
 /**
  * Sorgt dafür, dass die Fassadenbilder geladen sind (einmal je Größe). Kehrt sofort zurück.
  * @param {THREE.WebGLRenderer} renderer  @param {object} o { size: 256 | 512, anisotropy }
@@ -48,8 +57,9 @@ export function ensureFacadeLibrary(renderer, o = {}) {
     if (items.length !== FACADE_LAYERS) throw new Error(`Fassadenbilder: ${items.length} Einträge, erwartet ${FACADE_LAYERS}`);
     const gl = renderer.getContext(), state = renderer.state;
     if (typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext)) { facadeLibrary.state = 'missing'; return; }
-    const colorTex = makeArray(renderer, size, FACADE_LAYERS, true, o.anisotropy || 4, THREE.ClampToEdgeWrapping);
-    const nmTex = makeArray(renderer, size, FACADE_LAYERS, false, 2, THREE.ClampToEdgeWrapping);
+    const pack = packung(renderer) && items.every((it) => fileUrl('facade', it.id, 'a')), K = THREE.ClampToEdgeWrapping;
+    const colorTex = pack ? packStapel(renderer, 512, FACADE_LAYERS, 5, o.anisotropy || 4, K, true) : makeArray(renderer, size, FACADE_LAYERS, true, o.anisotropy || 4, K);
+    const nmTex = pack ? packStapel(renderer, 512, FACADE_LAYERS, 5, 2, K) : makeArray(renderer, size, FACADE_LAYERS, false, 2, K);
     const upload = (tex, layer, image) => {
       state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(tex).__webglTexture);
       const set = state.pixelStorei ? (k, v) => state.pixelStorei(k, v) : (k, v) => gl.pixelStorei(k, v);
@@ -60,15 +70,15 @@ export function ensureFacadeLibrary(renderer, o = {}) {
     const small = size <= 256;
     for (let i = 0; i < items.length; i++) {
       const id = items[i].id;
-      const [c, n] = await Promise.all([bitmap((small && fileUrl('facade', id, 'color256')) || fileUrl('facade', id, 'color'), size),
+      const [c, n] = pack ? await holeGepackt(fileUrl('facade', id, 'a')) : await Promise.all([bitmap((small && fileUrl('facade', id, 'color256')) || fileUrl('facade', id, 'color'), size),
         bitmap((small && fileUrl('facade', id, 'nm256')) || fileUrl('facade', id, 'nm'), size)]);
       if (token !== facadeLibrary.token) { c.close?.(); n.close?.(); colorTex.dispose(); nmTex.dispose(); return; }
-      upload(colorTex, i, c); upload(nmTex, i, n);
+      if (pack) { legeGepackt(renderer, colorTex, i, c); legeGepackt(renderer, nmTex, i, n); } else { upload(colorTex, i, c); upload(nmTex, i, n); }
       c.close?.(); n.close?.();
       facadeTex.uFacTint.value[i] = items[i].meta.tint ? 1 : 0;
       if (i % 4 === 3) await nextFrame();
     }
-    for (const tex of [colorTex, nmTex]) {
+    if (!pack) for (const tex of [colorTex, nmTex]) {
       state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(tex).__webglTexture);
       gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
       state.unbindTexture();
@@ -77,8 +87,8 @@ export function ensureFacadeLibrary(renderer, o = {}) {
     if (token !== facadeLibrary.token) { colorTex.dispose(); nmTex.dispose(); return; }
     const oldC = facadeTex.tFacC.value, oldN = facadeTex.tFacN.value;
     facadeTex.tFacC.value = colorTex; facadeTex.tFacN.value = nmTex;
-    if (oldC.image.depth > 1) oldC.dispose();
-    if (oldN.image.depth > 1) oldN.dispose();
+    if (oldC.image.depth > 1 || oldC.gepackt) oldC.dispose();
+    if (oldN.image.depth > 1 || oldN.gepackt) oldN.dispose();
     facadeTex.uFacT0.value = atmo.uTime.value;
     facadeTex.uFacOn.value = 1;
     facadeLibrary.state = 'ready';

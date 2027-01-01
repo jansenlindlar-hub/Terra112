@@ -33,6 +33,10 @@
      "bytes": 1564,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "win-casement/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -72,6 +76,10 @@
      "bytes": 1888,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "win-georgian/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -111,6 +119,10 @@
      "bytes": 1736,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "win-sash/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -150,6 +162,10 @@
      "bytes": 786,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "win-fixed/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -189,6 +205,10 @@
      "bytes": 1136,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "win-slide/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -228,6 +248,10 @@
      "bytes": 1142,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "win-tilt/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -267,6 +291,10 @@
      "bytes": 1842,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "win-french/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -306,6 +334,10 @@
      "bytes": 1158,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "win-shop/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -345,6 +377,10 @@
      "bytes": 2110,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "cur-net/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -384,6 +420,10 @@
      "bytes": 3030,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "cur-drapes/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -423,6 +463,10 @@
      "bytes": 356,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "cur-roller/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -462,6 +506,10 @@
      "bytes": 1756,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "cur-venetian/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -501,6 +549,10 @@
      "bytes": 1992,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "door-panel/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -540,6 +592,10 @@
      "bytes": 2374,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "door-glazed/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -579,6 +635,10 @@
      "bytes": 1624,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "door-modern/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -618,6 +678,10 @@
      "bytes": 22712,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "door-photo/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -657,6 +721,10 @@
      "bytes": 10522,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "door-garage/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -696,6 +764,10 @@
      "bytes": 1704,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "door-roller/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -735,6 +807,10 @@
      "bytes": 880,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "door-shop/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {
@@ -774,6 +850,10 @@
      "bytes": 3194,
      "width": 256,
      "height": 256
+    },
+    "a": {
+     "path": "door-double/color.astc",
+     "bytes": 455428
     }
    },
    "meta": {

@@ -15,8 +15,10 @@ import { Clouds } from './clouds/clouds.js';
 import { PostFX } from './post.js';
 import { Vorwaermer, nachzug } from './vorwaermen.js';
 import { Schnitt, vorneZuerst } from './schnitt.js';
-import { BEWUCHS, TIERS, TOUCH_HIGH, isTouchDevice, detectTier, ResolutionGovernor } from '../core/quality.js';
+import { BEWUCHS, TIERS, TOUCH_HIGH, TOUCH_MAX, MAX, isTouchDevice, detectTier, ResolutionGovernor } from '../core/quality.js';
+import { Zaun } from './zaun.js';
 import { bus } from '../core/events.js';
+import { Speicherbuch } from '../core/speicherbuch.js';
 import { atmo } from './atmosphere.js';
 
 export const LAYER_NEAR = 0;
@@ -31,20 +33,34 @@ export const farView = { uFarProj: { value: new THREE.Matrix4() } };
 const DEFAULT_LOOK = { exposure: 1, bloom: 0.1, threshold: 1, sat: 1.05, contrast: 1.04, vignette: 0.2, grain: 0.016 };
 
 /**
- * Schattenkarte wie in three (PCF: Tiefenbild mit Vergleich), aber mit einem Kanal Farbe statt vier. Diese Farbe liest niemand;
- * three legt sie trotzdem an – bei 2048 Punkten 16 MB je Karte, auf einem Telefon viel Geld für nichts.
+ * Schattenkarte wie in three (PCF: Tiefenbild mit Vergleich), aber ohne Farbe und mit 16 Bit Tiefe: bei 2048 Punkten 8 statt 32 MB je Karte.
+ * Die Farbe liest niemand, three legt sie trotzdem an; sie wird gleich wieder abgehängt. 16 Bit sind hier fein genug: Die weite Karte reicht 4 km tief,
+ * ein Schritt sind 6 cm bei 1,6 m Abstand gegen Streifen; die enge 1,5 km, ein Schritt 2,3 cm bei 9 cm Abstand.
  */
 function shadowTarget(renderer, size) {
-  const t = new THREE.WebGLRenderTarget(size, size, { format: THREE.RedFormat, type: THREE.UnsignedByteType }), d = (t.depthTexture = new THREE.DepthTexture(size, size, THREE.UnsignedIntType));
+  const t = new THREE.WebGLRenderTarget(size, size, { format: THREE.RedFormat, type: THREE.UnsignedByteType }), d = (t.depthTexture = new THREE.DepthTexture(size, size, isTouchDevice() ? THREE.UnsignedShortType : THREE.UnsignedIntType));
   d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter;
-  const was = renderer.getRenderTarget(); renderer.setRenderTarget(t); renderer.clear(true, true, false); renderer.setRenderTarget(was); return t;      // leer heißt: nirgends Schatten, bis zum ersten Mal gezeichnet wird
+  const was = renderer.getRenderTarget(); renderer.setRenderTarget(t); renderer.clear(true, true, false); ohneFarbe(renderer, t); renderer.setRenderTarget(was); return t;      // leer heißt: nirgends Schatten, bis zum ersten Mal gezeichnet wird
+}
+/** Hängt die Farbe eines Ziels ab, in dem nur die Tiefe zählt, und gibt ihren Speicher frei. Die Grafikkarte zeichnet solche Bilder auch schneller */
+function ohneFarbe(renderer, t) {
+  const gl = renderer.getContext(), P = renderer.properties.get(t.texture), F = renderer.properties.get(t), alt = P.__webglTexture; if (!alt || !F.__webglFramebuffer) return;
+  renderer.state.bindFramebuffer(gl.FRAMEBUFFER, F.__webglFramebuffer); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, alt, 0); return; }
+  const leer = gl.createTexture(); renderer.state.bindTexture(gl.TEXTURE_2D, leer); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, 1, 1); renderer.state.unbindTexture(); gl.deleteTexture(alt); P.__webglTexture = leer;      // ein Punkt als Platzhalter: three räumt ihn beim Auflösen weg
 }
 
-const WEISS = new THREE.Color(1, 1, 1);
+const WEISS = new THREE.Color(1, 1, 1), LEINWAND = 'terra.leinwand';
+const vollLeinwand = () => { try { return sessionStorage.getItem(LEINWAND) === 'voll'; } catch { return true; } };
 export class Engine {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
+    // Auf Telefonen entsteht das Bild immer in eigenen Zwischenbildern; auf die Leinwand kommt nur das fertige. Kantenglättung und Tiefe der Leinwand
+    // wären dort bei vollem Bildschirm weit über 50 MB, die nie jemand sieht. Kann ein Gerät keine Zwischenbilder mit Gleitkomma, startet die Seite einmal neu und bekommt sie
+    this.schlank = isTouchDevice() && !vollLeinwand();
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.schlank, depth: !this.schlank, powerPreference: 'high-performance', alpha: false });
+    this.buch = new Speicherbuch(this.renderer.getContext());       // zählt mit, was auf der Grafikkarte liegt
+    this.zaun = new Zaun(this.renderer.getContext());               // und misst, wie lange sie an einem Bild rechnet
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -62,6 +78,7 @@ export class Engine {
     this._farCam = new THREE.PerspectiveCamera();
 
     this.post = new PostFX(this.renderer);
+    if (this.schlank && !this.post.supported) { try { sessionStorage.setItem(LEINWAND, 'voll'); location.reload(); } catch { /* dann eben ohne Tiefe */ } }
     this.usePost = false;
 
     this.sky = new Sky();
@@ -121,15 +138,17 @@ export class Engine {
     globalThis.visualViewport?.addEventListener('resize', this.resize);
   }
 
-  /** Stufe 'auto' | 'low' | 'medium' | 'high'. */
-  setQuality(id) {
+  /** Stufe 'auto' | 'low' | 'medium' | 'high' | 'max' („Höchste“: 'high' mit allem, was das Gerät hergibt). sparsam: nach mehreren Abbrüchen an einem Tag ein etwas kleineres Bildgedächtnis (core/guard.js) */
+  setQuality(id, sparsam = this.sparsam || false) {
+    this.hoechste = id === 'max'; this.sparsam = sparsam; if (this.hoechste) id = 'high';
     const wanted = id === 'auto' || !TIERS[id] ? detectTier(this.renderer) : id;
     const gentle = wanted === 'high' && isTouchDevice();
     // level: die Stufe, wie sie gemeint ist ('high' auch auf dem Telefon) – damit rechnet der Absturzschutz (core/guard.js).
     // tierId: Kennung, nach der die Bibliotheken ihre Größen wählen; Telefon-„Hoch“ bleibt dort 'medium'.
     this.level = wanted;
     this.tierId = gentle ? 'medium' : wanted;
-    this.tier = gentle ? TOUCH_HIGH : TIERS[this.tierId];
+    this.tier = gentle ? (this.hoechste ? TOUCH_MAX : TOUCH_HIGH) : this.hoechste ? MAX : TIERS[this.tierId];
+    if (sparsam && gentle) this.tier = { ...this.tier, pixelRatio: 2.5, ged: 2 };
     const temporal = !!this.tier.post && this.post.supported && !!this.tier.inner;
     this.governor.setTier(this.tier, temporal);
     this.renderer.setPixelRatio(temporal ? this.governor.out : this.governor.ratio);
@@ -161,13 +180,13 @@ export class Engine {
     }
     atmo.uNearSh.value = 0;
     // Nachbearbeitung: braucht Gleitkomma-Bildpuffer; sonst zeichnet three.js direkt mit Filmkurve.
-    this.usePost = !!this.tier.post && this.post.supported;
+    this.usePost = (!!this.tier.post || this.schlank) && this.post.supported;
     this.renderer.toneMapping = this.usePost ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
     this.post.configure({
-      msaa: this.tier.msaa || 0, ssao: !!this.tier.ssao, rays: this.tier.rays !== false, fringe: this.tier.id === 'high',
-      temporal: temporal ? this.governor.max / this.governor.out : 0, ssr: temporal ? this.tier.ssr || 0 : 0, aoSamples: this.tier.aoSamples || 10,
+      msaa: this.tier.msaa || (this.tier.post ? 0 : 2), ssao: !!this.tier.ssao, rays: this.tier.rays !== false, fringe: this.tier.id === 'high',
+      temporal: temporal ? this.governor.max / this.governor.ged : 0, ged: this.governor.ged / this.governor.out, ssr: temporal ? this.tier.ssr || 0 : 0, aoSamples: this.tier.aoSamples || 10,
     });
-    this.post.setScale(temporal ? this.governor.ratio / this.governor.out : 1);
+    this.post.setScale(temporal ? this.governor.ratio / this.governor.ged : 1);
     atmo.uMirror.value = temporal && this.tier.ssr ? 1 : 0;
     // Gerechnete Lufthülle: ab der Kino-Pipeline. Die einfache Stufe behält die Streuformel und die gemalte Dämmerung.
     this.phys = this.usePost && !!this.tier.ibl;
@@ -301,8 +320,9 @@ export class Engine {
     farView.uFarProj.value.copy(fc.projectionMatrix);
 
     // Zwei Schattenkarten im Wechsel: die enge um die Figur jedes zweite Bild (bewegte Dinge sind nah), die weite jedes vierte; auf der hohen Stufe beide
-    // in jedem Bild. Muss gespart werden (shadowEvery), wartet nur die weite länger: Der Schatten der Figur bleibt bei ihr
-    const every = this.shadowEvery || (this.tierId === 'high' ? 1 : 2), dirty = !!this._shadowDirty;
+    // in jedem Bild. Muss gespart werden (shadowEvery), wartet nur die weite länger: Der Schatten der Figur bleibt bei ihr. Im halben Takt zählt dasselbe je Sekunde,
+    // also jedes Bild: Sonst käme der Schatten der Figur nur 15-mal je Sekunde nach
+    const every = Math.max(1, Math.round((this.shadowEvery || (this.tierId === 'high' ? 1 : 2)) / (this.every > 1 ? 2 : 1))), dirty = !!this._shadowDirty;
     const nearOn = this.nearLight.castShadow && wantShadow && (p.nearExtent || 0) > 0;
     let farNow = false, nearNow = false;
     if (wantShadow && !nearOn) farNow = dirty || this._frame % every === 0;
@@ -316,7 +336,7 @@ export class Engine {
     }
     r.shadowMap.needsUpdate = farNow || nearNow;
     this._shadowDirty = false;
-    this.sky.uniforms.uPx.value = r.getPixelRatio() * (this.usePost ? this.post.scale : 1);
+    this.sky.uniforms.uPx.value = r.getPixelRatio() * (this.usePost ? this.post.scale * (this.post.temporal ? this.post.options.ged : 1) : 1);
 
     // Sprung der Kamera (Ankunft, Schnitt): Das Gedächtnis des Bildes gilt nicht mehr
     cam.updateMatrixWorld();
@@ -331,7 +351,7 @@ export class Engine {
     // Wolken mit Volumen zuerst: Himmel und Land lesen ihr fertiges Bild
     const cs = unten ? null : this.cloudState;
     if (this.clouds) {
-      const buf = r.getDrawingBufferSize(this._buf || (this._buf = new THREE.Vector2()));
+      const buf = this._buf || (this._buf = new THREE.Vector2()); if (this.usePost) buf.set(this.post.w, this.post.h); else r.getDrawingBufferSize(buf);
       const on = !!cs && this.clouds.render({ ...cs, camera: cam, width: this.post.iw, height: this.post.ih, outW: buf.x, outH: buf.y, dt: p.dt || 0.016, time: p.time || 0 });
       this.sky.setVolumeClouds(this.clouds.mesh, this.clouds.enabled && this.clouds.ready && (on || !!cs));
       if (unten) atmo.uCloudView.value.w = 0;
@@ -357,6 +377,7 @@ export class Engine {
       if (this.klein?.ganz) { r.setClearColor(this.klein.ganz, 1); r.clear(true, true, true); } else r.render(this.scene, cam); this.klein?.zeichne(r, cam);
       if (unten) r.setClearColor(0x000000, 1);
     }
+    this.zaun.bild(this.every > 1);
     atmo.uSee.value.y = atmo.uNass.value.z = 0;          // klares Wasser und nasser Saum gelten für dieses eine Bild; wer ein Meer hat, meldet es im nächsten neu (features/genesis/wasser.js)
   }
 
@@ -401,7 +422,7 @@ export class Engine {
     if (this.steered) return;                 // GENESIS führt die Schrauben selbst (core/knobs.js)
     const vorher = this.governor.ratio, next = this.governor.sample(dtMs);
     if (next === null) return; this._entlaste(this.governor.fern); if (next === vorher) return;
-    if (this.governor.temporal) { this.post.setScale(next / this.governor.out); return; }   // nur der Ausschnitt ändert sich
+    if (this.governor.temporal) { this.post.setScale(next / this.governor.ged); return; }   // nur der Ausschnitt ändert sich
     this.renderer.setPixelRatio(next); this.renderer.setSize(this.width, this.height, false);
   }
 }

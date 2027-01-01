@@ -14,6 +14,8 @@ import { requestGroundLibrary, updateGroundLibrary, releaseGroundLibrary, setGro
 import { Forest, treeBudget } from '../render/trees.js';
 import { GroundDetail } from '../render/ground-detail.js';
 import { groundLib } from '../render/materials/ground-library.js';
+import { releaseCityLibrary } from '../render/materials/city-library.js';
+import { releaseFacadeLibrary } from '../render/materials/facade-library.js';
 import { atmo } from '../render/atmosphere.js';
 import { Props } from './props.js';
 import { LampField } from './lamps.js';
@@ -134,6 +136,12 @@ export class TileManager {
     this.detail?.dispose(); this.detail = null; this._grassRec = null;
     if (this._forestTier !== this.engine.tierId) { this.forest.dispose(); this._forestTier = this.engine.tierId; }   // andere Stufe: andere Obergrenzen und Materialien
   }
+
+  /**
+   * In einer eigenen Welt ist von der Erde nichts zu sehen. Alles, was ihre Städte im Grafikspeicher halten, wird dann frei: Böden, Wände, Fassaden, Bäume und Plakate, ungepackt waren das
+   * über 180 MB. Beim nächsten Ort auf der Erde entsteht es neu (der Aufruf kommt nach reset)
+   */
+  ruhe() { if (this.forest.state === 'ready') this.forest.dispose(); this.props.poster?.texture.dispose(); releaseGroundLibrary(); releaseCityLibrary(); releaseFacadeLibrary(); }
 
   /** Licht an einem Ort aus der Lichtkarte: { lamp, sky, white } – für Figuren und Gegenstände (null, wo es keine gibt). */
   lightAt(x, z, out = this._lightOut || (this._lightOut = { lamp: 0, sky: 1, white: 0.3 })) {
@@ -312,7 +320,7 @@ export class TileManager {
       const classTex = result.classData ? makeClassTexture(result.classData, result.classSize) : null;
       if (classTex) {
         // Foto-Materialien erst jetzt holen – beim Landen, nie beim Start; bis dahin bleibt der Boden prozedural
-        requestGroundLibrary(tier.id, this.engine.anisotropy);
+        requestGroundLibrary(tier.id, this.engine.anisotropy, this.engine.renderer);
         setGroundSeason(this.seasonOverride ?? seasonAt(this.frame.lat0), this.frame.lat0);
       }
       if (result.classData) { rec.cls = { data: result.classData, size: result.classSize }; rec.gx = o.x; rec.gz = o.z; rec.gT = result.T; this._detailStamp++; }
@@ -416,7 +424,7 @@ export class TileManager {
       classTex: makeClassTexture(result.classData, result.classSize), reliefTex: makeClassTexture(result.reliefData, result.reliefSize), tileSize: result.T,
       imageryTex: result.imageryImage ? makeTexture(result.imageryImage, THREE.SRGBColorSpace, Math.min(4, this.engine.anisotropy)) : null,
     } : {};
-    if (result.classData) { requestGroundLibrary(this.engine.tierId, this.engine.anisotropy); setGroundSeason(this.seasonOverride ?? seasonAt(this.frame.lat0), this.frame.lat0); }
+    if (result.classData) { requestGroundLibrary(this.engine.tierId, this.engine.anisotropy, this.engine.renderer); setGroundSeason(this.seasonOverride ?? seasonAt(this.frame.lat0), this.frame.lat0); }
     const mesh = new THREE.Mesh(terrainGeometry(result.terrain), createFarMaterial(tex, extra));
     mesh.position.set(o.x, 0, o.z);
     mesh.matrixAutoUpdate = false; mesh.updateMatrix();

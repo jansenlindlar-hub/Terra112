@@ -285,3 +285,30 @@ void main() {
   float t = exp(-od * uLayer.w * (H / dir.y) / float(N) * 0.55);
   oCol = vec4(t, t, t, 1.0);
 }`;
+
+/**
+ * Das fertige Wolkenbild am Himmel. Gerechnet ist es in einem Viertel der Bildbreite; hier bekommt es zurück, was dabei verloren ging. Erst wird es weich vergrößert (kubisch, in vier
+ * Abfragen; die Körner des Gedächtnisses verschwinden dabei). Dann liest jeder Bildpunkt an dem Ort, an dem seine Wolke wirklich schwebt, dasselbe Rauschfeld noch einmal, in den Größen,
+ * die für das kleine Bild zu fein waren (7 bis 30 m): Ränder fransen zu Blumenkohl aus, und dicht am Rand bekommen die Köpfe einen Hauch von Licht und Schatten. Weil der Ort stimmt, zieht das mit der Wolke
+ */
+export const HIMMEL = /* glsl */ `
+precision highp float; precision highp sampler3D;
+uniform sampler2D tCloud, tCloudD; uniform sampler3D tShape; uniform vec4 uCloudView, uKind; uniform mat4 uProjInv, uCamW; uniform vec3 uCamPos, uLightDir; uniform vec2 uDrift; uniform float uFein;
+const float SHAPE_K = 1.0 / 4300.0, KORN = 64.0 * SHAPE_K;
+vec4 weich(vec2 uv, vec2 s) {
+  vec2 p = uv * s - 0.5, f = fract(p), i = p - f, r = 1.0 - f, w0 = r * r * r / 6.0, w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, w3 = f * f * f / 6.0, g0 = w0 + w1, g1 = 1.0 - g0, a = (i + w1 / g0 - 0.5) / s, b = (i + w3 / g1 + 1.5) / s;
+  return g0.y * (g0.x * texture2D(tCloud, a) + g1.x * texture2D(tCloud, vec2(b.x, a.y))) + g1.y * (g0.x * texture2D(tCloud, vec2(a.x, b.y)) + g1.x * texture2D(tCloud, b));
+}
+void main() {
+  vec2 uv = gl_FragCoord.xy * uCloudView.xy, s = vec2(textureSize(tCloud, 0)); vec4 c = weich(uv, s); float z = texture2D(tCloudD, uv).z, a = 1.0 - c.a;
+  vec4 v = uProjInv * vec4(uv * 2.0 - 1.0, 1.0, 1.0); vec3 d = normalize(mat3(uCamW) * (v.xyz / v.w)); float punkt = max(length(dFdx(d)), length(dFdy(d))), steil = length(vec2(dFdx(a), dFdy(a))) / max(length(dFdx(uv) * s), 1e-4);
+  float k = uFein * smoothstep(0.35, 1.2, z) * (1.0 - smoothstep(14.0, 26.0, z)) * (1.0 - 0.6 * uKind.y);
+  if (a > 0.004 && k > 0.01) {
+    float t = z * 1000.0, l1 = log2(max(t * punkt * KORN * 17.6, 1.0)), l2 = log2(max(t * punkt * KORN * 43.0, 1.0)); vec3 p = uCamPos + d * t, q = vec3(p.xz + uDrift, p.y * 1.15).xzy * SHAPE_K, e = uLightDir * 22.0 * SHAPE_K; q.y -= uKind.w * 0.0011;
+    float n1 = textureLod(tShape, q * 17.6, l1).g, n2 = textureLod(tShape, q * 43.0 + 0.37, l2).g, m1 = textureLod(tShape, (q + e) * 17.6, l1 + 0.7).g;
+    float n = (n1 - 0.5) * 0.64 + (n2 - 0.5) * 0.36, li = n1 - m1, rand = smoothstep(0.03, 0.2, steil);
+    float x = clamp(a + n * 4.4 * a * (1.0 - a) * k, 0.0, 1.0); x = mix(x, clamp((x - 0.5) * (1.0 + 1.3 * k) + 0.5, 0.0, 1.0), rand);
+    c.rgb *= x / max(a, 0.02) * (1.0 + clamp(li * 0.3, -0.07, 0.1) * k * smoothstep(0.1, 0.6, a) * (0.3 + 0.7 * smoothstep(1.0, 0.9, a))); c.a = 1.0 - x;
+  }
+  gl_FragColor = c;
+}`;

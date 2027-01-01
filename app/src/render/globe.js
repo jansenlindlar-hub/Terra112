@@ -112,7 +112,7 @@ export class Globe {
     // Der echte Himmel, mit der Erddrehung mitgeführt
     this.sky = new SkyDome({ engine, radius: 100 });
     // Neben der sonnenhellen Erde tritt der Himmel zurück – wie in jeder Aufnahme aus dem Orbit
-    this.sky.gain = 1.7; this.sky.starUniforms.uGain.value = 0.6;
+    this.sky.gain = 1.7; this.sky.starUniforms.uGain.value = 1.8;
     this.scene.add(this.sky.group);
 
     // Markierungen

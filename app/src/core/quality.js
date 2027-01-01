@@ -55,7 +55,19 @@ export const isTouchDevice = () => !!globalThis.matchMedia?.('(pointer: coarse)'
 // light: Kantenlänge der Lichtkarte je Kachel (data/build/lightmap.js; 0 = einzelne Lichtflecken wie früher).
 // aoSamples, ssr: Abtastpunkte der Kontaktschatten, Schritte der Spiegelung (0 = aus).
 // clouds (Fassung 10): Wolken mit Volumen – Anteil der Bildbreite, Schritte je Strahl, Schritte zum Licht (null = gemalt).
-export const TOUCH_HIGH = { ...TIERS.medium, pixelRatio: 1.75, shadows: 2048, nearShadows: 2048, facade: 512, ssao: true, maxTrees: 3600, anisotropy: 8, labels: 8, cars: 64, people: 10, props: 1.4, clouds: { scale: 0.32, steps: 30, light: 4 }, pixelRatio: 2, inner: 1.25, innerMin: 0.8, aoSamples: 8, ssr: 18 };
+//
+// Seit Fassung 0.24 ist das die Stufe für das volle Bild: pixelRatio 3 heißt, jeder Punkt des Bildschirms bekommt seinen eigenen Wert. ged: so fein ist das
+// Gedächtnis des Bildes (render/post.js), daraus entsteht das fertige mit Kantenerkennung. inner: so viele Punkte zeichnet TERRA höchstens wirklich, früher 1,25.
+// innerMin: darunter geht es nie; reicht die Grafikkarte dann nicht, kommen lieber 30 scharfe Bilder je Sekunde als 60 weiche (evolve/steer.js).
+export const TOUCH_HIGH = { ...TIERS.medium, pixelRatio: 3, ged: 2.25, inner: 2, innerMin: 1.1, innerStart: 1.4, shadows: 2048, nearShadows: 2048, facade: 512, ssao: true, maxTrees: 3600, anisotropy: 8, labels: 8, cars: 64, people: 10, props: 1.4, clouds: { scale: 0.32, steps: 30, light: 4 }, aoSamples: 8, ssr: 18, lieber30: 0.3 };
+
+/**
+ * „Höchste“: das schönste Bild, das dieses Gerät noch gleichmäßig zeigen kann. Auf Telefonen ist auch das Bildgedächtnis so fein wie der Bildschirm, gezeichnet wird
+ * nie weniger als 1,7 Punkte je CSS-Punkt, und Bewuchs, Wolken und Kontaktschatten sind reicher. Schafft die Grafikkarte das nicht 60-mal je Sekunde, kommen 30
+ * gleichmäßige Bilder (lieber30, evolve/steer.js), statt dass es unscharf wird.
+ */
+export const TOUCH_MAX = { ...TOUCH_HIGH, ged: 3, inner: 2.6, innerMin: 1.7, innerStart: 1.9, clouds: { scale: 0.34, steps: 38, light: 5 }, aoSamples: 10, ssr: 22, maxTrees: 4400, cars: 80, people: 14, props: 1.7, lieber30: 0.8 };
+export const MAX = { ...TIERS.high, pixelRatio: 3, ged: 2.5, inner: 2.2, innerMin: 1.2, innerStart: 1.8, aoSamples: 12, ssr: 26, lieber30: 0.5 };
 
 /**
  * Telefone ab etwa 2020 mit Apple-Grafikchip (iPhone 12 und neuer: 390 Punkte Breite oder mehr bei dreifacher Dichte).
@@ -99,10 +111,11 @@ export class ResolutionGovernor {
   /** @param {boolean} temporal  true: geregelt wird die Zahl der gezeichneten Punkte (tier.inner), nicht die des fertigen Bildes */
   setTier(tier, temporal = false) {
     this.temporal = temporal;
-    this.out = Math.min(tier.pixelRatio, globalThis.devicePixelRatio || 1);
-    this.max = temporal ? Math.min(tier.inner || 1.2, this.out) : this.out;
+    this.out = Math.min(tier.pixelRatio, globalThis.devicePixelRatio || 1);          // Punkte des fertigen Bildes je CSS-Punkt
+    this.ged = temporal ? Math.min(tier.ged || this.out, this.out) : this.out;       // Punkte des Bildgedächtnisses
+    this.max = temporal ? Math.min(tier.inner || 1.2, this.ged) : this.out;
     this.min = Math.min(temporal ? tier.innerMin || 0.75 : tier.minPixelRatio, this.max);
-    this.ratio = this.max; this.nach = 0;
+    this.ratio = temporal && tier.innerStart ? Math.min(this.max, tier.innerStart) : this.max; this.nach = 0;
   }
   /** Wie viel Fernes und Unscheinbares noch gezeichnet wird: 1 alles … 0 das Mindeste, in drei Schritten */
   get fern() { return 1 - this.nach / 3; }

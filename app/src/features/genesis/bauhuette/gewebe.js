@@ -11,6 +11,7 @@
 
 import * as THREE from '../../../../vendor/three.min.js';
 import { makeArray, nextFrame } from '../../../render/materials/city-library.js';
+import { packung, packStapel, leseGepackt, legeGepackt } from './flaechenstapel.js';
 
 /** Lagen im Stapel */
 export const GW = { kalk: 0, holz: 1, eisen: 2, horn: 3, reptil: 4, haut: 5, moos: 6, bruch: 7, schuppenF: 8, hautF: 9, fellF: 10, federF: 11 };
@@ -84,6 +85,12 @@ async function webe(renderer, S) {
   st.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(T).__webglTexture); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); st.unbindTexture(); rt.dispose(); m.dispose(); g.dispose(); return T;
 }
 
+/** Liest das Gerät die Packung der Grafikkarte, liegen alle zwölf Lagen fertig in einer Datei (tools/haut/gewebe.py): 4 statt 16 MB, und beim Start muss nichts gewoben werden */
+async function gepackt(renderer) {
+  const r = await fetch(new URL('gewebe.astc', HAUT)); if (!r.ok) throw new Error(`HTTP ${r.status}`); const L = leseGepackt(await r.arrayBuffer()); if (L.length !== NGW) throw new Error('andere Lagen');
+  const T = packStapel(renderer, L[0].kante, NGW, L[0].b, Math.min(4, renderer.capabilities.getMaxAnisotropy())); L.forEach((q, i) => legeGepackt(renderer, T, i, q)); return T;
+}
+
 /** Vier unabhängige Rauschwerte in einem Würfel, 16 Zellen je Kante, weich zwischen den Zellen */
 export function rauschWuerfel() {
   const Z = 16, F = 4, N = Z * F, D = new Uint8Array(N * N * N * 4), G = new Float32Array(Z * Z * Z * 4); let s = 1234567; for (let i = 0; i < G.length; i++) { s = Math.imul(s ^ (s >>> 15), 2246822519) + 374761393; s ^= s >>> 13; G[i] = ((s >>> 0) % 65536) / 65535; }
@@ -95,7 +102,7 @@ export function rauschWuerfel() {
 let P = null, da = null;
 /** Stapel und Würfel, einmal für alle. @returns {Promise<{ gw, ra }>} */
 export function gewebe(renderer, stufe = 'medium') {
-  return (P ||= (async () => { const ra = rauschWuerfel(); await nextFrame(); let gw; try { gw = await webe(renderer, stufe === 'low' ? 256 : 512); } catch (e) { console.info('[genesis] Gewebe:', String(e?.message || e)); gw = new THREE.DataArrayTexture(new Uint8Array(NGW * 4).map((_, i) => ((i & 3) === 3 ? 0 : 128)), 1, 1, NGW); gw.needsUpdate = true; } return { gw, ra }; })()).then((V) => (da = V));
+  return (P ||= (async () => { const ra = rauschWuerfel(); await nextFrame(); let gw; try { gw = (stufe !== 'low' && packung(renderer) ? await gepackt(renderer).catch((e) => { console.info('[genesis] Gewebe ungepackt:', String(e?.message || e)); return null; }) : null) || await webe(renderer, stufe === 'low' ? 256 : 512); } catch (e) { console.info('[genesis] Gewebe:', String(e?.message || e)); gw = new THREE.DataArrayTexture(new Uint8Array(NGW * 4).map((_, i) => ((i & 3) === 3 ? 0 : 128)), 1, 1, NGW); gw.needsUpdate = true; } return { gw, ra }; })()).then((V) => (da = V));
 }
 export function gewebeWeg() { da?.gw.dispose(); da?.ra.dispose(); da = null; P = null; }
 

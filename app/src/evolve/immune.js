@@ -12,7 +12,8 @@ export class Immune {
   constructor(j = null, wall = Date.now()) {
     this.caps = []; this.progs = new Map(); this.crashes = num(j?.crashes, 0, 1e6, 0) | 0;
     // Eine verstellte Uhr darf niemanden für immer sperren: Fristen werden auf ihre Höchstdauer begrenzt
-    for (const c of Array.isArray(j?.caps) ? j.caps.slice(0, 40) : []) if (c && typeof c.id === 'string' && c.id.length < 60) this.caps.push({ id: c.id, u: num(c.u, 0, 1, 1), until: Math.min(num(c.until, 0, 1e15, 0), wall + MAX_TTL), strikes: num(c.strikes, 1, 8, 1) | 0 });
+    // Deckel aus der Zeit vor 0.24 gelten nicht mehr: Sie machten nach jedem Abbruch das Bild schlechter, auch wo es am Speicher gar nichts änderte
+    for (const c of j?.v === 24 && Array.isArray(j?.caps) ? j.caps.slice(0, 40) : []) if (c && typeof c.id === 'string' && c.id.length < 60) this.caps.push({ id: c.id, u: num(c.u, 0, 1, 1), until: Math.min(num(c.until, 0, 1e15, 0), wall + MAX_TTL), strikes: num(c.strikes, 1, 8, 1) | 0 });
     for (const p of Array.isArray(j?.progs) ? j.progs.slice(0, 200) : []) if (Array.isArray(p) && /^[0-9a-z]{6,16}$/.test(p[0])) this.progs.set(p[0], { until: Math.min(num(p[1], 0, 1e15, 0), wall + MAX_TTL), why: String(p[2] || '').slice(0, 60) });
   }
 
@@ -31,5 +32,5 @@ export class Immune {
   banned(hash, wall) { const p = this.progs.get(hash); if (!p) return false; if (p.until < wall) { this.progs.delete(hash); return false; } return true; }
   /** Geltende Deckel als Map id → höchste Stellung 0…1; Abgelaufenes fällt weg. */
   limits(wall) { this.caps = this.caps.filter((c) => c.until > wall); return new Map(this.caps.map((c) => [c.id, c.u])); }
-  toJSON() { return { crashes: this.crashes, caps: this.caps, progs: [...this.progs].map(([h, p]) => [h, p.until, p.why]) }; }
+  toJSON() { return { v: 24, crashes: this.crashes, caps: this.caps, progs: [...this.progs].map(([h, p]) => [h, p.until, p.why]) }; }
 }

@@ -8,7 +8,7 @@ import { base } from '../../../render/materials/common.js';
 import { gewand } from '../stoff.js';
 import { gewebe } from '../bauhuette/gewebe.js';
 import { FELL_FARBE, FELL_MAIN, FELL_PARS, FELL_VERTEX } from './fell.js';
-import { holeGestalt } from './gestalt.js';
+import { gestaltenAlt, holeGestalt } from './gestalt.js';
 
 const GRENZE = [28, 90], glatt = (a, b, x) => { const t = x <= a ? 0 : x >= b ? 1 : (x - a) / (b - a); return t * t * (3 - 2 * t); }, bruch = (x) => x - Math.floor(x);
 let G3 = null; const glatt3 = () => { if (!G3) { G3 = new THREE.DataArrayTexture(new Uint8Array([128, 128, 128, 0]), 1, 1, 1); G3.needsUpdate = true; } return G3; };
@@ -38,8 +38,14 @@ export class Schar {
     const kenn = `${mensch ? 'mensch' : 'tier'}${Z ? '-zucht' : ''}${misch ? '-misch' : ''}`, vorn = `${Z ? '#define GW_ZUCHT\n' : ''}${misch ? '#define GW_MISCH\nuniform sampler2D tHaut2, tForm2;\n' : ''}`;
     const mat = gewand(base({ side: beid ? THREE.DoubleSide : THREE.FrontSide, roughness: 0.8, ...(mensch ? { alphaTest: 0.38 } : {}) }), { key: `gw-${kenn}`, uniforms: U, vertexPars: HALTUNG + (tier ? FELL_VERTEX : ''), vertexNormal: `gwHaltung(position, normal); vec3 objectNormal = gwNo; vU = uv; vTon = 0.9 + 0.2 * aBew.w;\n${tier ? FELL_MAIN : ''}`, vertexBegin: 'vec3 transformed = gwPos;\n', fragmentPars: `${vorn}uniform sampler2D tHaut, tForm; varying vec2 vU; varying float vTon;\n${tier ? FELL_PARS : ''}`, fragmentColor: HAUT(tier, misch) });
     const tief = new THREE.MeshDepthMaterial({ side: beid ? THREE.DoubleSide : THREE.FrontSide }); tief.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${HALTUNG}`).replace('#include <begin_vertex>', 'gwHaltung(position, vec3(0.0, 1.0, 0.0)); vU = uv; vAn = step(63.5, aKn.w); vec3 transformed = gwPos;').replace('void main() {', 'varying float vAn;\nvoid main() {'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tHaut; varying vec2 vU; varying float vAn;').replace('#include <map_fragment>', '#include <map_fragment>\nif (vAn < 0.5 && texture2D(tHaut, vU).a < 0.38) discard;'); }; tief.customProgramCacheKey = () => `gw-schar-tiefe-${mensch}`;
-    f.netze = [G.nah, G.fern].map((g0, i) => { const g = g0.clone(), a = new THREE.InstancedBufferAttribute(new Float32Array(GRENZE[i] * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aBew', a); const m = new THREE.InstancedMesh(g, mat, GRENZE[i]); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = tief; m.bew = a; this.gruppe.add(m); return m; }); f.mat = mat; f.tief = tief;
+    f.netze = [G.nah, G.fern].map((g0, i) => { const g = g0.clone(), a = new THREE.InstancedBufferAttribute(new Float32Array(GRENZE[i] * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aBew', a); const m = new THREE.InstancedMesh(g, mat, GRENZE[i]); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.customDepthMaterial = tief; m.bew = a; this.gruppe.add(m); return m; }); f.mat = mat; f.tief = tief; G.nutzer++;
   }
+  _fort(f) { if (!f.netze) return; for (const m of f.netze) { this.gruppe.remove(m); m.geometry.dispose(); m.dispose(); } f.mat.dispose(); f.tief.dispose(); f.netze = null; f.G.nutzer--; f.G.frei = performance.now(); }
+  /**
+   * Wen man seit anderthalb Minuten nicht gesehen hat, der gibt Netze, Bilder und Haltungen her. Sonst wüchse der Speicher mit jedem Menschen und jedem Tier, das einem begegnet (rund 1,5 MB
+   * für jede Art), bis das Telefon die Seite beendet. Kommt er wieder, holt ihn figur() neu
+   */
+  _vergiss() { for (const [id, f] of this.F) if (f.G && this.uhr - f.zuletzt > 90) { this._fort(f); this.F.delete(id); } gestaltenAlt(); }
   beginn(dt) { this.uhr += dt; this.nr++; for (const f of this.F.values()) if (f.netze) f.netze[0].n = f.netze[1].n = 0; }
   /** Zeile im Haltungsbild. ph: Umläufe */
   zeile(f, name, ph) { const c = f.G.clips.get(name) || f.G.clips.get('steh'); return c.v0 + c.dv * bruch(ph); }
@@ -57,9 +63,9 @@ export class Schar {
     return this._setz(f, N, x, y, z, yaw, nick, roll, s, v1, v2, misch, saat);
   }
   _setz(f, N, x, y, z, yaw, nick, roll, s, v1, v2, misch, saat) { this._e.set(nick, yaw, roll, 'YXZ'); this._m.compose(this._p.set(x, y, z), this._q.setFromEuler(this._e), this._s.setScalar(s)); this._m.toArray(N.instanceMatrix.array, N.n * 16); N.bew.setXYZW(N.n, v1, v2, misch, saat); N.n++; return true; }
-  ende() { for (const f of this.F.values()) { if (!f.netze) continue; for (const m of f.netze) { m.count = m.n; m.visible = m.n > 0; if (m.n) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.n * 16); m.instanceMatrix.needsUpdate = true; m.bew.clearUpdateRanges(); m.bew.addUpdateRange(0, m.n * 4); m.bew.needsUpdate = true; } } } if (this.nr % 400 === 0) for (const [k, S] of this.S) if (S.nr < this.nr - 600) this.S.delete(k); }
+  ende() { for (const f of this.F.values()) { if (!f.netze) continue; for (const m of f.netze) { m.count = m.n; m.visible = m.n > 0; if (m.n) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.n * 16); m.instanceMatrix.needsUpdate = true; m.bew.clearUpdateRanges(); m.bew.addUpdateRange(0, m.n * 4); m.bew.needsUpdate = true; } } } if (this.nr % 600 === 300) this._vergiss(); if (this.nr % 400 === 0) for (const [k, S] of this.S) if (S.nr < this.nr - 600) this.S.delete(k); }
   get zahl() { let n = 0; for (const f of this.F.values()) if (f.netze) n += f.netze[0].n + f.netze[1].n; return n; }
-  dispose() { for (const f of this.F.values()) if (f.netze) { for (const m of f.netze) { this.gruppe.remove(m); m.geometry.dispose(); m.dispose(); } f.mat.dispose(); f.tief.dispose(); } this.F.clear(); this.S.clear(); }
+  dispose() { for (const f of this.F.values()) this._fort(f); this.F.clear(); this.S.clear(); }
 }
 /** Wer geht, hält auch an: Zeit, die in Wegen vergeht (τ), und wie schnell sie gerade läuft (0 … 1). Rund zwei Drittel der Zeit ist er unterwegs */
 export function rast(t, saat, laenge = 38, anteil = 0.62) { const P = laenge * (0.7 + 0.8 * bruch(saat * 7.31)), u = (t + saat * 911) / P, n = Math.floor(u), f = (u - n) * P, a = P * anteil, k = 1.2, i = (x) => (x <= 0 ? 0 : x >= k ? x - k / 2 : (x * x) / (2 * k)), w = i(f) - i(f - a + k); return [n * (a - k) + w, f < a ? glatt(0, k, f) * (1 - glatt(a - k, a, f)) : 0]; }

@@ -22,9 +22,9 @@ export function eqToEarthFixed(theta, out = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]) {
 const SKY_VERT = /* glsl */ `
 uniform vec3 uWarp;            // Flugrichtung × Stärke: zieht den Himmel nach vorn zusammen (Aberration)
 uniform float uRadius;
-varying vec2 vUv;
+varying vec3 vOrt;
 void main() {
-  vUv = uv;
+  vOrt = position;
   vec3 d = normalize((modelMatrix * vec4(position, 0.0)).xyz);
   float b = length(uWarp);
   if (b > 0.001) { vec3 h = uWarp / b; d = normalize(d + h * b * (1.0 + dot(d, h))); }
@@ -32,9 +32,20 @@ void main() {
 }`;
 const SKY_FRAG = /* glsl */ `
 uniform sampler2D tSky; uniform float uGain;
-varying vec2 vUv;
+varying vec3 vOrt;
+// Die Bildkoordinate wird je Bildpunkt aus der Blickrichtung gerechnet, nicht zwischen den Ecken des Netzes gemittelt; das verzöge das Panorama um seine Pole.
+// Zu den Polen hin sind die Sterne in der Plattkarte zu schmal aufgenommen. Beim Zurückrechnen auf die Kugel wurden sie darum zu Strichen, um so deutlicher, je näher man hinsieht. Hier
+// bekommt das Bild zwei Teile: das Leuchten der Milchstraße, in alle Richtungen gleich weich (in der Breite so viel öfter abgelesen, wie die Karte dort gestreckt ist), und darauf jeden
+// Stern des Fotos an seinem Ort, in der Breite zu einem runden Punkt ergänzt. Die Stufe folgt allein der Höhe, darum gibt es auch keine Naht.
 void main() {
-  vec3 c = texture2D(tSky, vUv).rgb;
+  vec3 o = normalize(vOrt); vec2 g = vec2(textureSize(tSky, 0)); float u = atan(o.x, o.z) * 0.15915494 + 0.5, v = acos(clamp(o.y, -1.0, 1.0)) * 0.31830989, m = length(vec2(dFdx(v), dFdy(v))) * g.y;
+  float nah = smoothstep(1.0, 0.45, m), k = log2(max(m, 1.0)) + 2.0 * nah, zug = min(1.0 / sqrt(max(1.0 - o.y * o.y, 1e-4)), 9.0), n = clamp(floor(zug + 0.6), 1.0, 9.0), w = exp2(k) / g.x; vec3 c = vec3(0.0);
+  for (float i = 0.0; i < 9.0; i += 1.0) { if (i >= n) break; c += textureLod(tSky, vec2(u + (i - 0.5 * n + 0.5) * w, v), k).rgb; } c /= n;
+  if (nah > 0.0) {
+    vec3 s = vec3(0.0); float h = 0.5 * zug + 0.5;
+    for (float i = -5.0; i <= 5.0; i += 1.0) { float q = i / h; if (abs(q) < 1.0) s = max(s, textureLod(tSky, vec2(u + i / g.x, v), 0.0).rgb * (1.0 - q * q)); }
+    c += max(s - c * 1.4, 0.0) * nah;
+  }
   c = max(c - 0.0016, 0.0);                    // das Rauschen des dunklen Himmels nicht mit aufhellen
   gl_FragColor = vec4(c * uGain, 1.0);
   #include <tonemapping_fragment>
@@ -87,7 +98,7 @@ export class SkyDome {
 
   load() {
     if (this.tier === 'low') return Promise.resolve(false);
-    return Promise.all([loadSpaceArea('space'), spaceTexture('milkyway', this.tier === 'high' ? ['color4k', 'color2k'] : ['color2k', 'color4k'], { anisotropy: 2 })]).then(([, tex]) => {
+    return Promise.all([loadSpaceArea('space'), spaceTexture('milkyway', this.tier === 'high' ? ['color4k', 'color2k'] : ['color2k', 'color4k'], { anisotropy: 1 })]).then(([, tex]) => {
       const frame = spaceItem('space', 'milkyway')?.meta?.frame;
       if (!tex || !Array.isArray(frame)) return false;
       this.frame = frame; this.uniforms.tSky.value = tex; this.panorama.visible = true;

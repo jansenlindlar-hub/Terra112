@@ -8,6 +8,7 @@ import { toast, toastWeg } from './feedback.js';
 import { stimmRegler } from './stimmregler.js';
 import { ACCENT_COLORS, availableFigures } from '../avatar/index.js';
 import { fileUrl, credits, listAreas } from '../library/library.js';
+import { packung } from '../library/gepackt.js';
 import { CONFIG } from '../config.js';
 import { bus } from '../core/events.js';
 import { host } from '../platform/host.js';
@@ -234,10 +235,12 @@ export class Menu {
       }
       return h('div', { class: 'field' }, h('div', { class: 'label', text: label }), row);
     };
-    this.body.append(seg(t('quality'), [['auto', t('q_auto')], ['low', t('q_low')], ['medium', t('q_medium')], ['high', t('q_high')]], s.quality, (v) => { app.setQuality(v); this.show('settings'); }));
-    // Der Absturzschutz kann die Stufe deckeln – das soll man sehen (sonst fehlen plötzlich Menschen und Autos, und niemand weiß warum).
-    const cap = app.guard?.cap;
-    if (cap) this.body.append(h('p', { class: 'figure-note', id: 'quality-cap', text: t('q_capped').replace('{0}', t('q_' + cap)) }));
+    this.body.append(seg(t('quality'), [['auto', t('q_auto')], ['low', t('q_low')], ['medium', t('q_medium')], ['high', t('q_high')], ['max', t('q_max')]], s.quality, (v) => { app.setQuality(v); this.show('settings'); }));
+    this.body.append(h('p', { class: 'figure-note', id: 'quality-note', text: [t('q_maxInfo'), app.guard?.vorsicht ? t('q_vorsicht') : ''].filter(Boolean).join(' ') }));
+    { // Gerätebericht: ein Tipp, und der Text liegt in der Zwischenablage. Wo das nicht geht, steht er zum Markieren da
+      const info = h('p', { class: 'figure-note', role: 'status', text: t('reportInfo') }), feld = h('textarea', { class: 'bericht', readonly: true, rows: '7', hidden: true, 'aria-label': t('reportCopy') });
+      this.body.append(h('div', { class: 'row', style: 'margin:10px 0 6px' }, h('button', { class: 'ghost', type: 'button', id: 'geraetebericht', text: t('reportCopy'), onclick: async () => { const text = (await import('../core/geraetebericht.js')).bericht(app); feld.value = text; feld.hidden = false; try { await navigator.clipboard.writeText(text); info.textContent = t('reportCopied'); } catch { feld.focus(); feld.select(); } } })), info, feld);
+    }
     this.body.append(
       seg(t('language'), [['de', 'Deutsch'], ['en', 'English']], getLanguage(), (v) => { app.setLanguage(v); this.show('settings'); }));
     const calm = h('input', { type: 'checkbox', id: 'immersive-on', checked: s.immersive !== false });
@@ -266,7 +269,7 @@ export class Menu {
       h('button', { class: 'ghost', type: 'button', text: t('clearTraces'), onclick: () => { app.traces.clear(); toast(t('cleared')); } })));
     // Die ganze Bibliothek (Fotos, Modelle, Archivdaten) auf einmal holen – der Service Worker meldet den Fortschritt.
     if ('serviceWorker' in navigator && !host.embedded) {
-      const status = h('p', { class: 'muted', text: t('offlineInfo') });
+      const status = h('p', { class: 'muted', text: t('offlineInfo', { mb: packung() ? 570 : 340 }) });      // gemessen von tools/make-shell.mjs, gerundet
       const button = h('button', { class: 'ghost', type: 'button', text: t('offlineSave') });
       button.addEventListener('click', async () => {
         const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
@@ -282,7 +285,7 @@ export class Menu {
           status.textContent = d.failed ? t('offlineFailed', { n: d.failed, total: d.total }) : t('offlineDone', { total: d.total });
         };
         navigator.serviceWorker.addEventListener('message', onMessage);
-        reg.active.postMessage({ type: 'cache-library' });
+        reg.active.postMessage({ type: 'cache-library', gepackt: packung() });
       });
       this.body.append(h('div', { class: 'row', style: 'margin-top:12px' }, button), status);
     }
