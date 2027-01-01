@@ -1,6 +1,7 @@
 // Eigene Figuren und ihre Dinge in der Welt: Sie stehen, wo man sie hingestellt hat, gehen mit, sprechen, heben auf und legen ab. Ort, Haltung und was sie in der Hand haben, bleibt gespeichert – auch nach dem Schließen der App.
 import * as THREE from '../../vendor/three.min.js';
 import { createAvatarNow } from '../avatar/index.js';
+import { vergissFigur } from '../avatar/human.js';
 import { DINGE, ding as baueDing, weg } from '../features/genesis/labor/film/requisiten.js';
 import * as E from './eigene.js';
 import { Griff } from './greifen.js';
@@ -10,6 +11,8 @@ import * as L from './speicher.js';
 import { EigeneBauten } from '../bau/welt.js';
 import { istEigen, ladeDing, titel } from '../bau/dinge.js';
 import * as Auf from '../stimme/aufnahme.js';
+/** Ab wann eine eigene Figur mit kleinen Bildern genügt: beim Erscheinen, näher heran, weiter weg (m) */
+export const FERNBILD = [13, 11, 16];
 const NAH = 95, FERN = 125, WINKEL = (a) => Math.atan2(Math.sin(a), Math.cos(a)), AKK = { Schlüssel: 'den Schlüssel', Kompass: 'den Kompass', Taschenuhr: 'die Taschenuhr', Laterne: 'die Laterne', Mütze: 'die Mütze', Messer: 'das Messer', Flöte: 'die Flöte', Notizbuch: 'das Notizbuch', Suppentopf: 'den Suppentopf', Glocke: 'die Glocke', Kürbis: 'den Kürbis', Boot: 'das kleine Boot', Brief: 'den Brief' };
 /** Wie man das Ding im Satz nennt */
 const nenne = (was) => AKK[was] || (titel(was) ? `„${titel(was)}“` : 'es');
@@ -32,7 +35,7 @@ export class EigeneLeute {
   _person(q, haelt = null) { return { ...q, haelt: haelt ? { ...haelt } : null, a: null, v: 0, d: 0, ziel: null, sagte: 0 }; }
   raeume() { for (const q of this.L) this._fort(q); for (const d of this.D) if (d.o) { d.o.removeFromParent(); weg(d.o); d.o = null; } this.L = []; this.D = []; }
   verlasse() { this.nr++; this.raeume(); this.bauten.verlasse(); this.place = null; }
-  _fort(q) { q.a?.dispose?.(); q.a = q.griff = null; }
+  _fort(q) { const da = !!q.a; q.a?.dispose?.(); q.a = q.griff = null; if (da && !this.L.some((x) => x !== q && x.a && x.fig === q.fig)) vergissFigur(q.fig); /* Netz und Bilder gehen mit, sie liegen fertig im Gerät */ }
   _sichere(q) { const { id, art, fig, x, z, yaw, folgt } = q; L.schreibe(id, { id, art, fig, welt: this.welt, x, z, yaw, folgt: !!folgt, geaendert: Date.now() }, 'welt').catch((e) => this.sp.sage(e.message, 5200)); }
   _sichereDing(d) { const { id, was, x, z, yaw, traeger, beschaedigt } = d; L.schreibe(id, { id, art: 'ding', was, welt: this.welt, x, z, yaw, traeger: traeger || null, beschaedigt: !!beschaedigt, geaendert: Date.now() }, 'welt').catch((e) => this.sp.sage(e.message, 5200)); }
   /** Trockene, freie Stelle in dieser Entfernung vor dem Spieler */
@@ -42,15 +45,25 @@ export class EigeneLeute {
   /** Legt ein Ding hin */
   legeHin(was, wo = this._vorn(2.2)) { const d = { id: `ding-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, art: 'ding', was, x: wo.x, z: wo.z, yaw: Math.random() * 6.28, traeger: null, o: null }; this.D.push(d); this._sichereDing(d); return d; }
   _boden(x, z, y0) { const y = this.place.h(x, z), D = this.place.collision?.deckAt?.(x, z, (y0 ?? y) + 1.3); return Number.isFinite(D) && D > y ? D : y; }
-  _zeig(q) {
-    const st = this.app.engine.level; q.a = createAvatarNow({ scene: 'world', look: { figure: q.fig }, quality: st, jetpack: false, shadow: st !== 'low', remote: false }); const a = q.a; a.root.visible = false; this.app.engine.scene.add(a.root); a.ready.then(() => { if (q.a !== a || !a.figure || a.figure.mannequin) return; a.root.visible = true; q.griff = new Griff(a.figure, a.root); if (q.haelt) q.griff.gib(baueDing(q.haelt.was)); a.figure.face?.sprich?.(() => this.sp.stimme?.mund?.(q.id)); });
+  /**
+   * Aufstellen. Nah trägt eine eigene Figur ihre vollen Bilder, rund 23 MB auf der Grafikkarte; weiter weg genügen kleinere, die dort genauso aussehen, rund 5 MB. Beim Wechsel
+   * bleibt die alte stehen, bis die neue fertig ist. Es kommt immer nur eine zur Zeit
+   */
+  _zeig(q, fern = q.d > FERNBILD[0]) {
+    const st = this.app.engine.level, alt = q.a, a = createAvatarNow({ scene: 'world', look: { figure: q.fig }, quality: st, jetpack: false, shadow: st !== 'low', remote: fern && st !== 'low' }); a.root.visible = false; this.app.engine.scene.add(a.root); this.kommt = a; if (!alt) { q.a = a; q.fern = fern; }
+    const fort = () => { a.dispose(); vergissFigur(q.fig); };
+    a.ready.catch(() => {}).then(() => {
+      if (this.kommt === a) this.kommt = null; if (q.a !== (alt || a) || !this.L.includes(q)) { if (alt) fort(); return; } if (!a.figure || a.figure.mannequin) { if (alt) fort(); return; }
+      if (alt) { a.root.position.copy(alt.root.position); a.root.rotation.copy(alt.root.rotation); const o = q.griff?.halt; if (o) { o.removeFromParent(); weg(o); } q.a = a; q.fern = fern; alt.dispose(); vergissFigur(q.fig); }
+      a.root.visible = true; q.griff = new Griff(a.figure, a.root); if (q.haelt) q.griff.gib(baueDing(q.haelt.was)); a.figure.face?.sprich?.(() => this.sp.stimme?.mund?.(q.id));
+    });
   }
   frame(dt, Li, nah) {
     this.bauten.frame(dt, Li); if (!this.place || (!this.L.length && !this.D.length)) { if (this.hell) { lichtAus(); this.hell = false; this.glimm = 0; } return; } const P = this.app.player.pos; this.t += dt; this._gespraechslicht(dt);
     for (const d of this.D) { const l = Math.hypot(d.x - P.x, d.z - P.z); if (l < 60 && !d.o) { d.o = baueDing(d.was); d.o.position.set(d.x, this._boden(d.x, d.z) + 0.012, d.z); d.o.rotation.y = d.yaw || 0; this.app.engine.scene.add(d.o); } else if (l > 80 && d.o) { d.o.removeFromParent(); weg(d.o); d.o = null; } if (l < 22) Li.punkt(d.x, this._boden(d.x, d.z) + 0.16, d.z, 0.22, [1, 0.8, 0.42], 0.35 + 0.25 * Math.sin(this.t * 2.4 + d.x)); }
     if ((this._zW = (this._zW || 0) - dt) < 0) { /* so viele Menschen zugleich, wie das Gerät trägt; die nächsten zuerst */ this._zW = 0.8; const st = this.app.engine.level, n = st === 'low' ? 2 : st === 'high' || st === 'max' ? 6 : 4, A = this.L.filter((q) => !q.sucht && !(q.lebt && q.id.startsWith('lebt-') && this.besetzt.has(q.fig))).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)); this.L.forEach((q) => { q.dran = false; }); A.slice(0, n).forEach((q) => { q.dran = true; }); }
     for (const q of this.L) {
-      if (q.sucht) { if ((q.suchT -= dt) < 0) this._siedle(q); continue; } const d = (q.d = Math.hypot(q.x - P.x, q.z - P.z)); if (!q.a && d < NAH && q.dran) this._zeig(q); else if (q.a && (d > FERN || (!q.dran && d > 8))) { this._fort(q); continue; } if (!q.a) { if (q.lebt && d < 400) this._lebe(q, dt, P); continue; } if (q.lebt) this._lebe(q, dt, P); this._geh(q, dt, P); const y = this._boden(q.x, q.z, q.y); q.y = q.y === undefined ? y : q.y + (y - q.y) * Math.min(1, dt * 12); q.a.root.position.set(q.x, q.y, q.z); q.a.root.rotation.y = q.yaw; q.a.update(dt, { mode: q.v < 0.12 ? 'idle' : q.v < 2.1 ? 'walk' : 'run', speed: q.v, turn: 0, night: this.place.dunkel || 0 }); q.griff?.nach(dt); if (d < 4 && Math.abs(P.y - q.y) < 3 && !q.griff?.beschaeftigt) nah.push({ x: q.x, y: q.y + 1, z: q.z, r: 3.4, was: 'spReden', tu: () => this.rede(q) });
+      if (q.sucht) { if ((q.suchT -= dt) < 0) this._siedle(q); continue; } const d = (q.d = Math.hypot(q.x - P.x, q.z - P.z)); if (!q.a && d < NAH && q.dran && !this.kommt) this._zeig(q); else if (q.a?.root.visible && !this.kommt && !q.griff?.beschaeftigt && this.sp.redet?.eigen !== q && this.app.engine.level !== 'low' && (q.fern ? d < FERNBILD[1] : d > FERNBILD[2])) this._zeig(q, !q.fern); else if (q.a && (d > FERN || (!q.dran && d > 8))) { this._fort(q); continue; } if (!q.a) { if (q.lebt && d < 400) this._lebe(q, dt, P); continue; } if (q.lebt) this._lebe(q, dt, P); this._geh(q, dt, P); const y = this._boden(q.x, q.z, q.y); q.y = q.y === undefined ? y : q.y + (y - q.y) * Math.min(1, dt * 12); q.a.root.position.set(q.x, q.y, q.z); q.a.root.rotation.y = q.yaw; q.a.update(dt, { mode: q.v < 0.12 ? 'idle' : q.v < 2.1 ? 'walk' : 'run', speed: q.v, turn: 0, night: this.place.dunkel || 0 }); q.griff?.nach(dt); if (d < 4 && Math.abs(P.y - q.y) < 3 && !q.griff?.beschaeftigt) nah.push({ x: q.x, y: q.y + 1, z: q.z, r: 3.4, was: 'spReden', tu: () => this.rede(q) });
     }
   }
   /**

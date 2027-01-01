@@ -1,6 +1,7 @@
 // Der Rechenfaden der Spiele: Hier entwirft GENESIS Strecken und denkt sich Spiele aus, während das Bild ungestört weiterläuft.
 // Gibt es keinen Rechenfaden, rechnet dieselbe Funktion (arbeit) in Häppchen neben dem Bild; dann dauert es länger.
 
+import { Ruhe, schlaefer } from '../../../core/faeden.js';
 import { Raster, Bahn } from './bahn.js';
 import { entwirf, suche } from './strecke.js';
 import { sucheRinge } from './ringbahn.js';
@@ -29,10 +30,10 @@ if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlob
 
 /** Auftraggeber im Bildfaden. frag(m) → Promise mit dem Ergebnis */
 export class Werk {
-  constructor() { this.nr = 0; this.W = new Map(); this.offen = []; this.w = null; }
-  _faden() { if (this.w !== null) return this.w; try { const w = (this.w = typeof Worker === 'undefined' ? false : new Worker(new URL('./werk.js', import.meta.url), { type: 'module', name: 'spiele' })); if (w) { w.onmessage = ({ data }) => { const f = this.W.get(data.id); this.W.delete(data.id); if (data.r?.fehler) console.info('[terra] Spielwerk:', data.r.fehler); f?.(data.r); }; w.onerror = (e) => { e.preventDefault?.(); console.info('[terra] Spielwerk ohne Faden:', e.message || ''); w.terminate(); this.w = false; for (const [id, f] of this.W) { const m = this.gesandt?.get(id); if (m) this.offen.push({ m, f }); } this.W.clear(); }; } } catch { this.w = false; } return this.w; }
-  frag(m) { const id = ++this.nr, q = { ...m, id }, w = this._faden(); return new Promise((ja) => { if (w) { this.W.set(id, ja); (this.gesandt ||= new Map()).set(id, q); if (this.gesandt.size > 12) this.gesandt.delete(this.gesandt.keys().next().value); w.postMessage(q); } else this.offen.push({ m: q, f: ja }); }); }
+  constructor() { this.nr = 0; this.W = new Map(); this.offen = []; this.w = null; const ende = () => { if (this.w && !this.W.size) { this.w.terminate(); this.w = null; } }; this.ruhe = new Ruhe(ende); schlaefer(ende); }
+  _faden() { if (this.w !== null) return this.w; try { const w = (this.w = typeof Worker === 'undefined' ? false : new Worker(new URL('./werk.js', import.meta.url), { type: 'module', name: 'spiele' })); if (w) { w.onmessage = ({ data }) => { const f = this.W.get(data.id); this.W.delete(data.id); if (data.r?.fehler) console.info('[terra] Spielwerk:', data.r.fehler); f?.(data.r); if (!this.W.size) this.ruhe.an(); }; w.onerror = (e) => { e.preventDefault?.(); console.info('[terra] Spielwerk ohne Faden:', e.message || ''); w.terminate(); this.w = false; for (const [id, f] of this.W) { const m = this.gesandt?.get(id); if (m) this.offen.push({ m, f }); } this.W.clear(); }; } } catch { this.w = false; } return this.w; }
+  frag(m) { const id = ++this.nr, q = { ...m, id }, w = this._faden(); return new Promise((ja) => { if (w) { this.ruhe.halt(); this.W.set(id, ja); (this.gesandt ||= new Map()).set(id, q); if (this.gesandt.size > 12) this.gesandt.delete(this.gesandt.keys().next().value); w.postMessage(q); } else this.offen.push({ m: q, f: ja }); }); }
   /** Ohne Rechenfaden: ein Häppchen je Bild */
   async frame() { if (!this.offen.length || this.laeuft) return; const o = this.offen[0]; if (!o.it) { this.laeuft = true; try { this.module ||= (await import('./erfinder.js')).arbeiten; } catch { this.module = {}; } o.it = arbeit(o.m, this.module); this.laeuft = false; } let r; try { r = o.it.next(); } catch { r = { done: true, value: null }; } if (r.done) { this.offen.shift(); o.f(r.value); } }
-  weg() { this.w?.terminate?.(); this.w = null; this.W.clear(); this.offen.length = 0; }
+  weg() { this.ruhe.halt(); this.w?.terminate?.(); this.w = null; this.W.clear(); this.offen.length = 0; }
 }

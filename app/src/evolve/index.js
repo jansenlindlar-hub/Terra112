@@ -32,6 +32,7 @@ import HIRN from './hirn_start.js';
 import { toGLSL } from './lang.js';
 import { Umbau } from '../umbau/umbau.js';
 import { KLEIN } from '../core/geraet.js';
+import { schlaefer } from '../core/faeden.js';
 import { Bibliothek } from './bibliothek.js';
 
 const num = (x, a, b, d) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d), RISK = 'evolve.risiko';
@@ -57,6 +58,7 @@ export class Evolution {
     this.immune = new Immune(null, wall()); this.adopt = new Adoption({ immune: this.immune, wall, emit: (t, d) => this._organ(t, d) }); this.adopt.load(ANCESTORS.organe);
     this.taste = new TourTaste(random); this.world = new OwnWorld({ ...ANCESTORS.welt, orte: ORTE }); this.world.onLike = (a, v) => { this.dreamer.post({ t: 'like', id: a.id, v }); this._dirty(); };
     this.small = new Slot(store, 'steuer', LIMIT_SMALL); this.big = new Slot(store, 'welt', LIMIT_WORLD); this.mind = new Slot(store, 'hirn', LIMIT_HIRN); this.stand = null; this.hirn = null; this.steer = null;
+    { let war = false; schlaefer(() => { war = !!this._tief; return this.tauche(true); }, () => { if (!war) this.tauche(false); }); /* im Labor gehört der Speicher dem Labor */ }
     this.bib = new Bibliothek({ random }); this.gesehen = {}; this.bau = null;                 // alles für immer (src/bibliothek); welche Orte der Mensch besucht hat; woran der Architekt sitzt
     this.umbau = new Umbau({ wall });   // schreibt am Quelltext der App (src/umbau)
     this.dreamer = new Dreamer({ now, make: () => this._makeWorker(), engine: (o) => new Engine(o), on: (m) => this._news(m) });

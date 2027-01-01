@@ -3,6 +3,8 @@
 // Modul-Worker starten (sehr alte Browser, strenge Sandboxen), rechnet dieselbe
 // Pipeline im Hauptthread weiter – langsamer, aber identisch im Ergebnis.
 
+import { KLEIN } from '../core/geraet.js';
+import { Ruhe, schlaefer } from '../core/faeden.js';
 import { CONFIG } from '../config.js';
 import { TileIO } from './tile-io.js';
 
@@ -16,6 +18,8 @@ export class TileService {
     this.ioConfig = null;
     this.stats = { pack: 0, cache: 0, net: 0, empty: 0, failed: 0 };
     this.mode = 'none';
+    const ende = () => { if (this.mode === 'worker' && this.workers.length && !this.backlog) { for (const w of this.workers) w.worker.terminate(); this.workers = []; this.mode = 'schlaf'; } };
+    this.ruhe = new Ruhe(ende, KLEIN ? 30e3 : 300e3); schlaefer(ende);
   }
 
   /** Lädt Paket-Manifeste und das TileJSON, startet danach die Worker. */
@@ -91,6 +95,9 @@ export class TileService {
     for (const w of this.workers) w.worker.postMessage({ type: 'configure', cfg });
     this.inline?.io.configure(cfg);
   }
+
+  /** Nach einer Pause sind die Fäden fort; der nächste Auftrag holt sie zurück */
+  _wecke() { if (this.mode !== 'schlaf') return; this.mode = 'weckt'; this._startWorkers().then(() => this._pump()); }
 
   async _startWorkers() {
     const count = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 1));
@@ -181,6 +188,7 @@ export class TileService {
 
   _pump() {
     if (this.inline) { this._pumpInline(); return; }
+    if (this.queue.length) { this.ruhe.halt(); this._wecke(); } else if (!this.pending.size) this.ruhe.an();
     for (const w of this.workers) {
       if (w.busy) continue;
       const entry = this._take();

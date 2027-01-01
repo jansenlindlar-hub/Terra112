@@ -10,6 +10,7 @@
 import * as THREE from '../../../../vendor/three.min.js';
 import { makeName } from '../../../evolve/library.js';
 import { createAvatarNow, createPedestrian } from '../../../avatar/index.js';
+import { vergissFigur } from '../../../avatar/human.js';
 import { patchMaterial } from '../../../render/atmosphere.js';
 import { getLanguage } from '../../../ui/i18n.js';
 import { route } from './plan.js';
@@ -58,10 +59,13 @@ export class Leute {
 
   // ─────────────────────────────────────────────────────────────── Zu sehen sein ──
   _waehle(P) {
-    const st = this.R.S.app.engine.level, n = st === 'low' ? 3 : st === 'high' ? 9 : 6, unter = P.y < this.R.sea - 1.2, fort = this.R.S.app.genesis?.filmWohner, da = this.L.filter((q) => (q.ziel?.tut !== 'schlaf' || q.W) && !fort?.has(q.i)).filter((q) => (q.art === 'krake' ? q.d < 46 && (unter || q.d < 14) : q.d < (q.fig ? 86 : 74))).sort((a, b) => a.d - b.d).slice(0, n); for (const q of this.L) { const soll = da.includes(q); if (soll && !q.fig) this._zeig(q); else if (!soll && q.fig && (q.lang = (q.lang || 0) + 1) > 6) this._weg(q); else if (soll) q.lang = 0; }
+    const st = this.R.S.app.engine.level, n = st === 'low' ? 3 : st === 'high' ? 9 : 6, unter = P.y < this.R.sea - 1.2, fort = this.R.S.app.genesis?.filmWohner, da = this.L.filter((q) => (q.ziel?.tut !== 'schlaf' || q.W) && !fort?.has(q.i)).filter((q) => (q.art === 'krake' ? q.d < 46 && (unter || q.d < 14) : q.d < (q.fig ? 86 : 74))).sort((a, b) => a.d - b.d).slice(0, n); for (const q of this.L) { const soll = da.includes(q); if (soll && !q.fig) this._zeig(q); else if (!soll && q.fig && (q.lang = (q.lang || 0) + 1) > 6) this._weg(q); else if (soll) { q.lang = 0; if (q.eigen && q.fig && !q.neu && st !== 'low' && (q.fern ? q.d < 11 : q.d > 16)) this._tausch(q); } }
   }
-  _zeig(q) { const S = this.R.S, st = S.app.engine.level; try { q.fig = q.art === 'krake' ? createAvatarNow({ look: { figure: 'krake' }, remote: true, shadow: false, quality: 'low', jetpack: false }) : q.eigen ? createAvatarNow({ scene: 'world', look: { figure: q.eigen }, quality: st, jetpack: false, shadow: st !== 'low', remote: false }) : createPedestrian({ quality: st, figure: FIGUR[q.art][q.s % 2], seed: q.s % 97, shadow: st === 'high' }); } catch (e) { console.info('[genesis] Bewohner', e?.message || e); q.fig = null; return; } q.kleid = q.art === 'krake' || q.eigen ? [] : null; /* eigene Figuren behalten ihre Kleidung */ q.lang = 0; S.app.engine.scene.add(q.fig.root); }
-  _weg(q) { if (!q.fig) return; for (const g of q.kleid || []) g.dispose?.(); q.kleid = null; q.fig.dispose?.(); q.fig.root.removeFromParent(); q.fig = null; }
+  _zeig(q) { const S = this.R.S, st = S.app.engine.level; try { q.fig = q.art === 'krake' ? createAvatarNow({ look: { figure: 'krake' }, remote: true, shadow: false, quality: 'low', jetpack: false }) : q.eigen ? this._eigene(q, q.d > 13) : createPedestrian({ quality: st, figure: FIGUR[q.art][q.s % 2], seed: q.s % 97, shadow: st === 'high' }); } catch (e) { console.info('[genesis] Bewohner', e?.message || e); q.fig = null; return; } q.kleid = q.art === 'krake' || q.eigen ? [] : null; /* eigene Figuren behalten ihre Kleidung */ q.lang = 0; S.app.engine.scene.add(q.fig.root); }
+  /** Eine selbst gebaute Figur: nah mit vollen, weiter weg mit kleineren Bildern (figur/welt.js) */
+  _eigene(q, fern) { const st = this.R.S.app.engine.level; q.fern = fern && st !== 'low'; return createAvatarNow({ scene: 'world', look: { figure: q.eigen }, quality: st, jetpack: false, shadow: st !== 'low', remote: q.fern }); }
+  _tausch(q) { const alt = q.fig, a = this._eigene(q, !q.fern); a.root.visible = false; this.R.S.app.engine.scene.add(a.root); q.neu = a; const fort = (x) => { x.dispose?.(); x.root.removeFromParent(); vergissFigur(q.eigen); }; a.ready.catch(() => {}).then(() => { q.neu = null; if (q.fig !== alt || !a.figure || a.figure.mannequin) { fort(a); return; } a.root.position.copy(alt.root.position); a.root.rotation.copy(alt.root.rotation); q.fig = a; a.root.visible = true; fort(alt); }); }
+  _weg(q) { if (!q.fig) return; if (q.eigen) { const id = q.eigen; Promise.resolve().then(() => vergissFigur(id)); } for (const g of q.kleid || []) g.dispose?.(); q.kleid = null; q.fig.dispose?.(); q.fig.root.removeFromParent(); q.fig = null; }
 
   /**
    * Die Kleidung der Figuren ist von heute. Hier wird sie umgefärbt: Falten, Nähte und Schatten des Bilds bleiben, die Farbe kommt aus der Tracht –

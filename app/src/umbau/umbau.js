@@ -11,6 +11,7 @@
 // Von den überstandenen, aber nie gelobten Änderungen leben höchstens FREIE zugleich: Kommt eine dazu, geht die älteste.
 // So entfernt sich die App nie weiter als ein Dutzend ungeprüfter Schritte von dem, was bekannt ist.
 
+import { gib, nimm, schlaefer } from '../core/faeden.js';
 import VORFAHREN from './vorfahren.js';
 import { hash } from './kennung.js';
 
@@ -38,21 +39,21 @@ export class Umbau {
     // Ist die Seite gestorben, während eine Fassung geprüft wurde, wird diese nicht noch einmal versucht
     if (S.offen) { (S.bank.getan ||= []).push(S.offen.id); S.offen = null; }
     if (S.geht !== null || S.gehtF !== b.fassung) { S.geht = await b.geht(); S.gehtF = b.fassung; } if (S.geht) { this.grund = S.geht; this._sag('stand'); return; }
-    b.on((d) => { if (d.t === 'überstanden') this._ueberstanden(); }); if (this.lauf.ruhig) this._ueberstanden();
+    schlaefer(() => { if (this.faden && !this.nacht) this._stop(); }, () => { if (!this.nacht) this._plane(); }); b.on((d) => { if (d.t === 'überstanden') this._ueberstanden(); }); if (this.lauf.ruhig) this._ueberstanden();
     await this._merken(); this._sag('stand'); if (S.an && !this.hold) { if (this.nacht) this._los(); else this._plane(); } else if (!S.an && m.id) await b.annehmen(null);
   }
 
   // ── Der Faden
   _los() {
     if (this.faden || !this.laeuft || this.grund || !this.s.an || this.hold) return;
-    if (!this.nacht) { if (this.s.webtod >= 2) return; if (!this._ruhig()) { this._spaeter ||= setTimeout(() => { this._spaeter = null; this._plane(); }, 5e3); return; } }
+    if (!this.nacht) { if (this.s.webtod >= 2 || globalThis.__terra?.guard?.vorsicht) return; /* nach einem Absturz am letzten Tag webt sie nur noch im Nachtmodus: Weben braucht kurz über 100 MB */ if (!this._ruhig() || !nimm('umbau')) { this._spaeter ||= setTimeout(() => { this._spaeter = null; this._plane(); }, 5e3); return; } }
     let w; try { w = this._worker ? this._worker() : new Worker(new URL('./faden.js', import.meta.url), { type: 'module', name: 'umbau' }); } catch (e) { this.grund = String(e?.message || e).slice(0, 80); return; } this.faden = w; this.seit = this.wall(); if (!this.nacht) this._marke(true);
     w.onmessage = (e) => this._post(e.data); w.onerror = (e) => { e.preventDefault?.(); this._note('fehler', String(e.message || 'Faden').slice(0, 120)); this._stop(); };
     const z = this.s.nachgemessen === this.boot.fassung ? [] : [...new Set(this.s.bank.fest.map((c) => c.ziel))]; this.misst = this.nacht; w.postMessage({ t: 'start', root: this.boot.root, fassung: this.boot.fassung, teil: this.teil, bank: this.s.bank, stadt: 'zurich', rechnen: this.nacht, nachmessen: z });
   }
   /** Kommt fünf Minuten lang nichts, hängt eine Fassung: Faden beenden, diese Fassung auslassen, weitermachen */
   wache() { if (!this.faden || this.teil <= 0) { this.zuletzt = this.wall(); return; } if (this.wall() - (this.zuletzt || this.seit) < 300e3 + 6e3 / this.teil) return; if (this.versuch) (this.s.bank.getan ||= []).push(this.versuch.id); this._note('hängt', this.versuch ? `${this.versuch.path} ${this.versuch.was}` : ''); this._stop(); this._los(); }
-  _stop() { if (this.faden) this._marke(false); this.faden?.terminate(); this.faden = null; this.versuch = null; this.runde = null; }
+  _stop() { gib('umbau'); if (this.faden) this._marke(false); this.faden?.terminate(); this.faden = null; this.versuch = null; this.runde = null; }
   /** Merkzettel „es wird gewebt“: Er übersteht nur, wenn die Seite dabei stirbt (auch core/guard.js liest ihn) */
   _marke(an) { const k = 'terra.umbau.webt'; try { if (an === undefined) return !!localStorage.getItem(k); if (an) localStorage.setItem(k, String(this.wall())); else localStorage.removeItem(k); } catch { /* ohne Speicher kein Merkzettel */ } return false; }
   /** Wo die App gerade ist. Weben braucht kurz viel Speicher und Rechenzeit: tagsüber erst, wenn nichts lädt und der Ort eine Weile steht. */

@@ -3,12 +3,18 @@
 import { alle, lies, loesche, schreibe } from '../lager.js';
 import { zeit } from '../../../../core/zeitkonto.js';
 import { summeHex } from '../../../../kern/pruefsumme.js';
+import { gib, nimm, schlaefer } from '../../../../core/faeden.js';
+import { KLEIN } from '../../../../core/geraet.js';
 const ORT = new URL('../../../../../packs/kern/genesis6.json', import.meta.url), warte = (ms) => new Promise((ja) => setTimeout(ja, ms)), kennung = summeHex;
 export const STUFEN = { sparsam: 0.12, mittel: 0.3, viel: 0.6 }, MARKEN = 16;
+/** Auf dem Telefon lernt sie in Schüben: Ihr Faden wächst in Safari in einer halben Minute auf 150 bis 280 MB und gibt das erst zurück, wenn er endet. Nach so viel Rechenzeit (ms) sichert sie, hört auf und ruht */
+const SCHUB = KLEIN ? 9000 : Infinity, RUHE = 75000, ANLAUF = KLEIN ? 40000 : 0;
 let paket = null;
 async function gespeichert() { for (const k of ['linie', 'linie-davor']) { const s = await lies(k).catch(() => null); if (s?.text && (await kennung(s.text)) === s.kennung) return { stand: JSON.parse(s.text), zeit: s.zeit, notfall: k !== 'linie' }; } return null; }
 export class Nebenher {
-  constructor(app = null, gen = null) { this.app = app; this.gen = gen; this.w = null; this.nr = 0; this.offen = new Map(); this.lauf = 0; this.hoerer = new Set(); this.jetzt = null; this.lage = null; this.seit = 0; this.gesichert = null; this.stufe = 'mittel'; this.an = true; this.vorn = false; this.faktor = 1; this.bilder = { mit: 0, ohne: 0, rechnet: false }; this.laeuft = false; }
+  constructor(app = null, gen = null) { this.app = app; this.gen = gen; this.w = null; this.nr = 0; this.offen = new Map(); this.lauf = 0; this.hoerer = new Set(); this.jetzt = null; this.lage = null; this.seit = 0; this.gesichert = null; this.stufe = 'mittel'; this.an = true; this.vorn = false; this.faktor = 1; this.bilder = { mit: 0, ohne: 0, rechnet: false }; this.laeuft = false; this.rechnete = 0; this.ruhtBis = 0; this.ruhigSeit = null; schlaefer(async () => { if (this.w && !this.vorn) await this._pause('Ein anderer Raum arbeitet'); }); }
+  /** Sichern und den Faden beenden; der Speicher ist danach wieder frei */
+  async _pause(grund) { if (!this.w) return; try { await this.sichere(); } catch { /* der letzte gesicherte Stand gilt */ } this._weg(grund); this.rechnete = 0; gib('lernen'); }
   hoere(f) { this.hoerer.add(f); return () => this.hoerer.delete(f); }
   _sag() { for (const f of this.hoerer) try { f(this); } catch (e) { console.info('[entwicklung]', e.message); } }
   /** Wird für jedes Bild gerufen: Wie lange dauert ein Bild, während sie rechnet, und wie lange sonst? */
@@ -30,10 +36,12 @@ export class Nebenher {
   async starte() {
     if (this.laeuft) return; const e = await lies('entwicklung').catch(() => null); if (e && e.an === false && !this.vorn) { this.an = false; return; } this.laeuft = true; const lauf = ++this.lauf; let ungesichert = 0, zuletzt = performance.now(), fehler = 0;
     while (lauf === this.lauf && this.an) {
-      const g = this.warumNicht(); if (g) { if (this.grund !== g) { this.grund = g; this._sag(); if (ungesichert && this.w) { await this.sichere().catch(() => {}); ungesichert = 0; } } await warte(1200); continue; } this.grund = null;
+      const g = this.warumNicht(); if (g) { if (this.grund !== g) { this.grund = g; this._sag(); if (this.w) { await this._pause(g); ungesichert = 0; } } this.ruhigSeit = null; await warte(1200); continue; } this.grund = null;
+      if (!this.vorn && !this.w) { const j = performance.now(); this.ruhigSeit ??= j; if (j - this.ruhigSeit < ANLAUF || j < this.ruhtBis || !nimm('lernen')) { await warte(1500); continue; } }
       try {
-        await this._starteFaden(); const t0 = performance.now(); this.bilder.rechnet = true; const a = await this.frage('tick', { ms: this.vorn ? 220 : 110 }); this.bilder.rechnet = false; this.jetzt = a.jetzt; if (a.lage) { this.lage = a.lage; ungesichert += a.neu.length; } this._sag(); fehler = 0;
+        await this._starteFaden(); const t0 = performance.now(); this.bilder.rechnet = true; const a = await this.frage('tick', { ms: this.vorn ? 220 : 110 }); this.bilder.rechnet = false; this.jetzt = a.jetzt; this.rechnete += a.ms || 0; if (a.lage) { this.lage = a.lage; ungesichert += a.neu.length; } this._sag(); fehler = 0;
         if (ungesichert >= 12 || (ungesichert && performance.now() - zuletzt > 45000)) { await this.sichere(); ungesichert = 0; zuletzt = performance.now(); }
+        if (!this.vorn && this.rechnete > SCHUB) { await this._pause('Schub zu Ende'); ungesichert = 0; zuletzt = performance.now(); this.ruhtBis = zuletzt + RUHE; continue; }
         // Leidet das Bild, während sie rechnet, nimmt sie sich zurück; bleibt es ruhig, darf sie wieder mehr
         const B = this.bilder; if (B.mit && B.ohne) this.faktor = Math.max(0.15, Math.min(1, this.faktor * (B.mit > B.ohne * 1.12 + 0.8 ? 0.93 : 1.02))); const teil = this.vorn ? 0.85 : Math.min(0.85, STUFEN[this.stufe] * this.faktor * (zeit.bilder > 60 ? 0.8 + 0.8 * zeit.voll : 1)), /* volles Sparkonto: sie darf mehr, leeres: weniger */ ms = performance.now() - t0; await warte(Math.max(8, ms * (1 / teil - 1)));
       } catch (x) { console.info('[entwicklung]', x.message); this._weg(); this.bilder.rechnet = false; if (++fehler > 3) { this.grund = `Angehalten nach mehreren Fehlern: ${x.message}`; break; } await warte(4000); }

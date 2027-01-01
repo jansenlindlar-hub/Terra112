@@ -9,6 +9,8 @@
 //
 // Für die übrige App: leid (krankes Riff, Süßwasserfahne), orte (Liste zum Entdecken), schiebe (woran man sich stößt), gast (player.js meldet hier, wer taucht), ebne (Grund unter Bauwerken).
 
+import { Ruhe } from '../../../core/faeden.js';
+import { KLEIN } from '../../../core/geraet.js';
 import * as THREE from '../../../../vendor/three.min.js';
 import { atmo } from '../../../render/atmosphere.js';
 import { setzeLeid } from '../../../render/leid.js';
@@ -75,8 +77,8 @@ export class Meer {
   // ──────────────────────────────────────────────────────────── Netze holen ──
 
   _faden() {
-    if (this.w !== undefined) return this.w; try { this.w = typeof Worker === 'undefined' ? null : new Worker(new URL('./werk.js', import.meta.url), { type: 'module', name: 'meer' }); } catch { this.w = null; }
-    if (this.w) { this.w.onmessage = ({ data: m }) => this.wartet.push(m); this.w.onerror = (e) => { console.info('[genesis] Riffwerk:', e.message || e); this.w?.terminate(); this.w = null; this._selbst(); }; } return this.w;
+    (this.ruhe ||= new Ruhe(() => { if (this.w) { this.w.terminate(); this.w = undefined; } }, KLEIN ? 40e3 : 240e3)).an(); if (this.w !== undefined) return this.w; try { this.w = typeof Worker === 'undefined' ? null : new Worker(new URL('./werk.js', import.meta.url), { type: 'module', name: 'meer' }); } catch { this.w = null; }
+    if (this.w) { this.w.onmessage = ({ data: m }) => { this.ruhe.an(); this.wartet.push(m); }; this.w.onerror = (e) => { console.info('[genesis] Riffwerk:', e.message || e); this.w?.terminate(); this.w = null; this._selbst(); }; } return this.w;
   }
   _bestelle(A) { this.offen = (this.offen || []).filter((x) => x.bau && !A.bau ? false : !(A.bau ? x.bau?.id === A.bau.id : !x.bau)); this.offen.push(A); const w = this._faden(); if (w) w.postMessage(A); else this._selbst(); }
   /** Ohne eigenen Faden: dieselbe Liste, je Bild ein Netz */
@@ -194,6 +196,6 @@ export class Meer {
   /** Abstand dieser Stelle zum nächsten Bauwerk [m], negativ im Fels – damit die Kamera nicht hineingerät (world/dive.js) */
   abstand(x, y, z) { let d = 9; for (const { o, m } of this.werke.values()) { const P = m && stelle(o); if (!P || hypot(x - o.x, z - o.z) > P.rad + 2) continue; const c = cos(o.dreh), s = sin(o.dreh), a = x - o.x, b = z - o.z; d = min(d, P.dichte(a * c - b * s, y - m.position.y, a * s + b * c)); } return d; }
 
-  dispose() { setzeLeid(null); setzeLichtungen(null); this.w?.terminate(); this.w = null; this.tiere?.dispose(); for (const id of [...this.werke.keys()]) this._abriss(id); for (const m of [this.fern, this.gras, ...this.S.flatMap((q) => [q.nah, q.grob])]) if (m) { m.geometry.dispose(); m.dispose(); } this.stoff.dispose(); this.gruppe.parent?.remove(this.gruppe); this.felder.clear(); this.wiesen.clear(); meerU.uTaucher.value.set(0, -1e4, 0, 1); }
+  dispose() { this.ruhe?.halt(); setzeLeid(null); setzeLichtungen(null); this.w?.terminate(); this.w = null; this.tiere?.dispose(); for (const id of [...this.werke.keys()]) this._abriss(id); for (const m of [this.fern, this.gras, ...this.S.flatMap((q) => [q.nah, q.grob])]) if (m) { m.geometry.dispose(); m.dispose(); } this.stoff.dispose(); this.gruppe.parent?.remove(this.gruppe); this.felder.clear(); this.wiesen.clear(); meerU.uTaucher.value.set(0, -1e4, 0, 1); }
 }
 const STILL = { x: 0, y: 0, z: 0 };

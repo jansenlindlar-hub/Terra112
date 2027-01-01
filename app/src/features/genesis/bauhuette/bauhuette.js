@@ -7,6 +7,7 @@
 //
 // Gespeichert wird von jedem Bauwerk nur sein Erbgut, sein Platz und wie weit es ist. Alles andere entsteht daraus neu.
 
+import { Ruhe, schlaefer } from '../../../core/faeden.js';
 import { GROSS_AB, KLEIN_AB, Lader, bildgroesse, nurSchatten } from './fernsicht.js';
 import * as THREE from '../../../../vendor/three.min.js';
 import { bauName } from './texte.js';
@@ -218,7 +219,9 @@ export class Bauhuette {
   // ─────────────────────────────────────────────────────────────────── Rechnen ──
 
   _tempo(b) { const k = this.s.kann; let v = TEMPO; for (const i of b.H) v += HILFE * (1 + 0.22 * Math.min(6, k[i] || 0)); if (!oberhalb(b)) v += 3 * HILFE; if (b.was === 'plan') v = Math.max(v, b.stk / (3.2 + 0.55 * Math.sqrt(b.R * 6))); return v * (b.v || 1); }
-  _faden() { if (this.w || this._ohne) return this.w; try { this.w = new Worker(new URL('./werk.js', import.meta.url), { type: 'module', name: 'bauhuette' }); this.w.onmessage = ({ data: m }) => this._kommt(m); this.w.onerror = (e) => { e.preventDefault?.(); console.info('[genesis] Rechenfaden der Bauhütte:', e.message || e.type, e.filename || '', e.lineno || ''); this._wFehler = (this._wFehler || 0) + 1; if (this._wFehler > 2) this._ohne = true; this.w?.terminate(); this.w = null; const offen = [...this.jobs]; this.jobs.clear(); for (const [, j] of offen) { if (j.wieder) { setTimeout(j.wieder, 50); continue; } const R = this.R.get(j.b.i); if (R) R[`w${j.art}`] = false; } };          // Stirbt der Faden, geht kein Auftrag verloren: Er fängt neu an, nach dem dritten Mal rechnet die Seite selbst
+  /** Rund 80 MB: Der Faden geht, sobald eine Weile nichts zu rechnen ist, und entsteht beim nächsten Auftrag neu */
+  _fadenRuht() { if (this.w && !this.jobs.size) { this.w.terminate(); this.w = null; } }
+  _faden() { (this._fadenUhr ||= (schlaefer(() => this._fadenRuht()), new Ruhe(() => this._fadenRuht()))).an(); if (this.w || this._ohne) return this.w; try { this.w = new Worker(new URL('./werk.js', import.meta.url), { type: 'module', name: 'bauhuette' }); this.w.onmessage = ({ data: m }) => this._kommt(m); this.w.onerror = (e) => { e.preventDefault?.(); console.info('[genesis] Rechenfaden der Bauhütte:', e.message || e.type, e.filename || '', e.lineno || ''); this._wFehler = (this._wFehler || 0) + 1; if (this._wFehler > 2) this._ohne = true; this.w?.terminate(); this.w = null; const offen = [...this.jobs]; this.jobs.clear(); for (const [, j] of offen) { if (j.wieder) { setTimeout(j.wieder, 50); continue; } const R = this.R.get(j.b.i); if (R) R[`w${j.art}`] = false; } };          // Stirbt der Faden, geht kein Auftrag verloren: Er fängt neu an, nach dem dritten Mal rechnet die Seite selbst
     this.w.postMessage({ werke: this._werke() }); } catch { this._ohne = true; this.w = null; } return this.w; }
   /** Aus der Welt von GENESIS: Bäume für Höfe und Gärten, Gebilde für Sockel */
   _werke() {
@@ -238,7 +241,7 @@ export class Bauhuette {
   /** Die Oberfläche für alles oben; null, solange sie noch lädt */
   stoffOben() { if (!this.oben) this._stoffOben(); return this.oben || null; }
   _welt2(b, x, z) { dreh(b); return [b.x + x * b._c + z * b._s, b.z - x * b._s + z * b._c]; }
-  _kommt({ nr, r, ms = 0 }) {
+  _kommt({ nr, r, ms = 0 }) { this._fadenUhr?.an();
     const j = this.jobs.get(nr); if (!j) return; this.jobs.delete(nr); if (j.gib) { j.gib(r); return; } const { b, art } = j, fern = art !== 'nah', R = this.R.get(b.i); if (ms) (this.lohn ||= new Aufwand()).gemessen(b, art, ms); if (!R || j.g !== b.g) { if (R) R[`w${art}`] = false; return; } R[`w${art}`] = false; if (!r) { R.kaputt = (R.kaputt || 0) + 1; return; } const S = this._stoffe(b); if (!S) { R.kaputt = 0; return; } if (R.alt) { this._altWeg(R); }
     if (!b.umriss && b.was !== 'plan' && oberhalb(b) && this.place) { b.umriss = huelle(r.fest); if (b.umriss) this.place.flora.rasen?.neuIm(b.x, b.z, b.R + 4); } if (!fern && b.f < 1) b.stk = Math.max(40, r.neu); const A = this._felder(r), da = () => { R[art] = this._netz(b, r, S, fern, A); if (!fern && b.f >= 1 && this.mitVoraus && this.voraus?.haelt && this.voraus.auftrag === b.i) { R.wartet = true; for (const x of R.nah.netze) x.visible = false; } }; if (!fern && r.p.length > 90000 && oberhalb(b)) { R.wnah = true; this.lader ||= new Lader(this.app.engine.scene); R.laedt = this.lader.reihe(A, () => { R.laedt = null; R.wnah = false; if (this.R.get(b.i) === R && j.g === b.g) da(); }); } else da(); if (fern && neu.halt && !R.fest) { R.fest = r.fest; R.radius = r.radius; } if (!fern) { R.fest = r.fest; R.radius = r.radius; R.lichter = r.lichter.map(([x, y, z, f, w, s, ab]) => { const [X, Z] = this._welt2(b, x, z); return { x: X, y: b.y + y, z: Z, f, r: w, s, ab: ab ?? 0.9, w: (x * 7.3 + z * 3.1) % 1 }; }); R.punkte = r.punkte; }
   }
