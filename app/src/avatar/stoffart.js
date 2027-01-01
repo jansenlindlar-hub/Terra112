@@ -1,0 +1,20 @@
+// Webart der Kleidung eigener Figuren: Leinwand, Köper (Jeans), Strick und Leder als winzige Kacheln mit echtem Relief. Aus der Nähe sieht man Fäden, aus der Ferne mitteln die Verkleinerungen sie weg.
+// Das Rauheitsbild der Figur sagt je Punkt: Rot wie deutlich, Grün wie rau, Blau welche Webart. Haut und Schuhe haben Rot 0.
+import * as THREE from '../../vendor/three.min.js';
+import { patchMaterial } from '../render/atmosphere.js';
+let kachel = null; const N = 128, zuf = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+function gewebe() {
+  if (kachel) return kachel; const D = new Uint8Array(N * N * 4 * 4), bogen = (f) => Math.sqrt(Math.max(0, 1 - (2 * f - 1) ** 2)), H = [
+    (u, v) => { const a = u * 16, b = v * 16, i = a | 0, j = b | 0, x = a - i, y = b - j; return (i + j) & 1 ? bogen(x) * (0.55 + 0.45 * Math.sin(Math.PI * y)) : bogen(y) * (0.55 + 0.45 * Math.sin(Math.PI * x)); },
+    (u, v) => { const a = u * 20, b = v * 20, i = a | 0, j = b | 0, x = a - i, y = b - j, k = (i + j) % 4; return k < 3 ? bogen(x) * (0.62 + 0.38 * Math.sin((Math.PI * (k + y)) / 3)) : bogen(y) * 0.42; },
+    (u, v) => { const a = u * 8, b = v * 10, x = a - (a | 0) - 0.5, y = b + Math.abs(x) * 1.1, r = Math.exp(-(((Math.abs(x) - 0.25) / 0.15) ** 2)); return r * (0.62 + 0.38 * Math.cos(2 * Math.PI * y)); },
+    (u, v) => { const a = u * 11, b = v * 11; let f1 = 9, f2 = 9; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = Math.floor(a) + i, q = Math.floor(b) + j, P = ((p % 11) + 11) % 11, Q = ((q % 11) + 11) % 11, d = Math.hypot(p + zuf(P, Q) - a, q + zuf(Q + 7, P + 3) - b); if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d; } return Math.min(1, (f2 - f1) * 2.6); }], K = [1.5, 1.7, 2.3, 1.1];
+  for (let e = 0; e < 4; e++) { const Z = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) Z[y * N + x] = H[e]((x + 0.5) / N, (y + 0.5) / N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = (Z[y * N + ((x + 1) % N)] - Z[y * N + ((x + N - 1) % N)]) * K[e], dy = (Z[((y + 1) % N) * N + x] - Z[((y + N - 1) % N) * N + x]) * K[e], l = Math.hypot(dx, dy, 1), o = (e * N * N + y * N + x) * 4; D[o] = 127.5 - (127.5 * dx) / l; D[o + 1] = 127.5 + (127.5 * dy) / l; D[o + 2] = 255 * Z[y * N + x]; D[o + 3] = 255; } }
+  const t = (kachel = new THREE.DataArrayTexture(D, N, N, 4)); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+const PARS = '\nuniform highp sampler2DArray uGewebe;\n', FARBE = '\n#ifdef USE_ROUGHNESSMAP\n{ vec3 gR = texture2D(roughnessMap, vRoughnessMapUv).rgb; if (gR.r > 0.03) diffuseColor.rgb *= 1.0 + (texture(uGewebe, vec3(vRoughnessMapUv * 112.0, floor(gR.b * 3.0 + 0.5))).z - 0.55) * 0.42 * gR.r; }\n#endif\n', NORMALE = '\n#if defined( USE_ROUGHNESSMAP ) && defined( USE_NORMALMAP_TANGENTSPACE )\n{ vec3 gR = texture2D(roughnessMap, vRoughnessMapUv).rgb; if (gR.r > 0.03) { vec2 gW = texture(uGewebe, vec3(vRoughnessMapUv * 112.0, floor(gR.b * 3.0 + 0.5))).xy * 2.0 - 1.0; tbn[2] = normalize(tbn[2] + (tbn[0] * gW.x + tbn[1] * gW.y) * 0.6 * gR.r); } }\n#endif\n';
+/** In der Welt zusammen mit Luft und Licht (atmosphere.js), auf der Bühne allein */
+export function webe(mat, welt) {
+  const uniforms = { uGewebe: { value: gewebe() } }; if (welt) { patchMaterial(mat, { key: 'terra-human-stoff', uniforms, fragmentPars: PARS, fragmentColor: FARBE, fragmentNormal: NORMALE }); return; }
+  mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${PARS}`).replace('#include <color_fragment>', `#include <color_fragment>${FARBE}`).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>${NORMALE}`); }; mat.customProgramCacheKey = () => 'terra-human-stoff-buehne';
+}

@@ -24,7 +24,7 @@ export class Leute {
     this.raeume(); const { p } = this.R; if (!p) return; const V = Object.fromEntries(p.viertel.map((v) => [v.art, v])), wohnt = (o, i) => (o === 'hafen' ? [V.pfahl, V.markt, V.ober, V.werft].filter(Boolean)[i % 4] || p.O.hafen : ['bruch', 'muehle', 'saline'].includes(o) && p.O.dorf ? (o === 'saline' ? V.ober || p.O.saline : p.O.dorf) : p.O[o] || p.O.dorf);
     this.L = p.leute.map((q, i) => { const h = wohnt(q.ort, i), r = (n) => zuf(q.s * 0.013 + n), w = r(1) * 6.28, d = 4 + 0.4 * (h.R || 10) * r(2), heim = this._platz({ x: h.x + Math.sin(w) * d, z: h.z + Math.cos(w) * d }, q.art === 'krake'); return { ...q, n: gross(makeName((q.s * 31 + 7) >>> 0, 2)), heim, frueh: 5.7 + 1.6 * r(3), spaet: 17.2 + 1.7 * r(4), zuBett: 20.4 + 2.2 * r(5), r1: r(6), x: heim.x, z: heim.z, yaw: r(7) * 6.28, v: 0, W: null, k: 0, wT: 0, ziel: null, fig: null }; }); for (const q of this.L) this._setzHin(q);
   }
-  raeume() { for (const q of this.L) this._weg(q); this.L = []; }
+  raeume() { for (const q of this.L) { this._weg(q); if (q.eigen) this.R.S.spiel?.eigene?.besetzt?.delete(q.eigen); } this.L = []; this._rollen = 0; }
   dispose() { this.raeume(); this.stoff?.dispose(); this.stoff = null; for (const m of this.trachten?.values() || []) m.dispose(); this.trachten = null; }
   titel(q) { const B = BERUF[q.b] || ['', '', '', '']; return getLanguage() === 'de' ? `${q.n}, ${B[q.art === 'f' ? 1 : 0]}` : `${q.n}, ${B[q.art === 'f' ? 3 : 2]}`; }
   /** Trockene, ebene Stelle nahe bei q; unter Wasser einfach der Grund */
@@ -44,9 +44,11 @@ export class Leute {
 
   frame(dt, L, nah) {
     const P = this.R.S.app.player.pos, uhr = this.R.uhr, sp = this.R.S.spiel; this.t += dt; for (const q of this.L) { const d = (q.d = Math.hypot(q.x - P.x, q.z - P.z)); if (d > 210) { if ((q.wT -= dt) < 0) { q.wT = 3 + 2 * q.r1; this._setzHin(q); } continue; } if ((q.wT -= dt) < 0) { q.wT = 1.6 + q.r1; const s = this.soll(q, uhr); if (!q.ziel || weit(s, q.ziel) > 1.2 || s.tut !== q.ziel.tut) { q.ziel = s; q.W = weit(q, s) > 1.5 ? (q.art !== 'krake' && route(this.R.p.netz, q, s)) || [[q.x, q.z], [s.x, s.z]] : null; q.k = 1; } } this._geh(q, dt, P, sp.redet?.wohner === q); }
-    if ((this._zT = (this._zT || 0) - dt) < 0) { this._zT = 0.5; this._waehle(P); }
+    if ((this._zT = (this._zT || 0) - dt) < 0) { this._zT = 0.5; this._besetze(sp); this._waehle(P); }
     for (const q of this.L) { const f = q.fig; if (!f) continue; const y = q.art === 'krake' ? this.R.h(q.x, q.z) + 0.15 : this._boden(q); f.root.position.set(q.x, y, q.z); f.root.rotation.y = q.yaw; q.y = y; const eile = q.d > 34 ? (this._n = (this._n || 0) + 1) % 2 : 0; if (!eile) f.update(q.d > 34 ? dt * 2 : dt, { mode: q.v < 0.12 ? 'idle' : 'walk', speed: q.v, turn: 0, night: this.R.place.dunkel || 0 }); if (!q.kleid && f.figure && !f.figure.mannequin) this._zieheAn(q); if (q.d < 3.4 && Math.abs(P.y - y) < 3) nah.push({ x: q.x, y: y + 1, z: q.z, r: 3.2, was: 'rgReden', tu: () => this.R.rede(q) }); }
   }
+  /** Eigene Figuren, die in der Welt leben, übernehmen hier eine Rolle: Arbeit, Wege und Gespräche des Bewohners, aber ihr Gesicht, ihre Kleidung und ihr Name */
+  _besetze(sp) { const A = sp?.eigene?.buerger; if (!A?.length || this._rollen === A.length) return; this._rollen = A.length; for (const b of A) { if (this.L.some((q) => q.eigen === b.fig)) continue; const K = this.L.filter((q) => q.art === (b.m ? 'm' : 'f') && !q.eigen), q = K[[...b.fig].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % (K.length || 1)]; if (!q) continue; q.eigen = b.fig; q.n = b.name; this._weg(q); sp.eigene.besetzt.add(b.fig); } }
   _boden(q) { const S = this.R.S, y = (S.place.boden || this.R.h)(q.x, q.z),          // die gezeichneten Dreiecke, nicht die Formel dahinter
     D = S.place.collision?.deckAt?.(q.x, q.z, (q.y ?? y) + 1.3); return Number.isFinite(D) && D > y ? D : Math.max(y, this.R.sea - 0.2); }
   _geh(q, dt, P, redet) {
@@ -58,7 +60,7 @@ export class Leute {
   _waehle(P) {
     const st = this.R.S.app.engine.level, n = st === 'low' ? 3 : st === 'high' ? 9 : 6, unter = P.y < this.R.sea - 1.2, fort = this.R.S.app.genesis?.filmWohner, da = this.L.filter((q) => (q.ziel?.tut !== 'schlaf' || q.W) && !fort?.has(q.i)).filter((q) => (q.art === 'krake' ? q.d < 46 && (unter || q.d < 14) : q.d < (q.fig ? 86 : 74))).sort((a, b) => a.d - b.d).slice(0, n); for (const q of this.L) { const soll = da.includes(q); if (soll && !q.fig) this._zeig(q); else if (!soll && q.fig && (q.lang = (q.lang || 0) + 1) > 6) this._weg(q); else if (soll) q.lang = 0; }
   }
-  _zeig(q) { const S = this.R.S, st = S.app.engine.level; try { q.fig = q.art === 'krake' ? createAvatarNow({ look: { figure: 'krake' }, remote: true, shadow: false, quality: 'low', jetpack: false }) : createPedestrian({ quality: st, figure: FIGUR[q.art][q.s % 2], seed: q.s % 97, shadow: st === 'high' }); } catch (e) { console.info('[genesis] Bewohner', e?.message || e); q.fig = null; return; } q.kleid = q.art === 'krake' ? [] : null; q.lang = 0; S.app.engine.scene.add(q.fig.root); }
+  _zeig(q) { const S = this.R.S, st = S.app.engine.level; try { q.fig = q.art === 'krake' ? createAvatarNow({ look: { figure: 'krake' }, remote: true, shadow: false, quality: 'low', jetpack: false }) : q.eigen ? createAvatarNow({ scene: 'world', look: { figure: q.eigen }, quality: st, jetpack: false, shadow: st !== 'low', remote: false }) : createPedestrian({ quality: st, figure: FIGUR[q.art][q.s % 2], seed: q.s % 97, shadow: st === 'high' }); } catch (e) { console.info('[genesis] Bewohner', e?.message || e); q.fig = null; return; } q.kleid = q.art === 'krake' || q.eigen ? [] : null; /* eigene Figuren behalten ihre Kleidung */ q.lang = 0; S.app.engine.scene.add(q.fig.root); }
   _weg(q) { if (!q.fig) return; for (const g of q.kleid || []) g.dispose?.(); q.kleid = null; q.fig.dispose?.(); q.fig.root.removeFromParent(); q.fig = null; }
 
   /**

@@ -2,6 +2,7 @@
 // eigene JPEGs. Eine Figur wird einmal geladen (Vorlage) und beliebig oft aufgestellt (Instanz mit
 // eigenem Skelett; Geometrie, Materialien und Texturen sind geteilt).
 
+import { webe } from './stoffart.js';
 import * as THREE from '../../vendor/three.min.js';
 import { GLTFLoader } from '../../vendor/gltf-loader.js';
 import { clone as cloneSkinned } from '../../vendor/skeleton-utils.js';
@@ -118,7 +119,7 @@ export function figureMaterials(tpl, o) {
       if (!low) { mat.roughness = 0.2; mat.envMapIntensity = 1.1; }
       tex('glass-alpha', false).then((t) => { if (t) { mat.alphaMap = t; mat.needsUpdate = true; } });
     }
-    if (world) patchMaterial(mat, { key: `terra-human-${low ? 'lite' : 'pbr'}` });
+    if (tpl.bild && slot === 'body' && !low) webe(mat, world); else if (world) patchMaterial(mat, { key: `terra-human-${low ? 'lite' : 'pbr'}` });
     if (tpl.info.mimik && !low && (slot === 'head' || (slot === 'hair' && tpl.meshes.hair.geometry.attributes._strang))) verfeinere(mat, slot === 'head' ? 'haut' : 'haar');
     if (world && !low) beleuchtbar(mat);
     const done = () => { mat.needsUpdate = true; };

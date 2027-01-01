@@ -1,4 +1,4 @@
-# TERRA 0.24
+# TERRA 0.25
 
 Eine offene Welt für Telefon und Tablet: ein Globus im Licht dieses Augenblicks, begehbare Orte und eine Welt, die auf Wünsche hin weiterwächst.
 
