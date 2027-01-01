@@ -76,54 +76,24 @@
   "koerper": {
    "name": "Körpererkennung",
    "zweck": "Findet 33 Punkte am Körper und seinen Umriss, damit die Kleidung vom Foto auf die Figur passt. Das Bild bleibt dabei auf dem Gerät.",
-   "fassung": "0.5.1675469404",
-   "herkunft": "Google MediaPipe Pose, npm @mediapipe/pose",
+   "fassung": "2",
+   "herkunft": "Google MediaPipe Pose Landmark (full), npm @mediapipe/pose 0.5.1675469404, für TERRA nach ONNX umgeordnet",
    "lizenz": "Apache-2.0",
    "dateien": [
     [
-     "pose.js",
-     47089,
-     "fcb703afcce65d0a1c540f6a70c3bb45fc84521498c21a9d4160265dde648ab4"
-    ],
-    [
-     "pose_web.binarypb",
-     1007,
-     "dc8efd1c2d62007b34278467407fda5f70847f41310e0e39f0f59fc17b1d01f7"
-    ],
-    [
-     "pose_solution_packed_assets_loader.js",
-     8002,
-     "d7aa29b7d8e11b5c97a58d719e982dd15c2de72995d95112d60492b854840a36"
-    ],
-    [
-     "pose_solution_simd_wasm_bin.js",
-     276478,
-     "3983d1dca31d945d81abb70b18dd61f28ef4736e112463d7cfb1cbadef588127"
-    ],
-    [
-     "pose_solution_packed_assets.data",
-     2962288,
-     "a63c614bef30d35947f13be361820b1e4e3bec9cfeebf4d11216a18373108e85"
-    ],
-    [
-     "pose_solution_simd_wasm_bin.wasm",
-     6104372,
-     "195a929430e2ce130b3efb82e64ba27c8e68cb0f6bad870b715688060ea6f7e2"
-    ],
-    [
-     "pose_landmark_full.tflite",
-     6440512,
-     "e9a5c5cb17f736fafd4c2ec1da3b3d331d6edbe8a0d32395855aeb2cdfd64b9f"
+     "koerper.onnx",
+     6369522,
+     "e9dd9afc69273243cbaf78dd8d55847f18ea63a5ba8bcc38669b4634a6cf5211"
     ]
    ],
    "braucht": [
     "figur"
    ],
-   "mindest": "WebAssembly mit SIMD (iOS ab 16.4), WebGL",
+   "mindest": "WebAssembly mit SIMD (iOS ab 16.4)",
    "ersatz": "einfarbige Kleidung, von Hand gewählt",
-   "probe": "pose_web.binarypb",
-   "groesse": 15839748,
-   "unterwegs": 10305467
+   "probe": "koerper.onnx",
+   "groesse": 6369522,
+   "unterwegs": 5994234
   }
  }
 }
