@@ -16,8 +16,8 @@ function breiten(G, form) {
  * Geeicht an Figuren mit bekannter Statur: Der Umriss aus dem Foto liegt je Seite rund 0,02 zu eng, ein Bauch der Stärke 1 macht die Taille 0,093 breiter.
  * Ein Bauch zählt nur, wenn die Taille auch gegenüber der Hüfte breit ist; eine offene Jacke hängt dagegen nach unten hin weiter.
  */
-export function statur(G, form, foto) {
+export function statur(G, form, foto, { genau = false } = {}) {
   const A = breiten(G, { ...form, leib: null }), mittel = (art, T) => { const L = T.map(foto[art]).filter(Boolean); return L.length > T.length * 0.4 ? med(L) : null; }, soll = (k, T, f) => T.reduce((a, t) => a + lesen(A[k], f(t)), 0) / T.length, TT = [0.6, 0.65, 0.7, 0.75, 0.8], TH = [0.86, 0.9, 0.94], TB = [0.55, 0.6, 0.65, 0.7, 0.75, 0.8], t = mittel('rumpf', TT), h = mittel('rumpf', TH), b = mittel('bein', TB); if (t === null || h === null) return null;
-  const weit = t + 0.02 - soll('R', TT, fachR), bauch = klemm(Math.min((weit - 0.008) / 0.085, (t - h + 0.026) / 0.034), 0, 1.5), x = (weit - 0.093 * bauch) / 0.03, y = b === null ? x * 0.6 : (b + 0.066 - soll('O', TB, fachG)) / 0.03, gewicht = x > 0 && y > 0 ? Math.min(x, y, 1.4) : x < 0 && y < 0 ? Math.max(x, y, -0.8) : 0, rund = (q) => Math.round(q * 100) / 100;
+  const weit = t + (genau ? 0.004 : 0.02) /* der Farbvergleich trifft die Kante, der Umriss liegt innen */ - soll('R', TT, fachR), bauch = klemm(Math.min((weit - 0.008) / 0.085, (t - h + 0.026) / 0.034), 0, 1.5), x = (weit - 0.093 * bauch) / 0.03, y = b === null ? x * 0.6 : (b + 0.066 - soll('O', TB, fachG)) / 0.03, gewicht = x > 0 && y > 0 ? Math.min(x, y, 1.4) : x < 0 && y < 0 ? Math.max(x, y, -0.8) : 0, rund = (q) => Math.round(q * 100) / 100;
   return { leib: { gewicht: Math.abs(gewicht) < 0.12 ? 0 : rund(gewicht), bauch: bauch < 0.12 ? 0 : rund(bauch) }, mass: [t, h, b].map((q) => q && Math.round(q * 1e3)) };
 }
