@@ -8,6 +8,7 @@ import { t, getLanguage } from '../../ui/i18n.js';
 import { toast, veil } from '../../ui/feedback.js';
 import { bus } from '../../core/events.js';
 import { OwnPlace } from './place.js';
+import { achteAuf } from '../../core/faeden.js';
 import { flaechenstapelDa } from './bauhuette/flaechenstapel.js';
 import { gestaltenAlt } from './lebendig/gestalt.js';
 import { OwnSound } from './sound.js';
@@ -156,7 +157,7 @@ function portrait(a, S = 72) {
 
 export async function install(app) {
   const { Evolution } = await import('../../evolve/index.js');
-  const g = new Genesis(app, Evolution); app.evolution = g.evo; app.genesis = g;
+  const g = new Genesis(app, Evolution); app.evolution = g.evo; app.genesis = g; achteAuf(() => (app.guard?.vorsicht || 0) > 0);
   try { (await import('../../infinity/index.js')).einbau(app); } catch (e) { console.info('[infinity] nicht geladen:', e?.message || e); }
   // Seine Seite im Menü: Messwerte, Tagebuch, selbst geschriebener Code, Nachtmodus, Aus und Zurücksetzen
   g.page = await import('../evolve/index.js').then((m) => m.install({ evo: g.evo, gen: g })).catch((err) => { console.info('[terra] Seite von GENESIS nicht geladen:', err?.message || err); return null; });

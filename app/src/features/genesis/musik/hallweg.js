@@ -11,7 +11,7 @@ export class Hallweg {
   schau() {
     if (this.soll === this.jetzt || this.laedt || this.c.currentTime - this.t < 1.5 || !this.soll) return; const soll = this.soll; this.laedt = true; this.bank.raum(this.art, this.gross).then((b) => { this.laedt = false; if (!b || this.zu) return; const t = this.c.currentTime, alt = this.S[this.k], neu = this.S[(this.k = 1 - this.k)], R0 = RAUM[soll.split('|')[0]] || RAUM.stollen; neu.f.buffer = b; neu.v.gain.setTargetAtTime(1, t, 0.05); neu.g.gain.setTargetAtTime(R0.nass, t, this.jetzt ? 0.32 : 0.02); alt.v.gain.setTargetAtTime(0, t, 0.12); alt.g.gain.setTargetAtTime(0, t, 0.42); this.jetzt = soll; this.t = t; this.raum = R0; }, () => { this.laedt = false; });
   }
-  ende() { this.zu = true; for (const s of this.S) for (const x of [s.f, s.v, s.g]) try { x.disconnect(); } catch { /* schon weg */ } try { this.ein.disconnect(); } catch { /* schon weg */ } }
+  ende() { this.zu = true; for (const s of this.S) { for (const x of [s.f, s.v, s.g]) try { x.disconnect(); } catch { /* schon weg */ } try { s.f.buffer = null; } catch { /* gleich */ } } try { this.ein.disconnect(); } catch { /* schon weg */ } }
 }
 
 /** Leiht sich den Hall der App: Steht man in einem Bauwerk, antwortet alles – Schritte, Stimmen, Musik – so, wie dieses Haus es tut. Draußen bekommt die App ihn zurück */

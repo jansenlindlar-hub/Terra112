@@ -12,11 +12,13 @@ import { Bewegung } from './wesen_bewegung.js';
 import { pruefe, pruefeKleid } from './bauplan.js';
 
 export const SCHLAUCH = 0, HAUT = 1, STARR = 2, AUGE_ = 3, STOFF = { rumpf: 0, glied: 1, haut: 2, auge: 3, horn: 4, ohr: 5, knopf: 6, innen: 7, kleid: 8 };
-const FELD = 18, EMAX = 60000; let V = new Float32Array(EMAX * FELD), I = new Uint32Array(EMAX * 6);
+const FELD = 18, EMAX = 60000; let V = null, I = null, uhr = 0;
+/** Das Zwischenfeld (6 MB) gibt es nur, solange gebaut wird */
+const feld = () => { V ||= new Float32Array(EMAX * FELD); I ||= new Uint32Array(EMAX * 6); clearTimeout(uhr); uhr = setTimeout(() => { V = I = null; }, 5000); uhr?.unref?.(); };
 
 /** Schreibt Ecken und Dreiecke in ein großes Heft; am Ende wird das Gebrauchte herausgeschnitten */
 export class Heft {
-  constructor() { this.n = 0; this.m = 0; }
+  constructor() { feld(); this.n = 0; this.m = 0; }
   ecke(px, py, pz, nx, ny, nz, o, n, q, art, a, b, c, d, stoff, s, w, z) { if (this.n >= EMAX) return this.n - 1; const i = this.n++ * FELD; V[i] = px; V[i + 1] = py; V[i + 2] = pz; V[i + 3] = nx; V[i + 4] = ny; V[i + 5] = nz; V[i + 6] = o; V[i + 7] = n; V[i + 8] = q; V[i + 9] = art; V[i + 10] = a; V[i + 11] = b; V[i + 12] = c; V[i + 13] = d; V[i + 14] = stoff; V[i + 15] = s; V[i + 16] = w; V[i + 17] = z; return this.n - 1; }
   dreieck(a, b, c) { if (this.m + 3 > I.length || a === b || b === c || a === c) return; I[this.m++] = a; I[this.m++] = b; I[this.m++] = c; }
   /** Gitter aus nr Reihen zu nc Ecken, beginnend bei a; um: Vorderseite umkehren */

@@ -8,6 +8,7 @@
 // Von außen kann man verlangen: Musik einer Stimmung (wunsch), ein kurzes Zeichen, dass etwas geschehen ist (zeichen), Musik ohne Pausen für
 // eine Szene wie ein Rennen (szene) und einzelne Töne für Bauwerke, die klingen (spielton).
 
+import { knapp } from '../../core/faeden.js';
 import { leihe } from './musik/werkbank.js';
 import { Kapelle } from './musik/kapelle.js';
 import { Komponist } from './musik/komponist.js';
@@ -93,7 +94,7 @@ export class OwnSound {
     if (!o) { const s = this._fuerWeg(app); if (!s) { this.pause = 20; return; } this.frei = true; K.nah(0.72); this._los(s, { grund: this.pc, ein: 4 }); this.pause = zw(...PAUSE.weg) + 90; }
   }
   /** Und nebenher schreibt er weiter: selten, in einem eigenen Faden, und nur, wenn gerade nichts zu laden ist */
-  _dichte(d) { if ((this.dichtT -= d) > 0) return; this.dichtT = zw(45, 100); if (this.dichtet || (this.kapelle.jetzt && !this.kapelle.jetzt.laeuft) || this.darfDichten?.() === false) return; this.dichtet = true; this.komponist.schritt(this.war && R() < 0.4 ? this.komponist.alle.get(this.zuletzt)?.genre || null : null).catch(() => {}).finally(() => { this.dichtet = false; }); }
+  _dichte(d) { if ((this.dichtT -= d) > 0) return; this.dichtT = zw(45, 100); if (this.dichtet || (this.kapelle.jetzt && !this.kapelle.jetzt.laeuft) || this.darfDichten?.() === false || knapp()) return; this.dichtet = true; this.komponist.schritt(this.war && R() < 0.4 ? this.komponist.alle.get(this.zuletzt)?.genre || null : null).catch(() => {}).finally(() => { this.dichtet = false; }); }
   /** Musik lauter, leiser, aus: 0…1, unabhängig von allen Geräuschen */
   musikLaut(v) { this.mv = klemm(Number(v) || 0, 0, 1); this.kapelle.laut(GRUND * (this.szene_ ? 1.35 : 1) * this.mv * (this.rv ?? 1)); }
   /** Der Regler des Spielers („Musik leiser“) liegt über allem, was das Spiel selbst mit der Lautstärke tut */

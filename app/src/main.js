@@ -38,12 +38,13 @@ if (!host.embedded && 'serviceWorker' in navigator && (location.protocol === 'ht
   // Stand der Aktualisierung fürs Menü: wie viel von einer neuen Fassung schon geladen ist (null: keine unterwegs), ob sie ganz da ist, und sieh() fragt sofort nach
   const F = (app.fassung = { anteil: null, da: false, sieh: null }), sag = () => bus.emit('fassung', F);
   const anmelden = () => sw.register(new URL('../sw.js', import.meta.url), { updateViaCache: 'none' }).then((reg) => {
-    // Vom Home-Bildschirm bleibt die App oft tagelang offen: beim Zurückkommen nachsehen, höchstens einmal je Stunde. Ist ein Laden
+    // Vom Home-Bildschirm bleibt die App oft tagelang offen: beim Zurückkommen nachsehen, höchstens alle fünf Minuten, und beim Spielen jede Viertelstunde. Ist ein Laden
     // abgebrochen (Bildschirm aus, andere App), schon nach einer Minute: Der Service Worker macht dort weiter, wo er war
     let asked = Date.now(); const frage = () => { asked = Date.now(); return reg.update(); };
     F.sieh = async () => { await frage(); return F.da || !!(reg.installing || reg.waiting); };
     if (known) setTimeout(() => frage().catch(() => {}), 5000);   // sonst lässt sich mancher Browser damit eine halbe Minute Zeit
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > (F.anteil === null || F.da ? 36e5 : 6e4)) frage().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - asked > (F.anteil === null || F.da ? 3e5 : 6e4)) frage().catch(() => {}); });
+    setInterval(() => { if (!document.hidden && !F.da && Date.now() - asked > 9e5) frage().catch(() => {}); }, 6e4);   // und wer lange am Stück spielt, erfährt es auch
   }).catch((err) => console.info('[terra] Kein Service Worker', err?.message || err));
   // boot.js lädt diese Datei nach – dann kann „load“ schon vorbei sein
   if (document.readyState === 'complete') anmelden(); else addEventListener('load', anmelden);

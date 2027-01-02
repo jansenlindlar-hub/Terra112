@@ -45,7 +45,8 @@ export class TileService {
       cacheName: CONFIG.cache.name,
       online,
     };
-    await this._startWorkers();
+    // Telefone: Die Fäden entstehen mit der ersten Kachel. Wer gleich in seine eigene Welt geht, braucht sie nie (drei Fäden, zusammen gut 60 MB)
+    if (KLEIN && typeof Worker !== 'undefined') this.mode = 'schlaf'; else await this._startWorkers();
 
     // Aktuelle Kachel-Adresse im Hintergrund nachladen (OpenFreeMap versioniert seine Pfade).
     this.online = online;

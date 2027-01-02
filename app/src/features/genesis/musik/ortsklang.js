@@ -93,7 +93,7 @@ export class Ortsklang {
     // Wer klingt, bleibt, bis jemand deutlich näher ist: Sonst wechselten zwei gleich ferne Quellen bei jedem Schritt
     const nah = this.Q.filter((q) => t - q.t < STUMM && q.d < q.E.weit && this.daempf(q.E) > 0).sort((a, b) => a.d * (a.L ? 0.85 : 1) - b.d * (b.L ? 0.85 : 1)).slice(0, ZUGLEICH), rein = new Set(nah); let offen = 0; for (const q of this.Q) if (q.L) { const L = q.L; if (!rein.has(q) || (L.Z.wo === 'tiefe') !== tiefe) L.halt(); else L.geht = 0; if (L.geht && t - L.geht > AUS) { L.ab(); q.L = null; } else offen++; }
     for (const q of nah) if (!q.L && offen < ZUGLEICH) { q.L = new Laut(this, q, this._ziel(q.E)); offen++; } for (const q of this.Q) { q.L?.takt(); if (q.L && q.E.raum) { const r = this.R.get(q.E.raum); if (r) r.t = t; } } this.Q = this.Q.filter((q) => q.L || t - q.t < STUMM);
-    for (const [n, r] of this.R) if (t - r.t > 6) { r.f.disconnect(); r.g.disconnect(); this.R.delete(n); } if (!this.Q.length && !this.R.size) { clearInterval(this.uhr); this.uhr = null; this.war = undefined; }
+    for (const [n, r] of this.R) if (t - r.t > 6) { r.f.disconnect(); r.g.disconnect(); try { r.f.buffer = null; } catch { /* gleich */ } this.R.delete(n); } if (!this.Q.length && !this.R.size) { clearInterval(this.uhr); this.uhr = null; this.war = undefined; }
   }
   ende() { this.tot = true; clearInterval(this.uhr); this.uhr = null; for (const q of this.Q) q.L?.ab(); this.Q = []; for (const r of this.R.values()) { r.f.disconnect(); r.g.disconnect(); } this.R.clear(); }
 }

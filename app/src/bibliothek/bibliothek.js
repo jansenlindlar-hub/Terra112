@@ -9,6 +9,8 @@
 // arbeitet dasselbe hier. Der Rechenfaden, in dem GENESIS erfindet, kommt nicht an sie heran: Er schickt Funde und bittet um Proben,
 // mehr nicht, und jede Probe wird beim Lesen neu geprüft.
 
+import { Ruhe } from '../core/faeden.js';
+import { KLEIN } from '../core/geraet.js';
 import { kennung } from './arten.js';
 import { Lager, TEILE, werkEintrag } from './lager.js';
 
@@ -17,6 +19,8 @@ export class Bibliothek {
   constructor({ idb = globalThis.indexedDB, random = Math.random, faden, lager = null } = {}) {
     this.idb = idb; this.random = random; this.k = null; this.zahl = { orte: 0, werke: 0 }; this.bytes = 0; this.frei = 0; this.voll = false; this.hoert = new Set(); this.wartet = new Map(); this.nr = 0; this.w = null; this.hier = lager; this.offen = null;
     this._faden = faden !== undefined ? faden : !lager && typeof Worker !== 'undefined' && idb && idb === globalThis.indexedDB ? () => new Worker(new URL('./faden.js', import.meta.url), { type: 'module', name: 'bibliothek' }) : null; if (lager) lager.melde = (k) => this._neu(k);
+    /* Auf Telefonen ruht der Faden, sobald nichts mehr offen ist. Geantwortet wird immer erst, wenn die Datenbank es hat; ohne Datenbank (privates Surfen) bleibt er, denn dann lebt die Sammlung nur in ihm */
+    if (KLEIN) this._schlaf = new Ruhe(() => { if (!this.w || this.wartet.size || !this.k?.db) return; this.w.terminate(); this.w = null; }, 15e3);
   }
   _neu(k) { if (!k) return; this.k = k; this.zahl = { orte: k.arten.ort || 0, werke: k.arten.werk || 0 }; this.bytes = k.bytes; this.frei = k.frei; this.voll = k.voll; for (const fn of [...this.hoert]) { try { fn(k); } catch (e) { console.error('[genesis] Bibliothek', e); } } }
   /** fn(kurz) bei jeder Veränderung. @returns {() => void} abmelden */
@@ -25,12 +29,12 @@ export class Bibliothek {
   // ── Der Weg zum Faden
   _lokal() { return (this.hier ||= new Lager({ idb: this.idb, random: this.random, melde: (k) => this._neu(k) })); }
   _starte() {
-    if (this.hier || !this._faden) return null; if (this.w) return this.w; try { this.w = this._faden(); } catch { this._faden = null; return null; } let lebt = false;
-    const aus = () => { if (!this.w) return; try { this.w.terminate(); } catch { /* schon fort */ } this.w = null; this._faden = null; const L = [...this.wartet.values()]; this.wartet.clear(); for (const q of L) this._ruf(q.tu, q.a).then(q.ja, q.nein); };
-    this.w.onmessage = ({ data: m }) => { lebt = true; if (m.neu) { this._neu(m.neu); return; } const q = this.wartet.get(m.id); if (!q) return; if (m.weit !== undefined) { q.weit?.(m.weit); return; } this.wartet.delete(m.id); if (m.f) q.nein(new Error(m.f)); else q.ja(m.w); }; this.w.onerror = (e) => { e.preventDefault?.(); if (!lebt) aus(); else console.info('[genesis] Bibliotheksfaden:', e.message); }; setTimeout(() => { if (!lebt) aus(); }, 15000)?.unref?.(); return this.w;
+    if (this.hier || !this._faden) return null; if (this.w) return this.w; try { this.w = this._faden(); } catch { this._faden = null; return null; } let lebt = false; const w = this.w;
+    const aus = () => { if (this.w !== w) return; try { this.w.terminate(); } catch { /* schon fort */ } this.w = null; this._faden = null; const L = [...this.wartet.values()]; this.wartet.clear(); for (const q of L) this._ruf(q.tu, q.a).then(q.ja, q.nein); };
+    this.w.onmessage = ({ data: m }) => { lebt = true; if (m.neu) { this._neu(m.neu); return; } const q = this.wartet.get(m.id); if (!q) return; if (m.weit !== undefined) { q.weit?.(m.weit); return; } this.wartet.delete(m.id); if (!this.wartet.size) this._schlaf?.an(); if (m.f) q.nein(new Error(m.f)); else q.ja(m.w); }; this.w.onerror = (e) => { e.preventDefault?.(); if (!lebt) aus(); else console.info('[genesis] Bibliotheksfaden:', e.message); }; setTimeout(() => { if (!lebt) aus(); }, 15000)?.unref?.(); return this.w;
   }
   /** weit: (0…1) => void, für lange Arbeiten */
-  _ruf(tu, a, weit = null) { const w = this._starte(); if (!w) return import('./dienst.js').then((m) => m.dienst(this._lokal(), tu, a, weit, this.idb)); return new Promise((ja, nein) => { const id = ++this.nr; this.wartet.set(id, { ja, nein, tu, a, weit }); w.postMessage({ id, tu, a }); }); }
+  _ruf(tu, a, weit = null) { this._schlaf?.halt(); const w = this._starte(); if (!w) return import('./dienst.js').then((m) => m.dienst(this._lokal(), tu, a, weit, this.idb)); return new Promise((ja, nein) => { const id = ++this.nr; this.wartet.set(id, { ja, nein, tu, a, weit }); w.postMessage({ id, tu, a }); }); }
 
   open() { return (this.offen ||= this._ruf('open', []).then((k) => { this._neu(k); return this; })); }
   /** Bittet das Gerät, diesen Speicher nicht aufzuräumen, wenn der Platz knapp wird */

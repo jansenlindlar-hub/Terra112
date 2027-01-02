@@ -10,7 +10,9 @@
 // Fehlt etwas – kein Netz beim ersten Start, eine Datei ist weg, der Dekodierer mag nicht –, kommt null zurück, und die Werkbank
 // rechnet einen Ersatz (instrumente.js: probe). Nach einer Weile wird es noch einmal versucht.
 
-const GEDULD = 9000, WIEDER = 30000, ZUGLEICH = 3, GEPACKT = 7e6, VORLAUF = 0.07;            // ms Wartezeit, ms bis zum nächsten Versuch, Dekodierer nebeneinander, Bytes gepackter Dateien, s
+import { KLEIN } from '../../../core/geraet.js';
+
+const GEDULD = 9000, WIEDER = 30000, ZUGLEICH = 3, GEPACKT = KLEIN ? 2.5e6 : 7e6, VORLAUF = 0.07;            // ms Wartezeit, ms bis zum nächsten Versuch, Dekodierer nebeneinander, Bytes gepackter Dateien, s
 const VORLAEUFE = [0, 529, 576, 1105, 1681];                                                    // so viele Abtastwerte bleiben je nach Dekodierer vorn stehen (529 vom Entpacken, 576 vom Packen)
 const FREI = 5.5;                                                                            // weiter als so viele Halbtöne wird keine Aufnahme umgestimmt, es sei denn, das Verzeichnis erlaubt mehr (Wassertropfen)
 
@@ -61,9 +63,17 @@ export class Aufnahmen {
   /** Nie mehr als ein paar Töne zugleich auspacken: Sonst steigt der Speicher in Spitzen */
   async _reihe(f) { if (this.offen >= ZUGLEICH) await new Promise((r) => this.warte.push(r)); this.offen++; try { return await f(); } finally { this.offen--; this.warte.shift()?.(); } }
   /** Der Dekodierer liefert in der Abtastrate des Kontexts, der ihn ruft. Darum ein stiller Kontext je Rate */
-  _dekodiere(bytes, I) {
+  _dekodiere(bytes, I, wie) {
     const mit = (c) => new Promise((ja, nein) => { const q = c.decodeAudioData(bytes.slice(0), ja, nein); q?.then?.(ja, nein); }); this.still ||= new Map(); let c = this.still.get(I.sr); if (c === undefined) { try { c = new OfflineAudioContext(I.k, 1, I.sr); } catch { c = null; } this.still.set(I.sr, c); }
-    return c ? mit(c).catch(() => mit(this.c)) : mit(this.c);
+    const P = c ? mit(c).catch(() => mit(this.c)) : mit(this.c); return KLEIN && wie !== 'breit' ? P.then((b) => this._einkanal(b, wie === 'ort' ? 0.5 : 1)) : P;
+  }
+
+  /**
+   * Auf Telefonen genügt ein Kanal je Ton: Seinen Platz im Raum bekommt er ohnehin erst auf der Bühne (spiele.js). Genommen wird der lautere, auf die Stärke beider gebracht (teil 1: für den
+   * Panoramaregler, 0.5: für Quellen mit einem Ort im Raum); addierte man beide, löschten sich bei Flügel und Harfe einzelne Obertöne aus
+   */
+  _einkanal(b, teil) {
+    if (!b || b.numberOfChannels < 2) return b; const n = b.length, X = [b.getChannelData(0), b.getChannelData(1)], E = X.map((d) => { let s = 0; for (let i = 0; i < n; i += 3) s += d[i] * d[i]; return s; }), i = E[1] > E[0] ? 1 : 0, k = Math.sqrt((teil * (E[0] + E[1])) / (E[i] || 1)), neu = this.c.createBuffer(1, n, b.sampleRate), z = neu.getChannelData(0), x = X[i]; for (let j = 0; j < n; j++) z[j] = x[j] * k; return neu;
   }
 
   /**
@@ -71,9 +81,9 @@ export class Aufnahmen {
    * @returns {Promise<{ b: AudioBuffer, f: number, m: number, v: number, von: number, a: number, e: number, ein: number, n: number, stereo: boolean, echt: true }|null>}
    *   f: Grundton (Hz), v: Faktor auf −23 LUFS, von: so weit hinten beginnt der Ton im Puffer, a, e: Schleife (s; 0: keine), ein: bis zum Einsatz (s), n: Bytes
    */
-  async ton({ I, j }) {
+  async ton({ I, j }, wie = 'ton') {
     const [m, o, n, dauer, ein, a, e, g] = I.toene[j], D = await this._datei(I.id); if (!D) return null;
-    try { const b = await this._reihe(() => frist(this._dekodiere(D.slice(o, o + n), I), GEDULD)); if (!b?.length) return null; const v = this._versatz(b, ein, dauer); return { b, f: 440 * 2 ** ((m - 69) / 12), m, v: 10 ** (g / 20), von: v, a: e ? a + v : 0, e: e ? Math.min(e + v, b.duration) : 0, ein, n: b.length * b.numberOfChannels * 4, stereo: b.numberOfChannels > 1, echt: true }; } catch (x) { console.info('[musik]', I.id, x?.message || x); return null; }
+    try { const b = await this._reihe(() => frist(this._dekodiere(D.slice(o, o + n), I, wie), GEDULD)); if (!b?.length) return null; const v = this._versatz(b, ein, dauer); return { b, f: 440 * 2 ** ((m - 69) / 12), m, v: 10 ** (g / 20), von: v, a: e ? a + v : 0, e: e ? Math.min(e + v, b.duration) : 0, ein, n: b.length * b.numberOfChannels * 4, stereo: b.numberOfChannels > 1, echt: true }; } catch (x) { console.info('[musik]', I.id, x?.message || x); return null; }
   }
 }
 /** Um wie viel später als in der Datei setzt der Ton ein (s)? Gemessen wie beim Packen: Stärke in Schritten von 2 ms, −26 dB unter der größten */

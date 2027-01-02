@@ -9,6 +9,7 @@
 // Einheiten: Meter; Winkel in Grad; Farben linear 0…1 (Netzfarben 0…255, ebenfalls linear); Steigung als Höhe je Strecke
 // (1 = 45°); puls in Schlägen je Minute; skala in Halbtönen über dem Grundton.
 
+import { KLEIN } from '../core/geraet.js';
 import { parse, toText, canon } from './lang.js';
 import { Library, makeName } from './library.js';
 import { WUCHS, LIMITS, grow, mesh as growMesh } from './domains/form.js';
@@ -74,7 +75,7 @@ export function speciesMesh(prog, dom, seed, budget, mass = 1, rez = null, zeig 
 export class OwnWorld {
   /** @param {object|null} state gespeicherter Stand; Ungültiges darin entfällt einzeln, nie die ganze Welt */
   constructor(state = null, lib = null) {
-    this.handlers = new Set(); this._snap = null; this._mesh = new Map();
+    this.handlers = new Set(); this._snap = null; this._mesh = new Map(); this._mas = new Map();
     this.lib = lib || Library.fromJSON(state?.lib);
     this.load(state || {});
   }
@@ -143,14 +144,16 @@ export class OwnWorld {
   _meshes(a, lod, zeig = false) {
     const key = `${a.id}:${a.p.hash}:${a.mass}:${lod}${zeig ? ':z' : ''}`; let m = this._mesh.get(key);
     if (!m) { if (this._mesh.size > 260) this._mesh.clear(); m = speciesMesh(a.p, a.dom, a.seed, lod ? FERN[a.dom] || LIMITS.lod : LIMITS.tris, a.mass, a.rez, zeig ? a.mass : 0); if (lod && !m.index.length) m = this._meshes(a, false, zeig); this._mesh.set(key, m); } // für die Ferne blieb nichts übrig: dann eben das Ganze
-    return m;
+    if (KLEIN) { clearTimeout(this._leert); this._leert = setTimeout(() => this._mesh.clear(), 9000); this._leert?.unref?.(); } return m;
   }
+  /** Nur die Maße einer Art. Sie bleiben, auch wenn das Netz auf kleinen Geräten längst wieder fort ist */
+  _masse(a) { const key = `${a.id}:${a.p.hash}:${a.mass}`; let q = this._mas.get(key); if (!q) { if (this._mas.size > 600) this._mas.clear(); const m = this._meshes(a, false); q = { radius: m.radius, height: m.height, tris: m.tris, glow: m.glow, bluete: m.bluete || 0, gitter: m.gitter || null }; this._mas.set(key, q); } return q; }
 
   /**
    * Maßstab der Wildblumen an Land. Der Direktor misst eine Pflanze an ihrer Höhe; trägt ein mannshohes Kraut dabei Blütenblätter von anderthalb Metern, stehen in der Wiese Sonnenschirme neben den
    * Häusern. Solche Pflanzen werden kleiner gezeigt, als Ganzes: Wuchs und Farbe bleiben, ein Blütenblatt wird aber kaum länger als ein Unterarm. Das Urteil von GENESIS sieht davon nichts
    */
-  _mass(a) { if (a.dom !== 'form' || a.reich === 'meer' || a.art !== 'pflanze') return 1; const l = this._meshes(a, false).bluete || 0; return l > UNTERARM ? Math.max(0.25, (UNTERARM / l) ** 0.85) : 1; }
+  _mass(a) { if (a.dom !== 'form' || a.reich === 'meer' || a.art !== 'pflanze') return 1; const l = this._masse(a).bluete; return l > UNTERARM ? Math.max(0.25, (UNTERARM / l) ** 0.85) : 1; }
 
   /** Die Familie für die Anzeige: wer lebt, woher er kommt, was er kann. Geprüft, denn der Stand kann von überall kommen. */
   sippe() {
@@ -167,8 +170,8 @@ export class OwnWorld {
       let g = 0; const mal = () => (g ||= self._mass(a)), pick = (lod, zeig = false) => { const m = self._meshes(a, lod, zeig), k = mal(); return { position: k === 1 ? m.position : m.position.map((x) => x * k), normal: m.normal, color: m.color, index: m.index, lampe: m.lampe, steine: m.steine || null, blatt: m.blatt || null }; }, laub = a.dom === 'form' || a.dom === 'gebilde';
       return {
         id: a.id, art: a.art, dom: a.dom, name: a.name, geist: a.geist || 0, von: a.von || '',
-        get radius() { return self._meshes(a, false).radius * mal(); }, get height() { return self._meshes(a, false).height * mal(); }, get tris() { return self._meshes(a, false).tris; }, get glow() { return self._meshes(a, false).glow; },
-        get mesh() { return pick(false); }, get lod() { return pick(true); }, get zeig() { return laub ? { mesh: pick(false, true), lod: pick(true, true) } : null; }, get gitter() { return self._meshes(a, false).gitter || null; }, get masse() { return a.mass * mal(); },
+        get radius() { return self._masse(a).radius * mal(); }, get height() { return self._masse(a).height * mal(); }, get tris() { return self._masse(a).tris; }, get glow() { return self._masse(a).glow; },
+        get mesh() { return pick(false); }, get lod() { return pick(true); }, get zeig() { return laub ? { mesh: pick(false, true), lod: pick(true, true) } : null; }, get gitter() { return self._masse(a).gitter; }, get masse() { return a.mass * mal(); },
         gattung: a.gattung ? self.gattungen.find((g) => g.id === a.gattung)?.name || '' : '', ort: a.rez?.ort || null, wind: a.wind, habitat: habitatJS(a.heimat, amp, a.reich === 'meer'), dichte: a.dichte, gang: a.gang, reich: a.reich, schwebt: a.schwebt, schule: a.school, epoche: a.born, stimmung: a.sinn || 0, get quelltext() { return toText(a.g, self.lib); },
       };
     });

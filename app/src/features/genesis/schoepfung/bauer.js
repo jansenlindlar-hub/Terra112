@@ -65,7 +65,7 @@ export class Bauer {
   _male(o, bis = 1e9) { const S = this.spur; if (o.bahn) { S.platz(o.x, o.z, o.R * 1.15, 0.3); S.platz(o.x, o.z, 9, 0.6); } else S.platz(o.x, o.z, o.R * 0.92, 0.72); if (o.bahn) S.weg([...o.bahn, o.bahn[0]], 5.6); if (o.weg?.length > 1) S.weg(o.weg.slice(0, bis), 1.5); for (const a of o.ak || []) S.acker(...a); }
   _maehe(o) { const F = this.place.flora; F.leereIm?.(o.x, o.z, o.R); for (const q of o.bahn || []) F.leereIm?.(q[0], q[1], 5); for (const a of o.ak || []) F.leereIm?.(a[0], a[1], Math.hypot(a[2], a[3])); for (let i = 0; i < (o.weg?.length || 0); i += 3) F.leereIm?.(o.weg[i][0], o.weg[i][1], 4); }
   _ringe() { const P = this.sp.platz; if (P) P.extra = this.hier().filter((o) => o.ring).map((o) => ({ id: o.id, x: o.x, z: o.z, R: o.R + 8 })); }
-  raus() { this.V?.g.return?.(); this.V = null; this._spurWeg(); this.place = null; this.R.clear(); this.traegt = null; }
+  raus() { this._um = null; this.V?.g.return?.(); this.V = null; this._spurWeg(); this.place = null; this.R.clear(); this.traegt = null; }
   /** Eine Welt, die gerade zum ersten Mal betreten wird: Wahrzeichen und Tiere sofort, dann drei Vorhaben dicht hintereinander */
   belebe(W) {
     const S = this.S, place = S.spiel.place; if (!place || !this.an) return; this.eile = 4; if (this.place !== place) this._betritt(place); this.T = 7; const A = W.a.map((k) => ZUG[k]), wahr = A.flatMap((z) => z.wahr || []).sort(() => Math.random() - 0.5).slice(0, 2), tiere = [...new Set(A.flatMap((z) => z.tiere || []))].filter((q) => REZEPTE[q]?.lebt).sort(() => Math.random() - 0.5).slice(0, 4);

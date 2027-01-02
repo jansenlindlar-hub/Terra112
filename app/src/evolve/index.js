@@ -32,7 +32,7 @@ import HIRN from './hirn_start.js';
 import { toGLSL } from './lang.js';
 import { Umbau } from '../umbau/umbau.js';
 import { KLEIN } from '../core/geraet.js';
-import { schlaefer } from '../core/faeden.js';
+import { gib, knapp, nimm, schlaefer } from '../core/faeden.js';
 import { Bibliothek } from './bibliothek.js';
 
 const num = (x, a, b, d) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d), RISK = 'evolve.risiko';
@@ -41,6 +41,7 @@ const LEVELS = ['low', 'medium', 'high'];
 // bekam alle Viertelminute statt alle zwei Minuten einen neuen Stand. Zu viel für ein Telefon. Richtig viel gelernt wird im Nachtmodus
 const TEIL = 0.03, TEIL_ZU_HOCH = 0.22;
 /** Nach so viel Rechenzeit (ms) beginnt der Hintergrundfaden auf kleinen Geräten frisch: beim Spielen, im Nachtmodus */
+const ANLAUF = 45e3, SCHUB = [40e3, 150e3];      // ms: So lange wartet der Faden auf Telefonen nach dem Start (nach Abbrüchen viermal so lange); nach Abbrüchen arbeitet er so lange und rastet dann so lange
 const FRISCH = [20e3, 90e3], pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Was aus einem Stand der Fassungen 10 und 11 bleibt: Herzen und Ablehnungen als Beispiele für den Schönheitssinn (oder was er daraus schon gelernt hatte), die gelernte Art zu suchen als Gast im nächsten Zweikampf */
@@ -108,8 +109,19 @@ export class Evolution {
 
   _makeWorker() { if (this._worker === false) return null; if (this._worker) return this._worker(); return typeof Worker === 'undefined' ? null : new Worker(new URL('./worker.js', import.meta.url), { type: 'module', name: 'genesis' }); }
   _run() {
-    if (this.dreamer.started || this.asleep || this._tief || !this.set.enabled || !this.set.writing) return;
-    this.dreamer.start(this._anfang(), this.set.share);
+    if (this.dreamer.started || this.asleep || this._tief || this._rast || !this.set.enabled || !this.set.writing) return;
+    if (KLEIN && !this._anlauf) { this._anlauf = 1; this._anlaufUhr = setTimeout(() => this._los(), knapp() ? 4 * ANLAUF : ANLAUF); this._anlaufUhr?.unref?.(); } if (this._anlauf === 1) return;      // beim Betreten einer Welt braucht das Telefon jeden Platz selbst
+    if (!nimm('forschen')) { clearTimeout(this._wartet); this._wartet = setTimeout(() => this._run(), 9000); this._wartet?.unref?.(); return; }      // erst, wenn nebenan nicht gebaut oder komponiert wird
+    this.dreamer.start(this._anfang(), this.set.share); if (knapp()) this._schub();
+  }
+  /** Sofort anfangen, auch wenn der Anlauf noch läuft oder gerade Rast ist: Der Mensch hat sich etwas gewünscht */
+  _los() { if (this._anlauf === 1) { clearTimeout(this._anlaufUhr); this._anlauf = 2; } this._rast = false; if (this.started) this._run(); }
+  /** Wurde die Seite vor Kurzem beendet (knapp), arbeitet der Faden auf Telefonen in Schüben. Dazwischen ist er gesichert und beendet; seine 30 bis 100 MB gehören solange dem Spiel */
+  _schub() {
+    clearTimeout(this._schubUhr); this._schubUhr = setTimeout(async () => {
+      if (!this.dreamer.started) return; if (this.dreaming || this._tief || this.dreamer.share > this.set.share + 0.01) { this._schub(); return; }
+      this._rast = true; try { await Promise.race([this.sichern(1200), pause(2500)]); } catch { /* der letzte gesicherte Stand gilt */ } if (!this._rast || this.dreaming) return; this.dreamer.stop(); gib('forschen'); this._schubUhr = setTimeout(() => { this._rast = false; if (this.started) this._run(); }, SCHUB[1]);
+    }, SCHUB[0]);
   }
   /** Womit der Hintergrundfaden beginnt: alles, was bisher gelernt ist */
   _anfang() { const st = { dunkel: TIEFE.stand, ...(this.stand || { studio: ANCESTORS.studio, regel: ANCESTORS.regel, selbst: ANCESTORS.selbst, ...this.erbe }) }; return { seed: (this.random() * 2 ** 31) | 0, stand: { ...st, hirn: this.hirn, welt: this.world.toJSON('leicht'), ...(this.frueher ? { frueher: this.frueher } : {}) }, organs: this._organTexts() }; }
@@ -201,7 +213,7 @@ export class Evolution {
   get unten() { return this.tiefe || TIEFE.unten; }
   /** Wie der Mensch auf Szenen, Häuser und Jäger der Tiefe reagiert hat. L: [{ k, id, r }] */
   reaktion(L) { if (this._tief && L.length && this.set.enabled && this.set.writing) { this._spaet = [...(this._spaet || []), ...L].slice(-60); return true; } if (!this.dreamer.started || !this.set.enabled || !this.set.writing || !L.length) return false; this.dreamer.post({ t: 'reaktion', L }); return true; }
-  wunsch({ a, b = null, x, z } = {}) { if (!this.dreamer.started || !this.set.enabled || !this.set.writing) return false; this.dreamer.post({ t: 'wunsch', a, b, x, z }); this._eile(true); return true; }
+  wunsch({ a, b = null, x, z } = {}) { if (KLEIN && !this.dreamer.started) this._los(); if (!this.dreamer.started || !this.set.enabled || !this.set.writing) return false; this.dreamer.post({ t: 'wunsch', a, b, x, z }); this._eile(true); return true; }
   _eile(an) { clearTimeout(this._eilt); if (this.dreaming) return; this.dreamer.setShare(an ? Math.max(0.22, this.set.share) : this.set.enabled && this.set.writing ? this.set.share : 0); if (an) { this._eilt = setTimeout(() => this._eile(false), 8 * 60e3); this._eilt?.unref?.(); } }
 
   /**
@@ -209,7 +221,7 @@ export class Evolution {
    * und was der Mensch unten gemocht oder gemieden hat, bekommt er dann nachgereicht. @param {boolean} an
    */
   async tauche(an) {
-    if (!!this._tief === !!an) return; this._tief = !!an; if (an) { if (this.dreamer.started && !this.dreaming) { try { await Promise.race([this.sichern(1200), pause(2500)]); } catch { /* der letzte gesicherte Stand gilt */ } if (this._tief && !this.dreaming) this.dreamer.stop(); } return; }
+    if (!!this._tief === !!an) return; this._tief = !!an; if (an) { if (this.dreamer.started && !this.dreaming) { try { await Promise.race([this.sichern(1200), pause(2500)]); } catch { /* der letzte gesicherte Stand gilt */ } if (this._tief && !this.dreaming) { this.dreamer.stop(); gib('forschen'); } } return; }
     if (this.started) this._run(); const L = this._spaet; this._spaet = null; if (L?.length) this.reaktion(L);
   }
 
@@ -230,7 +242,7 @@ export class Evolution {
   }
 
   // ── Nachtmodus
-  async dream(o = {}) { if (!this.started || this.asleep || !this.set.enabled || !this.set.writing) return false; if (!this.dreamer.started) this._run(); const ok = await this.dreamer.dream(o); this._emit('traum', this.dreamState()); return ok; }
+  async dream(o = {}) { if (!this.started || this.asleep || !this.set.enabled || !this.set.writing) return false; if (!this.dreamer.started) this._los(); const ok = await this.dreamer.dream(o); this._emit('traum', this.dreamState()); return ok; }
   async wake(why = 'mensch') { const was = this.dreaming; await this.dreamer.wake(why); if (was) this._save(true); }
   dreamState() { return { on: this.dreaming, warm: this.dreamer.warm, awake: !!this.dreamer.lock, charging: this.dreamer.charging, gen: this.gen, world: { epoch: this.world.epoch, name: this.world.name } }; }
 

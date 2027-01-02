@@ -5,6 +5,12 @@
 import { KLEIN } from '../core/geraet.js';
 import { loadArea, fileUrl } from '../library/library.js';
 
+/**
+ * Kleine Geräte: [Abtastrate, Seiten]. Ein Klangbett ist Rauschen ohne festen Ort. Statt zweier Kanäle liegt darum nur einer im Speicher, und LoopVoice spielt ihn zweimal, links und rechts
+ * um eine halbe Länge versetzt: Das bleibt weit und braucht die Hälfte. Wind hat über 8 kHz nichts zu sagen, Meer und Stadt über 11 kHz wenig. Zusammen 7 statt 22 MB für Wind und Meer
+ */
+const KLEINTON = { wind: [16000, 2], sea: [24000, 2], rain: [32000, 2], 'rain-forest': [32000, 2], city: [22050, 2], square: [24000, 2], gulls: [24000, 1], frogs: [24000, 1], stream: [24000, 0] };
+
 export class SoundLibrary {
   /** @param {AudioContext} ctx */
   constructor(ctx) {
@@ -35,7 +41,7 @@ export class SoundLibrary {
     if (!url) return Promise.resolve(null);
     const p = fetch(url)
       .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status))))
-      .then((bytes) => this._packeAus(bytes))
+      .then((bytes) => this._packeAus(bytes, id))
       .then((buffer) => { this.buffers.set(id, buffer); return buffer; })
       .catch(() => { this.items.delete(id); return null; });
     this.pending.set(id, p);
@@ -46,9 +52,15 @@ export class SoundLibrary {
    * Der Dekodierer liefert in der Abtastrate des Kontexts, der ihn ruft. Auf kleinen Geräten sind das 32 statt 48 kHz: alles bis 16 kHz bleibt, und Wind, Regen und Meer
    * belegen ein Drittel weniger (zusammen 45 statt 67 MB). Ältere Safari kennen nur die Form mit Rückrufen; neuere liefern zusätzlich ein Versprechen
    */
-  _packeAus(bytes) {
+  _packeAus(bytes, id) {
     const mit = (c, d) => new Promise((ja, nein) => { const q = c.decodeAudioData(d, ja, nein); if (q && q.then) q.then(ja, nein); }); if (!KLEIN) return mit(this.ctx, bytes);
-    if (this._still === undefined) { try { this._still = new OfflineAudioContext(2, 1, 32000); } catch { this._still = null; } } return this._still ? mit(this._still, bytes.slice(0)).catch(() => mit(this.ctx, bytes)) : mit(this.ctx, bytes);
+    const [rate, seiten] = KLEINTON[id] || [32000, -1]; this._still ||= new Map(); let c = this._still.get(rate); if (c === undefined) { try { c = new OfflineAudioContext(2, 1, rate); } catch { c = null; } this._still.set(rate, c); }
+    return (c ? mit(c, bytes.slice(0)).catch(() => mit(this.ctx, bytes)) : mit(this.ctx, bytes)).then((b) => (seiten < 0 ? b : this._einkanal(b, seiten)));
+  }
+
+  /** Ein Kanal: der lautere, auf die Stärke gebracht, die vorher jede Seite (seiten 0 oder 2) oder beide zusammen (1, geht danach durch einen Panoramaregler) hatten */
+  _einkanal(b, seiten) {
+    if (!b || b.numberOfChannels < 2) return b; const n = b.length, X = [b.getChannelData(0), b.getChannelData(1)], E = X.map((d) => { let s = 0; for (let i = 0; i < n; i += 7) s += d[i] * d[i]; return s; }), i = E[1] > E[0] ? 1 : 0, k = Math.sqrt(((seiten === 1 ? 1 : 0.5) * (E[0] + E[1])) / (E[i] || 1)), neu = this.ctx.createBuffer(1, n, b.sampleRate), z = neu.getChannelData(0), x = X[i]; for (let j = 0; j < n; j++) z[j] = x[j] * k; neu.zwei = seiten === 2; return neu;
   }
 
   /** Fertig entpackte Aufnahme oder null (stößt dann das Laden an). */
@@ -87,7 +99,7 @@ export class LoopVoice {
     this.ctx = ctx; this.xfade = xfade;
     this.out = ctx.createGain(); this.out.gain.value = 0;
     this.out.connect(dest);
-    this.buffer = null; this._next = 0; this._timer = null; this._live = new Set(); this.rate = 1;
+    this.buffer = null; this._bahnen = []; this._live = new Set(); this.rate = 1;
   }
 
   /** Pegel weich setzen. */
@@ -96,33 +108,35 @@ export class LoopVoice {
   setBuffer(buffer) {
     if (this.buffer === buffer) return;
     this.stop();
-    this.buffer = buffer;
-    if (buffer) { this._next = 0; this._schedule(true); }
+    this.buffer = buffer; if (!buffer) return;
+    // Eine einkanalige Aufnahme (KLEINTON) läuft auf zwei Bahnen, links und rechts, eine halbe Länge auseinander
+    const r = Math.random(); this._bahnen = (buffer.zwei && this.ctx.createStereoPanner ? [-1, 1] : [0]).map((p, i) => { let ziel = this.out; if (p) { ziel = this.ctx.createStereoPanner(); ziel.pan.value = p; ziel.connect(this.out); } return { ziel, eigen: !!p, next: 0, uhr: null, r: (r + i * 0.5) % 1 }; });
+    for (const B of this._bahnen) this._schedule(true, B);
   }
 
   stop() {
-    clearTimeout(this._timer); this._timer = null;
+    for (const B of this._bahnen) { clearTimeout(B.uhr); if (B.eigen) { try { B.ziel.disconnect(); } catch { /* schon fort */ } } } this._bahnen = [];
     for (const s of this._live) { try { s.stop(); } catch { /* schon fort */ } }
     this._live.clear();
   }
 
-  _schedule(first) {
+  _schedule(first, B) {
     const c = this.ctx, b = this.buffer;
-    if (!b) return;
-    if (c.state !== 'running') { this._timer = setTimeout(() => this._schedule(first), 400); return; }   // angehalten: warten
+    if (!b || !this._bahnen.includes(B)) return;
+    if (c.state !== 'running') { B.uhr = setTimeout(() => this._schedule(first, B), 400); return; }   // angehalten: warten
     const x = Math.min(this.xfade, b.duration * 0.3), now = c.currentTime;
-    if (this._next < now + 0.02) this._next = now + 0.05;
-    const t0 = this._next, off = first ? Math.random() * Math.max(0, b.duration - 2 * x - 0.1) : 0, len = b.duration - off;
+    if (B.next < now + 0.02) B.next = now + 0.05;
+    const t0 = B.next, off = first ? B.r * Math.max(0, b.duration - 2 * x - 0.1) : 0, len = b.duration - off;
     const src = c.createBufferSource(), g = c.createGain();
     src.buffer = b;
     g.gain.setValueAtTime(0, t0);
     g.gain.setValueCurveAtTime(FADE_IN, t0, x);
     g.gain.setValueCurveAtTime(FADE_OUT, t0 + len - x, x);
-    src.connect(g); g.connect(this.out);
+    src.connect(g); g.connect(B.ziel);
     src.start(t0, off); src.stop(t0 + len + 0.05);
     this._live.add(src);
     src.onended = () => { this._live.delete(src); try { g.disconnect(); } catch { /* schon fort */ } };
-    this._next = t0 + len - x;
-    this._timer = setTimeout(() => this._schedule(false), Math.max(60, (this._next - now - 0.8) * 1000));
+    B.next = t0 + len - x;
+    B.uhr = setTimeout(() => this._schedule(false, B), Math.max(60, (B.next - now - 0.8) * 1000));
   }
 }

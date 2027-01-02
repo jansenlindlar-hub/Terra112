@@ -6,6 +6,7 @@
 // Nichts springt: Bevor eine Kachel gegen eine gröbere getauscht wird, hat jede ihrer Ecken schon deren Höhe und Neigung
 // angenommen (Übergang im Vertex-Shader). Man sieht Berge wachsen, nicht umschalten.
 
+import { nurFeld } from '../../render/schlank.js';
 import { Uferkarte } from '../../render/wasserlicht.js';
 import * as THREE from '../../../vendor/three.min.js';
 import { bodenStoff, stimmeBoden } from './boden.js';
@@ -77,7 +78,7 @@ export class Terrain {
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) put(i, j, 0);
     const drop = size * 0.03 + 0.4;
     for (let i = 0; i <= N; i++) put(i, 0, drop); for (let i = 0; i <= N; i++) put(i, N, drop); for (let j = 0; j <= N; j++) put(0, j, drop); for (let j = 0; j <= N; j++) put(N, j, drop);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', this.hoch); g.setAttribute('aN', new THREE.BufferAttribute(Q, 4, true)); g.setAttribute('aG', new THREE.BufferAttribute(G, 2)); g.setIndex(this.index);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', nurFeld(new THREE.BufferAttribute(P, 3))); g.setAttribute('normal', this.hoch); g.setAttribute('aN', nurFeld(new THREE.BufferAttribute(Q, 4, true))); g.setAttribute('aG', nurFeld(new THREE.BufferAttribute(G, 2))); g.setIndex(this.index);
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(size / 2, (lo + hi) / 2, size / 2), Math.hypot(size * 0.708, (hi - lo) / 2 + drop));
     const m = new THREE.Mesh(g, this.material); m.position.set(x, 0, z); m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; this.group.add(m);
     if (node.mesh) { m.visible = node.mesh.visible; this._weg(node.mesh); }

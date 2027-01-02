@@ -9,6 +9,7 @@
 // denn sie folgt einem Land, das man erst sieht, wenn man hinkommt. mischung() rechnet dieselbe Partitur mit denselben Knoten in einen
 // Puffer: für kurze Zeichen, für das Geläut am Bau, für Hörproben. Nie klingen mehr Töne zugleich, als der Satz erlaubt (satz.js: STIMMEN).
 
+import { KLEIN } from '../../../core/geraet.js';
 import { klemm, staerke } from './dsp.js';
 import { daempft, haelt, loeschen, namen, offen, tiefe } from './instrumente.js';
 
@@ -75,7 +76,7 @@ export class Buehne {
   }
   /** Klingt ein Ton über den Wechsel der Lage hinaus, gleitet er mit */
   _mit(q, { r, bis, tonal, a }) { const W = this.wende; if (!W || !tonal || a > W.x - 0.05 || bis < W.x + 0.03) return; const t = this.start + W.x; q.playbackRate.setValueAtTime(r, t); q.playbackRate.linearRampToValueAtTime(r * W.f, t + 0.09); }
-  ab() { for (const [q, { h }] of this.lebt) { q.onended = null; try { q.stop(); } catch { /* lief nie */ } q.disconnect(); h.disconnect(); } this.lebt.clear(); for (const x of this.k) try { x.disconnect(); } catch { /* schon weg */ } }
+  ab() { for (const [q, { h }] of this.lebt) { q.onended = null; try { q.stop(); } catch { /* lief nie */ } q.disconnect(); h.disconnect(); } this.lebt.clear(); for (const x of this.k) try { x.disconnect(); } catch { /* schon weg */ } try { this.hall.buffer = null; } catch { /* dann räumt ihn der Browser */ } }
 }
 
 /** Tempo höchstens ein Drittel, Lage höchstens eine halbe Oktave verschoben: Weiter weg klänge jede Aufnahme fremd */
@@ -129,7 +130,9 @@ export class Ablauf {
  * Rechnet eine Partitur in einen Puffer, so schnell das Gerät kann (nicht im Hauptfaden). @param {Werkbank} bank @param {object} P { dauer, spuren, F }
  * @param {object} o { raum, nass, sr, pg: dB, nach: Ausklang (s) } @returns {Promise<{ b: AudioBuffer, echt: boolean }|null>} echt: ganz aus Aufnahmen; null, wo es keinen stillen Kontext gibt
  */
-export async function mischung(bank, P, { raum = 'saal', nass = 0.3, sr = 32000, pg = 0, nach = 3 } = {}) {
+export function mischung(bank, P, o) { if (!KLEIN) return mische(bank, P, o); const p = reihe.then(() => mische(bank, P, o)); reihe = p.catch(() => {}); return p; }      // Telefone mischen eins nach dem anderen: Jeder Saal faltet mit gut 11 MB
+let reihe = Promise.resolve();
+async function mische(bank, P, { raum = 'saal', nass = 0.3, sr = 32000, pg = 0, nach = 3 } = {}) {
   if (typeof OfflineAudioContext === 'undefined') return null; const c = new OfflineAudioContext(2, Math.ceil((P.dauer + nach) * sr), sr), aus = c.createGain(); aus.connect(c.destination); const B = new Buehne(c, aus, P, { bank, nass, pg }), [ir] = await Promise.all([bank.raum(raum, 1, sr), bank.toene(B.toene())]); if (ir) B.hall.buffer = ir;
-  B.beginne(0); B.kurven(P.dauer + nach); for (let k = 0; k < B.n; k++) B.note(k); const e = P.dauer + nach; aus.gain.setValueAtTime(1, Math.max(0, e - 0.6)); aus.gain.linearRampToValueAtTime(0, e); return { b: await c.startRendering(), echt: !B.ersatz };
+  B.beginne(0); B.kurven(P.dauer + nach); for (let k = 0; k < B.n; k++) B.note(k); const e = P.dauer + nach; aus.gain.setValueAtTime(1, Math.max(0, e - 0.6)); aus.gain.linearRampToValueAtTime(0, e); const b = await c.startRendering(); try { B.hall.buffer = null; } catch { /* dann räumt ihn der Browser */ } return { b, echt: !B.ersatz };
 }
